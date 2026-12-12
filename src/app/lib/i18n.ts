@@ -479,10 +479,10 @@ const PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^单字积分：♾️（独立池）$/, 'Short-pool points: ♾️ (isolated)'],
   [/^(今天还没有签到|今天已签到，明天再来) · 单字积分 (.+)（独立池，签到不增加）$/,
     m => `${m[1] === '今天还没有签到' ? 'Not checked in today' : 'Already checked in today; come back tomorrow'} · Short-pool points ${m[2]} (isolated; check-in does not add)`],
-  [/^管理员不限积分 · 单字积分：♾️$/, 'Admin · unlimited points · Short-pool: ♾️'],
-  [/^单字积分流水（独立池）$/, 'Short-pool point ledger (isolated)'],
+  [/^管理员不限积分 · 单字积分：♾️$/, () => 'Admin · unlimited points · Short-pool: ♾️'],
+  [/^单字积分流水（独立池）$/, () => 'Short-pool point ledger (isolated)'],
   [/^单字积分流水：暂无（单字积分由站长单独发放，与普通积分不通用）$/,
-    'No short-pool entries yet — granted by the site owner only, not interchangeable with normal points'],
+    () => 'No short-pool entries yet — granted by the site owner only, not interchangeable with normal points'],
   /* 有效期 / 续期窗口随站点设置变，必须整句翻，不能被子串切成夹生 */
   [/^单次注册 (\d+) 天，到期前 (\d+) 天可续期$/,
     m => `Each registration lasts ${m[1]} days; renew within ${m[2]} days of expiry`],
@@ -535,9 +535,27 @@ function translateClause(t: string): string | null {
   if (!t || !/[\u4e00-\u9fa5]/.test(t)) return t;
   if (DICT[t]) return DICT[t];
   if (FULL_SENTENCES[t]) return FULL_SENTENCES[t];
-  for (const [re, fn] of PATTERNS) {
-    const m = t.match(re);
-    if (m) return fn(m);
+  /* 单条句式坏掉不能拖垮整页：任何一条 PATTERNS 抛错都只跳过它自己。
+     旧实现裸调用 fn(m)，一条写错（或正则命中但回调不是函数）就会让
+     translateText 抛异常 → applyI18n 整体中断 → 切换英文后「半页还是中文」。
+     这正是站长截图里「切到英文一堆中文在」的成因之一。 */
+  for (let i = 0; i < PATTERNS.length; i++) {
+    const entry = PATTERNS[i];
+    const re = entry && entry[0];
+    const fn = entry && entry[1];
+    if (!(re instanceof RegExp)) {
+      if (typeof console !== 'undefined') console.warn('[i18n] bad PATTERN at', i);
+      continue;
+    }
+    let m: RegExpMatchArray | null = null;
+    try { m = t.match(re); } catch { continue; }
+    if (!m) continue;
+    /* 第二项既可以是回调，也可以直接写死译文常量 */
+    if (typeof fn === 'string') return fn;
+    if (typeof fn !== 'function') continue;
+    try { return fn(m); } catch (e) {
+      if (typeof console !== 'undefined') console.warn('[i18n] pattern', i, 'failed', e);
+    }
   }
   // 邮箱 / URL / 纯域名 / 用户输入：不碰
   if (/@|https?:\/\/|www\./i.test(t) || /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(t)) return t;
@@ -670,7 +688,9 @@ function translateNode(node: Node): void {
     if (!('value' in saved)) saved.value = cur;
     el.setAttribute('value', _lang === 'zh' ? saved.value : translateText(saved.value, 'en'));
   }
-  for (const child of Array.from(el.childNodes)) translateNode(child);
+  for (const child of Array.from(el.childNodes)) {
+    try { translateNode(child); } catch (e) { /* 单节点失败不阻断整页 */ }
+  }
 }
 
 /** 扫描整个子树（含属性） */
