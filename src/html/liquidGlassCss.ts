@@ -221,17 +221,17 @@ html body button:not(:is([class*="tdcap"], [class*="td-oauth"])):focus-visible {
 :root {
   --lgs-fill:
     linear-gradient(112deg, rgba(255,255,255,0) 34%, rgba(255,255,255,.30) 47%, rgba(255,255,255,0) 61%),
-    linear-gradient(165deg, rgba(255,255,255,.72) 0%, rgba(233,245,255,.62) 38%, rgba(186,215,255,.56) 72%, rgba(152,192,255,.58) 100%);
+    linear-gradient(165deg, rgba(255,255,255,.52) 0%, rgba(228,242,255,.44) 36%, rgba(170,205,255,.40) 72%, rgba(130,175,255,.46) 100%);
   --lgs-fill-nav:
     linear-gradient(112deg, rgba(255,255,255,0) 36%, rgba(255,255,255,.34) 48%, rgba(255,255,255,0) 62%),
-    linear-gradient(165deg, rgba(255,255,255,.80) 0%, rgba(238,248,255,.70) 46%, rgba(190,218,255,.64) 100%);
+    linear-gradient(165deg, rgba(255,255,255,.62) 0%, rgba(233,245,255,.52) 46%, rgba(172,206,255,.50) 100%);
   --lgs-fill-sunk:
     linear-gradient(180deg, rgba(228,241,255,.58) 0%, rgba(196,222,255,.52) 100%);
   --lgs-edge: rgba(255,255,255,.98);
   --lgs-edge-2: rgba(11,87,208,.22);
   --lgs-ink: #08152a;
-  --lgs-blur: blur(12px) saturate(185%);
-  --lgs-blur-nav: blur(16px) saturate(180%);
+  --lgs-blur: blur(14px) saturate(210%) brightness(1.04);
+  --lgs-blur-nav: blur(18px) saturate(200%) brightness(1.03);
   --lgs-rim:
     inset 0 1px 0 rgba(255,255,255,1),
     inset 0 2px 1px -1px rgba(255,255,255,.92),
@@ -249,17 +249,17 @@ html body button:not(:is([class*="tdcap"], [class*="td-oauth"])):focus-visible {
 html[data-theme="dark"] {
   --lgs-fill:
     linear-gradient(112deg, rgba(255,255,255,0) 34%, rgba(200,225,255,.10) 47%, rgba(255,255,255,0) 61%),
-    linear-gradient(165deg, rgba(96,132,190,.44) 0%, rgba(44,64,100,.52) 38%, rgba(20,34,58,.62) 76%, rgba(26,46,78,.66) 100%);
+    linear-gradient(165deg, rgba(110,148,205,.34) 0%, rgba(46,70,112,.42) 38%, rgba(16,28,50,.56) 76%, rgba(24,46,84,.60) 100%);
   --lgs-fill-nav:
     linear-gradient(112deg, rgba(255,255,255,0) 36%, rgba(200,225,255,.12) 48%, rgba(255,255,255,0) 62%),
-    linear-gradient(165deg, rgba(92,126,180,.50) 0%, rgba(36,54,86,.58) 48%, rgba(16,28,48,.68) 100%);
+    linear-gradient(165deg, rgba(104,140,196,.40) 0%, rgba(34,54,90,.50) 48%, rgba(12,24,44,.62) 100%);
   --lgs-fill-sunk:
     linear-gradient(180deg, rgba(10,18,32,.52) 0%, rgba(28,44,70,.56) 100%);
   --lgs-edge: rgba(208,230,255,.30);
   --lgs-edge-2: rgba(142,203,255,.26);
   --lgs-ink: #f4f9ff;
-  --lgs-blur: blur(12px) saturate(150%);
-  --lgs-blur-nav: blur(16px) saturate(145%);
+  --lgs-blur: blur(14px) saturate(165%) brightness(1.06);
+  --lgs-blur-nav: blur(18px) saturate(155%) brightness(1.05);
   --lgs-rim:
     inset 0 1px 0 rgba(232,244,255,.34),
     inset 0 2px 1px -1px rgba(232,244,255,.22),
@@ -279,17 +279,17 @@ html[data-theme="dark"] {
   html[data-lg-root]:not([data-theme="light"]) {
     --lgs-fill:
       linear-gradient(112deg, rgba(255,255,255,0) 34%, rgba(200,225,255,.10) 47%, rgba(255,255,255,0) 61%),
-      linear-gradient(165deg, rgba(96,132,190,.44) 0%, rgba(44,64,100,.52) 38%, rgba(20,34,58,.62) 76%, rgba(26,46,78,.66) 100%);
+      linear-gradient(165deg, rgba(110,148,205,.34) 0%, rgba(46,70,112,.42) 38%, rgba(16,28,50,.56) 76%, rgba(24,46,84,.60) 100%);
     --lgs-fill-nav:
       linear-gradient(112deg, rgba(255,255,255,0) 36%, rgba(200,225,255,.12) 48%, rgba(255,255,255,0) 62%),
-      linear-gradient(165deg, rgba(92,126,180,.50) 0%, rgba(36,54,86,.58) 48%, rgba(16,28,48,.68) 100%);
+      linear-gradient(165deg, rgba(104,140,196,.40) 0%, rgba(34,54,90,.50) 48%, rgba(12,24,44,.62) 100%);
     --lgs-fill-sunk:
       linear-gradient(180deg, rgba(10,18,32,.52) 0%, rgba(28,44,70,.56) 100%);
     --lgs-edge: rgba(208,230,255,.30);
     --lgs-edge-2: rgba(142,203,255,.26);
     --lgs-ink: #f4f9ff;
-    --lgs-blur: blur(12px) saturate(150%);
-    --lgs-blur-nav: blur(16px) saturate(145%);
+    --lgs-blur: blur(14px) saturate(165%) brightness(1.06);
+    --lgs-blur-nav: blur(18px) saturate(155%) brightness(1.05);
     --lgs-sh: 0 12px 28px -16px rgba(0,0,0,.72), 0 1px 0 rgba(255,255,255,.06);
     --lgs-sheen: radial-gradient(90% 58% at 6% -14%, rgba(190,220,255,.20) 0%, rgba(190,220,255,0) 56%);
   }
