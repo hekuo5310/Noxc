@@ -32,7 +32,8 @@
 import { randomToken, hashPassword } from './crypto.js';
 import { now } from './util.js';
 import { readSetting, invalidateSettings } from './settingsCache.js';
-import { normalizeDomain } from './roots.js';
+import { normalizeDomain, listRoots } from './roots.js';
+import { effectiveRootList } from './rootStore.js';
 import { ensureDefaultApiKey, listApiKeys } from './apiKeys.js';
 
 export const PARTNER_CONFIG_KEY = 'partner_api_config';
@@ -155,6 +156,40 @@ export function cleanPartnerRoots(raw: unknown, limit = 40): string[] {
   }
   return out.slice(0, limit);
 }
+/**
+ * ★ 本站自有后缀，绝不能被合作方「单方面上架」（2026-12-13）
+ *
+ * 对方 /api/domains 的 thirdPartyDomains 里可能列出 noxc.uk / meoy.top 等
+ * 本站后缀；「从 Zerexa 加载后缀」会把 domains + thirdPartyDomains 合并拉回。
+ * 一旦被勾选写进合作配置，本站会把自己的根域名按合作方限时价售卖、
+ * /check 与下单走对方 /api/noxc/register、DNS 写操作被代理到对方 ——
+ * 等于对方在自己站点上架了站长的域名，本站配置被反向接管。
+ *
+ * 这里用 effectiveRootList（环境变量 + 后台动态添加 - 移除名单）作唯一真源，
+ * 与 /api/config 的 rootDomains 完全同源；走 settingsCache，稳态 0 次额外 D1。
+ */
+export async function ownPartnerRoots(env: any): Promise<Set<string>> {
+  try {
+    const rows = await effectiveRootList(env);
+    return new Set(rows.map((r: any) => normalizeDomain(r.domain)).filter(Boolean));
+  } catch {
+    /* settings 读取异常时也不能失去保护：至少用环境变量里的根域名兜底 */
+    try { return new Set(listRoots(env).map((r: any) => normalizeDomain(r.domain)).filter(Boolean)); }
+    catch { return new Set(); }
+  }
+}
+
+export function splitPartnerRoots(roots: string[], own: Set<string>) {
+  const kept: string[] = [];
+  const rejected: string[] = [];
+  for (const r of roots) {
+    const d = normalizeDomain(r);
+    if (!d) continue;
+    (own.has(d) ? rejected : kept).push(d);
+  }
+  return { kept, rejected };
+}
+
 /* 与 /partner/config 保存上限保持一致（40）：Zerexa 的 web3 / handshake
    单标签后缀数量不少，加载时截断会让后台勾了却不出现在注册页。 */
 function cleanRoots(raw: unknown): string[] { return cleanPartnerRoots(raw, 40); }
@@ -211,7 +246,10 @@ export async function loadPartnerConfig(env: any): Promise<PartnerCfg> {
   /* 旧协议值归一：线上还没打开过 displayRoots，迁移是安全的 */
   const protocol = raw.protocol === 'generic' ? 'generic' : 'zerexa-noxc-v1';
   const rootsRaw = raw.roots ?? def.roots;
-  const roots = cleanRoots(rootsRaw);
+  /* ★ 老配置里若已被写进本站自有后缀，读取时一律剔除：不让对方单方面
+     上架的后缀在任何下游（联调 / 可见后缀 / 定价 / DNS 代理）生效。 */
+  const split = splitPartnerRoots(cleanRoots(rootsRaw), await ownPartnerRoots(env));
+  const roots = split.kept;
   const ns = cleanNameservers(raw.nameservers ?? def.nameservers);
   return {
     enabled: !!raw.enabled,
@@ -240,7 +278,8 @@ export async function loadPartnerConfig(env: any): Promise<PartnerCfg> {
     rootsPath: String(raw.rootsPath || '').trim(),
     rootKinds: raw.rootKinds && typeof raw.rootKinds === 'object'
       ? Object.fromEntries(Object.entries(raw.rootKinds).slice(0, 40)
-          .map(([k, v]) => [normalizeDomain(k), String(v).slice(0, 20)])) : {},
+          .map(([k, v]) => [normalizeDomain(k), String(v).slice(0, 20)])
+          .filter(([k]) => !split.rejected.includes(k))) : {},
     openapiSyncedAt: Number(raw.openapiSyncedAt) || 0,
     openapiPathCount: Number(raw.openapiPathCount) || 0,
     openapiWhoisCandidates: Array.isArray(raw.openapiWhoisCandidates)
@@ -616,9 +655,13 @@ export async function fetchPartnerRoots(env: any, cfg: PartnerCfg) {
   const roots = all.filter((x) => { if (seen.has(x)) return false; seen.add(x); return true; }).slice(0, 40);
   const settings = d.domainSettings && typeof d.domainSettings === 'object' ? d.domainSettings : {};
   const thirds = (Array.isArray(d.thirdPartyDomains) ? d.thirdPartyDomains : []).map(String);
+  const own = await ownPartnerRoots(env);
+  const ownFound: string[] = [];
   const rootsOut = roots.map((domain) => {
     const st = settings[domain] || {};
     const thirdParty = thirds.includes(domain);
+    const ownRoot = own.has(domain);
+    if (ownRoot) ownFound.push(domain);
     return {
       domain,
       isDefault: String(d.defaultDomain || '') === domain,
@@ -627,11 +670,13 @@ export async function fetchPartnerRoots(env: any, cfg: PartnerCfg) {
       unitAmount: Number(st.unitAmount ?? 0),
       nodelocUnitAmount: Number(st.nodelocUnitAmount ?? 0),
       thirdParty,
+      ownRoot,
       kind: partnerRootKind(domain, settings, thirdParty),
     };
   });
   const kinds: Record<string, string> = {};
-  for (const x of rootsOut) kinds[x.domain] = x.kind;
+  /* 自有后缀的类型标注也不下发，免得注册页把它当合作域名的 Web3 徽标 */
+  for (const x of rootsOut) if (!x.ownRoot) kinds[x.domain] = x.kind;
   return {
     ok: true as const,
     roots: rootsOut,
@@ -639,7 +684,8 @@ export async function fetchPartnerRoots(env: any, cfg: PartnerCfg) {
     defaultDomain: String(d.defaultDomain || ''),
     hostedDns: !!d.hostedDns?.enabled,
     nameservers: Array.isArray(d.hostedDns?.nameservers) ? d.hostedDns.nameservers.map(String) : [],
-    message: `已从 Zerexa 读到 ${roots.length} 个可注册后缀`,
+    message: `已从 Zerexa 读到 ${roots.length} 个可注册后缀`
+      + (ownFound.length ? `；其中 ${ownFound.length} 个是本站自有后缀（${ownFound.join('、')}），已标记不可上架` : ''),
   };
 }
 

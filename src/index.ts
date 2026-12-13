@@ -295,7 +295,11 @@ async function buildConfigData(c: any) {
        切换零点不会出现「页面 50 NL、下单 150 NL」。 */
     /* 后缀类型标注（web3 / handshake / psl / dns / third）与 NL 价格，
        注册页据此在展开网格里标注类型、显示当前统一价 */
-    partnerRootKinds: partnerCfg ? (partnerCfg.rootKinds || {}) : {},
+    partnerRootKinds: partnerCfg
+      ? Object.fromEntries(Object.entries(partnerCfg.rootKinds || {})
+        /* 自有后缀即使被对方标注成 third，也绝不下发类型徽标 */
+        .filter(([k]) => !effectiveRoots.includes(String(k).toLowerCase())))
+      : {},
     /* 与 nlOfferOf（/check、下单、查单确认）共用同一份 reservedNlConfig，
        不再另从 CONFIG_KEYS 的 s 里读 —— 那个列表没收录这个 key，
        会让后台改过的价格永远下发不出去。 */
