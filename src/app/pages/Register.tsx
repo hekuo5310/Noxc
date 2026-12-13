@@ -220,7 +220,7 @@ export default function RegisterPage() {
             <div className="reg-note-count">管理员审核时会看到这段说明。<span>{noteCount} / 200</span></div>
 
             {/* DC 积分优惠码：注册时直接抵扣本次消耗，留空则不抵扣 */}
-            <div style={{marginTop: "18px"}}>
+            <div id="dcWrap" style={{marginTop: "18px"}}>
               <label data-en="Points discount code (optional)">积分优惠码 <em style={{opacity:.6,fontWeight:400}}>选填</em></label>
               <input id="discountCode" className="input mono" placeholder="DC-XXXXXX"
                      autoComplete="off" spellCheck={false} style={{textTransform: "uppercase", letterSpacing: ".06em"}} />

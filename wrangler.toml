@@ -47,6 +47,10 @@ database_id = "00000000000000000000000000000000"
 # 默认 Zone 仍沿用现有的 CF_ZONE_ID（meoy.top），不要因为首推就更换 Zone ID。
 # CI 的 Variables（ROOT_DOMAIN / ROOT_DOMAINS / CF_ZONE_IDS）会覆盖这里的默认值。
 ROOT_DOMAIN = "meoy.top"
+# 全站 NL 统一价（2026-12-13 起取消积分制度）：除 zerexa 合作后缀外，
+# 所有域名一律 10 NL/个，走 NodeLoc 收银台；积分 / 免费 / 优惠码渠道停用。
+# 后台「站点设置 → 指定域名 NL 注册 → 全站 NL 统一价」可覆盖这个值。
+NL_FLAT_PRICE = "10"
 # 多根域名（可选）：不填则只用上面的 ROOT_DOMAIN
 # 允许申请的根域名列表，逗号分隔
 ROOT_DOMAINS = ""

@@ -1212,6 +1212,13 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
               <div class="hint">系统基线始终生效，包含 ai、dash、nic、www、mail、admin、whois 等，不能在这里删除。</div>
               <div class="hint">用逗号分隔，保存后立即生效，无需重新部署；管理员仍可自建保留名称。留空表示只使用系统基线。</div>
               <div style="margin-top:10px;border-top:1px solid var(--zx-hair, #e6e6e6);padding-top:10px">
+                <div style="margin-bottom:12px;padding:10px;border:1px dashed var(--line);border-radius:10px">
+                  <div class="hint" style="margin-bottom:8px"><b>全站 NL 统一价（积分制度已取消）</b> · 除 zerexa 合作方后缀外，
+                    <b>所有域名一律用 NL 支付</b>，积分 / 免费 / 优惠码注册渠道全部关闭；付款走 NodeLoc 官方收银台，
+                    服务端确认到账后自动开通。zerexa 域名（fj.kg / awa.bz / 3fmc …）仍走合作方限时价，不受此价影响。</div>
+                  <div><span class="dim">统一价格（NL / 个）</span><input id="sNlFlatPrice" type="number" min="1" max="1000000" placeholder="10" value="${esc(s.nl_flat_price ?? '10')}"></div>
+                  <div class="hint" style="margin-top:6px">正整数有效；取消积分支付后不提供「0 = 关闭」入口。管理员自建与 zerexa 站长 B2B 代注册接口仍豁免。</div>
+                </div>
                 <div class="hint" style="margin-bottom:8px"><b>指定域名 · 用 NodeLoc 能量（NL）注册</b> · 在下面写 <span class="mono">abc=20</span>，注册页输入 abc 就会显示「用 20 NL 兑换（≈60 积分）」。系统保留名（www / mail …）仍按默认价，也照样能买。<b>比例对齐能量充值：1 NL = 3 积分，20 NL = 60 积分</b>，改能量页「每 100 能量兑换积分数」（默认 300）等值显示会跟着变。</div>
                 <label class="check"><input type="checkbox" id="sReservedNlEnabled" ${String(s.nl_reserved_nl_enabled ?? '0') === '1' ? 'checked' : ''}> 启用「指定域名 NL 注册」</label>
                 <div class="grid2" style="margin-top:8px">
@@ -1559,6 +1566,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             footerIcpHtml: document.getElementById('sFooterIcpHtml').value,
             footerContactHtml: document.getElementById('sFooterContactHtml').value,
             reservedLabels: document.getElementById('sReservedLabels').value,
+            nlFlatPrice: document.getElementById('sNlFlatPrice')?.value ?? '10',
             reservedNlEnabled: !!document.getElementById('sReservedNlEnabled')?.checked,
             reservedNlDefault: document.getElementById('sReservedNlDefault')?.value,
             reservedNlPrices: document.getElementById('sReservedNlPrices')?.value,

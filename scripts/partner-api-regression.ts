@@ -1896,6 +1896,57 @@ async function run() {
   check(uBroken !== uRoute && /if \(scope === 'root' && pInfo\)/.test(uRoute),
     'U7 · 反向对照：拆掉服务端硬闸，U1/U2 会真的失败');
 
+  /* ── V. 全站 NL 统一价：取消积分制度 + 非 zerexa 10 NL/个 ───────────
+     真跑与网页同一套路由：/check 报价、普通/免费/DC 注册硬闸、
+     合作后缀不吃 10、合作方 B2B 代注册豁免、下单报价同源。 */
+  env.NL_FLAT_PRICE = '10';
+  invalidateSettings();
+  asUser(2);
+  const vCheck = await j(await get('/api/subdomains/check?label=vflat&root=noxc.uk'));
+  check(vCheck.nlReserve?.price === 10 && vCheck.nlReserve?.source === 'flat'
+    && vCheck.nlReserve?.flatMode === true && vCheck.nlOnly === true,
+    'V1 · 真跑 /check：本站后缀任意名称 10 NL、flat 源、只给 NL 兑换按钮');
+  const vReg = await j(await post('/api/subdomains', { label: 'vflat', root: 'noxc.uk' }));
+  check(vReg.success === false && vReg.flatRequired === true && vReg.nlPrice === 10,
+    'V2 · 真跑普通注册：409 flatRequired，积分支付渠道已关闭');
+  const vDc = await j(await post('/api/subdomains',
+    { label: 'vflat', root: 'noxc.uk', discountCode: 'DC-XXXX' }));
+  check(vDc.success === false && vDc.flatRequired === true,
+    'V3 · 带优惠码也拦在扣积分 / 抵扣之前，券不会被消耗');
+  const vFree = await j(await get('/api/subdomains/check?label=vfree&root=noxc.uk'));
+  check(vFree.nlOnly === true && Number(vFree.cost) >= 0,
+    'V4 · 即使是 0 分免费后缀也只给 NL 通道（/check 不泄漏积分入口）');
+  const vZ = await j(await get('/api/subdomains/check?label=vzerexa&root=fj.kg'));
+  check(vZ.nlReserve?.price === PARTNER_PROMO_PRICE
+    && vZ.nlReserve?.flatMode !== true && vZ.nlReserve?.partnerMode === true,
+    'V5 · zerexa 后缀仍是合作方限时价 50 NL，不落入 10 NL');
+  asUser(1);
+  const vSvc: any = await j(await get('/api/admin/partner'));
+  const vKey = String(vSvc.serviceAccount?.apiKey || '');
+  asUser(2);
+  if (vKey) {
+    /* 纯测试造数：前面各段已消耗服务账号积分，这里补足余额，
+       让 V6 只检验「flat 模式下 B2B 豁免」这一件事，不掺积分余额变量。 */
+    raw.prepare('UPDATE user_points SET points = 1000 WHERE user_id = ?')
+      .run(Number(vSvc.serviceAccount.userId));
+    const vB2b = await j(await post('/api/partner/v1/domains',
+      { label: 'vflat-b2b', root: 'noxc.uk' }, bearer(vKey)));
+    check(vB2b.success === true && String(vB2b.fqdn || '').includes('vflat-b2b.noxc.uk'),
+      'V6 · 真跑：zerexa 站长 B2B 代注册接口豁免，合作上架链路不被误伤');
+  } else {
+    check(false, 'V6 · 真跑：zerexa 站长 B2B 代注册接口豁免（缺专用 key，断言保留）');
+  }
+  const vOffer = await nlOfferOf(env, 'vflat', false, true, 'noxc.uk');
+  const vOfferZ = await nlOfferOf(env, 'vzerexa', false, true, 'fj.kg');
+  check(vOffer.price === 10 && vOfferZ.price === PARTNER_PROMO_PRICE,
+    'V7 · 收银台下单 / 查单确认共用的 nlOfferOf 与 /check 逐字段一致');
+  const vSub = read('src/routes/subdomains.ts');
+  const vBroken = vSub.replace('if (nl.flatMode && !partnerApiSource) {', 'if (false) {');
+  check(vBroken !== vSub && /if \(nl\.flatMode && !partnerApiSource\)/.test(vSub),
+    'V8 · 反向对照：拆掉硬闸，V2/V3/V6 会真的失败');
+  delete env.NL_FLAT_PRICE;
+  invalidateSettings();
+
   /* ── H. 静态防回流 + 零硬编码令牌 + 反向对照 ───────────────────── */
   const idx = read('src/index.ts');
   const lib = read('src/lib/partnerApi.ts');

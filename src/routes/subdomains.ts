@@ -364,7 +364,22 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
      放在占用校验之前，提示更明确；管理员自建不受限。 */
   if (!isAdmin && !paidNl) {
     const nl = await nlOfferOf(c.env, v.label, !!lk.isReserved, !!lk.available, reqRoot);
-    if (nl.enabled && nl.exclusive) {
+    /* ★ 取消积分制度（2026-12-13）：全站 NL 统一价启用时，普通申请 /
+       免费后缀 / 优惠码 / 用户 API key 一律不得拿走域名，只能走 NodeLoc
+       收银台。放在积分余额、DC 抵扣、AI 审核之前 —— 报价链路万一异常
+       （enabled=false）也拦得住，绝不静默退回积分支付。
+       唯一豁免是合作方站长的 B2B 代注册接口（opts.source='partner-api'）：
+       那是「我方上架后缀给 zerexa」的对端通道，用专用无限额服务账号，
+       本来就不扣积分、不走本站收银台，不属于用户注册。 */
+    const partnerApiSource = opts.source === 'partner-api';
+    if (nl.flatMode && !partnerApiSource) {
+      return fail(c,
+        `本站域名统一使用 NL 支付：请在注册页点「用 ${nl.price} NL 兑换」前往 NodeLoc 收银台（积分 / 免费 / 优惠码已停用）`,
+        409, { nlRequired: true, nlPrice: nl.price, flatRequired: true });
+    }
+    /* 同一条 B2B 豁免也要覆盖旧的「逐名/指定后缀专售」分支，否则 zerexa
+       站长调 /api/partner/v1/domains 上架本站后缀时会被要求去用 NL 兑换。 */
+    if (nl.enabled && nl.exclusive && !partnerApiSource) {
       return fail(c,
         `该域名需使用 ${nl.price} NL（≈${nl.pointsEquivalent} 积分）兑换，请在注册页点「用 NL 兑换」`,
         409, { nlRequired: true, nlPrice: nl.price, pointsEquivalent: nl.pointsEquivalent });

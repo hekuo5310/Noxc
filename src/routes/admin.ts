@@ -27,6 +27,7 @@ import { normalizeReservedExtra, reservedOverview } from '../lib/reserved.js';
 import {
   parseReservedNlPrices, serializeReservedNlPrices, normalizeRoot,
   RESERVED_NL_KEYS, RESERVED_NL_DEFAULT_PRICE, RESERVED_NL_ROOT_DEFAULT_PRICE,
+  NL_FLAT_PRICE_KEY, NL_FLAT_DEFAULT_PRICE, parseFlatNlPrice,
 } from '../lib/reservedNl.js';
 import { nodelocConfig, maskSecret, NODELOC_CALLBACK_PATH, NODELOC_PROFILES_KEY,
          nodelocPublicProfiles, httpsCallbackUrl } from '../lib/nodeloc.js';
@@ -37,6 +38,7 @@ import {
   parseOAuthProfiles, mergeSubmittedProfiles, serializeOAuthProfiles,
 } from '../lib/oauthProfiles.js';
 import { parseRootRegLimits, serializeRootRegLimits } from '../lib/rootLimits.js';
+import { invalidatePublicConfig } from '../lib/configCache.js';
 import { parsePausedRoots, serializePausedRoots } from '../lib/applyGate.js';
 import { invalidateSettings } from '../lib/settingsCache.js';
 import { clearAnynsConfigCache, anynsTokenSource,
@@ -477,6 +479,11 @@ app.get('/settings', async (c) => {
   if (raw.nl_reserved_nl_prices === undefined) items.nl_reserved_nl_prices = '';
   if (raw.nl_reserved_nl_all === undefined) items.nl_reserved_nl_all = '0';
   if (raw.nl_reserved_nl_exclusive === undefined) items.nl_reserved_nl_exclusive = '1';
+  // 全站 NL 统一价（取消积分支付）：老库没写过就显示与部署变量一致的默认值
+  if (raw[NL_FLAT_PRICE_KEY] === undefined) {
+    items[NL_FLAT_PRICE_KEY] = String(parseFlatNlPrice(c.env.NL_FLAT_PRICE)
+      || NL_FLAT_DEFAULT_PRICE);
+  }
   // 滑块验证：老库没跑新迁移时显示实际生效的默认值（默认开启 + 四张图）
   if (raw.captcha_enabled === undefined) items.captcha_enabled = '1';
   if (raw.captcha_images === undefined) items.captcha_images = 'typhoon,meoy,miku,cloud';
@@ -911,6 +918,17 @@ app.post('/settings', async (c) => {
     const next = normalizeReservedExtra(body.reservedLabels);
     await set('reserved_labels', next);
     await audit(c, u.id, 'admin.reserved-labels', 'site', next || '(清空额外名单)');
+  }
+  /* ★ 全站 NL 统一价（取消积分制度）：非 zerexa 后缀一律这个价走收银台。
+     后台改价存 settings，优先级高于 wrangler.toml 里的部署变量。
+     只接受正整数；不提供「0 = 关闭」入口，避免误把积分支付放回来。 */
+  if (body.nlFlatPrice !== undefined) {
+    const price = parseFlatNlPrice(body.nlFlatPrice);
+    if (!price) return fail(c, '全站 NL 统一价需为 1–1000000 的整数（取消积分支付后不可关闭）');
+    await set(NL_FLAT_PRICE_KEY, String(price));
+    await audit(c, u.id, 'admin.nl-flat-price', 'site', `${price} NL / 个`);
+    invalidateSettings();
+    invalidatePublicConfig();
   }
   /* 保留域名 NL 兑换：开关 / 默认价 / 逐名定价，保存即生效。
      价格只接受 0–1000000 的整数，逐名表非法项由解析器静默丢弃。 */

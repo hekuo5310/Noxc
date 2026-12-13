@@ -4286,3 +4286,60 @@ mock R2，纯 JS 不依赖 node:sqlite，登记在 CI 的 Node 20 常规段）�
 **影响面**：所有 `.tablewrap` 表格（我的域名 / DNS 记录 / 工单 / 管理后台 /
 积分日志）统一受益；`.np-table`、`.ak-table` 等不带 `.tablewrap` 的表格
 只是恢复直角单元格，无其它变化。schema.sql 未改。
+
+
+#### Z.41 · 取消积分制度：全站 NL 支付，非 zerexa 域名 10 NL/个（2026-12-13）
+
+**口径**：「取消积分制度，改为所有域名使用 NL 支付；除 zerexa 域名之外，
+所有域名都是 10 NL/个」。分两步落地：**前面**把所有注册渠道收成 NL 收银台，
+**后面**把非合作方后缀统一到 10 NL/个。
+
+仓库里另一位 AI 已先写了一半（`src/lib/reservedNl.ts` 的 `nl_flat_price`
+统一价、`flatMode` 报价、专售与优先级），本轮把它取回整合、补齐服务端硬闸、
+前端文案、后台改价入口与部署默认值，并加专项回归。远端另外 4 个提交
+（液态玻璃容器、表格胶囊、i18n 词条修复）也已快进合入基线。
+`src/lib/bridge.ts` / `src/lib/federation.ts` / `src/routes/federation.ts`
+是「站点接驳 / 合作站接入」的未挂载草稿，本轮只读未纳入提交。
+
+**前面：积分不再是域名支付手段**
+
+- `createDomainCore` 在 `flatMode` 下、积分余额 / DC 抵扣 / AI 审核 **之前**
+  一律 409 `flatRequired`：普通申请、0 分免费后缀、优惠码、用户 API key
+  注册全部拦下；`/check` 的 `nlOnly` 让注册页只给「用 10 NL 兑换」按钮。
+  即使报价链路异常 `enabled=false` 也不会静默退回积分支付。
+- 唯一豁免是 `opts.source='partner-api'`（zerexa 站长的 B2B 代注册接口）：
+  用专用无限额服务账号，本来就不扣积分、不走本站收银台，属于合作上架通道。
+  管理员自建也照旧豁免。
+- 注册页统一价卡片不再显示「≈ 多少积分」「不扣本站积分」，积分优惠码
+  输入区（`#dcWrap`）整个收起；收银台订单描述与审计也不再挂等值积分。
+- 积分余额 / 签到 / 奖励 / 能量兑换积分等历史数据**没有删除**，只是不再
+  参与域名注册支付；避免动表结构与历史流水。
+
+**后面：10 NL/个，zerexa 除外**
+
+- `wrangler.toml` 注入 `NL_FLAT_PRICE = "10"`；后台「站点设置 → 指定域名
+  NL 注册 → 全站 NL 统一价」可改价，**settings 优先于部署变量**，改完
+  `invalidateSettings()` + `invalidatePublicConfig()` 立即生效。
+  只接受正整数，**不提供 0 = 关闭**入口（防误把积分支付放回来）。
+- `nlOfferOf` 价格优先级：全站统一价 > 逐名 > 指定后缀 > 合作限时价 >
+  保留名默认价；`flatMode = flatPrice > 0 && !isPartnerRoot`，合作白名单
+  （`partner_api_config.roots`）只看名单不看通道开关，所以 `fj.kg` /
+  `awa.bz` / `3fmc` / `mikufans` 永远保持合作方限时价（促销 50 NL，
+  12/31 后 150 NL），不会掉进 10 NL。
+- `/api/config` 新增 `nlFlatPrice` / `nlFlatEnabled`，与 `/check`、
+  `/api/energy/reserved/redeem` 下单、查单确认共用同一份
+  `reservedNlConfig`（settingsCache，稳态 0 次额外 D1）。下单金额锁 10 NL，
+  收银台确认后由 `settle()` 开通，积分池零扣减。
+- 回归环境没有部署变量也没有 settings 时 `flatPrice=0`，旧的分模式定价
+  断言全部保持，不炸历史回归。
+
+**验证**：新增 `scripts/nl-flat-regression.ts` 37 项（真跑 `nlOfferOf` /
+`reservedNlConfig` + 内存 settings：任意名称/保留名/单字都 10 NL、逐名与
+指定后缀价被覆盖、zerexa 四个后缀不吃 10、后台改价优先、非法价拒绝、
+无配置环境回落旧模式；静态防回流；5 条反向对照），
+`partner-api-regression.ts` 新增 V 段真跑路由（/check 报价、普通注册 409、
+收银台下单金额、合作后缀不受影响）。全量回归 0 失败，schema.sql 未改。
+
+**操作**：前端 JS 改了，**强清一次缓存**再看注册页；后台改价后带 `?_=`
+强刷一次配置。之前那些工单里的「积分不足 / 退回 NL」口径自本轮起不再
+适用于新注册，历史订单与补发链路照旧。

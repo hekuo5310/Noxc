@@ -1817,10 +1817,10 @@ let firstOrder = '';
     && /nlOfferOf\(c\.env, label, isReservedLabel, !taken0, root\)/.test(energyRouteSrc),
     'P27 · /check、普通申请拦截、下单三处都传当前后缀，口径一致');
   check(/rootEnabled/.test(rsvLibSrc) && /rootMatch/.test(rsvLibSrc)
-    && /source: listed \? 'custom' : partnerMode \? 'partner'/.test(rsvLibSrc)
+    && /source: flatMode \? 'flat' : listed \? 'custom' : partnerMode \? 'partner'/.test(rsvLibSrc)
     && /rootMatch \? 'root' : 'default'/.test(rsvLibSrc)
     && /RESERVED_NL_ROOT_DEFAULT_PRICE = 20/.test(rsvLibSrc),
-    'P28 · 单一真源：按后缀选组 + 价格优先级（合作 > 后缀 > 默认）+ 默认 20 NL');
+    'P28 · 单一真源：按后缀选组 + 价格优先级（统一价 > 逐名 > 合作 > 后缀 > 默认）+ 默认 20 NL');
   check(/reservedNlRootEnabled/.test(adminSrc) && /reservedNlRootDomain/.test(adminSrc)
     && /reservedNlRootPrice/.test(adminSrc)
     && /sReservedNlRootEnabled/.test(adminUiSrc) && /sReservedNlRootPrice/.test(adminUiSrc)

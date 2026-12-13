@@ -319,6 +319,10 @@ async function buildConfigData(c: any) {
     reservedLabels: reserved,
     // 保留域名 NL 兑换：只下发价格表与开关，不下发任何支付凭据
     reservedNl,
+    /* 全站 NL 统一价（取消积分制度）：前端与第三方据此显示「10 NL/个」；
+       与 /check、下单、查单确认共用同一份 reservedNlConfig，零额外 D1。 */
+    nlFlatPrice: Number(reservedNl?.flatPrice || 0),
+    nlFlatEnabled: !!reservedNl?.flatChannelEnabled,
     // 注册滑块验证：前端据此决定是否渲染，后端注册接口用同一份判定
     captchaEnabled: captcha,
     // NodeLoc 第三方登录：只有后台开启且凭据齐备才显示按钮，不下发任何密钥

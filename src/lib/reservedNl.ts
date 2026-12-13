@@ -64,6 +64,22 @@ export const RESERVED_NL_KEYS = {
 
 /** 默认 20 NL ≈ 60 积分（1:3），对应「用 20 NL 买一个子域名」 */
 export const RESERVED_NL_DEFAULT_PRICE = 20;
+
+/* ── 全站 NL 统一价（取消积分支付，2026-12-13） ──────────────────────────
+   站长口径：「取消积分制度，改为所有域名使用 NL 支付；除 zerexa 域名之外，
+   所有域名都是 10 NL/个」。
+   NL_FLAT_PRICE > 0 时：非 zerexa（合作方 roots）后缀下所有可用名称一律
+   走 NodeLoc 收银台、按这个固定价结算，积分 / 免费 / DC 码渠道全部关闭；
+   zerexa 域名保持原有的限时统一价通道不变。
+   价格读「后台设置 nl_flat_price 优先、部署变量 NL_FLAT_PRICE 兜底」，
+   所以站长在后台能随时改价；<=0 / 非整数一律视为未启用（回归环境保持
+   旧的分模式定价，不炸历史断言）。生产默认值由 wrangler.toml 注入 10。 */
+export const NL_FLAT_PRICE_KEY = 'nl_flat_price';
+export const NL_FLAT_DEFAULT_PRICE = 10;
+export function parseFlatNlPrice(raw: unknown): number {
+  const n = Number(String(raw ?? '').trim());
+  return Number.isInteger(n) && n > 0 && n <= MAX_PRICE ? n : 0;
+}
 /** 指定根域名模式的独立默认价，同样是 20 NL ≈ 60 积分。
     独立于「保留名默认价」，避免旧库里那个 100 NL 默认值把新口径带偏。 */
 export const RESERVED_NL_ROOT_DEFAULT_PRICE = 20;
@@ -272,7 +288,14 @@ export async function reservedNlConfig(env: any) {
   const partnerChannelEnabled = partnerEnabled && partnerRoots.length > 0;
   const channelEnabled = enabled || rootEnabled;
   const pointsPerEnergy = await nlPointsPerEnergy(env);
+  /* 后台设置优先（站长可改价），部署变量兜底（wrangler.toml 默认 10）。 */
+  const flatSetting = await readSetting(env, NL_FLAT_PRICE_KEY);
+  const flatPrice = parseFlatNlPrice(
+    String(flatSetting ?? '').trim() || env?.NL_FLAT_PRICE);
   return {
+    /** >0 = 全站 NL 统一价已启用（非 zerexa 域名一律这个价） */
+    flatPrice,
+    flatChannelEnabled: flatPrice > 0,
     enabled, defaultPrice, prices, allNames, exclusive,
     rootEnabled, rootDomain, rootPrice,
     partnerEnabled, partnerPrices, partnerDefaultPrice, partnerSchedule,
@@ -292,9 +315,11 @@ export type NlOffer = {
   configEnabled: boolean;
   price: number;
   defaultPrice: number;
-  /** custom = 逐名指定；partner = 合作后缀限时统一价；
+  /** flat = 全站统一价；custom = 逐名指定；partner = 合作后缀限时统一价；
       root = 指定后缀统一价；default = 保留名默认价 */
-  source: 'custom' | 'partner' | 'root' | 'default';
+  source: 'flat' | 'custom' | 'partner' | 'root' | 'default';
+  /** 全站 NL 统一价已启用且该后缀不归 zerexa：注册链路据此硬闸 */
+  flatMode: boolean;
   /** 当前名称是否命中「指定根域名用 NL 注册」 */
   rootMode: boolean;
   /** 生效的指定后缀（后台展示用） */
@@ -342,6 +367,10 @@ export async function nlOfferOf(
   /* 复用 reservedNlConfig 里读好的合作后缀白名单，避免重复解析 settings */
   const partnerRoots: string[] = cfg.partnerRoots || [];
   const isPartnerRoot = !!(partnerRootNorm && partnerRoots.includes(partnerRootNorm));
+  /* ★ 「除 zerexa 域名之外」：只有不属于合作方开放后缀的域名吃统一价。
+     哪怕合作通道被关掉（partnerEnabled=0 / 表里写 0），zerexa 后缀也不会
+     掉进 10 NL 分支 —— 判定只看白名单，不看通道开关。 */
+  const flatMode = cfg.flatPrice > 0 && !isPartnerRoot;
   const tableHit = Object.prototype.hasOwnProperty.call(cfg.partnerPrices, partnerRootNorm);
   const tablePrice = tableHit ? cfg.partnerPrices[partnerRootNorm] : cfg.partnerDefaultPrice;
   /* ★ 限时统一价（2026-12-11 站长口径）：所有合作后缀一律按当前阶段价，
@@ -360,27 +389,28 @@ export async function nlOfferOf(
      之前残留的价格表不该悄悄改写该后缀的统一价（两种模式互不干扰）。 */
   const custom = cfg.enabled ? cfg.prices[l] : undefined;
   const listed = custom !== undefined;
-  /* 价格优先级：逐名 > 后缀 > 保留名默认价 */
-  const price = listed ? custom : partnerMode ? partnerPrice!
+  /* 价格优先级：全站统一价 > 逐名 > 后缀 > 保留名默认价 */
+  const price = flatMode ? cfg.flatPrice : listed ? custom : partnerMode ? partnerPrice!
     : rootMatch ? cfg.rootPrice : cfg.defaultPrice;
 
   /* 名单里显式写 0 = 这个名称彻底不开放 NL（即使它是保留名/全开/指定后缀） */
   const hardOff = listed && price <= 0;
   /* 只有「对应模式真的开着」才给报价：只开了根域名模式时，
      别的后缀上的保留名不能顺带拿到 NL 报价。 */
-  const eligible = partnerMode || rootMatch
+  const eligible = flatMode || partnerMode || rootMatch
     || (cfg.enabled && (listed || isReserved || (cfg.allNames && available)));
-  /* 合作后缀不依赖「指定域名/指定根域名」总开关：它自己就是一条独立通道 */
-  const channelOn = partnerMode || cfg.channelEnabled;
+  /* 统一价是独立通道：不依赖「指定域名 / 指定根域名 / 合作后缀」任何开关 */
+  const channelOn = flatMode || partnerMode || cfg.channelEnabled;
   const enabled = channelOn && !hardOff && price > 0 && eligible
     && (isReserved || available);
 
   return {
     enabled,
-    configEnabled: partnerMode || cfg.channelEnabled,
+    configEnabled: flatMode || partnerMode || cfg.channelEnabled,
+    flatMode,
     price: price > 0 ? price : 0,
     defaultPrice: cfg.defaultPrice,
-    source: listed ? 'custom' : partnerMode ? 'partner'
+    source: flatMode ? 'flat' : listed ? 'custom' : partnerMode ? 'partner'
       : rootMatch ? 'root' : 'default',
     rootMode: rootMatch,
     partnerMode,
@@ -395,7 +425,9 @@ export async function nlOfferOf(
        关闭全局 exclusive 开关则允许积分并行。 */
     /* 合作后缀一律专售：关掉全局 exclusive 也不允许积分并行，
        否则用户能用免费/优惠码渠道绕过站长与对方定好的 NL 价格。 */
-    exclusive: partnerMode || (cfg.exclusive && (rootMatch || (!isReserved && (listed || cfg.allNames)))),
+    /* 统一价一律专售，关掉全局 exclusive 也不能用积分 / 免费渠道绕过 */
+    exclusive: flatMode || partnerMode
+      || (cfg.exclusive && (rootMatch || (!isReserved && (listed || cfg.allNames)))),
     pointsPerEnergy: cfg.pointsPerEnergy,
     pointsEquivalent: price > 0 ? Math.floor(price * cfg.pointsPerEnergy) : 0,
   };

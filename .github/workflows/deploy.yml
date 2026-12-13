@@ -115,6 +115,9 @@ jobs:
       # 工单系统重做：收件箱双栏 + 大输入框 + 图片上传/鉴权读取
       - name: 工单系统重做回归
         run: npx tsx scripts/tickets-regression.ts
+      # 全站 NL 统一价：取消积分制度、非 zerexa 域名 10 NL/个
+      - name: 全站 NL 统一价回归
+        run: npx tsx scripts/nl-flat-regression.ts
       # 自助验证写入位置：根域名按当前域名推导，合作域名不越界写根
       - name: 自助验证写入位置回归
         run: npx tsx scripts/verify-scope-regression.ts

@@ -68,13 +68,20 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
     var p = Number(o.price || 0);
     var eq = Number(o.pointsEquivalent || 0);
     var ratio = Number(o.pointsPerEnergy || 3);
-    var kind = o.rootMode ? '指定后缀 · NL 注册' : (o.isReserved ? '系统保留域名' : '指定域名');
-    var eqText = eq > 0 ? ' <span class="dim">≈ ' + eq + ' 积分（1 NL = ' + ratio + ' 积分）</span>' : '';
+    /* ★ 取消积分制度（2026-12-13）：全站统一价模式下不再显示「≈ 多少积分」
+       这类等值换算，也不再提「不扣本站积分」—— 积分根本不是支付手段了。 */
+    var isFlat = o.source === 'flat' || o.flatMode;
+    var kind = isFlat ? '全站统一价 · NL 支付' : o.rootMode ? '指定后缀 · NL 注册'
+      : (o.isReserved ? '系统保留域名' : '指定域名');
+    var eqText = (!isFlat && eq > 0)
+      ? ' <span class="dim">≈ ' + eq + ' 积分（1 NL = ' + ratio + ' 积分）</span>' : '';
     var head = compact
       ? '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)"><b>' + kind + '</b> · 也可用 <b>' + p + ' NL</b> 兑换' + eqText + '</div>'
       : '<b>' + kind + '</b> · 可用 <b>' + p + ' NL</b>（NodeLoc 能量）兑换 <span class="mono">' + esc(r.fqdn) + '</span>' + eqText
-        + '<span class="dim"> · ' + (o.source === 'custom' ? '单独定价' : (o.source === 'root' ? '按后缀统一价' : '默认价')) + '</span>'
-        + '<br><span class="hint">付款走 NodeLoc 官方收银台，服务端确认到账后自动开通，不扣本站积分、不需人工审核。</span>';
+        + '<span class="dim"> · ' + (isFlat ? '全部非合作方域名统一价' : (o.source === 'custom' ? '单独定价' : (o.source === 'root' ? '按后缀统一价' : '默认价'))) + '</span>'
+        + '<br><span class="hint">' + (isFlat
+          ? '本站已取消积分支付：所有域名统一用 NL 付款，走 NodeLoc 官方收银台，服务端确认到账后自动开通，不需人工审核。'
+          : '付款走 NodeLoc 官方收银台，服务端确认到账后自动开通，不扣本站积分、不需人工审核。') + '</span>';
     return (compact ? '' : '<div class="alert a-info" style="margin-top:14px">')
       + head
       + '<div style="margin-top:10px"><button type="button" class="btn primary" id="btnNlReserveRedeem">'
@@ -465,6 +472,12 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       /* ★ NL 专售（后台指定的名称 / 全开模式）：只给 NL 兑换卡，
          锁住普通「提交注册」，避免用积分或免费渠道绕过 NL 定价。 */
       nlOnlyNow = !!(r.nlOnly && r.nlReserve && r.nlReserve.enabled);
+      /* 统一只收 NL：积分优惠码输入框整个收起，避免用户以为券还能抵 */
+      var flatNow = !!(r.nlReserve && (r.nlReserve.source === 'flat' || r.nlReserve.flatMode));
+      var dcWrap = document.getElementById('dcWrap');
+      if (dcWrap) dcWrap.style.display = flatNow ? 'none' : '';
+      var dcTipFlat = document.getElementById('discountTip');
+      if (dcTipFlat && flatNow) dcTipFlat.textContent = '';
       var applyBtn = document.getElementById('btnApply');
       if (nlOnlyNow) lockApplyButton(applyBtn);
       else if (!applyLockNow().paused) unlockApplyButton(applyBtn, true);

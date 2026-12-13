@@ -857,7 +857,10 @@ app.post('/reserved/redeem', async (c) => {
   ).bind(id, u.id, 'reserved', amount, 0, cfg.protocol, money,
     fqdn, label, root, ts, ts).run();
 
-  const desc = `Noxc 域名兑换 · ${fqdn} · ${amount} NL（≈${offer.pointsEquivalent} 积分）`;
+  /* 取消积分制度后，统一价订单不再挂「≈ 多少积分」的等值说明 */
+  const desc = offer.source === 'flat'
+    ? `Noxc 域名兑换 · ${fqdn} · ${amount} NL（全站统一价）`
+    : `Noxc 域名兑换 · ${fqdn} · ${amount} NL（≈${offer.pointsEquivalent} 积分）`;
   const r = cfg.protocol === 'epay'
     ? await createEpayOrder(cfg, amount, id, desc)
     : await createOrder(cfg, amount, id, desc);
@@ -873,7 +876,7 @@ app.post('/reserved/redeem', async (c) => {
     'UPDATE nodeloc_energy_orders SET transaction_id = ?, payment_url = ?, updated_at = ? WHERE order_id = ?'
   ).bind(String(r.data.transaction_id || ''), String(r.data.payment_url), now(), id).run();
   await audit(c, u.id, 'energy.reserved.order', id,
-    `${fqdn} 兑换单：${amount} NL ≈ ${offer.pointsEquivalent} 积分（${offer.source === 'custom' ? '逐名指定' : '默认价'}），待付款`);
+    `${fqdn} 兑换单：${amount} NL${offer.source === 'flat' ? '（全站统一价）' : ` ≈ ${offer.pointsEquivalent} 积分`}（${offer.source === 'flat' ? '全站统一价' : offer.source === 'custom' ? '逐名指定' : '默认价'}），待付款`);
   return ok(c, {
     orderId: id, paymentUrl: String(r.data.payment_url),
     amount, fqdn, pointsEquivalent: offer.pointsEquivalent,
