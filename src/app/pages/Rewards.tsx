@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { mountRewards } from '../legacy/rewards';
 import { refreshRuntime, cleanupPage, navigate } from '../lib/runtime';
 
-/** Rewards —— 由 rewards.html 迁移，页面结构与交互逻辑 100% 保留 */
+/** 兑换码 / 域名永久化 —— Z.47：积分制度下线后只保留 V 码与 PE 码 */
 export default function RewardsPage() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -24,33 +24,20 @@ export default function RewardsPage() {
       <main className="main"><div className="main-in">
       
         <div className="page-head">
-          <h1 className="page-title">奖励中心</h1>
-          <p className="page-sub" data-en="Complete tasks and redeem codes for domains, quota and points">完成任务、用兑换码兑换域名永久化、配额与积分</p>
+          <h1 className="page-title" data-en="Perpetual Domains · Redeem Codes">域名永久化 · 兑换码</h1>
+          <p className="page-sub" data-en="Redeem V codes to make a domain perpetual, or PE codes for extra quota">用 V 码把域名永久化，或用 PE 码增加注册配额</p>
         </div>
       
-        {/* 组合任务：绑定 NodeLoc + Star 项目，两项都完成才发 3000 积分 */}
-        <div className="card" id="comboCard">
-          <h2 data-en="Task reward · 3000 points">任务奖励 · 3000 积分</h2>
-          <div className="hint" style={{margin: "-4px 0 12px"}}
-               data-en="Complete BOTH tasks below to receive 3000 points once per account.">
-            完成以下<b>两项</b>任务，即可一次性获得 3000 积分；只完成一项不发，每个账号仅一次。
-          </div>
-          <div id="comboStatus" className="tablewrap"><div className="empty">加载中…</div></div>
-          <div className="row end" style={{marginTop: "12px"}}>
-            <button className="btn primary" id="btnComboCheck" data-en="Check & claim">检查并领取</button>
-          </div>
-        </div>
-
         <div className="card">
           <h2>兑换</h2>
           <div className="row" style={{alignItems: "flex-end", gap: "9px"}}>
             <div style={{flex: "1", minWidth: "200px"}}>
               <label>兑换码</label>
-              <input id="code" placeholder="V-A1B2C3 / PE-XXXXXXX / DC-XXXXXX" autocomplete="off" style={{textTransform: "uppercase"}} />
+              <input id="code" placeholder="V-A1B2C3 / PE-XXXXXXX" autocomplete="off" style={{textTransform: "uppercase"}} />
             </div>
             <button className="btn" id="btnPreview" style={{flex: "0 0 auto"}}>识别</button>
           </div>
-          <div className="hint" id="previewTip" data-en="Enter a code and tap Identify. DC codes are meant to be filled in on the register page to offset points.">输入兑换码后点「识别」，可先确认它是什么类型。DC 码也可以留到注册域名时填写抵扣。</div>
+          <div className="hint" id="previewTip" data-en="Enter a code and tap Identify to see what it does first.">输入兑换码后点「识别」，可先确认它是什么类型。</div>
       
           <div id="permRow" style={{display: "none", marginTop: "12px"}}>
             <label>要永久化的域名（V 码需要）</label>
@@ -70,8 +57,8 @@ export default function RewardsPage() {
             <a className="btn sm ghost" href="/energy" data-en="Open standalone page">打开独立页面 →</a>
           </div>
           <p className="hint" style={{margin: "-4px 0 0"}}
-             data-en="Exchange NodeLoc community energy for site points, or spend points to receive energy. Payment runs on NodeLoc's official checkout; the site credits points only after server-side verification.">
-            用 NodeLoc 社区能量兑换本站积分，或用积分换回能量。付款走 NodeLoc 官方收银台，服务端验签并主动查单确认后才入账；<b>不需要填你的 NodeLoc 密码或令牌</b>。
+             data-en="Register a domain with NodeLoc energy (NL). Payment runs on NodeLoc's official checkout; the site opens the domain only after server-side verification.">
+            域名注册使用 NodeLoc 能量（NL）支付。付款走 NodeLoc 官方收银台，服务端验签并主动查单确认后才开通域名；<b>不需要填你的 NodeLoc 密码或令牌</b>。
           </p>
         </div>
 
@@ -83,9 +70,9 @@ export default function RewardsPage() {
         <div className="card" id="adminBox" style={{display: "none"}}>
           <h2>管理员 · 派发券</h2>
           <div className="hint" style={{margin: "-4px 0 12px"}}
-               data-en="One code per coupon, usable once per account, with a total use limit (default 10000). DC codes offset points when registering a domain; they can also be redeemed here for points balance.">
+               data-en="One code per coupon, usable once per account, with a total use limit (default 10000). V codes make a domain perpetual; PE codes add quota.">
             一张券 = 一个码，所有人都能领，<b>每个账号限用 1 次</b>，券本身有总使用量（默认 10000）。
-            <b>DC 码</b>主要用于<b>注册正常域名时抵扣普通积分</b>，也可在本页直接兑换成等额普通积分余额；<b>单字域名使用独立的单字积分，DC 码不适用</b>。
+            <b>V 码</b>把指定域名变为<b>永久有效</b>；<b>PE 码</b>增加注册配额。积分制度已取消，不再派发 DC 码。
           </div>
           <div className="grid2">
             <div>
@@ -93,7 +80,6 @@ export default function RewardsPage() {
               <select id="gType">
                 <option value="permanent">V 码 · 域名永久化</option>
                 <option value="quota">PE 码 · 配额</option>
-                <option value="points">DC 码 · 积分</option>
               </select>
             </div>
             <div>
@@ -103,7 +89,7 @@ export default function RewardsPage() {
             <div id="gValueWrap" style={{display: "none"}}>
               <label id="gValueLabel">配额数量</label>
               <input id="gValue" type="number" min="1" max="100000" value="1" />
-              <div className="hint" id="gValueHint" data-en="PE = quota amount; DC = points to offset at registration (max 100000).">配额码填增加的数量；积分码（DC）填注册域名时可抵扣的积分数（最多 100000）。</div>
+              <div className="hint" id="gValueHint" data-en="PE = extra quota (max 999).">配额码填增加的配额数量（最多 999）。</div>
             </div>
             <div>
               <label>券总使用量</label>
@@ -140,7 +126,7 @@ export default function RewardsPage() {
             <div className="hint" id="editMeta" style={{margin: "-4px 0 12px"}}></div>
             <div className="grid2">
               <div>
-                <label data-en="Value (quota / points)">面值（配额 / 积分）</label>
+                <label data-en="Value (quota)">面值（配额）</label>
                 <input id="eValue" type="number" min="1" />
                 <div className="hint" data-en="Permanent (V) codes have no value.">永久化券（V 码）没有面值。</div>
               </div>

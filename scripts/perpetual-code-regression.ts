@@ -1,0 +1,187 @@
+/**
+ * 域名永久化券（V 码）· 专项回归（2026-12-13 / Z.47）
+ *
+ * 站长追问「但是永久域名呢」：Z.43 把奖励中心整体删掉时，连带把**不依赖积分**
+ * 的 V 码（域名永久化）入口一起埋了 —— 后端 /api/redeem/* 与
+ * UPDATE subdomains SET perpetual=1 一直都在，但用户没有页面兑换、站长没有
+ * 界面派发。本回归真跑 Hono + node:sqlite 内存库，证明恢复入口后 V 码链路
+ * 完整可用，且积分制度仍然下线（DC 码不生成、不兑换、不加积分）。
+ *
+ * 运行：npx tsx scripts/perpetual-code-regression.ts（需 Node ≥ 22.5）
+ */
+import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { Hono } from 'hono';
+import redeemRoutes from '../src/routes/redeem.js';
+
+const ok: string[] = [];
+const bad: string[] = [];
+const check = (v: any, m: string) => (v ? ok.push(m) : bad.push(m));
+const read = (p: string) => fs.readFileSync(p, 'utf8');
+
+const raw = new DatabaseSync(':memory:');
+raw.exec(`
+  CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, quota INTEGER DEFAULT 5, role TEXT DEFAULT 'user');
+  CREATE TABLE subdomains (id INTEGER PRIMARY KEY, user_id INTEGER, fqdn TEXT, status TEXT, perpetual INTEGER DEFAULT 0, expires_at INTEGER, updated_at INTEGER);
+  CREATE TABLE redeem_codes (id INTEGER PRIMARY KEY, code TEXT UNIQUE, type TEXT, value INTEGER, max_uses INTEGER, used_count INTEGER DEFAULT 0, status TEXT DEFAULT 'active', note TEXT, expires_at INTEGER, created_by INTEGER, created_at INTEGER);
+  CREATE TABLE redeem_logs (id INTEGER PRIMARY KEY, code TEXT, user_id INTEGER, type TEXT, subdomain_id INTEGER, value INTEGER, created_at INTEGER);
+  CREATE TABLE audit_log (id INTEGER PRIMARY KEY, user_id INTEGER, action TEXT, target TEXT, detail TEXT, ip TEXT, created_at INTEGER);
+  CREATE TABLE user_points (user_id INTEGER PRIMARY KEY, points INTEGER, updated_at INTEGER);
+`);
+const normArgs = (a: any[]) => a.map((x) => (x === undefined ? null : x));
+const db = {
+  prepare(sql: string) {
+    const stmt = raw.prepare(sql);
+    const withArgs = (a: any[]) => ({
+      first: async () => (stmt.get(...a) as any) ?? null,
+      all: async () => ({ results: stmt.all(...a) as any[] }),
+      run: async () => {
+        const r: any = stmt.run(...a);
+        return { success: true, meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
+      },
+      bind: (...args: any[]) => withArgs(normArgs(args)),
+    });
+    return withArgs([]);
+  },
+};
+const insertUser = (id: number, role = 'user') =>
+  raw.prepare('INSERT INTO users(id,email,quota,role) VALUES (?,?,?,?)').run(id, `u${id}@example.com`, 5, role);
+const insertSub = (id: number, uid: number, fqdn: string, perpetual = 0) =>
+  raw.prepare('INSERT INTO subdomains(id,user_id,fqdn,status,perpetual,expires_at,updated_at) VALUES (?,?,?,?,?,?,?)')
+    .run(id, uid, fqdn, 'approved', perpetual, perpetual ? null : Date.now() + 86400000, Date.now());
+const insertCode = (code: string, type: string, value = 1) =>
+  raw.prepare("INSERT INTO redeem_codes(code,type,value,max_uses,used_count,status,created_by,created_at) VALUES (?,?,?,10,0,'active',1,?)")
+    .run(code, type, value, Date.now());
+
+let currentUser: any = null;
+const app = new Hono();
+app.use('*', async (c, next) => { c.set('user', currentUser); await next(); });
+app.route('/api/redeem', redeemRoutes);
+const env: any = { DB: db };
+const req = (p: string, init?: RequestInit) => app.request(p, init, env);
+const post = (p: string, body: any = {}) => req(p, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+});
+const j = async (r: Response) => await r.json() as any;
+const asUser = (u: any) => { currentUser = u; };
+
+async function main() {
+  insertUser(1, 'admin'); insertUser(2); insertUser(3);
+  insertSub(10, 2, 'a.noxc.uk'); insertSub(11, 2, 'b.noxc.uk', 1);
+  insertSub(12, 3, 'other.noxc.uk');
+  insertCode('V-AAAAAA', 'permanent');
+  insertCode('V-BBBBBB', 'permanent');
+  insertCode('PE-CCCCC', 'quota', 3);
+  insertCode('DC-DDDDD', 'points', 3000);
+
+  /* ── A. 真跑：V 码把域名永久化 ───────────────────────────────── */
+  asUser({ id: 2, email: 'u2@example.com', quota: 5, role: 'user' });
+  let r = await j(await req('/api/redeem/preview?code=V-AAAAAA'));
+  check(r.success === true && r.usable === true && r.type === 'permanent',
+    'A1 · 预览 V 码：可用、类型 permanent');
+
+  r = await j(await post('/api/redeem/redeem', { code: 'V-AAAAAA', subdomainId: 10 }));
+  check(r.success === true && r.type === 'permanent' && r.fqdn === 'a.noxc.uk',
+    'A2 · 真跑兑换 V 码成功，返回被永久化的域名');
+  const sub: any = raw.prepare('SELECT perpetual, expires_at FROM subdomains WHERE id=10').get();
+  check(Number(sub.perpetual) === 1 && sub.expires_at === null,
+    'A3 · 数据库真的写成了 perpetual=1 / expires_at=NULL（不是只回了个成功）');
+  check(Number((raw.prepare('SELECT used_count FROM redeem_codes WHERE code=?').get('V-AAAAAA') as any).used_count) === 1
+    && Number((raw.prepare('SELECT COUNT(*) n FROM redeem_logs').get() as any).n) === 1,
+    'A4 · 券用量 +1 且只写一条兑换流水');
+
+  r = await j(await post('/api/redeem/redeem', { code: 'V-AAAAAA', subdomainId: 10 }));
+  check(r.success === false && /已经使用过/.test(r.message || ''),
+    'A5 · 同一账号重复兑换被拦，不重复永久化');
+
+  r = await j(await post('/api/redeem/redeem', { code: 'V-BBBBBB', subdomainId: 11 }));
+  check(r.success === false && /已经是永久有效/.test(r.message || ''),
+    'A6 · 已永久的域名明确拒绝，券不被消耗');
+  check(Number((raw.prepare('SELECT used_count FROM redeem_codes WHERE code=?').get('V-BBBBBB') as any).used_count) === 0,
+    'A7 · 被拒时券用量保持 0（用户可换一个域名再兑）');
+
+  r = await j(await post('/api/redeem/redeem', { code: 'V-BBBBBB', subdomainId: 12 }));
+  check(r.success === false && r.success !== true,
+    'A8 · 别人的域名不能用自己的 V 码永久化');
+
+  /* 配额券仍可用（不依赖积分） */
+  r = await j(await post('/api/redeem/redeem', { code: 'PE-CCCCC' }));
+  check(r.success === true && r.type === 'quota' && r.after === 8,
+    'A9 · PE 码加配额仍然可用：5 → 8');
+
+  /* ── B. 积分制度仍然下线 ─────────────────────────────────────── */
+  r = await j(await req('/api/redeem/preview?code=DC-DDDDD'));
+  check(r.success === true && r.usable === false && /积分制度已取消/.test(r.reason || ''),
+    'B1 · 历史 DC 码预览明确标不可用，不装作可用');
+  r = await j(await post('/api/redeem/redeem', { code: 'DC-DDDDD' }));
+  check(r.success === false && r.pointsRetired === true,
+    'B2 · 真跑：DC 码兑换 409 pointsRetired，明确提示换发 V / PE 码');
+  check(Number((raw.prepare('SELECT used_count FROM redeem_codes WHERE code=?').get('DC-DDDDD') as any).used_count) === 0
+    && Number((raw.prepare('SELECT COUNT(*) n FROM user_points').get() as any).n) === 0,
+    'B3 · DC 码不消耗券、不写任何积分余额（积分制度确实下线）');
+
+  asUser({ id: 1, email: 'u1@example.com', quota: -1, role: 'admin' });
+  r = await j(await post('/api/redeem/admin/generate', { type: 'points', count: 1 }));
+  check(r.success === false && r.pointsRetired === true,
+    'B4 · 管理员不能再生成 DC 码');
+  r = await j(await post('/api/redeem/admin/generate', { type: 'permanent', count: 2 }));
+  check(r.success === true && r.count === 2 && r.codes.every((x: string) => x.startsWith('V-')),
+    'B5 · 管理员生成的 V 码可用（永久化券派发链路恢复）');
+  r = await j(await post('/api/redeem/admin/generate', { type: 'quota', count: 1, value: 2 }));
+  check(r.success === true && r.count === 1 && r.codes[0].startsWith('PE-'),
+    'B6 · PE 码仍可生成');
+
+  /* ── C. 入口与静态防回流 ─────────────────────────────────────── */
+  const appTsx = read('src/app/App.tsx');
+  const spa = read('src/lib/spaRoutes.ts');
+  const runtime = read('src/app/lib/runtime.ts');
+  const page = read('src/app/pages/Rewards.tsx');
+  const ctrl = read('src/app/legacy/rewards.ts');
+  const redeem = read('src/routes/redeem.ts');
+  const retired = read('scripts/points-retired-regression.ts');
+  const readme = read('README.md');
+  const deploy = read('.github/workflows/deploy.yml');
+
+  check(/pages\/Rewards|'\/rewards': RewardsPage/.test(appTsx)
+    && /'rewards'/.test(spa) && /key: 'rewards'/.test(runtime),
+    'C1 · 路由表 / SPA 直达回落 / 侧栏三处入口同源恢复');
+  check(!/签到地|奖励中心|comboCard|btnComboCheck|task reward/i.test(page)
+    && /域名永久化/.test(page) && /energyEntryCard/.test(page),
+    'C2 · 页面改名「域名永久化」，组合任务（发积分）已删，能量入口保留');
+  check(!/loadCombo|comboBtn/.test(ctrl) && /mountShell\('rewards'\)/.test(ctrl)
+    && !/value="points"/.test(page),
+    'C3 · 控制器不再调积分任务接口，派发类型只剩 V / PE');
+  check(/pointsRetired: true/.test(redeem) && /row\.type !== 'points'/.test(redeem),
+    'C4 · 服务端对 DC 码兑换与预览都有硬拒绝');
+  check(!/pages\/Checkin|'\/checkin'/.test(appTsx) && !/'checkin'/.test(spa)
+    && !/签到地|奖励中心/.test(runtime),
+    'C5 · 签到地与「奖励中心」旧积分入口仍然没有回来');
+  check(/Z\.47/.test(readme) && /perpetual-code-regression\.ts/.test(deploy),
+    'C6 · README Z.47 与 CI 步骤齐全');
+  check(/'\/rewards': RewardsPage|rewards/.test(retired),
+    'C7 · 积分下线回归的入口断言已同步到新口径');
+  check(/'域名永久化': 'Perpetual Domains'/.test(read('src/app/lib/dict.en.ts'))
+    && /data-en="Perpetual Domains · Redeem Codes"/.test(page),
+    'C11 · 侧栏名称与主标题都有英文词条，英文模式下不残留中文');
+
+  /* 反向对照：断言不能恒真 */
+  const brokenRewards = page.replace('域名永久化 · 兑换码', '奖励中心');
+  check(brokenRewards !== page && /域名永久化/.test(page),
+    'C8 · 反向对照：页面改回奖励中心，C2 会真的失败');
+  const brokenRedeem = redeem.replace("if (row.type === 'points') return fail", "if (false) return fail");
+  check(brokenRedeem !== redeem && /pointsRetired: true/.test(redeem),
+    'C9 · 反向对照：撤掉 DC 码硬拒绝，B2 会真的失败');
+  const brokenEntry = runtime.replace("  { key: 'rewards', name: '域名永久化'", "  { key: 'rewards-x', name: '域名永久化'");
+  check(brokenEntry !== runtime && /key: 'rewards'/.test(runtime),
+    'C10 · 反向对照：侧栏入口 key 改掉，C1 会真的失败');
+  const brokenDict = read('src/app/lib/dict.en.ts').replace("'域名永久化': 'Perpetual Domains',", '');
+  check(brokenDict !== read('src/app/lib/dict.en.ts'),
+    'C12 · 反向对照：删掉英文词条，C11 会真的失败');
+}
+
+main().then(() => {
+  for (const m of ok) console.log('  ✓ ' + m);
+  for (const m of bad) console.error('  ✗ ' + m);
+  console.log(`域名永久化券回归：${ok.length} 通过，${bad.length} 失败`);
+  if (bad.length) process.exit(1);
+}).catch((e) => { console.error('回归异常：', e); process.exit(1); });

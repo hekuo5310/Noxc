@@ -19,6 +19,7 @@ import ShowcasePage from './pages/Showcase';
 import ExternalDomainsPage from './pages/ExternalDomains';
 import EnergyPage from './pages/Energy';
 import ApiConsolePage from './pages/ApiConsole';
+import RewardsPage from './pages/Rewards';
 
 /* 保留旧 URL，书签 / 站内链接 / Worker 重定向全部继续可用 */
 const ROUTES: Record<string, () => JSX.Element> = {
@@ -46,6 +47,8 @@ const ROUTES: Record<string, () => JSX.Element> = {
   '/tickets.html': TicketsPage,
   '/transfer': TransferPage,
   '/transfer.html': TransferPage,
+  '/rewards': RewardsPage,
+  '/rewards.html': RewardsPage,
   '/profile': ProfilePage,
   '/profile.html': ProfilePage,
   '/terms': TermsPage,

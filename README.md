@@ -4567,3 +4567,43 @@ J 段 21 项真跑覆盖。Z.45 也写明：对方通过这组接口上架 Noxc 
 让他按第 7 节联调顺序从 `/status` 走一遍即可。若他上架的域名不在专用服务
 账号名下，接口会明确回 `403 notPartnerDomain`，那时需要站长把该域名转到
 服务账号或重新用 `/api/partner/v1/domains` 上架，不会静默放行。
+
+
+#### Z.47 · 永久域名（V 码）入口被积分下线误删，恢复且不复活积分（2026-12-13）
+
+站长追问「但是永久域名呢」。核查结论：**永久域名本身从来没被删**，被埋掉的
+是「拿到永久域名」的入口。
+
+**还在的**：`subdomains.perpetual` / `expires_at`、`expiry.ts` 的永久判定与
+续期拦截、迁移前已 approved 域名的一次性永久化、`/api/redeem/*` 全套路由、
+`/redeem/redeem` 里 `UPDATE subdomains SET perpetual = 1, expires_at = NULL`
+的 V 码分支、后台券管理（生成 / 列表 / 编辑 / 停用 / 删除）的服务端接口，
+连 `src/app/pages/Rewards.tsx` 与 `src/app/legacy/rewards.ts` 两个文件都还在。
+
+**断掉的**：Z.43 删「奖励中心」时把 `/rewards` 路由、SPA 直达回落、侧栏菜单
+一并删了。于是用户手里的 **V 码没有任何页面可兑换**，站长也进不去派发界面；
+`/rewards` 直达会白屏。V 码不依赖积分，属于连坐误删。
+
+**本轮修法（积分制度保持下线）**
+
+- `/rewards` 恢复为「**域名永久化 · 兑换码**」：路由表 / `SPA_PAGE_NAMES` /
+  `SHELL_NAV` 三处同源，侧栏挂在「用户中心」，旧书签与外链继续可用
+- 页面裁掉**组合任务（发 3000 积分）**、DC 码输入框提示、派发类型里的
+  `points` 选项；控制器删 `loadCombo()`（不再调已 410 的 `/api/points/rewards`）
+- 后台派发区只留 **V 码（永久化）/ PE 码（配额）**，文案与 `data-en` 同步
+- 服务端加硬闸：`/admin/generate` 拒发 DC 码（400 `pointsRetired`）、
+  `/preview` 把历史 DC 码标不可用、`/redeem` 拒兑 DC 码（409，`pointsRetired`）
+  且**不消耗券、不加积分**，明确引导换发 V / PE 码
+- `TYPE_TEXT.points` 只留作历史兑换记录的展示文案，不再有可发放路径
+- 不改表结构、不动已永久化的域名与有效期规则、不动 NL 支付口径
+
+**验证**：新增 `scripts/perpetual-code-regression.ts` 25 项，真跑 Hono +
+node:sqlite 内存库：V 码兑换后 `perpetual=1 / expires_at=NULL` 落库、
+券用量与流水各 1、重复兑换 / 已永久 / 他人域名三种拒绝且不消耗券、
+PE 码加配额 5→8、DC 码预览不可用 / 兑换 409 / 零积分写入 / 拒发、
+三处入口同源、静态防回流与 3 条反向对照。`points-retired-regression.ts`
+A1/A2/A3 断言同步成新口径并补 A3b/A3c 防止「奖励中心」回流。全量回归
+0 失败，schema.sql 未改。
+
+**操作**：前端 JS 改了，**强清一次缓存**；侧栏「域名永久化」进去即可兑换 V 码，
+管理员在同页下方派发。历史 DC 码不会作废也不会再生效，需要站长换发。

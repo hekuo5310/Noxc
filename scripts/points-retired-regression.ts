@@ -36,12 +36,21 @@ const ci = read('.github/workflows/deploy.yml');
 const readme = read('README.md');
 
 /* ── A. 前端入口全删 ─────────────────────────────────────────────── */
-check(!/pages\/Checkin|pages\/Rewards|'\/checkin'|'\/rewards'/.test(appTsx),
-  'A1 · SPA 路由不再有签到地 / 奖励中心');
-check(!/'checkin', 'rewards'|'checkin',/.test(spa) && !/'checkin', 'rewards'/.test(spa),
-  'A2 · SPA 直达回落清单不再包含这两个页面');
+check(!/pages\/Checkin|'\/checkin'/.test(appTsx),
+  'A1 · SPA 路由不再有签到地（积分入口）');
+check(!/'checkin'/.test(spa),
+  'A2 · SPA 直达回落清单不再包含签到地');
 check(!/签到地|奖励中心/.test(runtime),
   'A3 · 侧栏菜单与用户下拉菜单不再有积分入口');
+/* Z.47：/rewards 已恢复为「域名永久化 · 兑换码」，只保留 V 码 / PE 码，
+   不带任何积分语义。这里锁死它不能退回「奖励中心」或重新发积分。 */
+check(/'\/rewards': RewardsPage/.test(read('src/app/App.tsx'))
+  && /'rewards'/.test(read('src/lib/spaRoutes.ts'))
+  && /key: 'rewards'/.test(read('src/app/lib/runtime.ts')),
+  'A3b · 域名永久化入口三处同源恢复（不含积分）');
+check(!/3000 积分|DC-XXXXXX|value="points"|积分兑换码/.test(read('src/app/pages/Rewards.tsx'))
+  && !/loadCombo/.test(read('src/app/legacy/rewards.ts')),
+  'A3c · 恢复后的兑换页不含组合任务 / DC 码 / 积分派发');
 check(!/积分与单字积分池|Points & short pool/.test(docsNav),
   'A4 · 中英文档侧栏不再有积分专页');
 check(!/每日积分|daily points/.test(read('docs-src/index.md') + read('docs-src/en/index.md')),
