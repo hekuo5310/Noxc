@@ -5,11 +5,11 @@
 构造与 Energy.tsx 渲染结果一致的 DOM，验证这次重做的三条硬要求：
 
   · 单栏居中：DOM 里没有侧栏 / 左目录 / 两栏 grid，主卡左右留白相等
-  · 图 2 那张「确认支付」卡：品牌行 / 套餐 / 摘要 / 大按钮 / 小字都在
-  · 几个套餐是活的：点第二档，按钮金额与摘要同步变成 500 能量
+  · 图 2 那张「确认支付」卡：品牌行 / 档位 / 摘要 / 大按钮 / 小字都在
+  · 几个档位是活的：点第二档，按钮金额与摘要同步变成 50 NL
 
 覆盖亮 / 暗、iPad 横 1366 / 竖 820、iPhone 390 / 320，逐个检查零横向溢出、
-套餐可见面积、按钮与文字可读性，并出实拍图。
+档位可见面积、按钮与文字可读性，并出实拍图。
 
 环境没有 Playwright 或 Chromium 时静默退出（不输出 RESULT_JSON），CI 的阻断
 由 scripts/energy-pay-regression.ts 的静态断言承担。
@@ -67,8 +67,8 @@ BODY = '''
   <main class="np-main">
     <div class="np-head">
       <span class="np-kicker">NOXC · ENERGY CHECKOUT</span>
-      <h1>用能量兑换积分</h1>
-      <p>选一个套餐，在 NodeLoc 官方收银台确认支付。服务端验签并主动查单后才会入账。</p>
+      <h1>用 NL 能量注册域名</h1>
+      <p>选一个后缀档位，在 NodeLoc 官方收银台确认支付。服务端验签并主动查单后才会开通域名。</p>
     </div>
     <section class="np-card" id="energyCard">
       <div class="np-card-top">
@@ -76,25 +76,25 @@ BODY = '''
         <span class="np-pill">官方支付</span>
       </div>
       <h2>确认支付</h2>
-      <p class="np-sub">选择下方套餐，然后跳转到 nodeloc.com 用能量付款。</p>
-      <div class="np-plans" role="group" aria-label="能量套餐">
-        <button type="button" class="np-plan on" data-amount="100"><b>100 能量</b><span class="np-eq">→ 300 积分</span></button>
-        <button type="button" class="np-plan" data-amount="500"><b>500 能量</b><span class="np-eq">→ 1500 积分</span></button>
-        <button type="button" class="np-plan" data-amount="1000"><b>1000 能量</b><span class="np-eq">→ 3000 积分</span></button>
+      <p class="np-sub">选择下方后缀档位，然后前往注册页下单，在 nodeloc.com 用能量付款。</p>
+      <div class="np-plans" role="group" aria-label="域名后缀档位">
+        <button type="button" class="np-plan on" data-root="noxc.uk" data-amount="10"><b>.noxc.uk</b><span class="np-eq">10 NL / 个</span></button>
+        <button type="button" class="np-plan" data-root="fj.kg" data-amount="50"><b>.fj.kg</b><span class="np-eq">50 NL / 个</span></button>
+        <button type="button" class="np-plan" data-root="awa.bz" data-amount="50"><b>.awa.bz</b><span class="np-eq">50 NL / 个</span></button>
       </div>
       <div class="np-summary">
-        <div class="np-row"><span>收款应用</span><b>Noxc 能量兑换</b></div>
-        <div class="np-row"><span>商品</span><b id="npItem">Noxc 积分兑换 · 100 能量</b></div>
-        <div class="np-row"><span>金额</span><b class="np-amt" id="npAmount">100 能量</b></div>
-        <div class="np-row"><span>到帐积分</span><b class="np-inf" id="npPoints">+ 300 积分</b></div>
-        <div class="np-row"><span>你的余额</span><b>1280</b></div>
+        <div class="np-row"><span>收款应用</span><b>Noxc 域名注册</b></div>
+        <div class="np-row"><span>商品</span><b id="npItem">.noxc.uk 域名注册</b></div>
+        <div class="np-row"><span>金额</span><b class="np-amt" id="npAmount">10 NL</b></div>
+        <div class="np-row"><span>支付方式</span><b class="np-inf">NodeLoc 能量（NL）</b></div>
+        <div class="np-row"><span>域名交付</span><b>付款确认后自动开通</b></div>
       </div>
-      <button class="np-pay" id="npPay">确认支付 100 能量 →</button>
-      <p class="np-note">确认后跳转 <b>nodeloc.com</b> 官方收银台，能量立即扣除；<b>订单将在 30 分钟后过期</b>。<br />浏览器回跳不算到账，<b>服务端验签 + 主动查单确认后</b>才入账；中途关掉页面可回来点「检查支付」。 当前比例：100 能量 = 300 积分。</p>
+      <button class="np-pay" id="npPay">去注册 10 NL 域名 →</button>
+      <p class="np-note">本站域名统一 <b>10 NL/个</b>；zerexa 合作域名按合作方限时价另计。<br />确认后跳转 <b>nodeloc.com</b> 官方收银台，能量立即扣除；<b>订单将在 30 分钟后过期</b>。<br />浏览器回跳不算到账，<b>服务端验签 + 主动查单确认后</b>才开通域名。</p>
     </section>
-    <details class="np-card np-sec"><summary>本站积分 → NodeLoc 能量</summary><div class="np-sec-body"><p>需要已绑定 NodeLoc 账号。</p></div></details>
-    <details class="np-card np-sec"><summary>我的兑换订单</summary><div class="np-sec-body"><p>还没有兑换订单</p></div></details>
-    <details class="np-card np-sec"><summary>兑换流程与常见问题</summary><div class="np-sec-body"><p>只有服务端查单能推进订单状态。</p></div></details>
+    <details class="np-card np-sec"><summary>域名价格与配额</summary><div class="np-sec-body"><p>自有后缀统一价，合作后缀限时价。</p></div></details>
+    <details class="np-card np-sec"><summary>我的 NL 支付订单</summary><div class="np-sec-body"><p>还没有支付订单</p></div></details>
+    <details class="np-card np-sec"><summary>支付流程与常见问题</summary><div class="np-sec-body"><p>只有服务端查单能推进订单状态。</p></div></details>
     <div class="np-foot">Noxc · 二级域名分发与 DNS 管理 · <a href="/docs/energy.html">Docs</a></div>
   </main>
 </div>
@@ -109,10 +109,9 @@ document.querySelectorAll('.np-plan').forEach(function (b) {
     var a = Number(b.dataset.amount);
     document.querySelectorAll('.np-plan').forEach(function (x) { x.classList.remove('on'); });
     b.classList.add('on');
-    document.getElementById('npAmount').textContent = a + ' 能量';
-    document.getElementById('npItem').textContent = 'Noxc 积分兑换 · ' + a + ' 能量';
-    document.getElementById('npPoints').textContent = '+ ' + (a * 3) + ' 积分';
-    document.getElementById('npPay').textContent = '确认支付 ' + a + ' 能量 →';
+    document.getElementById('npAmount').textContent = a + ' NL';
+    document.getElementById('npItem').textContent = '.' + b.dataset.root + ' 域名注册';
+    document.getElementById('npPay').textContent = '去注册 ' + a + ' NL 域名 →';
   });
 });
 </script>
@@ -197,8 +196,8 @@ def main():
             check(abs(m['left'] - m['right']) <= 10,
                   f'[{label}] 主卡居中，左右留白 {m["left"]} / {m["right"]}px')
             check(m['planCount'] == 3 and all(x['vis'] and x['w'] >= 100 and x['h'] >= 44 for x in m['plans']),
-                  f'[{label}] 3 个套餐都可见且触控面积够（{m["cols"]}）')
-            check('确认支付' in m['payText'] and '100 能量' in m['payText'] and m['payH'] >= 44,
+                  f'[{label}] 3 个后缀档位都可见且触控面积够（{m["cols"]}）')
+            check('去注册' in m['payText'] and '10 NL' in m['payText'] and m['payH'] >= 44,
                   f'[{label}] 主按钮「{m["payText"]}」可见且高度 {m["payH"]}px')
             check(m['payBg'] != m['payColor'] and m['cardBg'] != m['cardColor'],
                   f'[{label}] 按钮与卡片文字/底色有对比，不是糊成一片')
@@ -209,12 +208,12 @@ def main():
             after = pg.evaluate("""() => ({
               pay: document.getElementById('npPay').textContent.trim(),
               amt: document.getElementById('npAmount').textContent.trim(),
-              pts: document.getElementById('npPoints').textContent.trim(),
+              item: document.getElementById('npItem').textContent.trim(),
               on: document.querySelectorAll('.np-plan.on').length
             })""")
-            check('500 能量' in after['pay'] and after['amt'] == '500 能量'
-                  and '1500' in after['pts'] and after['on'] == 1,
-                  f'[{label}] 点第二档后按钮/金额/积分同步变成 500 能量 → 1500 积分')
+            check('50 NL' in after['pay'] and after['amt'] == '50 NL'
+                  and '.fj.kg' in after['item'] and after['on'] == 1,
+                  f'[{label}] 点第二档后按钮/金额/商品同步变成 50 NL / .fj.kg')
 
             out = PREVIEW / f'energy_pay_{label}.png'
             pg.screenshot(path=str(out), full_page=False)
