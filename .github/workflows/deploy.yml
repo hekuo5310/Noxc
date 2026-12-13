@@ -120,9 +120,6 @@ jobs:
         run: npx tsx scripts/points-retired-regression.ts
       - name: 全站 NL 统一价回归
         run: npx tsx scripts/nl-flat-regression.ts
-      # Z.47：域名永久化券（V 码）入口恢复，且不复活积分
-      - name: 域名永久化券回归
-        run: npx tsx scripts/perpetual-code-regression.ts
       # 自助验证写入位置：根域名按当前域名推导，合作域名不越界写根
       - name: 自助验证写入位置回归
         run: npx tsx scripts/verify-scope-regression.ts
@@ -270,6 +267,9 @@ jobs:
       # 与 energy-regression 同处 Node 24 段（node:sqlite 在 Node 20 里不存在）
       - name: 能量卡单闭环回归
         run: npx tsx scripts/energy-stuck-regression.ts
+      # Z.47：域名永久化券（V 码）入口恢复，且不复活积分（node:sqlite 需 24）
+      - name: 域名永久化券回归
+        run: npx tsx scripts/perpetual-code-regression.ts
       # NodeLoc 能量兑换：真跑 Hono + node:sqlite（同样需要 Node 24）
       - name: NodeLoc 能量兑换回归
         run: npx tsx scripts/energy-regression.ts
