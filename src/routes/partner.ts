@@ -16,7 +16,7 @@ import {
   partnerTest, validatePartnerUrl, partnerVisibleRoots, ensurePartnerServiceAccount,
   defaultPartnerConfig, cleanNameservers, PARTNER_ENDPOINTS, partnerManage,
   partnerErrorMessage, partnerDnsBlock, fetchPartnerOpenApi, fetchPartnerRoots,
-  cleanPartnerRoots,
+  cleanPartnerRoots, ownPartnerRoots, splitPartnerRoots,
 } from '../lib/partnerApi.js';
 import { invalidateSettings, readSetting } from '../lib/settingsCache.js';
 import {
@@ -78,7 +78,16 @@ partnerAdminRoutes.post('/partner/config', async (c) => {
 
   const rootsRaw = b.roots === undefined ? cfg.roots : b.roots;
   /* 单标签后缀（handshake / web3 TLD 如 3fmc、mikufans）同样合法 */
-  const roots: string[] = cleanPartnerRoots(rootsRaw, 40);
+  const rootsAll: string[] = cleanPartnerRoots(rootsRaw, 40);
+  /* ★ 对方把本站自有后缀单方面上架到 /api/domains 时，绝不允许写进合作配置：
+     否则本站自己的域名会被按合作方价格售卖、注册与 DNS 全被代理到对方。
+     明确报错比静默剔除好，站长一眼能看出是谁上架了什么。 */
+  const ownSplit = splitPartnerRoots(rootsAll, await ownPartnerRoots(c.env));
+  if (ownSplit.rejected.length) {
+    return fail(c, `本站自有后缀不能作为合作域名上架：${ownSplit.rejected.join('、')}`, 409,
+      { ownRootRejected: true, roots: ownSplit.rejected });
+  }
+  const roots: string[] = ownSplit.kept;
   if (b.enabled !== false && !roots.length) return fail(c, '至少填写一个合作根域名');
 
   const tokenTouched = Object.prototype.hasOwnProperty.call(b, 'token')
@@ -218,8 +227,11 @@ partnerAdminRoutes.post('/partner/roots', async (c) => {
   const cfgNlRoots = await reservedNlConfig(c.env);
   const scheduledRoots = partnerScheduledPrice(cfgNlRoots.partnerSchedule, Date.now());
   const effectivePrices: Record<string, number> = {};
-  for (const d of out.roots.map((x: any) => String(x.domain || ''))) {
+  const ownRoots: string[] = [];
+  for (const x of out.roots) {
+    const d = String(x.domain || '');
     if (!d) continue;
+    if (x.ownRoot) { ownRoots.push(d); continue; }
     effectivePrices[d] = prices[d] === 0 ? 0 : scheduledRoots.price;
   }
   return ok(c, {
@@ -237,6 +249,7 @@ partnerAdminRoutes.post('/partner/roots', async (c) => {
       endsAt: scheduledRoots.endsAt, endsAtIso: scheduledRoots.endsAtIso,
     },
     message: out.message,
+    ownRoots,
   });
 });
 
@@ -340,6 +353,22 @@ partnerAdminRoutes.post('/partner/service-account', async (c) => {
 });
 
 /* ───────────────── B. 单独开给合作方的接口组 ─────────────────────── */
+/** 合作方接口地图：让对方一调 /status 就知道「上架之后还能改 DNS / 改 NS」。
+    kevin387 反馈「更改域名DNS没有接口吗」—— 接口其实在，但只有对话里的一份
+    文档提过，接口自身完全不可发现。这里把 9 个端点与 HTTP 方法显式下发，
+    且只给路径 / 方法，绝不下发任何凭据。 */
+export const PARTNER_SERVICE_ENDPOINTS = {
+  status: 'GET /api/partner/v1/status',
+  roots: 'GET /api/partner/v1/roots',
+  check: 'GET /api/partner/v1/check',
+  domainsList: 'GET /api/partner/v1/domains',
+  domainsCreate: 'POST /api/partner/v1/domains',
+  dnsRecordsGet: 'GET /api/partner/v1/dns/records',
+  dnsRecordsWrite: 'POST /api/partner/v1/dns/records',
+  nameserversGet: 'GET /api/partner/v1/nameservers',
+  nameserversWrite: 'POST /api/partner/v1/nameservers',
+} as const;
+
 export const partnerServiceRoutes = new Hono();
 
 partnerServiceRoutes.use('*', async (c, next) => {
@@ -368,6 +397,14 @@ partnerServiceRoutes.get('/status', async (c) => {
     quotaUnlimited: true,
     visibleRoots: await partnerVisibleRoots(c.env),
     keyPrefix: c.get('partnerAuth').prefix,
+    endpoints: PARTNER_SERVICE_ENDPOINTS,
+    /* 上架后的下一步：改 DNS 记录 / 改 NS 委派都在这里，别再去翻对话记录 */
+    dnsGuide: {
+      records: '/api/partner/v1/dns/records?fqdn={fqdn}',
+      nameservers: '/api/partner/v1/nameservers?fqdn={fqdn}',
+      docs: '/docs/partner-api.html',
+      scope: '仅专用服务账号名下、Noxc 自有后缀的域名；合作镜像域名在对方控制台管理',
+    },
   });
 });
 
@@ -388,7 +425,15 @@ partnerServiceRoutes.get('/domains', async (c) => {
   const { results } = await c.env.DB.prepare(
     'SELECT id, fqdn, label, root_domain, status, note, created_at FROM subdomains WHERE user_id = ? ORDER BY created_at DESC LIMIT 200'
   ).bind(u.id).all();
-  return ok(c, { items: results || [] });
+  return ok(c, {
+    endpoints: PARTNER_SERVICE_ENDPOINTS,
+    items: (results || []).map((d: any) => ({
+      ...d,
+      /* 每条域名直接给出可调用的 DNS 端点，省掉对方自己拼路径 */
+      dnsRecordsUrl: `/api/partner/v1/dns/records?fqdn=${encodeURIComponent(String(d.fqdn))}`,
+      nameserversUrl: `/api/partner/v1/nameservers?fqdn=${encodeURIComponent(String(d.fqdn))}`,
+    })),
+  });
 });
 
 partnerServiceRoutes.post('/domains', async (c) => {

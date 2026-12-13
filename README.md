@@ -4482,3 +4482,88 @@ host 时 `hostMismatch:true` 且 `claim-star` 403；零凭据下发；2 条反�
 **操作**：前端 JS 改了，**强清一次缓存**。若仍显示「当前网址尚未配置对应的
 GitHub OAuth 应用」，去后台 → 站点设置 → 第三方登录 →「备用网址 · 多套应用」
 给这个域名补一组 GitHub 凭据与回调地址即可，本站代码无需再改。
+
+
+#### Z.45 · 对方单方面上架本站自有后缀（2026-12-13）
+
+站长反馈「他单方面上架我的域名」：zerexa 侧把 Noxc 自有后缀（如 `noxc.uk`）
+放进了自己 `/api/domains` 的 `thirdPartyDomains`，对外提供注册。
+
+**为什么这是本站要防的事**：23050a4 的「从 Zerexa 加载后缀」把对方
+`domains + thirdPartyDomains` 合并拉回后台勾选。一旦自有后缀被写进合作配置：
+- `/api/config` 会把它标成合作后缀、按合作方限时价（现在 50 NL）售卖
+- `/check` 与下单走对方 `/api/noxc/register`，DNS 写操作被代理到
+  `/api/noxc/dns/records`、NS 委派走 `/api/noxc/update`
+- 等于对方在自己站点上架了站长的域名，本站配置被反向接管
+
+**锁死链路（唯一真源 = `effectiveRootList`）**
+
+- `partnerApi.ts` 新增 `ownPartnerRoots()` / `splitPartnerRoots()`，
+  与 `/api/config` 的 `rootDomains` 同源（环境变量 + 后台动态添加 − 移除名单），
+  走 settingsCache，稳态 0 次额外 D1
+- `loadPartnerConfig()` 读取时把自有后缀从 `roots` 与 `rootKinds` 一律剔除 ——
+  老库已经被污染的也自动痊愈，所有下游（联调 / 可见后缀 / 定价 / DNS 代理）
+  都不再生效
+- `/api/admin/partner/config` 保存时**明确 409 `ownRootRejected`**，
+  列出被拒的后缀，不静默吞掉；既有配置不被改动
+- `fetchPartnerRoots()` 给拉回的每一项标 `ownRoot`，并在 message 里写明
+  「其中 N 个是本站自有后缀…已标记不可上架」；自有后缀不进 `kinds`、
+  不进后台返回的价格表；`/api/admin/partner/roots` 另回 `ownRoots` 清单
+- 后台「合作方接入」列表里这些项标红「本站自有 · 不可上架」并禁用勾选
+  与价格框，「应用所选后缀」也过滤 disabled 项，状态条给出 ⚠ 告警
+
+**口径边界**：给 zerexa 的 `/api/partner/v1/*` B2B 接口是站长主动给文档与
+专用 key 的**授权**通道，对方通过它注册 Noxc 自有域名属正常合作，本轮不动；
+这里拦的是「对方把自己站点的可注册后缀清单里加上本站后缀」被本站误吸收。
+**对方自己站点展示什么，本站无权修改** —— 需要站长与对方交涉下架；
+本轮保证的是本站配置、价格、注册与 DNS 链路绝不被反向接管。
+
+**验证**：`partner-api-regression.ts` 新增 Y 段 17 项（真跑只配自有后缀时
+`/partner/roots` 标注与 ownRoots 清单、保存 409、老库污染读取剔除、
+`partnerVisibleRoots` 不含自有后缀、合作后缀照常、2 条反向对照），
+共 300 项；全量回归 0 失败，schema.sql 未改。
+
+**操作**：后台「合作方接入」点一次「从 Zerexa 加载后缀」，状态条会直接告诉你
+对方上架了几个本站自有后缀；前端 JS 改了，**强清一次缓存**。
+
+
+#### Z.46 · 对方上架后没有「更改域名 DNS」接口：补可发现性与可转发文档（2026-12-13）
+
+站长转述 kevin387：「他单方面上架我的域名，我同意了、授权了，然后没做更改
+域名 DNS」，聊天里对方原话是「更改域名DNS没有接口吗」，站长回「诶 还真是」。
+
+**先纠偏：接口其实早就有**。Z.32 的 B2B 授权通道 `/api/partner/v1/*` 里，
+`GET/POST /dns/records`（增改删，走网页同一套 buildRecord / 验证锁 /
+暂停解析 / 50 条上限 / 审计）与 `GET/POST /nameservers`（2–10 台整体替换、
+先建后删、失败不破坏旧委派）在 9877ca4 就上线了，`partner-api-regression`
+J 段 21 项真跑覆盖。Z.45 也写明：对方通过这组接口上架 Noxc 自有域名是
+**站长授权的**正常合作，不是越权，本轮不动作用域、不改表结构。
+
+**真缺口是「接口不可发现」**：
+
+- 给合作方的契约只在对话里交付过，**仓库 / 文档站没有任何一份可转发文件**，
+  对方手上的旧文档没有第 9、10 节 → 才会问「没有接口吗」
+- `/status` 只回 partner / visibleRoots / keyPrefix，`/domains` 只回 items，
+  接口自己完全不宣告 DNS 与 NS 端点的存在，对方无从知道上架后往哪改
+
+**本轮补齐**
+
+- `PARTNER_SERVICE_ENDPOINTS` 单一真源（9 个端点 + HTTP 方法），
+  `/status` 下发 `endpoints` 与 `dnsGuide`（带 `{fqdn}` 模板、文档链接、
+  作用域说明），零凭据下发
+- `/domains` 列表每条新增 `dnsRecordsUrl` / `nameserversUrl`，拿到 fqdn
+  即可直接发起下一步
+- 文档站新增 **`docs-src/partner-api.md` 与英文版**，加进中英侧栏：
+  鉴权、9 个端点、上架域名、**改 DNS 记录（curl + 字段 + 幂等）**、
+  **改 NS 委派**、错误标志表、作用域、联调 5 步。可直接把
+  `/docs/partner-api.html` 转给 kevin387 / zerexa 站长
+- 不改鉴权、不改作用域、不改 DNS 后端，纯增可发现性
+
+**验证**：`partner-api-regression.ts` 新增 M 段 10 项（真跑 /status 的
+9 个端点与 dnsGuide、/domains 列表 URL、零凭据泄露；文档 curl 与
+「失败响应没有 code 字段」；2 条反向对照），全量回归 0 失败，schema 未改。
+
+**操作**：前端没动，**不用清缓存**；把 `/docs/partner-api.html` 发给对方，
+让他按第 7 节联调顺序从 `/status` 走一遍即可。若他上架的域名不在专用服务
+账号名下，接口会明确回 `403 notPartnerDomain`，那时需要站长把该域名转到
+服务账号或重新用 `/api/partner/v1/domains` 上架，不会静默放行。

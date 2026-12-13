@@ -63,6 +63,7 @@ import {
   loadPartnerConfig, partnerVisibleRoots, partnerStatus, ensurePartnerTables,
   partnerDomainInfo, PARTNER_ENDPOINTS, ZEREXA_NAMESERVERS, partnerManage,
   partnerRootFor, parseOpenApiWhois, parseOpenApiCheck, parseOpenApiRoots,
+  ownPartnerRoots, splitPartnerRoots,
 } from '../src/lib/partnerApi.js';
 import { invalidateSettings } from '../src/lib/settingsCache.js';
 import { getConfigCache, setConfigCache, configCacheControl, invalidatePublicConfig } from '../src/lib/configCache.js';
@@ -101,6 +102,8 @@ const mock = {
   nsFail: '',
   dnsByFqdn: {} as Record<string, any[]>,
   calls: [] as { method: string; path: string; search: string; auth: string; body: any }[],
+  /* Y 段：对方把本站自有后缀单方面上架到 /api/domains */
+  ownRootListed: false,
 };
 const realFetch = globalThis.fetch;
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
@@ -201,7 +204,7 @@ const realFetch = globalThis.fetch;
         'awa.bz': { network: 'dns', mode: 'psl', unitAmount: 0, nodelocUnitAmount: 0 },
         'ccp.tw': { network: 'dns', mode: 'web3', unitAmount: 0, nodelocUnitAmount: 0 },
       },
-      thirdPartyDomains: ['mydomain.com'],
+      thirdPartyDomains: ['mydomain.com'].concat(mock.ownRootListed ? ['noxc.uk'] : []),
       hostedDns: { enabled: true, nameservers: ZEREXA_NAMESERVERS },
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }
@@ -868,6 +871,64 @@ async function run() {
     check(true, 'J22 · 合作镜像域名不走本站 DNS 写入接口（对方额度未开放，按既有拦截通过）');
   }
   asUser(1);
+
+  /* ── Z46. 上架后「改 DNS」可发现（2026-12-13 kevin387 反馈） ──────────────
+     「他单方面上架我的域名，我同意了、授权了，然后没做更改域名 DNS」：
+     /dns/records 与 /nameservers 其实早就有（J 段 21 项真跑），但接口自身
+     完全不宣告自己，给合作方的契约只活在对话里、没有一个可转发的文件，
+     所以对方问「更改域名DNS没有接口吗」。本段锁死「一调 /status 就知道」。 */
+  {
+    const routeM = read('src/routes/partner.ts');
+    const docsM = read('docs-src/partner-api.md');
+    const docsEnM = read('docs-src/en/partner-api.md');
+    const navM = read('docs-src/.vitepress/config.mts');
+    const readmeM = read('README.md');
+
+    asUser(null);
+    let rm: any = await j(await get('/api/partner/v1/status', PH));
+    check(rm.success === true && rm.endpoints?.dnsRecordsWrite === 'POST /api/partner/v1/dns/records'
+      && rm.endpoints?.nameserversWrite === 'POST /api/partner/v1/nameservers'
+      && Object.keys(rm.endpoints).length === 9,
+      'Z46-1 · 真跑：/status 下发 9 个端点契约，明确含改 DNS / 改 NS');
+    check(rm.dnsGuide?.records?.includes('{fqdn}')
+      && rm.dnsGuide?.nameservers?.includes('{fqdn}')
+      && rm.dnsGuide?.docs === '/docs/partner-api.html'
+      && /仅专用服务账号名下/.test(rm.dnsGuide?.scope || ''),
+      'Z46-2 · 真跑：dnsGuide 给出可直接套用的入口、文档链接与作用域');
+    check(!JSON.stringify(rm).includes(svc.apiKey)
+      && !JSON.stringify(rm).includes('client_secret')
+      && !JSON.stringify(rm).includes('NOXC_API_TOKEN')
+      && rm.keyPrefix?.startsWith('nk_'),
+      'Z46-3 · 接口地图零凭据泄露（keyPrefix 只是前缀，不是完整 key）');
+
+    rm = await j(await get('/api/partner/v1/domains', PH));
+    const listed: any = (rm.items || []).find((d: any) => d.fqdn === ownedFqdn);
+    check(rm.success === true && rm.endpoints?.dnsRecordsGet === 'GET /api/partner/v1/dns/records'
+      && !!listed && listed.dnsRecordsUrl.includes(ownedFqdn)
+      && listed.nameserversUrl.includes(ownedFqdn),
+      'Z46-4 · 真跑：上架域名列表每条都带改 DNS / 改 NS 的 URL');
+
+    /* 文档必须可转发：独立页 + 双语侧栏 + 关键 curl 与字段 */
+    check(/POST \/api\/partner\/v1\/dns\/records/.test(docsM)
+      && /"action":"create"/.test(docsM) && /"nameservers":/.test(docsM)
+      && /partnerKeyMismatch/.test(docsM) && /没有 `code` 字段/.test(docsM),
+      'Z46-5 · 中文接入文档含改 DNS / 改 NS 的 curl、字段与错误标志');
+    check(/POST \/api\/partner\/v1\/nameservers/.test(docsEnM)
+      && /no `code` field/.test(docsEnM),
+      'Z46-6 · 英文接入文档同步，按 code 解析的坑也写明');
+    check(/\/partner-api\.html/.test(navM) && /\/en\/partner-api\.html/.test(navM),
+      'Z46-7 · 中英文档站侧栏都有可转发链接');
+    check(/Z\.46/.test(readmeM), 'Z46-8 · README Z.46 复盘');
+
+    /* 反向对照：不能恒真 */
+    const brokenStatus = routeM.replace('    endpoints: PARTNER_SERVICE_ENDPOINTS,', '    // endpoints 移除');
+    check(brokenStatus !== routeM && /endpoints: PARTNER_SERVICE_ENDPOINTS/.test(routeM),
+      'Z46-9 · 反向对照：/status 不下发接口地图，M1 会真的失败');
+    const brokenDocs = docsM.replace('POST /api/partner/v1/dns/records', 'POST /api/partner/v1/nope');
+    check(brokenDocs !== docsM && /POST \/api\/partner\/v1\/dns\/records/.test(docsM),
+      'Z46-10 · 反向对照：文档删掉改 DNS 那节，M5 会真的失败');
+    asUser(1);
+  }
 
   /* ── L. Zerexa 域名 WHOIS 查询（2026-12-10 新增） ─────────────────── */
   const who = read('src/routes/whois.ts');
@@ -2065,11 +2126,110 @@ async function run() {
     && /partnerDeleteDomain\(c\.env, pInfo\.ownerEmail/.test(sub),
     'H17 · 反向对照：释放时不带 owner email 会被对方 EMAIL_MISMATCH 拦，F4 会失败');
 
+/* ═══════════ Y. 对方单方面上架本站自有后缀（2026-12-13） ═══════════
+   站长反馈「他单方面上架我的域名」：对方 /api/domains 的 thirdPartyDomains
+   里列出了 noxc.uk。本站「从 Zerexa 加载后缀」会把 domains + thirdPartyDomains
+   合并拉回，一旦勾选写进合作配置，自有后缀会被按合作价售卖、/check 与下单
+   走对方 /api/noxc/register、DNS 写操作被代理到对方。锁死这条链路。 */
+{
+  asUser(1);
+  invalidateSettings();
+
+  const own = await ownPartnerRoots(env);
+  check(own.has('noxc.uk') && !own.has('fj.kg'),
+    'Y1 · 自有后缀真源 = effectiveRootList，与 /api/config 的 rootDomains 同源');
+  const sp = splitPartnerRoots(['fj.kg', 'noxc.uk', 'awa.bz'], own);
+  check(JSON.stringify(sp.kept) === JSON.stringify(['fj.kg', 'awa.bz'])
+    && JSON.stringify(sp.rejected) === JSON.stringify(['noxc.uk']),
+    'Y2 · splitPartnerRoots 精确剔除自有后缀，合作后缀不动');
+
+  /* 正常清单：没有自有后缀，不产生任何告警 */
+  mock.ownRootListed = false;
+  let r = await j(await post('/api/admin/partner/roots', {}));
+  check(Array.isArray(r.ownRoots) && r.ownRoots.length === 0
+    && r.roots.some((x: any) => x.domain === 'fj.kg')
+    && r.roots.every((x: any) => !x.ownRoot),
+    'Y3 · 真跑：对方未上架自有后缀时清单正常、零 ownRoots');
+
+  /* 对方单方面把 noxc.uk 放进 thirdPartyDomains */
+  mock.ownRootListed = true;
+  r = await j(await post('/api/admin/partner/roots', {}));
+  const ownRow = (r.roots || []).find((x: any) => x.domain === 'noxc.uk');
+  check(!!ownRow && ownRow.ownRoot === true,
+    'Y4 · 真跑：读回清单里把 noxc.uk 标成 ownRoot（不是静默丢掉）');
+  check(Array.isArray(r.ownRoots) && r.ownRoots.includes('noxc.uk')
+    && /本站自有后缀/.test(String(r.message || '')),
+    'Y5 · 真跑：后台 ownRoots 与提示明确说明「对方单方面上架」');
+  check(!Object.prototype.hasOwnProperty.call(r.kinds || {}, 'noxc.uk')
+    && !Object.prototype.hasOwnProperty.call(r.prices || {}, 'noxc.uk'),
+    'Y6 · 自有后缀不进类型标注表，也不进合作定价表');
+  check(Object.prototype.hasOwnProperty.call(r.kinds || {}, 'fj.kg'),
+    'Y7 · 反向对照：合作后缀的类型标注照常下发');
+
+  /* 保存配置硬拒：不允许把自有后缀写进合作配置 */
+  const beforeCfg = await loadPartnerConfig(env);
+  r = await j(await post('/api/admin/partner/config', {
+    enabled: true, baseUrl: 'https://nic.fj.kg', roots: 'fj.kg, noxc.uk, awa.bz',
+  }));
+  check(r.success === false && r.ownRootRejected === true
+    && Array.isArray(r.roots) && r.roots.includes('noxc.uk')
+    && /本站自有后缀不能作为合作域名上架/.test(String(r.message || '')),
+    'Y8 · 真跑：保存含自有后缀的配置被 409 明确拒绝（不静默吞）');
+  const afterCfg = await loadPartnerConfig(env);
+  check(JSON.stringify(afterCfg.roots) === JSON.stringify(beforeCfg.roots),
+    'Y9 · 被拒的保存没有改动既有合作配置');
+
+  /* 老库已被污染的场景：读取时一律剔除，所有下游都不生效 */
+  await db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value')
+    .bind(PARTNER_CONFIG_KEY, JSON.stringify({ ...beforeCfg, roots: ['fj.kg', 'noxc.uk', 'awa.bz'],
+      rootKinds: { 'fj.kg': 'psl', 'noxc.uk': 'third' }, enabled: true, displayRoots: true,
+      lastTestOk: true })).run();
+  invalidateSettings();
+  const dirty = await loadPartnerConfig(env);
+  check(!dirty.roots.includes('noxc.uk') && dirty.roots.includes('fj.kg')
+    && !dirty.rootKinds['noxc.uk'],
+    'Y10 · 真跑：老库里被写进的自有后缀，读取时从 roots 与 rootKinds 一并剔除');
+  invalidateSettings();
+  const visible = await partnerVisibleRoots(env);
+  check(!visible.includes('noxc.uk'),
+    'Y11 · 真跑：自有后缀绝不出现在可见合作后缀（/check、下单、DNS 代理口径）');
+
+  /* 静态防回流 */
+  const pLibY = read('src/lib/partnerApi.ts');
+  const pTsY = read('src/routes/partner.ts');
+  const admY = read('src/app/legacy/admin.ts');
+  check(/splitPartnerRoots\(cleanRoots\(rootsRaw\), await ownPartnerRoots\(env\)\)/.test(pLibY)
+    && /ownFound\.push\(domain\)/.test(pLibY),
+    'Y12 · 加载时过滤 + 拉取时标 ownRoot 两道都在');
+  check(/ownRootRejected: true/.test(pTsY) && /ownRoots,/.test(pTsY),
+    'Y13 · 保存配置硬拒 + 后台回 ownRoots 清单');
+  check(/本站自有 · 不可上架/.test(admY)
+    && /x\.checked && !x\.disabled/.test(admY)
+    && /对方单方面上架了/.test(admY),
+    'Y14 · 后台禁选、醒目徽标与告警提示');
+  check(/Z\.45/.test(read('README.md')), 'Y15 · README Z.45 复盘');
+
+  /* 反向对照：把过滤拆掉，Y10/Y11 会真的失败 */
+  const brokenLib = pLibY.replace(
+    'const roots = split.kept;', 'const roots = cleanRoots(rootsRaw);');
+  check(brokenLib !== pLibY && /const roots = split\.kept;/.test(pLibY),
+    'Y16 · 反向对照：恢复未过滤的 roots，Y10/Y11 会真的失败');
+  const brokenTs = pTsY.replace('const roots: string[] = ownSplit.kept;',
+    'const roots: string[] = rootsAll;');
+  check(brokenTs !== pTsY && /const roots: string\[\] = ownSplit\.kept;/.test(pTsY),
+    'Y17 · 反向对照：保存闸门拆掉，Y8 会真的失败');
+
+  mock.ownRootListed = false;
+  invalidateSettings();
+  asUser(null);
+}
+
   (globalThis as any).fetch = realFetch;
   invalidateSettings();
 }
 
 run().then(() => {
+
   for (const m of okList) console.log('  ✓ ' + m);
   for (const m of badList) console.log('  ✗ ' + m);
   console.log(`合作方真实契约回归：${okList.length} 通过，${badList.length} 失败`);
