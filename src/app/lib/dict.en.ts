@@ -1199,6 +1199,7 @@ export const EXTRA_DICT: Record<string, string> = {
      这里再把扫源码得到的高频缺口补齐。 */
   '合作方控制台': 'Partner Console',
   '能量兑换': 'Energy Exchange',
+  '域名永久化': 'Perpetual Domains',
   '实时状态': 'Live status',
   'ZONE LIST · 可搜索 / 分页': 'ZONE LIST · searchable / paged',
   'DC 码 · 积分': 'DC code · Points',
