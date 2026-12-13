@@ -772,6 +772,9 @@ app.get('/reserved/config', async (c) => {
   });
 });
 
+/** 兑换单支付链接的复用窗口：5 分钟内防连点，超时重建（工单 #10） */
+const RESERVED_REUSE_WINDOW_MS = 5 * 60 * 1000;
+
 /** 下单：用 NL 兑换一个保留域名。 */
 app.post('/reserved/redeem', async (c) => {
   const u = userOf(c);
@@ -832,16 +835,24 @@ app.post('/reserved/redeem', async (c) => {
     }
   }
 
-  // 幂等：同一用户对同一 fqdn 已有待支付兑换单，直接返回原收银页
+  /* 幂等复用只保留几分钟（工单 #10）：以前只要 status='pending' 就永远
+     返回同一条支付链接，第一次没付成、收银台订单过期后用户就再也买不了。
+     现在 5 分钟内的待支付单继续复用（防连点产生多单），超过窗口就重建
+     一条新收银台订单；旧单**不改状态**，万一用户后来付了那条旧链接，
+     settle() 仍会正常开通 / 走冲突退款，绝不吞掉已确认的付款。 */
   const exist: any = await c.env.DB.prepare(
     `SELECT * FROM nodeloc_energy_orders
      WHERE user_id = ? AND kind = 'reserved' AND target_fqdn = ? AND status = 'pending'
      ORDER BY created_at DESC LIMIT 1`
   ).bind(u.id, fqdn).first();
-  if (exist) {
+  const age = exist ? Date.now() - Number(exist.created_at || 0) : Infinity;
+  const reusable = !!exist && Number.isFinite(age) && age >= 0
+    && age < RESERVED_REUSE_WINDOW_MS && !!String(exist.payment_url || '').trim();
+  if (reusable) {
     return ok(c, {
       orderId: String(exist.order_id), paymentUrl: String(exist.payment_url || ''),
       amount: Number(exist.amount), fqdn, resume: true,
+      reuseWindowSeconds: Math.floor(RESERVED_REUSE_WINDOW_MS / 1000),
     });
   }
 

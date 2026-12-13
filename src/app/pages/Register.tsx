@@ -131,10 +131,13 @@ export default function RegisterPage() {
     const root = btn?.getAttribute('data-root') || (document.getElementById('rootDomain')?.textContent || '').trim();
     const discountCode = ((document.getElementById('discountCode') as HTMLInputElement)?.value || '').trim();
     const costBox = document.getElementById('costBox');
-    const pay = costBox?.getAttribute('data-pay') || '';
+    /* 全站 NL 统一价：积分不再是支付手段，摘要里不该出现「实付积分 / 优惠码」 */
+    const flat = costBox?.getAttribute('data-flat') === '1';
+    const pay = flat ? '' : (costBox?.getAttribute('data-pay') || '');
     // pool 由 legacy 查价写在 costBox 上：单字域名 = short 池，正常域名 = normal 池
     const pool = costBox?.getAttribute('data-pool') || '';
-    return { label, root, fqdn: label && root ? `${label}.${root}` : '', note, discountCode, pay, pool };
+    return { label, root, fqdn: label && root ? `${label}.${root}` : '', note,
+      discountCode: flat ? '' : discountCode, pay, pool };
   };
 
   const goConfirm = () => {
@@ -166,6 +169,9 @@ export default function RegisterPage() {
             );
           })}
         </div>
+
+        {/* 全站 NL 统一价横幅：由 legacy 读 /api/config 填，未启用时隐藏 */}
+        <div id="flatPriceBanner" className="reg-notice blue" style={{display: "none"}}></div>
 
         {/* 两条提示：灰 = 不可逆，蓝 = 审核说明 */}
         <div className="reg-notice gray">域名注册后不可自助注销，每账号有注册数量上限！注册前请确保你真正需要这个域名！</div>
@@ -261,7 +267,10 @@ export default function RegisterPage() {
             </label>
             {/* 验证改为「点提交后弹窗」：内联在隐藏 .reg-pane 里会量到
                 clientWidth=0，是「有时显示不了」的根因。这里只留一行说明。 */}
-            <div className="hint" style={{margin: "10px 0 0"}}>点击「提交注册」后完成滑块验证，验证通过会自动提交</div>
+            <div id="captchaHint" className="hint" style={{margin: "10px 0 0"}}>点击「提交注册」后完成滑块验证，验证通过会自动提交</div>
+            {/* 全站 NL 统一价：由 legacy 在「确认信息」页填入真正可点的
+                「用 10 NL 兑换 →」，并隐藏滑块提示与积分提交按钮。 */}
+            <div id="flatNlBox" style={{display: "none", marginTop: "12px"}}></div>
             <div className="reg-actions">
               <button className="btn ghost" onClick={() => setStep(2)}>← 上一步</button>
               <button className="btn primary" id="btnApply" data-captcha-ready={capToken ? '1' : '0'}>提交注册</button>

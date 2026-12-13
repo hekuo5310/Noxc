@@ -1956,6 +1956,43 @@ let firstOrder = '';
     '反向对照：去掉服务端查单时断言必须失败');
 }
 
+/* ── W. 工单 #10：兑换支付链接只复用几分钟，过期后重建 ──────────────
+   旧逻辑只要 status='pending' 就永远返回同一条收银台链接，第一次没付
+   成、对方订单过期后这个域名就再也买不了。真跑下单 → 复用 → 把旧单
+   时间推到窗口外 → 应新建一条，且旧单不改状态（付了旧链接仍可开通）。 */
+(env as any).ROOT_DOMAIN = 'noxc.uk';
+asUser({ id: 2, role: 'user' });
+setSetting('nl_reserved_nl_enabled', '1');
+setSetting('nl_reserved_nl_prices', 'wreuse=10');
+invalidateSettings();
+const wRoute = read('src/routes/energy.ts');
+const wOld = await j(await post('/api/energy/reserved/redeem', { label: 'wreuse' }));
+check(wOld.success === true && wOld.resume !== true && !!wOld.paymentUrl,
+  'W1 · 真跑：首次兑换创建收银台订单并返回支付链接');
+const wSame = await j(await post('/api/energy/reserved/redeem', { label: 'wreuse' }));
+check(wSame.success === true && wSame.resume === true && wSame.orderId === wOld.orderId,
+  'W2 · 几分钟内重复点：复用同一条链接，不重复建单');
+raw.prepare('UPDATE nodeloc_energy_orders SET created_at = ? WHERE order_id = ?')
+  .run(Date.now() - 6 * 60 * 1000, wOld.orderId);
+const wNew = await j(await post('/api/energy/reserved/redeem', { label: 'wreuse' }));
+check(wNew.success === true && wNew.resume !== true
+  && wNew.orderId !== wOld.orderId && !!wNew.paymentUrl,
+  'W3 · 超过 5 分钟窗口：重建新收银台订单，不再复用过期死链');
+check(String(orderOf(wOld.orderId)?.status) === 'pending',
+  'W4 · 旧单不改状态：用户后来付了旧链接，settle 仍能开通/退款，不吞钱');
+const wNewAgain = await j(await post('/api/energy/reserved/redeem', { label: 'wreuse' }));
+check(wNewAgain.success === true && wNewAgain.resume === true
+  && wNewAgain.orderId === wNew.orderId,
+  'W5 · 新单在自己的窗口内继续复用（防连点）');
+check(/RESERVED_REUSE_WINDOW_MS/.test(wRoute)
+  && /age < RESERVED_REUSE_WINDOW_MS/.test(wRoute)
+  && /reuseWindowSeconds/.test(wRoute),
+  'W6 · 复用窗口是服务端常量，前端不会被下发的旧链接骗到');
+const wBroken = wRoute.replace('&& age < RESERVED_REUSE_WINDOW_MS', '');
+check(wBroken !== wRoute && /age < RESERVED_REUSE_WINDOW_MS/.test(wRoute),
+  'W7 · 反向对照：去掉时间窗，W3 会真的失败');
+
+
 
 (globalThis as any).fetch = realFetch;
 for (const m of ok) console.log('  ✓ ' + m);

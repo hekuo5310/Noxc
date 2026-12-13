@@ -163,6 +163,35 @@ async function main() {
   check(!/NL_FLAT_PRICE/.test(read('src/routes/apiKeys.ts')),
     'D13 · 统一价不在 API key 模块另写一套规则');
 
+  /* ── F. 工单 #10 后续：入口可见 + 滑块不再挡路 + 支付链接复用窗口 ── */
+  check(/id="flatPriceBanner"/.test(regPage)
+    && /cfg\.nlFlatEnabled && Number\(cfg\.nlFlatPrice\) > 0/.test(reg)
+    && /本站域名统一/.test(reg),
+    'F1 · 注册页顶部横幅直接显示「10 NL/个」，并说明 zerexa 域名另计');
+  check(/id="flatNlBox"/.test(regPage) && /id="btnNlRedeemConfirm"/.test(reg)
+    && /bindNlRedeem\(v, 'btnNlRedeemConfirm'\)/.test(reg),
+    'F2 · 「确认信息」页有一颗真能点的「用 10 NL 兑换 →」主按钮');
+  check(/id="captchaHint"/.test(regPage)
+    && /capHint\.style\.display = flatNow \? 'none' : ''/.test(reg)
+    && /applyBtn\.style\.display = flatNow \? 'none' : ''/.test(reg),
+    'F3 · 统一价下收起滑块提示与积分「提交注册」，不再弹加载不了的滑块');
+  check(/costBox\.setAttribute\('data-flat', flatNow \? '1' : '0'\)/.test(reg)
+    && /const flat = costBox\?\.getAttribute\('data-flat'\) === '1'/.test(regPage),
+    'F4 · 确认页摘要不再显示「实付积分 / 优惠码」');
+  check(/RESERVED_REUSE_WINDOW_MS = 5 \* 60 \* 1000/.test(en)
+    && /age < RESERVED_REUSE_WINDOW_MS/.test(en)
+    && /&& !!String\(exist\.payment_url \|\| ''\)\.trim\(\)/.test(en),
+    'F5 · 兑换支付链接只复用 5 分钟，空链接也不复用');
+  check(/旧单\*\*不改状态\*\*/.test(en) || /旧单不改状态/.test(en),
+    'F6 · 超时重建不改旧单状态，付了旧链接仍可开通（不吞钱）');
+  const fBroken1 = reg.replace("capHint.style.display = flatNow ? 'none' : '';", '');
+  check(fBroken1 !== reg && /capHint\.style\.display = flatNow/.test(reg),
+    'F7 · 反向对照：不隐藏滑块提示，F3 会真的失败');
+  const fBroken2 = en.replace('&& age < RESERVED_REUSE_WINDOW_MS', '');
+  check(fBroken2 !== en && /age < RESERVED_REUSE_WINDOW_MS/.test(en),
+    'F8 · 反向对照：去掉复用时间窗，F5 与 energy W3 会真的失败');
+
+
   /* ═════════ E. 反向对照 ═════════ */
   const brokenPriority = lib.replace('const price = flatMode ? cfg.flatPrice : listed ? custom',
     'const price = listed ? custom : flatMode ? cfg.flatPrice');

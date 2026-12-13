@@ -89,8 +89,8 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       + (compact ? '' : '</div>');
   }
 
-  function bindNlRedeem(v: string): void {
-    var nlBtn = document.getElementById('btnNlReserveRedeem');
+  function bindNlRedeem(v: string, btnId: string = 'btnNlReserveRedeem'): void {
+    var nlBtn = document.getElementById(btnId);
     if (!nlBtn) return;
     nlBtn.onclick = async function(){
       /* 这是 NL 兑换按钮，不是「提交注册」按钮：用属性开关，
@@ -261,6 +261,21 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
     try {
       var cfg = await api.get('/api/config');
       if (typeof cfg.captchaEnabled === 'boolean') CAPTCHA_ENABLED = cfg.captchaEnabled;
+      /* 全站 NL 统一价：把「10 NL/个」直接摆在注册页顶部，
+         并说明 zerexa 合作域名按合作方价另计，避免用户以为没生效。 */
+      var banner = document.getElementById('flatPriceBanner');
+      if (banner) {
+        if (cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0) {
+          banner.style.display = '';
+          banner.innerHTML = '<b>!</b> 本站域名统一 <b>' + Number(cfg.nlFlatPrice)
+            + ' NL / 个</b>（NodeLoc 能量支付，积分制度已取消）：输入前缀后点「用 '
+            + Number(cfg.nlFlatPrice) + ' NL 兑换 →」即可；zerexa 合作域名（fj.kg / awa.bz / 3fmc …）按合作方限时价另计。';
+          banner.setAttribute('data-en', 'All local domains are a flat '
+            + Number(cfg.nlFlatPrice) + ' NL each (NodeLoc energy payment; points are retired). Zerexa partner domains (fj.kg / awa.bz / 3fmc …) use the partner price instead.');
+        } else {
+          banner.style.display = 'none';
+        }
+      }
       GLOBAL_PAUSED = !!cfg.applyPaused;
       APPLY_MSG = String(cfg.applyPausedMessage || '').trim() || APPLY_MSG;
       PAUSED_ROOTS = Array.isArray(cfg.pausedRoots)
@@ -478,7 +493,29 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       if (dcWrap) dcWrap.style.display = flatNow ? 'none' : '';
       var dcTipFlat = document.getElementById('discountTip');
       if (dcTipFlat && flatNow) dcTipFlat.textContent = '';
+      /* ★ 工单 #10 / 站长反馈「没看到用 10 NL 注册的东西」：
+         「确认信息」页直接给一颗真正可点的 NL 兑换主按钮，并把已经
+         用不上的滑块提示、积分「提交注册」按钮一起收起来。 */
+      costBox.setAttribute('data-flat', flatNow ? '1' : '0');
+      var confirmBox = document.getElementById('flatNlBox');
+      var capHint = document.getElementById('captchaHint');
+      if (capHint) capHint.style.display = flatNow ? 'none' : '';
       var applyBtn = document.getElementById('btnApply');
+      if (applyBtn) applyBtn.style.display = flatNow ? 'none' : '';
+      if (confirmBox) {
+        confirmBox.style.display = flatNow ? '' : 'none';
+        if (flatNow) {
+          var p = Number(r.nlReserve?.price || 0);
+          confirmBox.innerHTML = '<div class="alert a-info">'
+            + '<b>全站统一价 · NL 支付</b> · <b>' + p + ' NL</b> 兑换 <span class="mono">' + esc(r.fqdn) + '</span>'
+            + '<br><span class="hint">本站已取消积分支付，付款走 NodeLoc 官方收银台；服务端确认到账后自动开通，不需人工审核、不需滑块验证。</span>'
+            + '<div style="margin-top:10px"><button type="button" class="btn primary" id="btnNlRedeemConfirm">用 ' + p + ' NL 兑换 →</button></div>'
+            + '</div>';
+          bindNlRedeem(v, 'btnNlRedeemConfirm');
+        } else {
+          confirmBox.innerHTML = '';
+        }
+      }
       if (nlOnlyNow) lockApplyButton(applyBtn);
       else if (!applyLockNow().paused) unlockApplyButton(applyBtn, true);
 
