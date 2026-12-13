@@ -388,8 +388,8 @@ export const APP_SCHEMA: { v: number; api: string; groups: AppGroup[] } = {
    "screens": [
     {
      "id": "points",
-     "l": "我的积分",
-     "le": "My points",
+     "l": "我的余额",
+     "le": "My balance",
      "icon": "star",
      "load": {
       "ep": "pointsMe",

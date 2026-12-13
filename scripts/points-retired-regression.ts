@@ -127,6 +127,33 @@ const brokenB = pointsRoute.replace("fail(c, '积分制度已取消，该接口�
 check(brokenB !== pointsRoute && /, 410/.test(pointsRoute),
   'F4 · 反向对照：停用桩改成 200，B1 会真的失败');
 
+/* ── G. Z.49：控制台「我的积分」→「我的余额」 ────────────────────── */
+const dash = read('src/app/pages/Dashboard.tsx');
+const i18n = read('src/app/lib/i18n.ts');
+const schemaTs = read('src/lib/appSchema.ts');
+const schemaFl = read('flutter/assets/schema.json');
+const schemaIos = read('ios/Noxc/Generated/schema.json');
+const schemaGen = read('scripts/gen-app-schema.py');
+check(/sc-lbl">我的余额<\/div>/.test(dash) && !/我的积分|My Points/.test(dash),
+  'G1 · 控制台统计卡标题改成「我的余额」，页面零「我的积分」残留');
+check(/'我的余额': 'My Balance'/.test(i18n) && !/'我的积分'/.test(i18n),
+  'G2 · i18n 词条同步成 My Balance');
+check(/"l": "我的余额"/.test(schemaTs) && /"le": "My balance"/.test(schemaTs)
+  && schemaFl.includes('我的余额') && schemaFl.includes('My balance')
+  && schemaIos.includes('我的余额') && schemaIos.includes('My balance')
+  && /'我的余额', 'le': 'My balance'/.test(schemaGen),
+  'G3 · App schema 真源 / Flutter / iOS 快照 / 生成器四处同源');
+check(!/href="\/checkin"|奖励中心|签到地|查看积分消耗/.test(dash)
+  && /href="\/energy"/.test(dash) && /域名永久化/.test(dash) && /NL 价格/.test(dash),
+  'G4 · 顺带修掉控制台两个已失效快捷入口与旧积分文案');
+check(/Z\.49/.test(readme), 'G5 · README Z.49 复盘');
+const brokenG1 = dash.replace('sc-lbl">我的余额<', 'sc-lbl">我的积分<');
+check(brokenG1 !== dash && /我的积分/.test(brokenG1),
+  'G6 · 反向对照：标题改回「我的积分」，G1 会真的失败');
+const brokenG4 = dash.replace('href="/energy"', 'href="/checkin"');
+check(brokenG4 !== dash && /href="\/energy"/.test(dash),
+  'G7 · 反向对照：能量入口改回 /checkin，G4 会真的失败');
+
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of bad) console.error('  ✗ ' + m);
 console.log(`积分制度下线回归：${ok.length} 通过，${bad.length} 失败`);

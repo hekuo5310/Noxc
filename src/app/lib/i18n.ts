@@ -195,7 +195,7 @@ const DICT: Record<string, string> = {
   '记录数': 'Records', '注册时间': 'Created', '到期时间': 'Expires',
   'DNS 记录': 'DNS Records', '释放': 'Release', '移除': 'Remove', '续期': 'Renew',
   '域名总数': 'Total Domains',
-  '我的积分': 'My Points', '管理员不限积分': 'Unlimited points',
+  '我的余额': 'My Balance', '管理员不限积分': 'Unlimited points',
   '管理员申请子域名不消耗积分。': 'Admin accounts do not spend points on new subdomains.',
   '明细': 'Details',
   '注册入口已独立为单独页面：可先检查名称是否可用、查看积分消耗，再提交申请。':

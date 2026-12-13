@@ -4639,3 +4639,24 @@ NodeLoc 能量」，而积分制度早已下线、域名注册改为 NL 支付�
 联动脚本一起换成后缀档位，亮 / 暗 / iPad 横竖 / iPhone 390 / 320 实拍
 54 项全过（点第二档同步变成 `50 NL / .fj.kg`）。全量回归 0 失败，
 `schema.sql` 未改。
+
+
+#### Z.49 · 控制台「我的积分」改名「我的余额」，顺带修两个失效快捷入口（2026-12-14）
+
+站长发真机图，控制台统计卡仍写着「我的积分」，要求「改成 我的余额」。
+Z.43 / Z.48 之后站内已无积分支付，这张卡的数字仍来自 bootstrap 的
+`pointsSnapshot` 兼容层（历史余额），只是标签没跟着改。
+
+- `Dashboard.tsx` 统计卡标题改成「**我的余额**」，英文词条 `My Balance`
+- App 契约四处同源：`src/lib/appSchema.ts` 真源、`scripts/gen-app-schema.py`
+  生成器、`flutter/assets/schema.json` 与 `ios/Noxc/Generated/schema.json`
+  两份离线快照同步，避免 `flutter-sync-check` / `ios-sync-check` 判不一致
+- 等效实拍 DOM `scripts/mobile-render.py` 同步
+- 顺带清掉同一页两处 Z.43 遗留：快捷入口 `/checkin`（路由已删，点了白屏）
+  改指 `/energy` 并改名「能量支付」；`/rewards` 那颗改名「域名永久化」；
+  注册卡片说明「查看积分消耗」改成「查看 NL 价格」
+- 不改 `stPoints` 数值来源、不动隐藏的旧积分卡与历史订单兼容层、不改表结构
+
+**验证**：`points-retired-regression.ts` 补 G 段 7 项（页面零「我的积分」、
+词条、schema 四处同源、坏链清理、2 条反向对照）共 42 项；
+`flutter-sync-check` 65 项 / `ios-sync-check` 77 项全过；全量回归 0 失败。

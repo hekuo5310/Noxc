@@ -200,7 +200,7 @@ def groups(settings_screens):
                              vars=['id'], fields=[fld('id', '域名 ID', 'Domain ID', 'num')])]},
         ]},
         {'id': 'g_points', 'l': '积分与奖励', 'le': 'Points & rewards', 'icon': 'star', 'screens': [
-            {'id': 'points', 'l': '我的积分', 'le': 'My points', 'icon': 'star',
+            {'id': 'points', 'l': '我的余额', 'le': 'My balance', 'icon': 'star',
              'load': {'ep': 'pointsMe', 'items': 'points'},
              'actions': [act('checkin', '每日签到', 'Daily check-in', 'checkin', 'POST'),
                          act('cost', '积分成本', 'Points cost', 'pointsCost', 'GET', load=True)]},
