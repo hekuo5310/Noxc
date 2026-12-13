@@ -4443,3 +4443,42 @@ Z.41 只是让积分「不再参与域名注册支付」，本轮把**用户与�
 
 **操作**：前端 JS/CSS 改了，**强清一次缓存**再看注册页；后台改价后带
 `?_=` 强刷一次配置。
+
+
+#### Z.44 · GitHub 账号绑定不了：/status 与 /start 的选组口径不一致（2026-12-13）
+
+站长反馈「github账号绑定不了」。查到是 **ba56df9（多备用网址 OAuth）留下的
+一处口径裂缝**，不是新引入的回归，也不是 GitHub 侧回调 URI 登记问题。
+
+**根因**
+
+- `/api/config` 的 `githubEnabled` 与 `githubEnabled()` 都把「备用网址多组」
+  算进凭据，所以个人资料页会先把 GitHub 绑定行显示出来；
+- `/start` 早已按当前 host 用 `githubConfig(env, c)` 精确选组；
+- 但 `/status` 与 `/claim-star` 仍用不带 `c` 的 `githubConfig(env)`，
+  `configured` 只看**默认单套** `github_client_id/secret`。站长只配备用网址
+  多组、没填默认单套时，`/status` 返回 `enabled:false`，而
+  `profile.ts` 里 `if (row && st.enabled === false) row.hidden = true`
+  把整行静默藏掉 —— 用户看不到「绑定」按钮，也看不到任何原因，就是
+  「绑定不了」。`/claim-star` 同样会含糊报「站点尚未启用 GitHub 登录」。
+
+**修法**
+
+- `/status`、`/claim-star` 改 `githubConfig(c.env, c)`，与 `/start` 完全同口径；
+- `/status` 增加两个**公开**标记 `hostMismatch` / `profileHost`（host 是请求
+  域名，不含任何凭据），`client_id` / `secret` / `access_token` 一律不下发；
+- `/claim-star` 对未配置组明确回 `403 hostMismatch`；
+- `profile.ts`：只有**站点整体关闭**才隐藏绑定行；`hostMismatch` 时显示
+  「当前网址尚未配置对应的 GitHub OAuth 应用，请联系站长在后台补一组」并
+  禁用按钮，中英词典同步补词条；
+- 不回落：未配置该域名的组绝不偷偷用别的域名的凭据（回落正是 ba56df9 的
+  老病灶）。
+
+**验证**：`github-regression.ts` 新增 X 段 11 项（真跑只配多组时
+`/status enabled:true` + `/start?bind=1` 选中该组 `client_id`；换到未配置
+host 时 `hostMismatch:true` 且 `claim-star` 403；零凭据下发；2 条反向对照），
+共 111 项。全量回归 0 失败，schema.sql 未改。
+
+**操作**：前端 JS 改了，**强清一次缓存**。若仍显示「当前网址尚未配置对应的
+GitHub OAuth 应用」，去后台 → 站点设置 → 第三方登录 →「备用网址 · 多套应用」
+给这个域名补一组 GitHub 凭据与回调地址即可，本站代码无需再改。

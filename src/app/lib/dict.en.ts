@@ -241,6 +241,10 @@ export const EXTRA_DICT: Record<string, string> = {
     'This alternate domain has no matching OAuth app yet. Ask the site owner to add one under Site settings → Alternate domains.',
   '当前备用网址尚未配置对应的 GitHub OAuth App，请联系站长在后台「站点设置 → 备用网址 · 多套 GitHub OAuth App」添加该域名的一组凭据与回调 URL':
     'This alternate domain has no matching GitHub OAuth App yet. Ask the site owner to add one under Site settings → Alternate domains.',
+  '当前网址尚未配置对应的 GitHub OAuth 应用，请联系站长在后台补一组':
+    'This domain has no matching GitHub OAuth app yet. Ask the site owner to add one in the admin settings.',
+  '需站长先在后台为当前网址配置 OAuth 应用组':
+    'The site owner must configure an OAuth app for this domain first',
   '域名消耗积分': 'Domain cost in points', '验证码不正确': 'Incorrect verification code',
   '该邮箱已注册': 'This email is already registered',
   '该邮箱未注册': 'This email is not registered', '内容不能为空': 'Content cannot be empty',

@@ -692,6 +692,78 @@ check(a.status === 200 && a.body.success === true, '留空 = 不限制，行为�
   currentUser = null;
 }
 
+
+/* ═══════════════ X. /status 按 host 选组：绑定行不再被静默隐藏（2026-12-13） ═══════════════
+   站长反馈「github账号绑定不了」。只配备用网址多组、没填默认单套时，
+   /api/config 的 githubEnabled=true 会显示绑定行，但 /status 不带 c 的
+   githubConfig 只看默认凭据 → enabled:false → profile.ts 把整行 hidden，
+   用户看不到按钮也看不到原因。/start 早已按 host 精确选组，/status 与
+   /claim-star 必须同口径。 */
+{
+  const routeX = read('src/routes/github.ts');
+  const profileX = read('src/app/legacy/profile.ts');
+  const dictX = read('src/app/lib/dict.en.ts');
+  check(/app\.get\('\/status'[\s\S]{0,500}githubConfig\(c\.env, c\)/.test(routeX)
+    && /app\.post\('\/claim-star'[\s\S]{0,300}githubConfig\(c\.env, c\)/.test(routeX),
+    'X1 · /status 与 /claim-star 都按当前 host 选组，与 /start 同口径');
+  check(/hostMismatch: !!cfg\.hostMismatch/.test(routeX)
+    && /profileHost: cfg\.profileHost/.test(routeX)
+    && /cfg\.hostMismatch\) return fail\(c, '当前网址尚未配置对应的 GitHub OAuth 应用'/.test(routeX),
+    'X2 · /status 只下发公开标记，/claim-star 对未配置组给明确 403');
+  check(/st\.enabled === false && !st\.hostMismatch/.test(profileX)
+    && /bindBtn\.disabled = hostMismatch/.test(profileX)
+    && /当前网址尚未配置对应的 GitHub OAuth 应用，请联系站长在后台补一组/.test(profileX),
+    'X3 · 未配置组时显示原因并禁用按钮，不再静默隐藏绑定行');
+  check(/当前网址尚未配置对应的 GitHub OAuth 应用，请联系站长在后台补一组/.test(dictX),
+    'X4 · 新提示有英文词条，切英文不残留中文');
+
+  /* 真跑：只配多组、host 命中 nic.test */
+  reset({ github_enabled: '1',
+    github_oauth_profiles: JSON.stringify([{
+      host: 'nic.test', clientId: 'CID-ALT', clientSecret: 'SECRET-ALT-LONG',
+      redirectUri: 'https://nic.test/oauth/github/callback',
+    }]) });
+  currentUser = mkUser(42);
+  let rs = await call('/api/auth/github/status');
+  let js: any = await rs.json();
+  check(rs.status === 200 && js.enabled === true && js.hostMismatch === false
+    && js.profileHost === 'nic.test' && js.linked === false,
+    'X5 · 真跑：只配备用网址组时 /status 显示可绑定（旧版会误报 enabled:false）');
+  check(!JSON.stringify(js).includes('CID-ALT') && !JSON.stringify(js).includes('SECRET-ALT-LONG')
+    && !('access_token' in js),
+    'X6 · /status 不下发 client_id / secret / token');
+  const stX = await start('?bind=1');
+  check(stX.url.searchParams.get('client_id') === 'CID-ALT'
+    && stX.url.searchParams.get('redirect_uri') === 'https://nic.test/oauth/github/callback',
+    'X7 · 同一份配置下 /start?bind=1 确实选中该组凭据（绑定链路可用）');
+
+  /* 真跑：host 不在配置里 → 明确 hostMismatch，前端据此提示 */
+  reset({ github_enabled: '1',
+    github_oauth_profiles: JSON.stringify([{
+      host: 'alt.test', clientId: 'CID-ALT', clientSecret: 'SECRET-ALT-LONG',
+      redirectUri: 'https://alt.test/oauth/github/callback',
+    }]) });
+  currentUser = mkUser(42);
+  rs = await call('/api/auth/github/status');
+  js = await rs.json();
+  check(rs.status === 200 && js.enabled === false && js.hostMismatch === true,
+    'X8 · 真跑：未配置该域名时 /status 明确 hostMismatch，不给可点的假入口');
+  const rClaim = await post('/api/auth/github/claim-star');
+  check(rClaim.status === 403 && (await rClaim.json() as any).hostMismatch === true,
+    'X9 · 真跑：claim-star 同步给出「未配置应用组」而不是含糊的未启用');
+
+  /* 反向对照：这些断言不能恒真 */
+  const brokenStatus = routeX.replace(
+    "  const cfg = await githubConfig(c.env, c);\n  const row: any = await c.env.DB.prepare(\n    'SELECT username, created_at, access_token",
+    "  const cfg = await githubConfig(c.env);\n  const row: any = await c.env.DB.prepare(\n    'SELECT username, created_at, access_token");
+  check(brokenStatus !== routeX && /githubConfig\(c\.env, c\)/.test(routeX),
+    'X10 · 反向对照：/status 改回不带 c，X1 与 X5 会真的失败');
+  const brokenProfile = profileX.replace('st.enabled === false && !st.hostMismatch', 'st.enabled === false');
+  check(brokenProfile !== profileX && /!st\.hostMismatch/.test(profileX),
+    'X11 · 反向对照：恢复无条件隐藏，X3 会真的失败');
+  currentUser = null;
+}
+
 /* ═════════════════════════ 结果 ═════════════════════════ */
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of bad) console.error('  ✗ ' + m);

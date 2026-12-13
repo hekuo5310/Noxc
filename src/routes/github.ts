@@ -352,7 +352,11 @@ app.get('/callback', async (c) => {
 app.get('/status', async (c) => {
   const u = c.get('user');
   if (!u) return fail(c, '请先登录', 401, { needLogin: true });
-  const cfg = await githubConfig(c.env);
+  /* ★ 必须与 /start 一样按当前访问域名选组：只配备用网址多组、没填默认
+     单套时，不带 c 的 githubConfig 只看默认凭据会误判 enabled=false，
+     个人资料页据此把整个 GitHub 绑定行藏起来 —— 用户「绑定不了」却看不到
+     任何原因（2026-12-13）。 */
+  const cfg = await githubConfig(c.env, c);
   const row: any = await c.env.DB.prepare(
     'SELECT username, created_at, access_token FROM oauth_bindings WHERE provider = ? AND user_id = ?'
   ).bind(GITHUB_PROVIDER, u.id).first().catch(() => null);
@@ -365,6 +369,9 @@ app.get('/status', async (c) => {
     username: String(row?.username || ''),
     linkedAt: Number(row?.created_at || 0),
     tokenStored: !!String(row?.access_token || '').trim(),
+    /* 当前网址没配对应 OAuth 应用组：只给这两个公开标记，不下发任何凭据 */
+    hostMismatch: !!cfg.hostMismatch,
+    profileHost: cfg.profileHost,
     starRepo: cfg.starRepo,
     starUrl: starRepoUrl(cfg.starRepo),
     starBonus: cfg.starBonus,
@@ -377,7 +384,8 @@ app.get('/status', async (c) => {
 app.post('/claim-star', async (c) => {
   const u = c.get('user');
   if (!u) return fail(c, '请先登录', 401, { needLogin: true });
-  const cfg = await githubConfig(c.env);
+  const cfg = await githubConfig(c.env, c);
+  if (cfg.hostMismatch) return fail(c, '当前网址尚未配置对应的 GitHub OAuth 应用', 403, { hostMismatch: true });
   if (!cfg.enabled) return fail(c, '站点尚未启用 GitHub 登录', 403);
   await ensureOauthTables(c.env);
   const db = c.env.DB;

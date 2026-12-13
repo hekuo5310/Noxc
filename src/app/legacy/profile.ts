@@ -86,16 +86,26 @@ export async function mountProfile(_root: HTMLElement | null): Promise<void> {
   function refreshGithubState() {
     api.get('/api/auth/github/status').then((st) => {
       const row = document.getElementById('githubRow');
-      if (row && st && st.enabled === false) { row.hidden = true; return; }
+      /* 站点整体关闭才隐藏。若只是「当前备用网址没配对应的 OAuth 应用组」，
+         必须把原因显示出来并禁用按钮，不能静默把绑定行藏掉 —— 否则用户
+         只看到「绑定不了」却无从下手（与 /start 的 host_mismatch 口径一致）。 */
+      if (row && st && st.enabled === false && !st.hostMismatch) { row.hidden = true; return; }
       const state = document.getElementById('githubState');
+      const hostMismatch = !!(st && st.hostMismatch);
       const bindBtn = document.getElementById('btnGithubBind') as HTMLButtonElement | null;
       const claimBtn = document.getElementById('btnGithubClaim') as HTMLButtonElement | null;
       const starBtn = document.getElementById('btnGithubStar') as HTMLAnchorElement | null;
       const linked = !!(st && st.linked);
-      if (state) state.textContent = linked
-        ? (st.username || '已绑定') + (st.claimed ? ' · Star claimed' : '')
-        : '未绑定';
-      if (bindBtn) bindBtn.textContent = linked ? '解除绑定' : '绑定';
+      if (state) state.textContent = hostMismatch
+        ? '当前网址尚未配置对应的 GitHub OAuth 应用，请联系站长在后台补一组'
+        : (linked
+          ? (st.username || '已绑定') + (st.claimed ? ' · Star claimed' : '')
+          : '未绑定');
+      if (bindBtn) {
+        bindBtn.textContent = linked ? '解除绑定' : '绑定';
+        bindBtn.disabled = hostMismatch;
+        bindBtn.title = hostMismatch ? '需站长先在后台为当前网址配置 OAuth 应用组' : '';
+      }
       if (claimBtn) claimBtn.hidden = !linked || !!st?.claimed;
       if (starBtn) {
         starBtn.hidden = !linked;
