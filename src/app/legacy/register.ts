@@ -3,7 +3,6 @@
  * 外部符号由 runtime 提供；DOM 查询作用于当前挂载的页面。
  */
 import { api, toast, mountShell, onDoc } from '../lib/runtime';
-import { POINT_DEFAULTS } from '../../lib/pointDefaults';
 import { expiryTipText } from '../../lib/expiry';
 
 import type { LegacyCtx } from '../lib/types';
@@ -26,14 +25,8 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
   var PARTNER_NL_PROMO_END_AT = 0;
   var AI_ROOTS = [];
   var DNS_UNLIMITED = [];
-  var ROOT_COSTS = {};
-  var POINT_RULES = {
-    checkin: POINT_DEFAULTS.checkin,
-    initial: POINT_DEFAULTS.initial,
-    domainCost: POINT_DEFAULTS.domainCost,
-    shortCost: POINT_DEFAULTS.shortCost,
-    shortLen: POINT_DEFAULTS.shortLen,
-  };
+  /* 每个根域名的 NL 价格：自有后缀 = 全站统一价，合作后缀 = 合作方限时价 */
+  var ROOT_NL_PRICES = {};
   var checkTimer = 0;
   /* D1 读取节流：注册页每敲一个字都会查一次可用性，旧版 350ms debounce
      仍会在连续输入时打出十几个 /api/subdomains/check（每次内部多点查库）。
@@ -305,14 +298,15 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       PARTNER_NL_NEXT_PRICE = Number(cfg.partnerNlNextPrice) || 0;
       PARTNER_NL_PROMO_END_AT = Number(cfg.partnerNlPromoEndAt) || 0;
       DNS_UNLIMITED = Array.isArray(cfg.dnsUnlimitedRoots) ? cfg.dnsUnlimitedRoots : [];
-      ROOT_COSTS = (cfg.rootPointCosts && typeof cfg.rootPointCosts === 'object') ? cfg.rootPointCosts : {};
-      if (cfg.pointRules) POINT_RULES = Object.assign({}, POINT_RULES, cfg.pointRules);
-      /* 注册须知的规则行随后台设置实时更新，杜绝「页面写 5 分、实际扣 60 分」 */
+      ROOT_NL_PRICES = (cfg.rootNlPrices && typeof cfg.rootNlPrices === 'object') ? cfg.rootNlPrices : {};
+      /* 注册须知的价格行随后台改价实时更新，杜绝「页面写 10 NL、下单收别的价」 */
       var faq = document.getElementById('faqPointRules');
       if (faq) {
-        faq.textContent = '当前规则：普通域名 ' + POINT_RULES.domainCost + ' 分 · 单字域名 '
-          + POINT_RULES.shortCost + ' 分 · 每日签到 +' + POINT_RULES.checkin
-          + ' 分 · 新用户初始 ' + POINT_RULES.initial + ' 分';
+        var flatP = Number(cfg.nlFlatPrice) || 0;
+        faq.textContent = flatP > 0
+          ? '当前价格：本站域名统一 ' + flatP + ' NL / 个（NodeLoc 能量支付）'
+            + ' · zerexa 合作域名按合作方限时价另计'
+          : '当前价格：请见注册页后缀菜单';
       }
       /* 有效期与续期窗口同样随站点设置变，不再写死 365 / 180 */
       var expiryFaq = document.getElementById('faqExpiry');
@@ -320,12 +314,14 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       var first = primaryRoot() || list[0] || '';
       updateRootTip(first);
 
-      /* 每个后缀在菜单里直接标出消耗积分：0 = Free，未配置 = 按全局规则 */
+      /* ★ 积分制度已取消：每个后缀在菜单里直接标 NL 价格（本站 10 NL/个，
+         合作后缀按合作方限时价）。价格由 /api/config 的 rootNlPrices 下发，
+         与 /check、下单、查单共用同一份判定，后台改价即时生效。 */
       function costLabel(d){
-        var has = Object.prototype.hasOwnProperty.call(ROOT_COSTS, d);
-        var n = has ? Number(ROOT_COSTS[d]) : Number(POINT_RULES.domainCost || 0);
-        if (!Number.isFinite(n)) n = 0;
-        return n === 0 ? 'Free' : (n + ' 分');
+        var has = Object.prototype.hasOwnProperty.call(ROOT_NL_PRICES, d);
+        var n = has ? Number(ROOT_NL_PRICES[d]) : (Number(cfg.nlFlatPrice) || 0);
+        if (!Number.isFinite(n) || n <= 0) return '';
+        return n + ' NL';
       }
 
       /* AI 状态可视化：说明「为什么这次没走 AI」——

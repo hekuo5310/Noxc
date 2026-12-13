@@ -152,8 +152,9 @@ check(guest.body.site && guest.body.site.announcement === '欢迎使用 Noxc',
   'site 段下发公告（纯文本，与 /api/config 同源）');
 check(guest.body.site.siteName === 'Noxc'
   && Array.isArray(guest.body.site.rootDomains)
-  && guest.body.site.pointRules && guest.body.site.pointRules.checkin === 30,
-  'site 段含站点名 / 后缀 / 积分规则，且随后台设置变');
+  && !('pointRules' in guest.body.site)
+  && guest.body.site.nlFlatPrice !== undefined,
+  '积分制度下线：site 段不再有积分规则，改下发 NL 统一价');
 check(guest.body.site.publicStats && typeof guest.body.site.publicStats.domains === 'number',
   'site 段含公开统计快照');
 check((String(guest.headers.get('Cache-Control') || '')).startsWith('private'),
@@ -169,7 +170,7 @@ for (const secret of ['api_token', 'apiKey', 'CAPTCHA_SECRET', 'MAIL_API_KEY',
 
 /* ───────── C. 与 /api/config 同源 ───────── */
 const cfg = await call('/api/config', makeEnv());
-for (const k of ['siteName', 'announcement', 'pointRules', 'rootDomains', 'pausedRoots',
+for (const k of ['siteName', 'announcement', 'nlFlatPrice', 'rootDomains', 'pausedRoots',
   'publicStats', 'defaultQuota', 'allowSignup']) {
   check(JSON.stringify(guest.body.site[k]) === JSON.stringify(cfg.body[k]),
     `site.${k} 与 /api/config 逐字段同源（不另写一套规则）`);

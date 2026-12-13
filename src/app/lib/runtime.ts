@@ -1260,8 +1260,6 @@ export const SHELL_NAV = [
   { key: 'whois', name: 'WHOIS 查询', icon: 'search', href: '/whois', group: '资源管理' },
   { key: 'external-domains', name: '第三方域名接入', icon: 'globe', href: '/external-domains', group: '资源管理' },
   { key: 'transfer', name: '域名转移', icon: 'swap', href: '/transfer', group: '资源管理' },
-  { key: 'checkin', name: '签到地', icon: 'calendar', href: '/checkin', group: '用户中心' },
-  { key: 'rewards', name: '奖励中心', icon: 'gift', href: '/rewards', group: '用户中心' },
   { key: 'energy', name: '能量兑换', icon: 'spark', href: '/energy', group: '用户中心' },
   { key: 'api-console', name: 'API 控制台', icon: 'key', href: '/api-console', group: '用户中心' },
   { key: 'chat', name: '聊天地', icon: 'chat', href: '/chat', group: '用户中心' },
@@ -1729,7 +1727,7 @@ export async function mountShell(active, opt: {
           </div>
           <div class="um-body">
             <a href="/dashboard">我的域名</a>
-            <a href="/rewards">奖励中心</a>
+            <a href="/tickets">工单系统</a>
             ${isAdmin ? '<a href="/admin">管理后台</a>' : ''}
             <a href="/terms">服务条款</a>
           </div>
@@ -1997,7 +1995,7 @@ export async function mountShell(active, opt: {
 
   bindPrefetch(side);
   // 空闲时预取其余常用页（不抢占当前页资源）
-  idle(() => ['/dashboard', '/whois', '/checkin', '/rewards', '/chat'].forEach(prefetch));
+  idle(() => ['/dashboard', '/whois', '/tickets', '/chat'].forEach(prefetch));
 
   // 入场动画
   document.body.classList.add('shell-ready');

@@ -111,86 +111,16 @@ export async function pointsSnapshot(c) {
   };
 }
 
-app.get('/me', async (c) => ok(c, await pointsSnapshot(c)));
+/* ★ 积分制度已取消（2026-12-13）：这四个端点不再提供任何积分服务。
+   保留路径是为了已归档原生 App 的 endpoints 契约不漂移；调用一律 410。
+   pointRules / pointsSnapshot 仅作为历史订单、备份与数据兼容层导出，
+   不向站点用户暴露入口。 */
+const gone = (c: any) => fail(c, '积分制度已取消，该接口已停用', 410,
+  { pointsRetired: true });
 
-/**
- * 组合任务奖励状态（奖励中心用）。
- * 默认只读不写；带 ?check=1 时主动复核并补发一次，让「两个任务都做完了」
- * 的用户点一下就能立即看到 3000 入账，不用等下次访问积分接口。
- * 管理员恒返回只读状态，不参与发放。
- */
-app.get('/rewards', async (c) => {
-  const u = c.get('user');
-  const isAdmin = u.role === 'admin';
-  let granted = 0;
-  if (!isAdmin && String(c.req.query('check') || '').trim() === '1') {
-    try {
-      granted = await ensureComboReward(c.env, u.id);
-      if (granted > 0) await audit(c, u.id, 'points.combo_reward', 'combo',
-        `组合任务奖励 +${granted}（奖励中心主动领取）`);
-    } catch { /* 降级：状态照常返回 */ }
-  }
-  const status = await comboRewardStatus(c.env, u.id);
-  return ok(c, { ...status, isAdmin, granted, unlimited: isAdmin });
-});
-
-/** 每日签到 */
-app.post('/checkin', async (c) => {
-  const u = c.get('user');
-  const rules = await pointRules(c.env);
-  const day = todayStr();
-
-  if (await hasCheckedIn(c.env.DB, u.id, day)) return fail(c, '今天已经签到过了，明天再来');
-
-  const isAdmin = u.role === 'admin';
-  const before = isAdmin ? UNLIMITED_POINTS : await ensurePoints(c.env.DB, u.id, rules);
-
-  // 先记签到（唯一索引兜底并发），再入账
-  try {
-    await recordCheckin(c.env.DB, u.id, day, rules.checkin);
-  } catch (e) {
-    const msg = String(e?.message || e);
-    if (/UNIQUE|constraint/i.test(msg)) return fail(c, '今天已经签到过了');
-    throw e;
-  }
-
-  const after = isAdmin
-    ? UNLIMITED_POINTS
-    : await addPoints(c.env.DB, u.id, rules.checkin, 'checkin', `每日签到 ${day}`);
-
-  await audit(c, u.id, 'points.checkin', `+${rules.checkin}`, day);
-  return ok(c, {
-    gained: isAdmin ? 0 : rules.checkin,
-    points: after,
-    unlimited: isAdmin,
-    before,
-    day,
-  });
-});
-
-/** 预查询：申请某名称需要多少积分（前端实时提示） */
-app.get('/cost', async (c) => {
-  const u = c.get('user');
-  const rules = await pointRules(c.env);
-  const label = String(c.req.query('label') || '').toLowerCase();
-  if (!label) return fail(c, '缺少 label');
-  const isAdmin = u.role === 'admin';
-  const { cost, short } = domainCost(
-    label,
-    { domainCost: rules.domainCost, shortCost: rules.shortCost, shortLen: rules.shortLen },
-    isAdmin
-  );
-  const points = isAdmin ? UNLIMITED_POINTS : await ensurePoints(c.env.DB, u.id, rules);
-  return ok(c, {
-    label,
-    cost,
-    short,
-    points,
-    unlimited: isAdmin,
-    enough: isAdmin || points >= cost,
-    shortCost: rules.shortCost,
-    domainCost: rules.domainCost,
-  });
-});
+app.get('/me', gone);
+app.get('/rewards', gone);
+app.post('/checkin', gone);
+app.get('/cost', gone);
 
 export default app;

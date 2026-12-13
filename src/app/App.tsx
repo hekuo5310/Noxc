@@ -9,8 +9,6 @@ import DomainPage from './pages/Domain';
 import RegisterPage from './pages/Register';
 import WhoisPage from './pages/Whois';
 import AdminPage from './pages/Admin';
-import CheckinPage from './pages/Checkin';
-import RewardsPage from './pages/Rewards';
 import ChatPage from './pages/Chat';
 import TicketsPage from './pages/Tickets';
 import TransferPage from './pages/Transfer';
@@ -42,10 +40,6 @@ const ROUTES: Record<string, () => JSX.Element> = {
   '/whois.html': WhoisPage,
   '/admin': AdminPage,
   '/admin.html': AdminPage,
-  '/checkin': CheckinPage,
-  '/checkin.html': CheckinPage,
-  '/rewards': RewardsPage,
-  '/rewards.html': RewardsPage,
   '/chat': ChatPage,
   '/chat.html': ChatPage,
   '/tickets': TicketsPage,

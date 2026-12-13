@@ -15,7 +15,7 @@
 /** 页面名（不含斜杠与 .html）。/ 与 /index.html 单独处理。 */
 export const SPA_PAGE_NAMES = [
   'home', 'login', 'dashboard', 'domain', 'register', 'whois', 'admin',
-  'checkin', 'rewards', 'chat', 'tickets', 'transfer', 'profile', 'terms',
+  'chat', 'tickets', 'transfer', 'profile', 'terms',
   'report', 'abuse', 'showcase', 'docs', 'external-domains', 'energy', 'api-console',
 ] as const;
 

@@ -3,8 +3,6 @@ import { parsePausedRoots as parseDnsPausedRoots, DNS_PAUSED_DEFAULT } from './l
 import { allSettings } from './lib/settingsCache.js';
 import { DEFAULT_MESSAGE } from './lib/applyGate.js';
 import { loadAiConfig } from './lib/aiReview.js';
-import { parseRootCosts } from './lib/points.js';
-import { POINT_DEFAULTS } from './lib/pointDefaults.js';
 import { runAiReviewBatch } from './lib/aiBatch.js';
 import { emailRuleHint, emailRuleOf } from './lib/emailRule.js';
 import { DEFAULT_FOOTER_ICP_HTML } from './lib/footerIcp.js';
@@ -18,11 +16,12 @@ import { pickSettings, invalidateSettings } from './lib/settingsCache.js';
 import { parsePausedRoots } from './lib/applyGate.js';
 import { nodelocEnabled } from './lib/nodeloc.js';
 import { githubEnabled } from './lib/github.js';
-import { showcaseRewardOf } from './lib/showcaseReward.js';
 import { expiryRules } from './lib/expiry.js';
 import { rootPageFor } from './html/rootPages.js';
 import { spaFallbackPaths } from './lib/spaRoutes.js';
 import { Hono } from 'hono';
+import pointRoutes from './routes/points.js';
+import redeemRoutes from './routes/redeem.js';
 import { requireAuth, requireAdmin, clearSessionCache } from './middleware/auth.js';
 import { bootstrap } from './middleware/bootstrap.js';
 import { d1Saver } from './middleware/d1Saver.js';
@@ -36,13 +35,11 @@ import githubRoutes from './routes/github.js';
 import termsRoutes from './routes/terms.js';
 import whoisRoutes from './routes/whois.js';
 import delegationRoutes from './routes/delegation.js';
-import pointRoutes from './routes/points.js';
 import subdomainRoutes from './routes/subdomains.js';
 import captchaRoutes from './routes/captcha.js';
 import { captchaEnabled } from './lib/captcha.js';
 import recordRoutes from './routes/records.js';
 import adminRoutes from './routes/admin.js';
-import redeemRoutes from './routes/redeem.js';
 import chatRoutes from './routes/chat.js';
 import notificationRoutes from './routes/notifications.js';
 import profileRoutes from './routes/profile.js';
@@ -236,7 +233,7 @@ app.use('/api/stats', publicCors);
 async function buildConfigData(c: any) {
   /* 白名单挑字段：整张 settings 只在 Worker 内存里，绝不下发敏感 key。
      统一配置层命中缓存时这里是 0 次 D1，未命中也只 1 次全表读。 */
-  const CONFIG_KEYS = ['site_name','logo_url','favicon_url','footer_icp_html','footer_contact_html','font_body','font_display','mail_verify_required','mail_provider','mail_from','apply_paused','apply_paused_message','ai_review_roots','dns_unlimited_roots','root_point_costs','domain_cost','short_domain_cost','short_domain_len','checkin_points','initial_points','short_initial_points','default_quota','announcement','root_apply_paused','dns_paused_roots','dns_migration_notice'] as const;
+  const CONFIG_KEYS = ['site_name','logo_url','favicon_url','footer_icp_html','footer_contact_html','font_body','font_display','mail_verify_required','mail_provider','mail_from','apply_paused','apply_paused_message','ai_review_roots','dns_unlimited_roots','default_quota','announcement','root_apply_paused','dns_paused_roots','dns_migration_notice'] as const;
   const s = await pickSettings(c.env, CONFIG_KEYS);
   // 注册是否需要邮箱验证码（后台开启且邮件服务已配置时才真正启用）
   const mailOk = !!(String(s.mail_provider || c.env.MAIL_PROVIDER || '').trim()
@@ -249,7 +246,7 @@ async function buildConfigData(c: any) {
      /api/config 的耗时从「若干次往返相加」压到「最慢的那一次」。
      各函数内部仍走 settingsCache，命中缓存时 0 次 D1，并发不会放大读取量。 */
   const [effectiveRoots, ai, emailRule, reserved, reservedNl, captcha, nodeloc, github,
-    showcasePts, expiry, quota, stats, partnerRootsVisible, partnerCfg] = await Promise.all([
+    expiry, quota, stats, partnerRootsVisible, partnerCfg] = await Promise.all([
     effectiveRootList(c.env).then((r) => r.map((x) => x.domain)),
     loadAiConfig(c.env).catch(() => null),
     emailRuleOf(c.env),
@@ -266,7 +263,6 @@ async function buildConfigData(c: any) {
     captchaEnabled(c.env),
     nodelocEnabled(c.env),
     githubEnabled(c.env),
-    showcaseRewardOf(c.env),
     expiryRules(c.env),
     defaultQuotaOf(c.env),
     publicStats(c.env),
@@ -332,20 +328,16 @@ async function buildConfigData(c: any) {
     // 存储绑定状态：只给布尔值，方便一眼确认 KV / R2 是否已自动挂上
     kvBound: !!c.env.KV,
     avatarUpload: !!c.env.AVATARS,
-    // 注册页后缀菜单据此显示每个后缀的积分（0 = Free，未配置 = 按全局规则）
-    rootPointCosts: parseRootCosts(s.root_point_costs),
-    // 用户案例展示奖励：前端提示「开启展示可得 X 积分」，随后台设置变
-    showcaseRewardPoints: showcasePts,
+    /* 积分制度已取消：后缀菜单改为显示每个根域名的 NL 价格。
+       本站自有后缀 = 全站统一价，zerexa 合作后缀 = 合作方限时价。
+       与 /check、下单、查单共用同一份 reservedNlConfig，零额外 D1。 */
+    rootNlPrices: Object.fromEntries(effectiveRoots.map((d) => [
+      d, (partnerRootsVisible.includes(d)
+        ? Number((partnerEffectivePrices || {})[d] || partnerNow.price)
+        : Number(reservedNl?.flatPrice || 0)),
+    ])),
     // 域名有效期 / 续期窗口（窗口留空时按有效期一半自动推算）：首页与注册须知据此渲染
     expiry,
-    // 与后台「积分规则」同一份生效值；页面说明据此实时渲染，不再写死数字
-    pointRules: {
-      checkin: Number(s.checkin_points ?? POINT_DEFAULTS.checkin) || 0,
-      initial: Number(s.initial_points ?? POINT_DEFAULTS.initial) || 0,
-      domainCost: Number(s.domain_cost ?? POINT_DEFAULTS.domainCost) || 0,
-      shortCost: Number(s.short_domain_cost ?? POINT_DEFAULTS.shortCost) || 0,
-      shortLen: Number(s.short_domain_len ?? POINT_DEFAULTS.shortLen) || 1,
-    },
     allowSignup: c.env.ALLOW_SIGNUP !== '0',
     requireApproval: c.env.REQUIRE_APPROVAL === '1',
     applyPaused: String(c.env.APPLY_PAUSED || s.apply_paused || '').trim() === '1',
@@ -483,13 +475,13 @@ app.route('/api/app/v1/auth', appAuthRoutes);
 // 滑块验证独立前缀也要登录：未登录领不到挑战，也就没法为别人刷票据
 app.use('/api/captcha', requireAuth);
 app.use('/api/captcha/*', requireAuth);
-app.use('/api/subdomains/*', requireAuth);
 app.use('/api/points/*', requireAuth);
+app.use('/api/redeem/*', requireAuth);
+app.use('/api/subdomains/*', requireAuth);
 app.use('/api/delegation/*', requireAuth);
 app.use('/api/records/*', requireAuth);
 app.use('/api/soa', requireAuth);
 app.use('/api/admin/*', requireAuth, requireAdmin);
-app.use('/api/redeem/*', requireAuth);
 app.use('/api/chat/*', requireAuth);
 app.use('/api/profile/*', requireAuth);
 app.use('/api/tickets/*', requireAuth);
@@ -498,11 +490,12 @@ app.use('/api/transfer/*', requireAuth);
 // 独立前缀，且必须早于 recordRoutes 的 /subdomains/:id/verify：
 // 旧 /api/subdomains/captcha/verify 会被 :id 当成域名查库，回「子域名不存在」
 app.route('/api/captcha', captchaRoutes);
+app.route('/api/points', pointRoutes);
+app.route('/api/redeem', redeemRoutes);
 app.route('/api', recordRoutes);
 app.route('/api/profile', profileRoutes);
 app.route('/api/tickets', ticketRoutes);
 app.route('/api/transfer', transferRoutes);
-app.route('/api/points', pointRoutes);
 app.route('/api/subdomains', subdomainRoutes);
 // NS 委派：/api/delegation/providers 与 /api/subdomains/:id/delegation
 app.route('/api/delegation', delegationRoutes);
@@ -518,7 +511,6 @@ app.route('/api/admin', partnerAdminRoutes);
 app.route('/api/admin', adminRoutes);
 /* 数据备份：子域名 / 用户 CSV + 站点设置 JSON，可重新汇入（仅管理员） */
 app.route('/api/admin/backup', backupRoutes);
-app.route('/api/redeem', redeemRoutes);
 app.route('/api/chat', chatRoutes);
 
 // 滥用举报：提交与配置公开，管理端点要求管理员

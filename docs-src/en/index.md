@@ -9,7 +9,7 @@ You request `<label>.<root-domain>`, get an independent subdomain and your own c
 - DNS resolution and basic technical hosting, 12 record types with custom TTL
 - A standalone domain console, WHOIS lookup and a public user showcase
 - One-click NS delegation for DNSHE hosting
-- Third-party login (NodeLoc / GitHub), email verification codes and daily points
+- Third-party login (NodeLoc / GitHub), email verification codes
 
 ## What it does not provide
 
@@ -26,7 +26,7 @@ The primary domain is `meoy.top`. `noxc.uk` is the **recommended suffix** (first
 | Layer | Role |
 |---|---|
 | Cloudflare Workers | API, page rendering, static asset fallback |
-| D1 (SQLite) | Users, domains, records, points, reports |
+| D1 (SQLite) | Users, domains, records, reports |
 | KV / R2 | Cache and user avatars (auto-bound in CI) |
 | React + Vite | Console and public pages |
 | VitePress | This documentation |

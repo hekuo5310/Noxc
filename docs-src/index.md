@@ -9,7 +9,7 @@ Noxc 是一套运行在 **Cloudflare Workers + D1** 上的免费二级域名分�
 - DNS 解析与基础技术托管，共 12 种记录类型与自定义 TTL
 - 独立的域名管理控制台、WHOIS 查询、用户案例展示
 - NS 委派与 DNSHE 托管一键写入
-- 第三方登录（NodeLoc / GitHub）、邮箱验证码、每日积分
+- 第三方登录（NodeLoc / GitHub）、邮箱验证码
 
 ## 平台不提供什么
 
@@ -26,7 +26,7 @@ Noxc 是一套运行在 **Cloudflare Workers + D1** 上的免费二级域名分�
 | 层 | 用途 |
 |---|---|
 | Cloudflare Workers | API、页面直出、静态资源回落 |
-| D1 (SQLite) | 用户、域名、记录、积分、举报 |
+| D1 (SQLite) | 用户、域名、记录、举报 |
 | KV / R2 | 缓存与用户头像（CI 自动绑定） |
 | React + Vite | 控制台与前台页面 |
 | VitePress | 你现在看的这份文档 |

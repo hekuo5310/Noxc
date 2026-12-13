@@ -223,16 +223,15 @@ check(/&discountCode=/.test(dcReg)
   && /id="discountCode"/.test(dcRegPage),
   '注册页可填 DC 码：查价带码、正常域名提交带码、单字域名走独立积分池不带码');
 const dcCI = read('.github/workflows/deploy.yml');
-check(/discount-code-regression\.ts/.test(dcCI),
-  'DC 码注册抵扣专项回归进 CI');
-check(/node-version: 24[\s\S]{0,400}discount-code-regression\.ts[\s\S]{0,1200}node-version: 20/.test(dcCI),
-  'CI 在 DC 抵扣回归处临时切 Node 24（node:sqlite 真跑 schema）并切回 20 构建部署');
+check(!/discount-code-regression\.ts/.test(dcCI)
+  && /points-retired-regression\.ts/.test(dcCI),
+  '积分制度下线：DC 抵扣专项回归移除，改跑下线专项回归');
 /* 单字积分池隔离：两套独立余额，不是只分开记账 */
 const poolCI = read('.github/workflows/deploy.yml');
 const poolSchema = read('schema.sql');
 const poolLib = read('src/lib/pointPools.ts');
-check(/point-pool-regression\.ts/.test(poolCI),
-  '积分池隔离专项回归进 CI（与 DC / 能量同处 Node 24 段）');
+check(!/point-pool-regression\.ts/.test(poolCI),
+  '积分制度下线：积分池隔离专项回归不再进 CI');
 check(/CREATE TABLE IF NOT EXISTS short_points/.test(poolSchema)
   && /pool\s+TEXT\s+NOT NULL DEFAULT 'normal'/.test(poolSchema)
   && /apply_pool\s+TEXT NOT NULL DEFAULT 'normal'/.test(poolSchema),
@@ -244,10 +243,10 @@ check(/poolForShort\(short\)/.test(read('src/routes/subdomains.ts'))
   && /refundToPool/.test(read('src/lib/aiBatch.ts'))
   && /'apply_pool'/.test(read('src/lib/backupFormat.ts')),
   '查价/提交/扣减、驳回退款、备份恢复全链路都按池');
-check(/积分与单字积分池/.test(read('docs-src/.vitepress/config.mts'))
-  && /单字积分/.test(read('docs-src/points.md'))
-  && /short pool/i.test(read('docs-src/en/points.md')),
-  '中英文档与侧栏都有「积分与单字积分池」专页');
+check(!/积分与单字积分池|Points & short pool/.test(read('docs-src/.vitepress/config.mts'))
+  && /积分制度已取消/.test(read('docs-src/points.md'))
+  && /Points retired/i.test(read('docs-src/en/points.md')),
+  '积分制度下线：文档侧栏移除，中英积分专页改成下线说明');
 /* AnyNS 迁移收尾回归也用 node:sqlite 真跑 schema.sql，Node 20 无该内置模块。
    锁住「临时切 24 → 跑回归 → 切回 20」这三步，防止误删后 CI 再次失败。 */
 const migrationCI = read('.github/workflows/deploy.yml');
@@ -271,8 +270,8 @@ check(/data-ed=/.test(rcCtrl) && /api\.put\('\/api\/redeem\/admin\/'/.test(rcCtr
   '奖励中心列表有编辑按钮与总用量 / 已用量 / 到期表单');
 check(/券刚被使用过，请刷新列表后重试/.test(rcI18n)
   && /已用量（/.test(rcI18n), '编辑券的服务端提示有英文词条');
-check(/rewards-regression\.ts/.test(read('.github/workflows/deploy.yml')),
-  '组合任务 / DC 码 / 编辑券专项回归进 CI');
+check(!/rewards-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+  '积分制度下线：组合任务 / DC 码 / 编辑券专项回归不再进 CI');
 
 /* 10. 根域名静态页：过渡同步移除，查询框改为立即跳 WHOIS */
 const rootPages = [
@@ -1391,11 +1390,13 @@ for (const [k, sk] of [['checkin', 'checkin_points'], ['domainCost', 'domain_cos
 }
 check(/points_defaults_v2/.test(schemaPd) && /NOT EXISTS/.test(schemaPd),
   '积分默认值迁移是一次性的，不覆盖管理员自定义值');
-for (const f of ['src/routes/points.ts', 'src/index.ts', 'src/lib/points.ts',
-                 'src/app/legacy/admin.ts', 'src/app/legacy/register.ts',
-                 'src/app/pages/Checkin.tsx']) {
-  check(/POINT_DEFAULTS/.test(read(f)), `${f} 引用统一默认值（无散落硬编码）`);
+for (const f of ['src/routes/points.ts', 'src/lib/points.ts']) {
+  check(/POINT_DEFAULTS/.test(read(f)), `${f} 引用统一默认值（历史兼容层）`);
 }
+check(!/POINT_DEFAULTS/.test(read('src/index.ts'))
+  && !/POINT_DEFAULTS/.test(read('src/app/legacy/admin.ts'))
+  && !/POINT_DEFAULTS/.test(read('src/app/legacy/register.ts')),
+  '积分制度下线：站点 / 后台 / 注册页不再引用积分默认值');
 check(!/普通域名消耗 5 分/.test(read('src/app/pages/Register.tsx'))
    && /faqPointRules/.test(read('src/app/pages/Register.tsx'))
    && /faqPointRules/.test(read('src/app/legacy/register.ts')),
@@ -1428,13 +1429,12 @@ check(/ensureShowcaseReward\(c\.env, Number\(row\.user_id\)\)/.test(read('src/ro
   'PATCH 展示开关即时发奖，且发给域名所有者而非操作者');
 check(/ensureShowcaseReward\(c\.env, u\.id\)/.test(read('src/routes/points.ts')),
   '/api/points/me 为存量已展示用户惰性补发');
-check(/showcaseRewardPoints: showcasePts/.test(read('src/index.ts'))
-   && /sShowcaseReward/.test(read('src/app/legacy/admin.ts'))
-   && /showcaseRewardPoints: document/.test(read('src/app/legacy/admin.ts'))
-   && /'showcase_reward_points', body\.showcaseRewardPoints/.test(read('src/routes/admin.ts')),
-  '奖励积分可在后台设置，且 /api/config 下发当前值');
-check(/const \[effectiveRoots, ai, emailRule, reserved, reservedNl, captcha, nodeloc, github,[\s\S]{0,200}showcasePts, expiry, quota, stats, partnerRootsVisible, partnerCfg\] = await Promise\.all\(/.test(read('src/index.ts')),
-  '/api/config 冷缓存路径：14 个独立子项并发发起（含保留域名 NL 定价与合作方可见后缀），不再串行累加 RTT');
+check(!/showcaseRewardPoints:/.test(read('src/index.ts'))
+   && !/sShowcaseReward/.test(read('src/app/legacy/admin.ts'))
+   && !/showcaseRewardPoints: document/.test(read('src/app/legacy/admin.ts')),
+  '积分制度下线：展示奖励积分的后台设置与公开下发已移除');
+check(/const \[effectiveRoots, ai, emailRule, reserved, reservedNl, captcha, nodeloc, github,[\s\S]{0,200}expiry, quota, stats, partnerRootsVisible, partnerCfg\] = await Promise\.all\(/.test(read('src/index.ts')),
+  '积分制度下线后 /api/config 冷缓存仍并发发起 13 个独立子项，不再串行累加 RTT');
 check(read('src/app/lib/i18n.ts').includes('已开启展示，积分 \\+(\\d+)')
    && read('src/app/lib/dict.en.ts').includes('Showcase bonus points (once per account)'),
   '展示奖励提示有英文句式与新词条');
@@ -1979,10 +1979,9 @@ check(/nlOfferOf\([^)]*offerRoot\)/.test(rsvSub)
   '/check、普通申请拦截、下单三处都传当前后缀，显示价与扣款价同源');
 check(/nlRequired: true/.test(rsvSub) && /rootPointsEquivalent/.test(rsvEnergy),
   '指定后缀专售不可绕过 + 公开配置回传 20 NL ≈ 60 积分样本');
-check(/reservedNlRootEnabled/.test(rsvAdmin) && /reservedNlRootDomain/.test(rsvAdmin)
-  && /reservedNlRootPrice/.test(rsvAdmin)
-  && /sReservedNlRootEnabled/.test(rsvAdminUi) && /sReservedNlRootPrice/.test(rsvAdminUi),
-  '后台三项可配（开关 / 后缀 / 价格），且校验后缀在生效列表里');
+check(/id="sNlFlatPrice"/.test(rsvAdminUi)
+  && !/sReservedNlRootEnabled/.test(rsvAdminUi) && !/sReservedNlPrices/.test(rsvAdminUi),
+  '积分制度下线：后台只留「域名价格（NL/个）」，旧三项可配已删');
 check(/rootMode/.test(rsvReg) && /按后缀统一价/.test(rsvReg),
   '注册页区分「指定后缀 · NL 注册」与逐名定价');
 check(!/nl_root_nl_enabled|nl_root_nl_price/.test(read('schema.sql')),
@@ -2633,12 +2632,9 @@ check(/applyPointsDelta/.test(energyRoute) && /getAdminPoints/.test(energyRoute)
   '能量兑换统一走 applyPointsDelta，管理员可真实兑换能量');
 check(/balanceLabel/.test(energyRoute) && !/ADMIN_POINTS_BALANCE/.test(energyRoute),
   '对外只给 ♾️ 标签，能量接口不引用裸余额常量');
-check(/pointsLabel/.test(read('src/routes/points.ts')) &&
-      /♾️/.test(read('src/app/legacy/dashboard.ts')) &&
-      /♾️/.test(read('src/app/legacy/checkin.ts')) &&
-      /♾️/.test(read('src/app/legacy/admin.ts')) &&
-      /♾️/.test(read('src/app/pages/Energy.tsx')),
-  '积分快照与所有前端展示点统一 ♾️');
+check(/积分制度已取消，该接口已停用', 410/.test(read('src/routes/points.ts'))
+      && !/data-points=/.test(read('src/app/legacy/admin.ts')),
+  '积分制度下线：积分快照接口 410，后台不再展示积分余额');
 check(/orders\/:id\/refund/.test(energyRoute) && /orders\/:id\/cancel/.test(energyRoute) &&
       /kind === 'refund'/.test(energyRoute) && /refund_of/.test(energyRoute),
   '用户自助退款单 + 撤销通道，服务端查单确认后才返还积分');
@@ -2684,10 +2680,11 @@ check(/nl_reserved_nl_enabled/.test(read('schema.sql')) &&
       /RESERVED_NL_KEYS/.test(read('src/lib/reservedNl.ts')) &&
       /nlOfferOf\(c\.env, label, !!r\.isReserved, !!r\.available, offerRoot\)/.test(read('src/routes/subdomains.ts')),
   '保留域名 NL 兑换：定价单一真源 + schema 默认值 + /check 传当前后缀同口径');
-check(/reservedNlEnabled/.test(read('src/routes/admin.ts')) &&
-      /sReservedNlDefault/.test(read('src/app/legacy/admin.ts')) &&
-      /sReservedNlPrices/.test(read('src/app/legacy/admin.ts')),
-  '站点设置可自定义开关 / 默认 NL 价 / 逐名定价');
+check(/admin\.nl-flat-price/.test(read('src/routes/admin.ts')) &&
+      /<label>域名价格（NL \/ 个）<\/label>/.test(read('src/app/legacy/admin.ts')) &&
+      /id="sNlFlatPrice"/.test(read('src/app/legacy/admin.ts')) &&
+      !/sReservedNlDefault/.test(read('src/app/legacy/admin.ts')),
+  '积分制度下线：站点设置只有「域名价格（NL/个）」可改');
 check(/reserved\/redeem/.test(energyRoute) && /kind === 'reserved'/.test(energyRoute) &&
       /target_fqdn/.test(energyRoute) && /refundOrder\(cfg2/.test(energyRoute),
   '下单 → 查单确认自动开通；抢注冲突走官方全额退款');

@@ -3,7 +3,6 @@
  * 外部符号由 runtime 提供；DOM 查询作用于当前挂载的页面。
  */
 import { api, esc, fmtTime, openModal, closeModal, loadBranding, resetBranding, applyBranding, statusBadge, mountShell, showDialog } from '../lib/runtime';
-import { POINT_DEFAULTS, SHOWCASE_REWARD_POINTS, COMBO_REWARD_POINTS, COMBO_REWARD_CAP } from '../../lib/pointDefaults';
 
 import type { LegacyCtx } from '../lib/types';
 
@@ -301,7 +300,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
   const HEADS = {
     pending: ['域名', '申请人', '用途', '时间', '操作'],
     subs: ['域名', '申请人', '状态', '记录', '时间', '操作'],
-    users: ['邮箱', '角色', '状态', '配额', '域名数', '普通积分', '单字积分', '操作'],
+    users: ['邮箱', '角色', '状态', '配额', '域名数', '操作'],
     locks: ['记录名', '类型', '发起人', '锁定时间', '操作'],
     settings: ['站点品牌', '值'],
     partner: ['合作方接入 · Zerexa', '配置'],
@@ -537,38 +536,13 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
           <td>${u.status === 'banned' ? `<span class="badge danger">已封禁</span><div class="hint">${esc(u.ban_reason || '')}</div>` : '<span class="badge ok">正常</span>'}</td>
           <td>${u.quotaUnlimited ? '<span class="badge inf">∞ 不限</span>' : u.quota}</td>
           <td>${u.sub_count}</td>
-          <td class="mono">${u.points === -1 ? '<span class="badge inf">♾️</span>' : (u.points === null ? '<span style="color:var(--muted)">—</span>' : u.points)}</td>
-          <td class="mono">${u.shortPoints === -1 ? '<span class="badge inf">♾️</span>' : (u.shortPoints ?? 0)}</td>
           <td class="right nowrap">
-            <button class="btn sm" data-points="${u.id}" data-email="${esc(u.email)}" data-p="${u.points ?? ''}" data-sp="${u.shortPoints ?? 0}" data-role="${u.role}">积分</button>
             <button class="btn sm" data-quota="${u.id}" data-email="${esc(u.email)}" data-q="${u.quota}" data-role="${u.role}">配额/角色</button>
             ${u.status === 'banned'
               ? `<button class="btn sm ok" data-unban="${u.id}">解封</button>`
               : `<button class="btn sm danger" data-ban="${u.id}" data-email="${esc(u.email)}">封禁</button>`}
           </td>
         </tr>`).join('');
-      tb.querySelectorAll('[data-points]').forEach((b) => b.onclick = () => {
-        if (b.dataset.role === 'admin') return settingsFeedback('管理员积分不限，无需调整', 'err');
-        openModal('调整积分 · ' + b.dataset.email, `
-          <div class="field"><label>积分池</label><select id="ppool"><option value="normal">普通积分（正常域名）</option><option value="short">单字积分（单字域名）</option></select>
-            <div class="hint"><b>两套余额完全隔离</b>：单字域名只扣单字积分，正常域名只扣普通积分；签到、奖励、兑换码、能量兑换只进普通池。单字积分默认 0，由管理员在这里单独发放。</div></div>
-          <div class="field"><label>设置为</label><input id="pset" type="number" value="${b.dataset.p || 0}"><div class="hint">直接指定该池最终余额</div></div>
-          <div class="field"><label>或增减</label><input id="pdelta" type="number" placeholder="如 +20 或 -5"><div class="hint">填了这项则忽略上面的「设置为」</div></div>
-          <div class="field"><label>备注</label><input id="preason" placeholder="选填"></div>
-          <div class="row end"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" id="pok">保存</button></div>`);
-        const psetEl = document.getElementById('pset');
-        const pickPool = () => document.getElementById('ppool').value;
-        const syncSet = () => { psetEl.value = pickPool() === 'short' ? (b.dataset.sp || 0) : (b.dataset.p || 0); };
-        document.getElementById('ppool').onchange = syncSet;
-        document.getElementById('pok').onclick = async () => {
-          const delta = document.getElementById('pdelta').value.trim();
-          const body = delta
-            ? { delta: Number(delta), pool: pickPool(), reason: document.getElementById('preason').value.trim() }
-            : { set: Number(psetEl.value), pool: pickPool(), reason: document.getElementById('preason').value.trim() };
-          try { await api.post('/api/admin/users/' + b.dataset.points + '/points', body); settingsFeedback('已保存'); closeModal(); load(); }
-          catch (e) { settingsFeedback(e.message, 'err'); }
-        };
-      });
       tb.querySelectorAll('[data-quota]').forEach((b) => b.onclick = () => {
         openModal('调整 ' + b.dataset.email, `
           <div class="field"><label>子域名配额</label><input id="q" type="number" value="${b.dataset.q}"><div class="hint">该用户可单独设置额度；-1 表示不限量，管理员始终不限。</div></div>
@@ -1207,40 +1181,19 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             </div>
 
             <div class="field">
+              <label>域名价格（NL / 个）</label>
+              <div class="hint" style="margin-bottom:8px"><b>积分制度已取消</b>：本站自有后缀下所有域名一律用
+                NodeLoc 能量（NL）支付，付款走官方收银台、服务端确认到账后自动开通。
+                这里改的是<b>每个域名的价格</b>，保存即生效；注册页、/check、下单与查单共用同一份判定。
+                zerexa 合作域名（fj.kg / awa.bz / 3fmc …）按合作方限时价另计，不受此价影响。</div>
+              <div><span class="dim">本站域名价格（NL / 个，默认 10）</span><input id="sNlFlatPrice" type="number" min="1" max="1000000" placeholder="10" value="${esc(s.nl_flat_price ?? '10')}"></div>
+              <div class="hint" style="margin-top:6px">只接受正整数；不提供「0 = 关闭」入口，避免把旧支付渠道放回来。</div>
+            </div>
+            <div class="field">
               <label>保留域名</label>
               <div><span class="dim">额外保留名称</span><input id="sReservedLabels" type="text" autocomplete="off" placeholder="例如：pay,live,lab" value="${esc(s.reserved_labels || '')}"></div>
               <div class="hint">系统基线始终生效，包含 ai、dash、nic、www、mail、admin、whois 等，不能在这里删除。</div>
               <div class="hint">用逗号分隔，保存后立即生效，无需重新部署；管理员仍可自建保留名称。留空表示只使用系统基线。</div>
-              <div style="margin-top:10px;border-top:1px solid var(--zx-hair, #e6e6e6);padding-top:10px">
-                <div style="margin-bottom:12px;padding:10px;border:1px dashed var(--line);border-radius:10px">
-                  <div class="hint" style="margin-bottom:8px"><b>全站 NL 统一价（积分制度已取消）</b> · 除 zerexa 合作方后缀外，
-                    <b>所有域名一律用 NL 支付</b>，积分 / 免费 / 优惠码注册渠道全部关闭；付款走 NodeLoc 官方收银台，
-                    服务端确认到账后自动开通。zerexa 域名（fj.kg / awa.bz / 3fmc …）仍走合作方限时价，不受此价影响。</div>
-                  <div><span class="dim">统一价格（NL / 个）</span><input id="sNlFlatPrice" type="number" min="1" max="1000000" placeholder="10" value="${esc(s.nl_flat_price ?? '10')}"></div>
-                  <div class="hint" style="margin-top:6px">正整数有效；取消积分支付后不提供「0 = 关闭」入口。管理员自建与 zerexa 站长 B2B 代注册接口仍豁免。</div>
-                </div>
-                <div class="hint" style="margin-bottom:8px"><b>指定域名 · 用 NodeLoc 能量（NL）注册</b> · 在下面写 <span class="mono">abc=20</span>，注册页输入 abc 就会显示「用 20 NL 兑换（≈60 积分）」。系统保留名（www / mail …）仍按默认价，也照样能买。<b>比例对齐能量充值：1 NL = 3 积分，20 NL = 60 积分</b>，改能量页「每 100 能量兑换积分数」（默认 300）等值显示会跟着变。</div>
-                <label class="check"><input type="checkbox" id="sReservedNlEnabled" ${String(s.nl_reserved_nl_enabled ?? '0') === '1' ? 'checked' : ''}> 启用「指定域名 NL 注册」</label>
-                <div class="grid2" style="margin-top:8px">
-                  <div><span class="dim">默认价格（NL / 个，默认 20 ≈ 60 积分）</span><input id="sReservedNlDefault" type="number" min="0" max="1000000" placeholder="20" value="${esc(s.nl_reserved_nl_default ?? '20')}"></div>
-                  <div><span class="dim">指定域名定价（名称=NL数）</span><input id="sReservedNlPrices" type="text" autocomplete="off" placeholder="abc=20,shop=30,www=500,ai=0" value="${esc(s.nl_reserved_nl_prices || '')}"></div>
-                </div>
-                <div style="margin-top:8px">
-                  <label class="check"><input type="checkbox" id="sReservedNlAll" ${String(s.nl_reserved_nl_all ?? '0') === '1' ? 'checked' : ''}> 所有可用名称都按默认价开放 NL 入口（不限名单）</label>
-                  <label class="check" style="margin-top:4px"><input type="checkbox" id="sReservedNlExclusive" ${String(s.nl_reserved_nl_exclusive ?? '1') !== '0' ? 'checked' : ''}> 指定域名必须走 NL，普通积分 / 免费申请不可绕过</label>
-                </div>
-                <div class="hint" style="margin-top:6px">逐名定价格式 <span class="mono">名称=NL数</span>，逗号分隔；<b>普通名称也能指定</b>，命中时覆盖默认价；填 <span class="mono">0</span> 表示该名称彻底不开放 NL。默认价填 0 则整体不开放。付款走 NodeLoc 官方收银台，<b>服务端验签 + 主动查单确认后</b>才自动开通域名，不扣本站积分、不走人工审核、不计入欠能量闸门。管理员仍可免费自建。价格是能量整数，注册页 /check 与下单共用同一份判定，显示多少就扣多少。</div>
-                <div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">
-                  <div class="hint" style="margin-bottom:8px"><b>指定根域名 · 整条后缀用 NL 注册</b> · 选一个后缀（如 <span class="mono">noxc.uk</span>），该后缀下<b>所有可用名称</b>一律按下面的价格走 NodeLoc 收银台，其它后缀仍走积分。<b>比例 1 NL = 3 积分，默认 20 NL = 60 积分</b>，正好「用 20 NL 买一个子域名」。价格优先级：逐名定价 &gt; 后缀价 &gt; 保留名默认价。</div>
-                  <label class="check"><input type="checkbox" id="sReservedNlRootEnabled" ${String(s.nl_root_nl_enabled ?? '0') === '1' ? 'checked' : ''}> 启用「指定根域名 NL 注册」</label>
-                  <div class="grid2" style="margin-top:8px">
-                    <div><span class="dim">根域名（后缀，必须是已启用的）</span><input id="sReservedNlRootDomain" type="text" list="nlRootDomainList" autocomplete="off" placeholder="noxc.uk" value="${esc(s.nl_root_nl_domain || '')}"></div>
-                    <div><span class="dim">价格（NL / 个，默认 20 ≈ 60 积分）</span><input id="sReservedNlRootPrice" type="number" min="0" max="1000000" placeholder="20" value="${esc(s.nl_root_nl_price ?? '20')}"></div>
-                  </div>
-                  <datalist id="nlRootDomainList">${(d.rootDomains || []).map((r: string) => '<option value="' + esc(r) + '"></option>').join('')}</datalist>
-                  <div class="hint" style="margin-top:6px">填 <span class="mono">0</span> = 暂时不开放该后缀的 NL 通道。该后缀默认<b>专售</b>：普通积分 / 免费 / 优惠码申请会被拦，只能用 NL 兑换（关掉上面的「必须走 NL」开关才允许积分并行）。等值积分展示跟能量页「每 100 能量兑换积分数」联动，改比例后 20 NL 的 ≈ 积分会一起变。管理员仍可免费自建。</div>
-                </div>
-              </div>
             </div>
             <div class="field">
               <label>注册验证</label>
@@ -1312,31 +1265,6 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                 <div><span class="dim">同步到现有普通用户</span><label class="check" style="margin-top:6px"><input type="checkbox" id="sApplyQuota"> 覆盖所有现有普通用户的单独配额</label></div>
               </div>
               <div class="hint">填 -1 = 不限量；0 = 不允许申请。只影响新注册用户；勾选同步会覆盖所有现有普通用户的单独配额（管理员始终不限）。</div>
-            </div>
-            <div class="field">
-              <label>积分规则</label>
-              <div class="grid2">
-                <div><span class="dim">每日签到奖励</span><input id="sCheckin" type="number" min="0" max="1000" value="${esc(pick(s.checkin_points, POINT_DEFAULTS.checkin))}"></div>
-                <div><span class="dim">新用户初始积分</span><input id="sInitial" type="number" min="0" max="10000" value="${esc(pick(s.initial_points, POINT_DEFAULTS.initial))}"></div>
-                <div><span class="dim">申请子域名消耗</span><input id="sCost" type="number" min="0" max="10000" value="${esc(pick(s.domain_cost, POINT_DEFAULTS.domainCost))}"></div>
-                <div><span class="dim">单字域名消耗（单字积分）</span><input id="sShortCost" type="number" min="0" max="100000" value="${esc(pick(s.short_domain_cost, POINT_DEFAULTS.shortCost))}"></div>
-                <div><span class="dim">新用户单字初始积分</span><input id="sShortInitial" type="number" min="0" max="100000" value="${esc(pick(s.short_initial_points, 0))}"></div>
-              </div>
-              <div style="margin-top:8px"><span class="dim">用户案例展示奖励积分（每账号一次性）</span><input id="sShowcaseReward" type="number" min="0" max="100000" value="${esc(pick(s.showcase_reward_points, SHOWCASE_REWARD_POINTS))}"></div>
-              <div style="margin-top:8px"><span class="dim" data-en="Combo task reward points (once per account)">组合任务奖励积分（NodeLoc 绑定 + Star，每账号一次性）</span><input id="sComboReward" type="number" min="0" max="${COMBO_REWARD_CAP}" value="${esc(pick(s.combo_reward_points, COMBO_REWARD_POINTS))}"></div>
-              <div class="hint"><b>积分池隔离</b>：单字域名只扣「单字积分」，正常域名只扣「普通积分」，两套余额 / 流水 / 退款互不相通；签到、展示、Star、组合奖励、DC 码、能量兑换只进普通池。单字初始积分默认 0（用户不能自助注册单字域名），可在用户列表「积分」里选「单字积分」单独发放。「单字域名长度上限」= ${esc(pick(s.short_domain_len, POINT_DEFAULTS.shortLen))}（长度不超过该值即按单字计价，按根域名单独定价只改价格、不改池）。管理员不消耗积分。老用户首次进入按已有域名数补偿，已有域名不受影响。填 0 = 免费，保存后原样显示。用户首次把已开通域名开启「用户案例展示」即发放上面的奖励，关闭展示不回收、重复开启不叠加；填 0 = 关闭该奖励。</div>
-            </div>
-            <div class="field">
-              <label>按根域名设置申请积分</label>
-              <div class="grid2" id="rootCostsBox">
-                ${(Array.isArray(d.rootDomains) ? d.rootDomains : []).map(function(r){
-                  var rc = d.rootPointCosts || {};
-                  var has = Object.prototype.hasOwnProperty.call(rc, r);
-                  return '<div><span class="dim">.' + esc(String(r).toUpperCase()) + '</span>'
-                    + '<input class="root-cost-input" data-root="' + esc(r) + '" type="number" min="0" max="100000" step="1" value="' + esc(has ? String(rc[r]) : '') + '" placeholder="留空 = 按全局规则"></div>';
-                }).join('') || '<div class="hint">当前没有生效的根域名</div>'}
-              </div>
-              <div class="hint">可为 <b>0</b>（该后缀免费，普通用户也不扣分）；留空则按上方全局规则（含单字加价）。填写后该后缀下所有申请统一按此积分计算，单字域名不再额外加价。两个后缀可以分别设成不同数值、也可以一个免费一个收费。</div>
             </div>
             <div class="field">
               <label>按根域名设置每人注册次数</label>
@@ -1567,14 +1495,6 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             footerContactHtml: document.getElementById('sFooterContactHtml').value,
             reservedLabels: document.getElementById('sReservedLabels').value,
             nlFlatPrice: document.getElementById('sNlFlatPrice')?.value ?? '10',
-            reservedNlEnabled: !!document.getElementById('sReservedNlEnabled')?.checked,
-            reservedNlDefault: document.getElementById('sReservedNlDefault')?.value,
-            reservedNlPrices: document.getElementById('sReservedNlPrices')?.value,
-            reservedNlAll: !!document.getElementById('sReservedNlAll')?.checked,
-            reservedNlExclusive: !!document.getElementById('sReservedNlExclusive')?.checked,
-            reservedNlRootEnabled: !!document.getElementById('sReservedNlRootEnabled')?.checked,
-            reservedNlRootDomain: document.getElementById('sReservedNlRootDomain')?.value || '',
-            reservedNlRootPrice: document.getElementById('sReservedNlRootPrice')?.value ?? '20',
             captchaEnabled: (document.getElementById('sCaptchaEnabled') as HTMLInputElement).checked,
             captchaImages: (document.getElementById('sCaptchaImages') as HTMLInputElement).value,
             nodelocEnabled: (document.getElementById('sNodelocEnabled') as HTMLInputElement).checked,
@@ -1612,22 +1532,8 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             maxAccountsPerIp: document.getElementById('sIpLimit').value,
             emailRule: document.getElementById('sEmailRule').value,
             whoisHolder: document.getElementById('sWhois').value,
-            checkinPoints: document.getElementById('sCheckin').value,
             defaultQuota: document.getElementById('sDefaultQuota').value,
             applyQuotaToExisting: document.getElementById('sApplyQuota').checked,
-            initialPoints: document.getElementById('sInitial').value,
-            domainCost: document.getElementById('sCost').value,
-            shortDomainCost: document.getElementById('sShortCost').value,
-            shortInitialPoints: document.getElementById('sShortInitial').value,
-            showcaseRewardPoints: document.getElementById('sShowcaseReward').value,
-            comboRewardPoints: document.getElementById('sComboReward').value,
-            rootPointCosts: (function(){
-              var o = {};
-              document.querySelectorAll('#rootCostsBox .root-cost-input').forEach(function(el){
-                o[el.getAttribute('data-root')] = (el as HTMLInputElement).value.trim();
-              });
-              return o;
-            })(),
             dnsApiUrl: document.getElementById('sDnsUrl').value,
             dnsApiKey: document.getElementById('sDnsKey').value,
             dnsApiSecret: document.getElementById('sDnsSecret').value,

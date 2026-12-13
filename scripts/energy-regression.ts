@@ -1109,10 +1109,10 @@ let firstOrder = '';
   check(/applyPointsDelta/.test(routeL) && /getAdminPoints/.test(routeL) &&
         /ADMIN_POINTS_LABEL/.test(routeL) && !/管理员积分不计入兑换/.test(routeL),
     '能量兑换统一走 applyPointsDelta，管理员不再被拒绝兑换');
-  check(/pointsLabel/.test(read('src/routes/points.ts')) &&
-        /♾️/.test(dashL) && /♾️/.test(read('src/app/legacy/checkin.ts')) &&
-        /♾️/.test(read('src/app/legacy/admin.ts')),
-    '积分快照与四个前端展示点统一 ♾️');
+  check(/积分制度已取消，该接口已停用', 410/.test(read('src/routes/points.ts'))
+        && !/data-points=/.test(read('src/app/legacy/admin.ts'))
+        && !/POINT_DEFAULTS/.test(read('src/app/legacy/register.ts')),
+    '积分制度下线：积分接口 410 + 后台/注册页不再展示积分');
   check(/orders\/\$\{encodeURIComponent\(id\)\}\/refund/.test(uiL) &&
         /orders\/\$\{encodeURIComponent\(id\)\}\/cancel/.test(uiL) &&
         /申请退款/.test(uiL) && /撤销/.test(uiL),
@@ -1623,10 +1623,10 @@ let firstOrder = '';
   check(/RESERVED_NL_KEYS/.test(libO) && /parseReservedNlPrices/.test(libO) &&
         /reservedNlPriceOf/.test(libO) && /nl_reserved_nl_prices/.test(read('schema.sql')),
     '定价单一真源 + schema 默认值（默认关闭 / 默认 100 NL）');
-  check(/reservedNlEnabled/.test(read('src/routes/admin.ts')) &&
-        /sReservedNlDefault/.test(admO) && /sReservedNlPrices/.test(admO) &&
-        /reservedNl/.test(read('src/index.ts')),
-    '后台可自定义开关 / 默认价 / 逐名定价，/api/config 下发价格表');
+  check(/admin\.nl-flat-price/.test(read('src/routes/admin.ts')) &&
+        /id="sNlFlatPrice"/.test(admO) && !/sReservedNlPrices/.test(admO) &&
+        /rootNlPrices: Object\.fromEntries/.test(read('src/index.ts')),
+    '积分制度下线：后台只留统一价框，/api/config 改下发每后缀 NL 价');
   check(/btnNlReserveRedeem/.test(regO) && /nlReserve/.test(regO) &&
         /reserved\/redeem/.test(regO),
     '注册页保留名显示「用 X NL 兑换」按钮并下单');
@@ -1821,11 +1821,9 @@ let firstOrder = '';
     && /rootMatch \? 'root' : 'default'/.test(rsvLibSrc)
     && /RESERVED_NL_ROOT_DEFAULT_PRICE = 20/.test(rsvLibSrc),
     'P28 · 单一真源：按后缀选组 + 价格优先级（统一价 > 逐名 > 合作 > 后缀 > 默认）+ 默认 20 NL');
-  check(/reservedNlRootEnabled/.test(adminSrc) && /reservedNlRootDomain/.test(adminSrc)
-    && /reservedNlRootPrice/.test(adminSrc)
-    && /sReservedNlRootEnabled/.test(adminUiSrc) && /sReservedNlRootPrice/.test(adminUiSrc)
-    && /reservedNlRootPrice/.test(adminUiSrc),
-    'P29 · 后台可配开关 / 后缀 / 价格，并校验后缀在生效列表里');
+  check(/域名价格（NL \/ 个）/.test(adminUiSrc) && /sNlFlatPrice/.test(adminUiSrc)
+    && !/sReservedNlRootEnabled/.test(adminUiSrc) && !/sReservedNlPrices/.test(adminUiSrc),
+    'P29 · 积分制度下线：后台只保留「域名价格（NL/个）」，旧逐名/指定后缀设置已删');
   check(/rootMode/.test(regSrc) && /按后缀统一价/.test(regSrc),
     'P30 · 注册页区分「指定后缀 · NL 注册」与逐名定价');
   check(/rootPointsEquivalent/.test(energyRouteSrc),

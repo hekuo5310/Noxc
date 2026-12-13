@@ -4392,3 +4392,54 @@ mock R2，纯 JS 不依赖 node:sqlite，登记在 CI 的 Node 20 常规段）�
 
 **操作**：前端 JS 改了，**强清一次缓存**；旧缓存页面仍会显示滑块提示且没有
 新的确认页按钮，这是本次「没看到入口」最可能的现场原因。
+
+
+#### Z.43 · 积分系统全部删除，注册页价格显示 10 NL 且设置里可改（2026-12-13）
+
+站长口径：「把積分系統全部刪除 然后注册域名的价格显示10NL 可以在设置里改」。
+Z.41 只是让积分「不再参与域名注册支付」，本轮把**用户与站长看得到的整套
+积分系统**从站点里拿掉，并把价格显示与改价入口做实。
+
+**删除范围**
+
+- 前端：`/checkin`、`/rewards` 两个页面与 SPA 直达回落清单、侧栏菜单、
+  用户下拉菜单里的「奖励中心」、空闲预取、i18n 入口；文档站中英侧栏的
+  「积分与单字积分池」专页与首页宣传文案
+- 线上 API：`/api/points` 的四端点（余额 / 奖励 / 签到 / 查价）改为
+  **410 `pointsRetired` 停用桩**；`/api/config` 不再下发 `pointRules`、
+  `rootPointCosts`、`showcaseRewardPoints`；App bootstrap 的公开字段白名单
+  把 `pointRules` 换成 `nlFlatPrice` / `rootNlPrices`
+- 后台：删「积分规则」「按根域名设置申请积分」「指定域名 NL 注册」
+  「指定根域名 NL 注册」四块旧设置、用户列表的普通/单字积分列与
+  「调整积分」弹窗、保存 payload 里的积分字段（避免 DOM 删了还去取
+  `.value` 直接把站点设置保存搞崩）
+- 回归：删 `point-pool` / `discount-code` / `rewards` /
+  `showcase-reward` 四套积分专属回归与对应 CI 步骤；`health-check`、
+  `energy-regression`、`app-api-regression` 里「旧功能存在」的静态断言
+  同步改成「已下线 / 已停用」防回流断言
+- 中英 `points.md` 改成一小段「积分制度已取消」说明，不再教人攒积分
+
+**价格显示与改价**
+
+- `/api/config` 新增 `rootNlPrices`：服务端按 `reservedNlConfig` 给每个
+  生效后缀算 NL 价（自有后缀 = 统一价，zerexa 合作后缀 = 合作方限时价），
+  与 `/check`、下单、查单同源，稳态 0 次额外 D1
+- 注册页后缀菜单 `costLabel()` 由「0 = Free / N 分」改成直接显示
+  **`10 NL`**；注册须知价格行、顶部横幅、确认页兑换按钮都跟着后台改价变
+  例如：改 25 NL 后页面、/check、收银台下单金额一起变 25 NL
+- 后台「站点设置」新增独立一节 **「域名价格（NL / 个）」**，
+  输入框 `sNlFlatPrice` 保存 `nl_flat_price`（settings 优先于
+  `wrangler.toml` 的 `NL_FLAT_PRICE=10`），只收正整数、不提供关闭入口
+
+**保留边界（如实说）**：D1 里的 `user_points` / `short_points` /
+`point_logs` 表与历史流水**没有 DROP**，`pointRules` / `pointsSnapshot`
+等兼容导出、历史能量订单与补发 / 备份链路、已归档原生 App 的
+`endpoints` 契约与 schema 都保留 —— 不动线上已付过的钱、不动已交付的
+原生产物。410 桩只是为了不让归档 App 的路径地图漂移。
+
+**验证**：新增 `scripts/points-retired-regression.ts` 约 30 项（前端入口、
+接口 410、config 字段、后台设置、注册页 NL 价格、回归与 CI 同步、
+4 条反向对照）；全量回归 0 失败，schema.sql 未改。
+
+**操作**：前端 JS/CSS 改了，**强清一次缓存**再看注册页；后台改价后带
+`?_=` 强刷一次配置。

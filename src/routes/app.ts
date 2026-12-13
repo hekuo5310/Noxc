@@ -25,7 +25,7 @@ export const APP_API_VERSION = 'noxc-app/v1';
 /** App 真正会渲染的公开配置字段，显式白名单，避免把 /api/config 整包搬进 App。 */
 const APP_CONFIG_KEYS = [
   'siteName', 'announcement', 'migrationNotice',
-  'publicStats', 'pointRules', 'expiry', 'defaultQuota',
+  'publicStats', 'nlFlatPrice', 'rootNlPrices', 'expiry', 'defaultQuota',
   'rootDomain', 'rootDomains', 'pausedRoots', 'dnsPausedRoots',
   'allowSignup', 'applyPaused', 'applyPausedMessage',
   'nodelocEnabled', 'githubEnabled', 'mailVerifyRequired', 'verifyRequired',
