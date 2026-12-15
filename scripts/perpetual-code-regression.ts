@@ -62,6 +62,9 @@ const req = (p: string, init?: RequestInit) => app.request(p, init, env);
 const post = (p: string, body: any = {}) => req(p, {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
 });
+const put = (p: string, body: any = {}) => req(p, {
+  method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+});
 const j = async (r: Response) => await r.json() as any;
 const asUser = (u: any) => { currentUser = u; };
 
@@ -131,6 +134,63 @@ async function main() {
   check(r.success === true && r.count === 1 && r.codes[0].startsWith('PE-'),
     'B6 · PE 码仍可生成');
 
+  /* ── D. Z.50：两类券的「数量」可设、可改、兑换真按数量生效 ──────── */
+  /* 给用户 2 补 3 个非永久域名，给用户 3 补 1 个（用于「部分成功」反向验证） */
+  insertSub(20, 2, 'c.noxc.uk'); insertSub(21, 2, 'd.noxc.uk');
+  insertSub(22, 2, 'e.noxc.uk'); insertSub(23, 3, 'f.noxc.uk');
+
+  asUser({ id: 1, email: 'u1@example.com', quota: -1, role: 'admin' });
+  r = await j(await post('/api/redeem/admin/generate', { type: 'permanent', count: 1, value: 3 }));
+  check(r.success === true && r.value === 3 && r.count === 1,
+    'D1 · 真跑：派发 V 码时能设「可永久化域名数 = 3」，不再写死 1');
+  const v3 = r.codes[0];
+  const vRow: any = raw.prepare('SELECT id, value FROM redeem_codes WHERE code=?').get(v3);
+  r = await j(await put('/api/redeem/admin/' + vRow.id, { value: 2 }));
+  check(r.success === true
+    && Number((raw.prepare('SELECT value FROM redeem_codes WHERE code=?').get(v3) as any).value) === 2,
+    'D2 · 真跑：V 码「数量」可编辑改 3 → 2（旧版直接拒绝改永久化券）');
+
+  asUser({ id: 2, email: 'u2@example.com', quota: 5, role: 'user' });
+  r = await j(await post('/api/redeem/redeem', { code: v3, subdomainIds: [20, 21, 22] }));
+  check(r.success === false && /最多可永久化 2 个域名/.test(r.message || ''),
+    'D3 · 一次选 3 个超过券数量时明确拒绝');
+  check(Number((raw.prepare('SELECT used_count FROM redeem_codes WHERE code=?').get(v3) as any).used_count) === 0
+    && Number((raw.prepare('SELECT COUNT(*) n FROM subdomains WHERE id IN (20,21,22) AND perpetual=1').get() as any).n) === 0,
+    'D4 · 超量拒绝时零落库、零消耗券');
+
+  r = await j(await post('/api/redeem/redeem', { code: v3, subdomainIds: [20, 21] }));
+  check(r.success === true && r.count === 2 && r.fqdns.length === 2,
+    'D5 · 真跑：数量为 2 的 V 码一次永久化 2 个域名');
+  check(Number((raw.prepare('SELECT COUNT(*) n FROM subdomains WHERE id IN (20,21) AND perpetual=1 AND expires_at IS NULL').get() as any).n) === 2,
+    'D6 · 两条域名真的都被写成 perpetual=1 / expires_at=NULL');
+  check(Number((raw.prepare('SELECT COUNT(*) n FROM redeem_logs WHERE code=?').get(v3) as any).n) === 2
+    && Number((raw.prepare('SELECT used_count FROM redeem_codes WHERE code=?').get(v3) as any).used_count) === 1,
+    'D7 · 按域名各写一条流水便于追溯，但券用量仍只 +1（每账号限用 1 次）');
+
+  asUser({ id: 1, email: 'u1@example.com', quota: -1, role: 'admin' });
+  r = await j(await post('/api/redeem/admin/generate', { type: 'permanent', count: 1, value: 2 }));
+  const v2 = r.codes[0];
+  asUser({ id: 2, email: 'u2@example.com', quota: 5, role: 'user' });
+  r = await j(await post('/api/redeem/redeem', { code: v2, subdomainIds: [22, 23] }));
+  check(r.success === false && /无权操作该域名/.test(r.message || '')
+    && Number((raw.prepare('SELECT perpetual FROM subdomains WHERE id=22').get() as any).perpetual) === 0
+    && Number((raw.prepare('SELECT used_count FROM redeem_codes WHERE code=?').get(v2) as any).used_count) === 0,
+    'D8 · 批量里混入他人域名时整体回滚（不出现「前 1 个成功、后 1 个失败」）');
+
+  asUser({ id: 1, email: 'u1@example.com', quota: -1, role: 'admin' });
+  r = await j(await post('/api/redeem/admin/generate', { type: 'quota', count: 1, value: 7 }));
+  check(r.success === true && r.value === 7, 'D9 · PE 码派发时可设「增加配额数 = 7」');
+  const peCode = r.codes[0];
+  const peRow: any = raw.prepare('SELECT id FROM redeem_codes WHERE code=?').get(peCode);
+  r = await j(await put('/api/redeem/admin/' + peRow.id, { value: 9 }));
+  check(r.success === true
+    && Number((raw.prepare('SELECT value FROM redeem_codes WHERE code=?').get(peCode) as any).value) === 9,
+    'D10 · PE 码数量可编辑 7 → 9');
+  asUser({ id: 3, email: 'u3@example.com', quota: 5, role: 'user' });
+  r = await j(await post('/api/redeem/redeem', { code: peCode }));
+  check(r.success === true && r.after === 14 && r.added === 9,
+    'D11 · 真跑：改过的数量真的影响配额（5 → 14），不是只改了显示');
+
   /* ── C. 入口与静态防回流 ─────────────────────────────────────── */
   const appTsx = read('src/app/App.tsx');
   const spa = read('src/lib/spaRoutes.ts');
@@ -177,6 +237,28 @@ async function main() {
   const brokenDict = read('src/app/lib/dict.en.ts').replace("'域名永久化': 'Perpetual Domains',", '');
   check(brokenDict !== read('src/app/lib/dict.en.ts'),
     'C12 · 反向对照：删掉英文词条，C11 会真的失败');
+
+  /* ── E. Z.50 静态口径与反向对照 ─────────────────────────────────── */
+  check(/id="gValueWrap"/.test(page) && !/id="gValueWrap" style=\{\{display: "none"\}\}/.test(page)
+    && /id="gValueHint"/.test(page) && /id="permSels"/.test(page) && /id="eValueHint"/.test(page),
+    'E1 · 派发区数量框两类券都可见，兑换区与编辑区都有数量容器');
+  check(!/val\.disabled = r\.type === 'permanent'/.test(ctrl)
+    && /val\.disabled = false/.test(ctrl)
+    && /body\.value = Number/.test(ctrl)
+    && /subdomainIds/.test(ctrl),
+    'E2 · 编辑里 V 码数量也能改，兑换按数量提交多个域名');
+  check(/PERMANENT_VALUE_MAX|QUOTA_VALUE_MAX/.test(redeem)
+    && /valueCap\(type\)/.test(redeem) && /subdomainIds/.test(redeem)
+    && /全部预校验通过才批量写入/.test(redeem),
+    'E3 · 服务端两档上限、批量兑换与整体校验都在');
+  check(/Z\.50/.test(readme), 'E4 · README Z.50 复盘');
+  const brokenCap = redeem.replace('const value = Math.min(Math.max(Number(b.value) || 1, 1), valueCap(type));',
+    "const value = type === 'permanent' ? 1 : Math.min(Math.max(Number(b.value) || 1, 1), 999);");
+  check(brokenCap !== redeem && /valueCap\(type\)/.test(redeem),
+    'E5 · 反向对照：V 码数量写死回 1，D1 会真的失败');
+  const brokenCtrl = ctrl.replace('val.disabled = false;', "val.disabled = r.type === 'permanent';");
+  check(brokenCtrl !== ctrl && /val\.disabled = false/.test(ctrl),
+    'E6 · 反向对照：编辑里再把 V 码数量禁用，E2 会真的失败');
 }
 
 main().then(() => {

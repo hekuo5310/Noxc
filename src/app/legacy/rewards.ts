@@ -11,6 +11,9 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
   
   let isAdmin = false;
   let previewType = '';
+  /* Z.50：券的「数量」= V 码可永久化域名数 / PE 码增加配额数，
+     预览时记下来，决定下面渲染几个域名下拉。 */
+  let previewValue = 1;
   
   async function loadMine() {
     try {
@@ -30,17 +33,27 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
     } catch (e) { document.getElementById('myLogs').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
   }
   
-  /** V 码需要选择域名：列出自己已注册且非永久的域名 */
-  async function loadPermOptions() {
+  /** V 码需要选择域名：按券的「数量」渲染 N 个下拉，列出自己已注册且非永久的域名 */
+  async function loadPermOptions(count = 1) {
     try {
       const d = await api.get('/api/subdomains');
       const opts = (d.items || []).filter((s) => s.status === 'approved' && !(s.expiry && s.expiry.perpetual));
-      const sel = document.getElementById('permSel');
-      if (!opts.length) {
-        sel.innerHTML = '<option value="">（没有可永久化的域名）</option>';
-        return;
-      }
-      sel.innerHTML = opts.map((s) => `<option value="${s.id}">${esc(s.fqdn)}</option>`).join('');
+      const host = document.getElementById('permSels');
+      if (!host) return;
+      const n = Math.min(Math.max(Number(count) || 1, 1), 50);
+      const body = opts.length
+        ? opts.map((s) => `<option value="${s.id}">${esc(s.fqdn)}</option>`).join('')
+        : '<option value="">（没有可永久化的域名）</option>';
+      host.innerHTML = Array.from({ length: n }, (_, i) =>
+        `<div class="field" style="margin-bottom:6px">
+           <label style="font-size:12px;color:var(--muted)">域名 ${i + 1} / ${n}</label>
+           <select class="perm-sel"${i === 0 ? ' id="permSel"' : ''}>${body}</select>
+         </div>`).join('');
+      const hint = document.getElementById('permHint');
+      if (hint) hint.innerHTML = `这张 V 码可永久化 <b>${n}</b> 个域名，请每个下拉选一个；兑换后它们变为<b>永久有效</b>，不再有到期时间。`;
+      /* 默认依次选不同域名，避免 N 个下拉都停在同一条导致重复 */
+      const sels = host.querySelectorAll('.perm-sel') as NodeListOf<HTMLSelectElement>;
+      sels.forEach((sel, i) => { if (opts[i] && sel.options.length > 1) sel.selectedIndex = i + 1; });
     } catch {}
   }
   
@@ -50,16 +63,18 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
     const permRow = document.getElementById('permRow');
     permRow.style.display = 'none';
     previewType = '';
+    previewValue = 1;
     if (!code) { tip.textContent = '请输入兑换码'; return; }
     try {
       const r = await api.get('/api/redeem/preview?code=' + encodeURIComponent(code));
       previewType = r.type;
+      previewValue = Math.max(1, Number(r.value) || 1);
       tip.innerHTML = r.usable
-        ? `<span style="color:var(--ok)">可用：${esc(r.typeText)}${(r.type === 'quota' || r.type === 'points') ? ' ×' + r.value : ''}</span>`
+        ? `<span style="color:var(--ok)">可用：${esc(r.typeText)} × ${previewValue}</span>`
         : `<span style="color:var(--danger)">不可用：${esc(r.reason)}</span>`;
       if (r.usable && r.type === 'permanent') {
         permRow.style.display = '';
-        await loadPermOptions();
+        await loadPermOptions(previewValue);
       }
     } catch (e) {
       tip.innerHTML = `<span style="color:var(--danger)">${esc(e.message)}</span>`;
@@ -74,13 +89,15 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
     try {
       const body: Record<string, any> = { code };
       if (previewType === 'permanent') {
-        const sid = document.getElementById('permSel').value;
-        if (!sid) { btn.disabled = false; return toast('请选择要永久化的域名', 'err'); }
-        body.subdomainId = Number(sid);
+        const ids = Array.from(document.querySelectorAll('#permSels .perm-sel'))
+          .map((x) => Number((x as HTMLSelectElement).value))
+          .filter((x) => Number.isInteger(x) && x > 0);
+        if (!ids.length) { btn.disabled = false; return toast('请选择要永久化的域名', 'err'); }
+        body.subdomainIds = ids;
+        body.subdomainId = ids[0];   // 兼容旧版单值字段
       }
       const r = await api.post('/api/redeem/redeem', body);
-      toast(r.type === 'permanent' ? `已永久化 ${r.fqdn}`
-        : r.type === 'points' ? (r.unlimited ? '当前账号积分不限，无需叠加' : `积分 +${r.added}，当前 ${r.after}`)
+      toast(r.type === 'permanent' ? `已永久化 ${r.count || 1} 个域名：${(r.fqdns || [r.fqdn]).join('、')}`
         : `配额 +${r.added}，当前 ${r.after < 0 ? '♾️' : r.after}`);
       document.getElementById('code').value = '';
       document.getElementById('previewTip').textContent = '输入兑换码后点「识别」，可先确认它是什么类型。';
@@ -120,10 +137,15 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
     const typeText = r.type === 'permanent' ? 'V 码 · 域名永久化'
       : r.type === 'points' ? 'DC 码 · 积分' : 'PE 码 · 配额';
     document.getElementById('editTitle').textContent = '编辑 · ' + r.code;
-    document.getElementById('editMeta').textContent = `${typeText} · 当前已用 ${r.used_count} / ${r.max_uses}`;
+    document.getElementById('editMeta').textContent = `${typeText} · 数量 ${r.value} · 当前已用 ${r.used_count} / ${r.max_uses}`;
     const val = document.getElementById('eValue') as HTMLInputElement;
     val.value = String(r.value);
-    val.disabled = r.type === 'permanent';
+    val.disabled = false;   // Z.50：V 码也能改「可永久化域名数」
+    const vh = document.getElementById('eValueHint');
+    if (vh) vh.textContent = r.type === 'permanent'
+      ? 'V 码 = 这张券可永久化的域名数（1–50），可改。'
+      : r.type === 'quota' ? 'PE 码 = 增加的配额数（1–999），可改。' : '历史 DC 码仅作记录展示。';
+    val.max = r.type === 'permanent' ? '50' : '999';
     (document.getElementById('eMax') as HTMLInputElement).value = String(r.max_uses);
     (document.getElementById('eUsed') as HTMLInputElement).value = String(r.used_count);
     (document.getElementById('eExpiry') as HTMLInputElement).value = toLocalInput(r.expires_at);
@@ -139,9 +161,7 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
       expiresAt: fromLocalInput((document.getElementById('eExpiry') as HTMLInputElement).value),
       note: (document.getElementById('eNote') as HTMLInputElement).value.trim(),
     };
-    if (editingRow.type !== 'permanent') {
-      body.value = Number((document.getElementById('eValue') as HTMLInputElement).value);
-    }
+    body.value = Number((document.getElementById('eValue') as HTMLInputElement).value);
     const used = Number((document.getElementById('eUsed') as HTMLInputElement).value);
     if (used !== Number(editingRow.used_count)) body.usedCount = used;  // 只有真改了才走乐观锁
     btn.disabled = true;
@@ -166,9 +186,9 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
           const dead = r.status !== 'active' || (r.expires_at && r.expires_at < Date.now());
           return `<tr${dead ? ' style="opacity:.6"' : ''}>
             <td class="mono">${esc(r.code)}</td>
-            <td>${r.type === 'permanent' ? '<span class="badge inf">永久化</span>'
+            <td>${r.type === 'permanent' ? '<span class="badge inf">永久化 ×' + r.value + '</span>'
                 : r.type === 'points' ? '<span class="badge inf">积分 ' + r.value + '</span>'
-                : '<span class="badge ok">配额 ' + r.value + '</span>'}</td>
+                : '<span class="badge ok">配额 +' + r.value + '</span>'}</td>
             <td>${r.used_count} / ${r.max_uses}</td>
             <td>${r.status === 'active' ? '<span class="badge ok">启用</span>' : '<span class="badge warn">停用</span>'}</td>
             <td style="color:var(--muted)" data-no-i18n>${esc(r.note || '—')}${r.expires_at
@@ -214,12 +234,19 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
   if (editCancelBtn) editCancelBtn.onclick = hideEdit;
   
   document.getElementById('gType').onchange = (e) => {
-    const v = e.target.value;
-    document.getElementById('gValueWrap').style.display = v === 'quota' ? '' : 'none';
+    const v = (e.target as HTMLSelectElement).value;
+    /* Z.50：两类券都能设数量，只是语义与上限不同；切类型不再清空已填的数 */
     const label = document.getElementById('gValueLabel');
     const input = document.getElementById('gValue') as HTMLInputElement;
-    if (label) label.textContent = '配额数量';
-    if (input) input.value = '1';
+    const hint = document.getElementById('gValueHint');
+    if (label) label.textContent = v === 'permanent' ? '可永久化域名数' : '增加配额数';
+    if (hint) hint.textContent = v === 'permanent'
+      ? 'V 码填这张券可永久化几个域名（1–50）。'
+      : 'PE 码填兑换后增加多少注册配额（1–999）。';
+    if (input) {
+      input.max = v === 'permanent' ? '50' : '999';
+      if (v === 'permanent' && Number(input.value) > 50) input.value = '50';
+    }
   };
   
   document.getElementById('btnGen').onclick = async () => {

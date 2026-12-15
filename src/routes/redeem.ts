@@ -18,6 +18,11 @@ const TYPE_TEXT = { permanent: '域名永久化', quota: '配额', points: '积�
    每个账号限用 1 次（redeem_logs 里按 code + user_id 查重）；
    券本身有总使用量上限，默认 10000 次。 */
 const COUPON_MAX_USES = 10000;
+/* Z.50：V 码的 value = 一张券可永久化的域名数；PE 码的 value = 增加的配额数。
+   两者都允许站长在派发与编辑时改「数量」，不再写死 1。 */
+const PERMANENT_VALUE_MAX = 50;
+const QUOTA_VALUE_MAX = 999;
+const valueCap = (type: string) => type === 'permanent' ? PERMANENT_VALUE_MAX : QUOTA_VALUE_MAX;
 const COUPON_MAX_USES_LIMIT = 1000000;
 
 /** 随机码：去掉易混淆的 0/O/1/I/L */
@@ -44,7 +49,7 @@ export function makeCode(type) {
 /** 兑换 */
 app.post('/redeem', async (c) => {
   const u = c.get('user');
-  const { code, subdomainId } = await c.req.json().catch(() => ({}));
+  const { code, subdomainId, subdomainIds } = await c.req.json().catch(() => ({}));
   const codeStr = normCode(code);
   if (!codeStr) return fail(c, '请输入兑换码');
 
@@ -65,21 +70,34 @@ app.post('/redeem', async (c) => {
     { pointsRetired: true });
 
   let result = {};
+  /* 一条兑换记录可对应多个域名（V 码数量 > 1 时每个域名一行流水） */
+  let logSubIds: (number | null)[] = [Number(subdomainId) || null];
 
   if (row.type === 'permanent') {
-    // 域名永久化：必须指定一个自己的域名
-    const sid = Number(subdomainId);
-    if (!sid) return fail(c, '请先选择要永久化的域名');
-    const sub = await c.env.DB.prepare('SELECT * FROM subdomains WHERE id = ?').bind(sid).first();
-    if (!sub) return fail(c, '域名不存在', 404);
-    if (sub.user_id !== u.id && u.role !== 'admin') return fail(c, '无权操作该域名', 403);
-    if (sub.status !== 'approved') return fail(c, '只有已注册的域名可以永久化');
-    if (Number(sub.perpetual) === 1) return fail(c, '该域名已经是永久有效');
-
-    await c.env.DB.prepare('UPDATE subdomains SET perpetual = 1, expires_at = NULL, updated_at = ? WHERE id = ?')
-      .bind(now(), sid)
-      .run();
-    result = { type: 'permanent', fqdn: sub.fqdn };
+    // 域名永久化：V 码的 value = 这张券可永久化的域名数量（Z.50 起可改）
+    const raw: any[] = Array.isArray(subdomainIds) ? subdomainIds
+      : (subdomainId ? [subdomainId] : []);
+    const ids = [...new Set(raw.map((x) => Number(x)).filter((x) => Number.isInteger(x) && x > 0))];
+    const cap = Math.min(Math.max(Number(row.value) || 1, 1), PERMANENT_VALUE_MAX);
+    if (!ids.length) return fail(c, '请先选择要永久化的域名');
+    if (ids.length > cap) return fail(c, `这张 V 码最多可永久化 ${cap} 个域名，你选了 ${ids.length} 个`);
+    /* 全部预校验通过才批量写入，避免「前两个成功、第三个是别人的」这种部分成功 */
+    const subs: any[] = [];
+    for (const sid of ids) {
+      const sub: any = await c.env.DB.prepare('SELECT * FROM subdomains WHERE id = ?').bind(sid).first();
+      if (!sub) return fail(c, '域名不存在', 404);
+      if (sub.user_id !== u.id && u.role !== 'admin') return fail(c, '无权操作该域名', 403);
+      if (sub.status !== 'approved') return fail(c, '只有已注册的域名可以永久化');
+      if (Number(sub.perpetual) === 1) return fail(c, '该域名已经是永久有效');
+      subs.push(sub);
+    }
+    const ts = now();
+    for (const sub of subs) {
+      await c.env.DB.prepare('UPDATE subdomains SET perpetual = 1, expires_at = NULL, updated_at = ? WHERE id = ?')
+        .bind(ts, sub.id).run();
+    }
+    logSubIds = subs.map((x) => Number(x.id));
+    result = { type: 'permanent', count: subs.length, fqdns: subs.map((x) => x.fqdn), fqdn: subs[0]?.fqdn };
   } else if (row.type === 'quota') {
     // 增加配额：-1 表示无限，已是无限则不再叠加
     const add = Number(row.value) || 1;
@@ -94,13 +112,15 @@ app.post('/redeem', async (c) => {
   }
 
   await c.env.DB.prepare('UPDATE redeem_codes SET used_count = used_count + 1 WHERE id = ?').bind(row.id).run();
-  await c.env.DB.prepare(
-    'INSERT INTO redeem_logs (code, user_id, type, subdomain_id, value, created_at) VALUES (?,?,?,?,?,?)'
-  )
-    .bind(codeStr, u.id, row.type, Number(subdomainId) || null, Number(row.value) || 0, now())
-    .run();
+  for (const sid of logSubIds) {
+    await c.env.DB.prepare(
+      'INSERT INTO redeem_logs (code, user_id, type, subdomain_id, value, created_at) VALUES (?,?,?,?,?,?)'
+    ).bind(codeStr, u.id, row.type, sid, Number(row.value) || 0, now()).run();
+  }
 
-  await audit(c, u.id, 'redeem.use', codeStr, `${TYPE_TEXT[row.type] || row.type}${result.fqdn ? ' · ' + result.fqdn : ''}`);
+  const usedFqdns = (result as any).fqdns || ((result as any).fqdn ? [(result as any).fqdn] : []);
+  await audit(c, u.id, 'redeem.use', codeStr,
+    `${TYPE_TEXT[row.type] || row.type}${usedFqdns.length ? ' · ' + usedFqdns.join(', ') : ''}`);
   return ok(c, { code: codeStr, type: row.type, ...result });
 });
 
@@ -157,9 +177,9 @@ app.post('/admin/generate', async (c) => {
     { pointsRetired: true });
   if (!['permanent', 'quota'].includes(type)) return fail(c, '类型必须是 permanent 或 quota');
   const count = Math.min(Math.max(Number(b.count) || 1, 1), 200);
-  /* permanent 固定 1；quota 最多 999 */
-  const value = type === 'permanent' ? 1
-    : Math.min(Math.max(Number(b.value) || 1, 1), 999);
+  /* Z.50：V 码 = 可永久化域名数（上限 50）；PE 码 = 增加配额数（上限 999），
+     派发时都能改数量，不再写死 1。 */
+  const value = Math.min(Math.max(Number(b.value) || 1, 1), valueCap(type));
   // 券的总使用量：留空/0 即用默认 10000
   const maxUses = Math.min(
     Math.max(Number(b.maxUses) || COUPON_MAX_USES, 1),
@@ -233,12 +253,12 @@ app.put('/admin/:id', async (c) => {
   const args: any[] = [];
   const changes: string[] = [];
 
-  /* 面值：永久化券固定为 1，不可改；积分券上限 DC_POINTS_CAP，配额券 999 */
+  /* 数量 / 面值：V 码 = 可永久化域名数（上限 50）、PE 码 = 增加配额数（上限 999），
+     两类券都能在编辑里改（Z.50）；历史 DC 券仅保留记录展示，不再派发。 */
   if (has('value')) {
-    if (row.type === 'permanent') return fail(c, '永久化券没有面值可改');
     const v = Number(b.value);
-    if (!Number.isInteger(v) || v < 1) return fail(c, '面值必须是正整数');
-    const cap = row.type === 'points' ? DC_POINTS_CAP : 999;
+    if (!Number.isInteger(v) || v < 1) return fail(c, '数量必须是正整数');
+    const cap = row.type === 'points' ? DC_POINTS_CAP : valueCap(row.type);
     const nv = Math.min(v, cap);
     if (nv !== Number(row.value)) {
       sets.push('value = ?'); args.push(nv);

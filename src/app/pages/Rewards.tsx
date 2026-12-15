@@ -40,9 +40,10 @@ export default function RewardsPage() {
           <div className="hint" id="previewTip" data-en="Enter a code and tap Identify to see what it does first.">输入兑换码后点「识别」，可先确认它是什么类型。</div>
       
           <div id="permRow" style={{display: "none", marginTop: "12px"}}>
-            <label>要永久化的域名（V 码需要）</label>
-            <select id="permSel"></select>
-            <div className="hint">兑换后该域名变为<b>永久有效</b>，不再有到期时间。</div>
+            <label>要永久化的域名（V 码需要，数量由券决定）</label>
+            {/* Z.50：V 码可永久化 N 个域名，下拉数量按券的「数量」动态生成 */}
+            <div id="permSels"><select id="permSel" className="perm-sel"></select></div>
+            <div className="hint" id="permHint">兑换后该域名变为<b>永久有效</b>，不再有到期时间。</div>
           </div>
       
           <div className="row end" style={{marginTop: "14px"}}>
@@ -72,7 +73,7 @@ export default function RewardsPage() {
           <div className="hint" style={{margin: "-4px 0 12px"}}
                data-en="One code per coupon, usable once per account, with a total use limit (default 10000). V codes make a domain perpetual; PE codes add quota.">
             一张券 = 一个码，所有人都能领，<b>每个账号限用 1 次</b>，券本身有总使用量（默认 10000）。
-            <b>V 码</b>把指定域名变为<b>永久有效</b>；<b>PE 码</b>增加注册配额。积分制度已取消，不再派发 DC 码。
+            <b>V 码</b>把指定数量的域名变为<b>永久有效</b>；<b>PE 码</b>增加指定数量的注册配额。两个数量在派发与编辑时都能改；积分制度已取消，不再派发 DC 码。
           </div>
           <div className="grid2">
             <div>
@@ -86,10 +87,10 @@ export default function RewardsPage() {
               <label>数量</label>
               <input id="gCount" type="number" min="1" max="200" value="1" />
             </div>
-            <div id="gValueWrap" style={{display: "none"}}>
-              <label id="gValueLabel">配额数量</label>
-              <input id="gValue" type="number" min="1" max="100000" value="1" />
-              <div className="hint" id="gValueHint" data-en="PE = extra quota (max 999).">配额码填增加的配额数量（最多 999）。</div>
+            <div id="gValueWrap">
+              <label id="gValueLabel">数量 / 面值</label>
+              <input id="gValue" type="number" min="1" max="999" value="1" />
+              <div className="hint" id="gValueHint" data-en="V = domains to make perpetual (max 50); PE = extra quota (max 999).">V 码填可永久化的域名数（最多 50），PE 码填增加的配额数（最多 999）。</div>
             </div>
             <div>
               <label>券总使用量</label>
@@ -126,9 +127,9 @@ export default function RewardsPage() {
             <div className="hint" id="editMeta" style={{margin: "-4px 0 12px"}}></div>
             <div className="grid2">
               <div>
-                <label data-en="Value (quota)">面值（配额）</label>
+                <label data-en="Quantity / value">数量 / 面值</label>
                 <input id="eValue" type="number" min="1" />
-                <div className="hint" data-en="Permanent (V) codes have no value.">永久化券（V 码）没有面值。</div>
+                <div className="hint" id="eValueHint">V 码 = 可永久化域名数，PE 码 = 增加配额数，两类券都可改。</div>
               </div>
               <div>
                 <label data-en="Total uses">券总使用量</label>
