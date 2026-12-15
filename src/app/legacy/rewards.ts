@@ -113,6 +113,7 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
      管理员只能删了重发（旧码上的兑换记录还留着）。这里做行内编辑表单，
      部分更新：只提交真正变化的字段，后端按字段校验并写审计。 */
   let editingRow: any = null;
+  const DC_CAP_HINT = 100000;   // 历史 DC 码只作记录展示，不参与派发
   function toLocalInput(ms: any): string {
     const n = Number(ms);
     if (!n) return '';
@@ -145,7 +146,7 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
     if (vh) vh.textContent = r.type === 'permanent'
       ? 'V 码 = 这张券可永久化的域名数（1–50），可改。'
       : r.type === 'quota' ? 'PE 码 = 增加的配额数（1–999），可改。' : '历史 DC 码仅作记录展示。';
-    val.max = r.type === 'permanent' ? '50' : '999';
+    val.max = r.type === 'permanent' ? '50' : r.type === 'quota' ? '999' : String(DC_CAP_HINT);
     (document.getElementById('eMax') as HTMLInputElement).value = String(r.max_uses);
     (document.getElementById('eUsed') as HTMLInputElement).value = String(r.used_count);
     (document.getElementById('eExpiry') as HTMLInputElement).value = toLocalInput(r.expires_at);
@@ -233,21 +234,27 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
   const editCancelBtn = document.getElementById('btnEditCancel');
   if (editCancelBtn) editCancelBtn.onclick = hideEdit;
   
-  document.getElementById('gType').onchange = (e) => {
-    const v = (e.target as HTMLSelectElement).value;
-    /* Z.50：两类券都能设数量，只是语义与上限不同；切类型不再清空已填的数 */
+  /* Z.51：把「每张券的数量」标签 / 上限 / 提示抽成可复用函数，
+     页面一挂载就按默认类型（permanent）同步一次 —— 旧版只在 onchange 里改，
+     首屏仍写着含糊的「数量 / 面值」且 max=999，站长填的数被后端裁到 50，
+     看起来就像「改不了数量」。 */
+  function syncGenValue() {
+    const sel = document.getElementById('gType') as HTMLSelectElement;
+    const v = sel?.value || 'permanent';
     const label = document.getElementById('gValueLabel');
     const input = document.getElementById('gValue') as HTMLInputElement;
     const hint = document.getElementById('gValueHint');
-    if (label) label.textContent = v === 'permanent' ? '可永久化域名数' : '增加配额数';
+    if (label) label.textContent = v === 'permanent'
+      ? '每张券 · 可永久化域名数' : '每张券 · 增加配额数';
     if (hint) hint.textContent = v === 'permanent'
-      ? 'V 码填这张券可永久化几个域名（1–50）。'
-      : 'PE 码填兑换后增加多少注册配额（1–999）。';
+      ? 'V 码填这张券可永久化几个域名（1–50）。改这里才会改到券的数量。'
+      : 'PE 码填兑换后增加多少注册配额（1–999）。改这里才会改到券的数量。';
     if (input) {
       input.max = v === 'permanent' ? '50' : '999';
       if (v === 'permanent' && Number(input.value) > 50) input.value = '50';
     }
-  };
+  }
+  document.getElementById('gType').onchange = syncGenValue;
   
   document.getElementById('btnGen').onclick = async () => {
     const btn = document.getElementById('btnGen');
@@ -302,6 +309,7 @@ export async function mountRewards(_root: HTMLElement | null): Promise<void> {
     }
     loadMine();
     loadPermOptions();
+    syncGenValue();   // 首屏就按默认类型把标签与上限对齐，别等站长切一次类型
   })();
   
 }

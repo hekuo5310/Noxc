@@ -84,13 +84,14 @@ export default function RewardsPage() {
               </select>
             </div>
             <div>
-              <label>数量</label>
+              <label>生成张数</label>
               <input id="gCount" type="number" min="1" max="200" value="1" />
+              <div className="hint">一次生成几张券，跟下面「每张券的数量」是两回事。</div>
             </div>
             <div id="gValueWrap">
-              <label id="gValueLabel">数量 / 面值</label>
-              <input id="gValue" type="number" min="1" max="999" value="1" />
-              <div className="hint" id="gValueHint" data-en="V = domains to make perpetual (max 50); PE = extra quota (max 999).">V 码填可永久化的域名数（最多 50），PE 码填增加的配额数（最多 999）。</div>
+              <label id="gValueLabel">每张券 · 可永久化域名数</label>
+              <input id="gValue" type="number" min="1" max="50" value="1" />
+              <div className="hint" id="gValueHint" data-en="V: how many domains this code makes perpetual (1-50). PE: how much quota it adds (1-999).">V 码填这张券可永久化几个域名（1–50）；切到 PE 码后这里填增加的配额数（1–999）。<b>改这个才会改到券的数量。</b></div>
             </div>
             <div>
               <label>券总使用量</label>
@@ -117,7 +118,7 @@ export default function RewardsPage() {
           <h2>管理员 · 兑换码列表</h2>
           <div className="hint" style={{margin: "-4px 0 12px"}}
                data-en="Click Edit to change a coupon's value, total uses, used count, expiry and note.">
-            点「编辑」可修改券的面值、总使用量、已用量、有效期与备注，不用删了重发。
+            点「编辑」可直接改<b>券的数量</b>（V 码 = 可永久化域名数、PE 码 = 增加配额数）、总使用量、已用量、有效期与备注，不用删了重发。
           </div>
           <div id="listWrap" className="tablewrap"><div className="empty">加载中…</div></div>
 
@@ -127,8 +128,8 @@ export default function RewardsPage() {
             <div className="hint" id="editMeta" style={{margin: "-4px 0 12px"}}></div>
             <div className="grid2">
               <div>
-                <label data-en="Quantity / value">数量 / 面值</label>
-                <input id="eValue" type="number" min="1" />
+                <label data-en="Coupon quantity">券的数量</label>
+                <input id="eValue" type="number" min="1" max="50" />
                 <div className="hint" id="eValueHint">V 码 = 可永久化域名数，PE 码 = 增加配额数，两类券都可改。</div>
               </div>
               <div>

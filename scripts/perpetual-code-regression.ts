@@ -18,6 +18,7 @@ const ok: string[] = [];
 const bad: string[] = [];
 const check = (v: any, m: string) => (v ? ok.push(m) : bad.push(m));
 const read = (p: string) => fs.readFileSync(p, 'utf8');
+const fsExists = (p: string) => fs.existsSync(p);
 
 const raw = new DatabaseSync(':memory:');
 raw.exec(`
@@ -259,6 +260,29 @@ async function main() {
   const brokenCtrl = ctrl.replace('val.disabled = false;', "val.disabled = r.type === 'permanent';");
   check(brokenCtrl !== ctrl && /val\.disabled = false/.test(ctrl),
     'E6 · 反向对照：编辑里再把 V 码数量禁用，E2 会真的失败');
+
+  /* ── H. Z.51：/rewards 首屏就能改数量（站长两次反馈「改不了」） ─── */
+  const shot = read('scripts/rewards-quantity-render.py');
+  check(/<label>生成张数<\/label>/.test(page)
+    && /id="gValueLabel">每张券 · 可永久化域名数/.test(page)
+    && /id="gValue" type="number" min="1" max="50"/.test(page),
+    'H1 · 派发区「生成张数」与「每张券 · 可永久化域名数」不再撞名，首屏上限 50');
+  check(/function syncGenValue\(\)/.test(ctrl)
+    && /document\.getElementById\('gType'\)\.onchange = syncGenValue/.test(ctrl)
+    && /syncGenValue\(\);   \/\/ 首屏/.test(ctrl),
+    'H2 · 标签 / 上限抽成函数且挂载即调用，不用站长先切一次类型');
+  check(/val\.disabled = false/.test(ctrl) && /body\.value = Number/.test(ctrl)
+    && /<label data-en="Coupon quantity">券的数量<\/label>/.test(page),
+    'H3 · 编辑弹窗的「券的数量」明确可改，保存提交 value');
+  check(fsExists('scripts/rewards-quantity-render.py')
+    && /rewards-quantity-render\.py/.test(deploy)
+    && /点「生成」真发出 value=3/.test(shot)
+    && /真发出 PUT value=7/.test(shot),
+    'H4 · 浏览器实拍进 CI，真点生成与保存验证数量生效');
+  check(/Z\.51/.test(readme), 'H5 · README Z.51 复盘');
+  const brokenH = ctrl.replace('syncGenValue();   // 首屏', '// 不同步');
+  check(brokenH !== ctrl && /syncGenValue\(\);   \/\/ 首屏/.test(ctrl),
+    'H6 · 反向对照：删掉首屏同步，H2 会真的失败');
 }
 
 main().then(() => {

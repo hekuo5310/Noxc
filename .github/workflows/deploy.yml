@@ -270,6 +270,8 @@ jobs:
       # Z.47：域名永久化券（V 码）入口恢复，且不复活积分（node:sqlite 需 24）
       - name: 域名永久化券回归
         run: npx tsx scripts/perpetual-code-regression.ts
+      - name: /rewards 券数量交互实拍
+        run: python3 scripts/rewards-quantity-render.py
       # NodeLoc 能量兑换：真跑 Hono + node:sqlite（同样需要 Node 24）
       - name: NodeLoc 能量兑换回归
         run: npx tsx scripts/energy-regression.ts
