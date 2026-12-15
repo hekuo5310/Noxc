@@ -49,7 +49,7 @@ check(/'\/rewards': RewardsPage/.test(read('src/app/App.tsx'))
   && /key: 'rewards'/.test(read('src/app/lib/runtime.ts')),
   'A3b · 域名永久化入口三处同源恢复（不含积分）');
 check(!/3000 积分|DC-XXXXXX|value="points"|积分兑换码/.test(read('src/app/pages/Rewards.tsx'))
-  && !/loadCombo/.test(read('src/app/legacy/rewards.ts')),
+  && !/loadCombo/.test(read('src/app/pages/Rewards.tsx')),
   'A3c · 恢复后的兑换页不含组合任务 / DC 码 / 积分派发');
 check(!/积分与单字积分池|Points & short pool/.test(docsNav),
   'A4 · 中英文档侧栏不再有积分专页');

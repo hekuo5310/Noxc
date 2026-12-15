@@ -197,7 +197,6 @@ async function main() {
   const spa = read('src/lib/spaRoutes.ts');
   const runtime = read('src/app/lib/runtime.ts');
   const page = read('src/app/pages/Rewards.tsx');
-  const ctrl = read('src/app/legacy/rewards.ts');
   const redeem = read('src/routes/redeem.ts');
   const retired = read('scripts/points-retired-regression.ts');
   const readme = read('README.md');
@@ -209,9 +208,9 @@ async function main() {
   check(!/签到地|奖励中心|comboCard|btnComboCheck|task reward/i.test(page)
     && /域名永久化/.test(page) && /energyEntryCard/.test(page),
     'C2 · 页面改名「域名永久化」，组合任务（发积分）已删，能量入口保留');
-  check(!/loadCombo|comboBtn/.test(ctrl) && /mountShell\('rewards'\)/.test(ctrl)
-    && !/value="points"/.test(page),
-    'C3 · 控制器不再调积分任务接口，派发类型只剩 V / PE');
+  check(!/loadCombo|comboBtn/.test(page) && /mountShell\('rewards'\)/.test(page)
+    && !/value="points"/.test(page) && !/from ['"]\.\.\/legacy\/rewards/.test(page),
+    'C3 · 页面不再调积分任务接口、不再挂 legacy 控制器，派发类型只剩 V / PE');
   check(/pointsRetired: true/.test(redeem) && /row\.type !== 'points'/.test(redeem),
     'C4 · 服务端对 DC 码兑换与预览都有硬拒绝');
   check(!/pages\/Checkin|'\/checkin'/.test(appTsx) && !/'checkin'/.test(spa)
@@ -243,11 +242,10 @@ async function main() {
   check(/id="gValueWrap"/.test(page) && !/id="gValueWrap" style=\{\{display: "none"\}\}/.test(page)
     && /id="gValueHint"/.test(page) && /id="permSels"/.test(page) && /id="eValueHint"/.test(page),
     'E1 · 派发区数量框两类券都可见，兑换区与编辑区都有数量容器');
-  check(!/val\.disabled = r\.type === 'permanent'/.test(ctrl)
-    && /val\.disabled = false/.test(ctrl)
-    && /body\.value = Number/.test(ctrl)
-    && /subdomainIds/.test(ctrl),
-    'E2 · 编辑里 V 码数量也能改，兑换按数量提交多个域名');
+  check(/id="eValue"[\s\S]{0,260}value=\{edit\.value\}[\s\S]{0,180}onChange=/.test(page)
+    && /value: posInt\(edit\.value\)/.test(page)
+    && /subdomainIds/.test(page),
+    'E2 · Z.52 受控：券数量输入框有 value+onChange，保存提交改后的值，兑换按数量提交多个域名');
   check(/PERMANENT_VALUE_MAX|QUOTA_VALUE_MAX/.test(redeem)
     && /valueCap\(type\)/.test(redeem) && /subdomainIds/.test(redeem)
     && /全部预校验通过才批量写入/.test(redeem),
@@ -257,32 +255,66 @@ async function main() {
     "const value = type === 'permanent' ? 1 : Math.min(Math.max(Number(b.value) || 1, 1), 999);");
   check(brokenCap !== redeem && /valueCap\(type\)/.test(redeem),
     'E5 · 反向对照：V 码数量写死回 1，D1 会真的失败');
-  const brokenCtrl = ctrl.replace('val.disabled = false;', "val.disabled = r.type === 'permanent';");
-  check(brokenCtrl !== ctrl && /val\.disabled = false/.test(ctrl),
-    'E6 · 反向对照：编辑里再把 V 码数量禁用，E2 会真的失败');
+  const brokenCtrl = page.replace('onChange={(e) => setEditField(\'value\', e.target.value)}', '');
+  check(brokenCtrl !== page && /onChange=\{\(e\) => setEditField\('value', e\.target\.value\)\}/.test(page),
+    'E6 · 反向对照：删掉券数量的 onChange，E2 会真的失败（旧版正卡在这里）');
 
   /* ── H. Z.51：/rewards 首屏就能改数量（站长两次反馈「改不了」） ─── */
   const shot = read('scripts/rewards-quantity-render.py');
   check(/<label>生成张数<\/label>/.test(page)
-    && /id="gValueLabel">每张券 · 可永久化域名数/.test(page)
-    && /id="gValue" type="number" min="1" max="50"/.test(page),
-    'H1 · 派发区「生成张数」与「每张券 · 可永久化域名数」不再撞名，首屏上限 50');
-  check(/function syncGenValue\(\)/.test(ctrl)
-    && /document\.getElementById\('gType'\)\.onchange = syncGenValue/.test(ctrl)
-    && /syncGenValue\(\);   \/\/ 首屏/.test(ctrl),
-    'H2 · 标签 / 上限抽成函数且挂载即调用，不用站长先切一次类型');
-  check(/val\.disabled = false/.test(ctrl) && /body\.value = Number/.test(ctrl)
-    && /<label data-en="Coupon quantity">券的数量<\/label>/.test(page),
-    'H3 · 编辑弹窗的「券的数量」明确可改，保存提交 value');
+    && /每张券 · 可永久化域名数/.test(page)
+    && /id="gValue" type="number" min="1" max=\{genMax\}/.test(page),
+    'H1 · 派发区「生成张数」与「每张券 · 可永久化域名数」不再撞名，上限随类型走');
+  check(/const onGenType = \(v: string\) =>/.test(page)
+    && /setGen\(\(g: GenForm\) => \(\{ \.\.\.g, type: v \}\)\)/.test(page)
+    && /id="gType" value=\{gen\.type\} onChange=/.test(page),
+    'H2 · 切类型只改 type 不回写数字，类型下拉也是受控的');
+  check(/id="eValue"[\s\S]{0,260}value=\{edit\.value\}[\s\S]{0,180}onChange=/.test(page)
+    && /value: posInt\(edit\.value\)/.test(page)
+    && /data-en="Coupon quantity">券的数量/.test(page),
+    'H3 · 编辑弹窗的「券的数量」受控可改，保存提交改后的值');
   check(fsExists('scripts/rewards-quantity-render.py')
     && /rewards-quantity-render\.py/.test(deploy)
-    && /点「生成」真发出 value=3/.test(shot)
-    && /真发出 PUT value=7/.test(shot),
-    'H4 · 浏览器实拍进 CI，真点生成与保存验证数量生效');
+    && /替换 1→3 后「生成」真发出 value=3/.test(shot)
+    && /真发出 PUT value=7/.test(shot)
+    && /清空后输入框保持空/.test(shot),
+    'H4 · 浏览器实拍进 CI，真点生成与保存验证数字可替换且清空不被回填');
   check(/Z\.51/.test(readme), 'H5 · README Z.51 复盘');
-  const brokenH = ctrl.replace('syncGenValue();   // 首屏', '// 不同步');
-  check(brokenH !== ctrl && /syncGenValue\(\);   \/\/ 首屏/.test(ctrl),
-    'H6 · 反向对照：删掉首屏同步，H2 会真的失败');
+  const brokenH = page.replace('onChange={(e) => setGenField(\'value\', e.target.value)}', '');
+  check(brokenH !== page && /onChange=\{\(e\) => setGenField\('value', e\.target\.value\)\}/.test(page),
+    'H6 · 反向对照：删掉派发数量的 onChange，H1/H2 相关断言会真的失败');
+
+  /* ── I. Z.52：整个重做，且现有券一律不失效 ──────────────────────── */
+  check(/import \{[^}]*useState[^}]*\} from 'react'/.test(page)
+    && /export default function RewardsPage/.test(page)
+    && !/import \{[^}]*mountRewards/.test(page) && !/\.innerHTML\s*=/.test(page),
+    'I1 · 页面整体重写为 React 组件，不再挂 legacy 控制器、不再拼 innerHTML');
+  check(/useState<GenForm>\(INIT_GEN\)/.test(page)
+    && /useState<EditForm>/.test(page)
+    && /const posInt = \(s: string/.test(page)
+    && /type GenForm/.test(page) && /type EditForm/.test(page),
+    'I2 · 表单值是字符串 state（允许清空中间态），提交时才转数字');
+  check(/\/api\/redeem\/preview/.test(page) && /\/api\/redeem\/redeem/.test(page)
+    && /\/api\/redeem\/mine/.test(page) && /\/api\/redeem\/admin\/generate/.test(page)
+    && /\/api\/redeem\/admin\/list/.test(page)
+    && /api\.put\('\/api\/redeem\/admin\/'/.test(page),
+    'I3 · 仍是同一组 /api/redeem/* 接口与字段，旧券 / 历史流水 / 已永久化域名不失效');
+  check(/subdomainId = ids\[0\]/.test(page) && /兼容旧版单值字段/.test(page)
+    && /genValueOut/.test(page),
+    'I4 · 单值字段兼容旧前端，生成结果以后端实际数量显示，不谎报');
+  check(/id="energyEntryCard"/.test(page) && /id="myLogs"/.test(page)
+    && /id="adminBox"/.test(page) && /id="adminList"/.test(page)
+    && /id="permSels"/.test(page),
+    'I5 · 兑换 / 能量入口 / 我的记录 / 派发 / 列表 / 多域名下拉全部保留');
+  check(/Z\.52/.test(readme), 'I6 · README Z.52 复盘');
+  const brokenI = page.replace('useState<GenForm>(INIT_GEN)', 'useState<any>(INIT_GEN)')
+    .replace('import { useCallback, useEffect, useMemo, useState }', 'import { useEffect }');
+  check(brokenI !== page && /useState<GenForm>\(INIT_GEN\)/.test(page),
+    'I7 · 反向对照：退回非受控页面，I1/I2 会真的失败');
+  const inputs = [...page.matchAll(/<input\b[\s\S]*?\/>/g)].map((m) => m[0]);
+  check(inputs.length >= 10 && inputs.every((t) => /value=\{/.test(t) && /onChange=/.test(t)),
+    `I8 · 页面 ${inputs.length} 个 input 全部 value+onChange 受控，数字不会被渲染拉回`);
+
 }
 
 main().then(() => {

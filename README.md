@@ -4719,3 +4719,53 @@ Z.50 已让后端 `redeem_codes.value` 可设可改，但站长清缓存后进 `
 「列表编辑 → 改 7 → 保存发出 PUT `value=7`」，亮 / 暗 / iPad 横竖 /
 iPhone 390 / 320 共 48 项全过；`perpetual-code-regression.ts` 补 H 段
 6 项静态与反向对照（含首屏同步、实拍进 CI），共 50 项。全量回归 0 失败。
+
+
+#### Z.52 · 配额 / 永久码整页重做，现有券一律不失效（2026-12-15）
+
+站长第三次反馈「仍是无法替换数字」，明确要求「把配额永久码整个重做，
+重新来过，现有的不会失效」。前两轮（Z.50 后端 `value` 可设可改、Z.51
+派发区标签消歧）都只对了一半，验证还是**假绿**：
+
+- 旧 `Rewards.tsx` 是「React 渲染静态 JSX 空壳 + `legacy/rewards.ts` 用
+  `getElementById` 手动改 value」的混合结构；JSX 里 `<input value="1" />`
+  **没有 `onChange`**，React 把它当受控字段，每次输入后
+  `restoreControlledState` 会把 DOM 值强制拉回 `"1"`；
+- Z.51 的实拍拼的是纯 HTML 等价 DOM（没有 React 托管），所以怎么点都绿，
+  线上却连数字都敲不进去。
+
+**整页重来**：`src/app/pages/Rewards.tsx` 重写成纯 React 组件，
+`src/app/legacy/rewards.ts` 删除，`mountRewards` 挂载链一并移除。
+
+- 全部表单值改成**字符串 state**（`GenForm` / `EditForm`），允许清空中间态，
+  `posInt()` 只在提交时转数字；逐个 `<input>` 都是 `value={...}` +
+  `onChange` 受控，渲染不会把人手输的数字拉回去
+- `onGenType` 只改类型与上限，**绝不回写已敲进去的数字**；生成结果用后端
+  返回的 `r.value` 显示，不拿前端输入冒充实际落库数量
+- 派发区「生成张数」与「每张券 · 可永久化域名数 / 增加配额数」仍是两个
+  独立字段；编辑弹窗「券的数量」V 码 1–50 / PE 码 1–999 都受控可改
+- 页面仍由 `mountShell('rewards')` 提供顶栏 / 侧栏，入口 `/rewards`、
+  SPA 回落、侧栏 key、页头与 `energyEntryCard` 全部保留，外观不变
+- 兑换 / 识别 / 多域名下拉（按券数量渲染）/ 我的记录 / 派发 / 列表 /
+  编辑 / 停用 / 删除 / 清空，功能一个不少
+
+**现有券不失效**（重点）：`src/routes/redeem.ts` 与 `schema.sql`
+**一行未动**，仍是同一组 `/api/redeem/*` 接口与字段。已发出的 V / PE 码
+（含 `value=1` 的历史 V 码与 `value=3` 的历史 PE 码）、`redeem_logs` 流水、
+已永久化域名、已加配额全部照旧可用；`subdomainId` 单值字段继续兼容旧前端
+与已归档 App。回归 A 段真跑里 `V-AAAAAA`（value=1）仍能永久化、
+`PE-CCCCC`（value=3）仍能 5→8 加配额，就是这条兼容性的证据。
+
+**验证不再用等价 DOM 糊弄**：`scripts/rewards-quantity-render.py` 重写并进
+CI，新增 `react_contract_check()` —— 用仓库里真实的 React / ReactDOM UMD
+同页渲染两个组件做正反对照：`value` 无 `onChange` 的输入 `fill 3` 被拉回
+`1`（真复现病根），`value + onChange` 的受控输入 `fill 3` 保持 `3`（新页
+形态）。其余按生产 CSS 顺序拼等价 DOM、mock `/api/*`，真做「替换 1→3 →
+生成发 `value=3`」「清空不被回填」「再填 12 → 发出 12」「切 PE 上限 999
+且保留 12」「列表编辑清空再填 7 → 保存发 `PUT value=7`」，亮 / 暗 /
+iPad 横竖 / iPhone 390 / 320 共 **68 项全过**。
+
+`perpetual-code-regression.ts` 补 I 段 8 项：逐个扫描真实 TSX 的
+`<input>` 断言**每个都同时带 `value={}` 与 `onChange`**，锁死接口字段、
+单值兼容、页面区块不丢，并做反向对照；共 58 项。
+全量回归 0 失败，schema 未改。

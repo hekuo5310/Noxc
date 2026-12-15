@@ -258,16 +258,17 @@ check(anIdx > 0
 
 /* 9b. 奖励中心：已生成的券可编辑（用量 / 面值 / 有效期 / 备注） */
 const rcRedeem = read('src/routes/redeem.ts');
-const rcCtrl = read('src/app/legacy/rewards.ts');
+const rcCtrl = read('src/app/pages/Rewards.tsx');
 const rcPage = read('src/app/pages/Rewards.tsx');
 const rcI18n = read('src/lib/i18nServer.ts');
 check(/app\.put\('\/admin\/:id'/.test(rcRedeem)
   && /redeem\.edit/.test(rcRedeem)
   && /AND used_count <= \?/.test(rcRedeem) && /AND used_count = \?/.test(rcRedeem),
   '编辑券接口存在：部分更新 + 审计 + 两类并发兜底');
-check(/data-ed=/.test(rcCtrl) && /api\.put\('\/api\/redeem\/admin\/'/.test(rcCtrl)
+check(/onClick=\{\(\) => openEdit\(r\)\}/.test(rcCtrl)
+  && /api\.put\('\/api\/redeem\/admin\/'/.test(rcCtrl)
   && /id="eMax"/.test(rcPage) && /id="eUsed"/.test(rcPage) && /id="eExpiry"/.test(rcPage),
-  '奖励中心列表有编辑按钮与总用量 / 已用量 / 到期表单');
+  '兑换码列表有编辑按钮与总用量 / 已用量 / 到期表单（Z.52 纯 React 受控）');
 check(/券刚被使用过，请刷新列表后重试/.test(rcI18n)
   && /已用量（/.test(rcI18n), '编辑券的服务端提示有英文词条');
 check(!/rewards-regression\.ts/.test(read('.github/workflows/deploy.yml')),
