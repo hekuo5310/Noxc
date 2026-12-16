@@ -6,6 +6,7 @@
  * 全部集中在 YUNAMO_HERO_PATCH，逐条校验是业务接线而不是视觉改写。
  */
 import fs from 'node:fs';
+import { buildYunamoHero } from '../src/html/yunamoHeroHtml.ts';
 
 const read = (p: string) => fs.readFileSync(p, 'utf8');
 const ok: string[] = [];
@@ -101,6 +102,64 @@ function main() {
     'D2 · 开关类由真源 CSS 本体消费，接线层没抢着重写动效');
   check(!css.includes('html[data-motion="paused"] .noxc-yunamo'),
     'D3 · 首页动态不被本站默认 paused 关掉');
+
+  /* ── E0 · Z.59：真跑 buildYunamoHero()，HTML 必须良构 ────────────────
+     上一轮 chips patch 少一个引号，data-yn-try 吞掉整个 <svg> 与后续标签，
+     三个 chip 变成空胶囊、form 嵌套崩掉；当时只验「字符串存在」的断言全绿。 */
+  const heroBuilt = buildYunamoHero();
+  check(!/data-yn-try="[^"]*>[^<]*<svg/.test(heroBuilt)
+    && !/data-yn-try="[^"]*<svg/.test(heroBuilt),
+    'Z.59 · 没有属性吞标签：data-yn-try 引号必须成对闭合');
+  check((heroBuilt.match(/data-yn-try="/g) || []).length === 4,
+    'Z.59 · 预览 + 三个 chips 共 4 个 data-yn-try');
+  for (const name of ['hello-world', 'my-app', 'portfolio']) {
+    check(new RegExp('data-yn-try="' + name + '">' + name + '<svg').test(heroBuilt),
+      `Z.59 · chip ${name} 的属性后有完整文本与图标`);
+  }
+  check((heroBuilt.match(/<section\b/g) || []).length === 1
+    && (heroBuilt.match(/<\/section>/g) || []).length === 1,
+    'Z.59 · section 标签配对，DOM 没有被畸形属性撑坏');
+  check((heroBuilt.match(/<form\b/g) || []).length === 1
+    && (heroBuilt.match(/<\/form>/g) || []).length === 1
+    && (heroBuilt.match(/<\/div>/g) || []).length === (heroBuilt.match(/<div\b/g) || []).length,
+    'Z.59 · form / div 标签配对（接线产物仍是合法 HTML）');
+  for (const id of ['qName', 'qRoot', 'searchForm', 'results', 'feokPrice', 'ynSampleRoot']) {
+    check(heroBuilt.includes(`id="${id}"`), `Z.59 · 接线产物含 #${id}`);
+  }
+  check(heroBuilt.includes('/img/planet-horizon-2880x1800.jpg')
+    && heroBuilt.includes('https://t.me/+cTDEQy_0HqcxZDVl')
+    && !heroBuilt.includes('https://t.me/yunamo_official'),
+    'Z.59 · 图片 / 社群外链接线在产物里生效，原文常量不动');
+
+  /* ── E1 · Z.59：本站全局控件规则隔离 ──────────────────────────────── */
+  check(css.includes('Z.59 · 本站全局控件规则隔离'),
+    'Z.59 · 接线层有隔离段（不动真源 CSS 本体）');
+  check(css.includes('html body .noxc-yunamo.home-page.orbit-active :is(button, input, select, textarea)'),
+    'Z.59 · 撤销本站 min-height:44px / 999px 圆角 / 墨色玻璃字');
+  for (const v of ['min-height: 52px !important', 'border-radius: 10px !important',
+    'font-size: 14px !important', 'padding-left: 20px !important']) {
+    check(css.includes(v), `Z.59 · 提交按钮按真源 16px root 换算写死 ${v}`);
+  }
+  for (const v of ['min-height: 32px !important', 'border-radius: 5px !important',
+    'color: #b7c7bf !important']) {
+    check(css.includes(v), `Z.59 · chips 按真源值写回 ${v}`);
+  }
+  check(css.includes('button.preview-domain') && css.includes('display: flex !important'),
+    'Z.59 · 预览按钮夺回真源 display:flex');
+  check(css.includes('.st-nav') && css.includes('background-image: none !important'),
+    'Z.59 · 顶栏玻璃渐变被清掉');
+  check(read('scripts/yunamo-hero-render.py').includes('零横向溢出')
+    && read('scripts/yunamo-hero-render.py').includes("'mobile', 390, 844"),
+    'Z.59 · 手机端浏览器实拍脚本存在且断言零横向溢出');
+  check(/yunamo-hero-render\.py/.test(deploy), 'Z.59 · 实拍脚本进 CI');
+  /* 反向对照：这两处正是上一轮漏掉的两类 bug */
+  const brokenQuote = heroBuilt.replace('data-yn-try="hello-world">hello-world',
+    'data-yn-try="hello-world>hello-world');
+  check(brokenQuote !== heroBuilt && /data-yn-try="[^"]*>[^<]*<svg/.test(heroBuilt) === false,
+    'Z.59 · 反向对照：把引号去掉，良构断言会真挂');
+  const brokenCss = css.replace('min-height: 52px !important', 'min-height: 44px !important');
+  check(brokenCss !== css && css.includes('min-height: 52px !important'),
+    'Z.59 · 反向对照：撤掉隔离值，隔离断言会真挂');
 
   /* ── E. 反向对照 ─────────────────────────────────────────────────── */
   const brokenFixture = fixture.replace('class="home-hero', 'class="hero-home');

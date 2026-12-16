@@ -4995,3 +4995,47 @@ TypeScript 检查在 CI 内完成。
 8 颗星点 / 3 条信号点、真源色值、品牌图与字体资源、patch 逐条核对、
 真源暂停按钮、5 条反向对照）；既有 store 排版 180 / 健康巡检 1161 /
 科技视觉 80 / M3 皮肤 118 / 前端架构 22 / 动效层 27 等全量同步到新口径。
+
+#### Z.59 · 修真源 Hero 的接线破损与本站样式污染，补手机实拍兜底（2026-12-16）
+
+站长手机实拍反馈「我要一次次提醒你去修 bug 嗎」：屏幕上查询按钮变成巨大胶囊、
+三个示例 chip 变成空竖胶囊、整页横向溢出。查下来是**两个真 bug 叠着，而且上一轮
+两份回归都是假绿**：
+
+1. **接线 patch 吞引号（主因）**：`YUNAMO_HERO_PATCH` 里给三个示例 chip 加
+   `data-yn-try` 的替换少写了一个结束引号，产物变成
+   `data-yn-try="hello-world>hello-world<svg ...`，属性值把文本、图标和后续标签
+   一路吞到下一个引号，form / search-panel 的 DOM 嵌套直接崩坏。上一轮回归只断言
+   `src.includes('data-yn-try="$2')` 这类「字符串存在」，没渲染过页面，所以全绿。
+2. **本站全局控件规则污染真源视觉**：`shell.css` 的 `button:not(...)×6`
+   `display:inline-flex !important` / `border-radius:999px !important`、
+   `nodeloc-skin.css` 的 `html body button{min-height:44px !important}`、
+   `liquidGlassCss` 的玻璃底与墨色字，特异性全部高于真源原子规则；真源的
+   32px 小 chip、10px 方角提交按钮、透明输入框被拉成深墨色大胶囊，文字在深底上
+   看不见。另外真源 root font-size 是 16px、本站是 13px，`3.25rem` 会从 52px
+   缩到 42.25px。
+
+**修法**
+- patch 补上结束引号：`'$1$2" data-yn-try="$2"'`，产物为真源 chip 原文 + 一个完整属性
+- `yunamoRealCss.ts` 接线层追加 Z.59 隔离段：只作用于 `.noxc-yunamo` 舞台，
+  撤销本站 `min-height` / `border-radius` / 玻璃底 / 墨色字，再把真源值逐项写回
+  （值全部抄自 `Home-BCdsfolD.css` 与 `index-BgcICWjj.css`）：提交按钮
+  52px / 10px / 14px / 20px padding、chips 32px / 5px / `#b7c7bf`、
+  `.motion-toggle` `#0a0b0d80` / 999px、`.preview-domain` 恢复 `display:flex`、
+  输入框 52px；`shell.css` 那条 (0,6,1) 的 display 兜底用叠类名把隔离规则抬到
+  (0,6,3) 夺回控制权。顶栏 / `.st-nav` 的玻璃渐变也一并清成真源深色令牌
+- 真源 CSS 全文与 hero 原文常量**一字未改**，隔离段追加在接线层末尾，
+  A1 的 `includes(fixture)` 逐字比对照旧成立
+
+**机制兜底（这才是重点）**：新增 `scripts/yunamo-hero-render.py` 并进 CI，
+按 `main.tsx` 的真实顺序拼 5 层 CSS + 3 层注入样式，用 `buildYunamoHero()` 的
+真实产物在 **390×844 手机 / 1440×900 桌面** 真跑 Chromium，断言零横向溢出、
+三个 chip 的文本与 `data-yn-try` 都正确且是 32px / 5px 小 chip、提交按钮
+52px / 10px 且文字与底色亮度差 > 0.5、输入框 52px、星球图已加载、
+HTML 良构与零 JS 错误，共 32 项；无 Playwright / Chromium 时静默跳过（与既有
+实拍脚本同款）。同时 `orbit-hero-regression.ts` 直接 import `buildYunamoHero()`
+做产物级良构断言（引号成对 / 标签配对 / 4 个 data-yn-try / 六个 id），
+`feok-hero-regression.ts` 锁住隔离段不破坏 1:1 照抄。
+
+验证：实拍 32 项、真源 CSS 照抄 42 项、Hero 接线 92 项本地全绿，
+既有 store 180 / 健康巡检 1161 / 科技视觉 80 / M3 皮肤 118 等同步进 CI 复跑。

@@ -200,11 +200,21 @@ html.page-store body.page-home.page-store .rv-main {
 html.page-store body.page-home.page-store .rv-head,
 html.page-store body.page-home.page-store .site-announcement {
   background: rgb(var(--y-surface)) !important;
+  background-image: none !important;
   color: rgb(var(--y-text)) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   box-shadow: none !important;
   border-color: rgb(var(--y-line)) !important;
+}
+html.page-store body.page-home.page-store .rv-head-in,
+html.page-store body.page-home.page-store .st-nav {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html.page-store body.page-home.page-store .rv-nav a,
 html.page-store body.page-home.page-store .rv-brand b,
@@ -233,4 +243,92 @@ html.page-store body.page-home.page-store .site-announcement {
   margin-top: 10px;
 }
 .noxc-yunamo .noxc-results .card { margin-top: 8px; padding: 12px 14px; }
+
+/* ── Z.59 · 本站全局控件规则隔离，让真源 CSS 本体接管 ─────────────────
+   本站 5 层 CSS 与液态玻璃层对 button / input / select 有全局 !important
+   （min-height:44px、border-radius:999px、font-family、玻璃底、墨色字），
+   特异性高于真源原子规则，会把真源的小 chip / 方角提交按钮 / 透明输入框
+   全拉成深墨色大胶囊。以下值逐项抄自 Home-BCdsfolD.css 与
+   index-BgcICWjj.css 的对应规则，只作用于 .noxc-yunamo 舞台，
+   本站其它页面的按钮形状与触控目标一概不受影响。
+   注意：真源 root font-size 是 16px，本站是 13px，故真源里用 rem 的
+   3.25rem / .875rem / 1.25rem 在这里按真源像素值写死为 52 / 14 / 20px，
+   否则按钮会从 52px 缩到 42px。 */
+html body .noxc-yunamo.home-page.orbit-active :is(button, input, select, textarea) {
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  color: inherit !important;
+  font-family: inherit !important;
+}
+/* .y-btn-ink-block（原子）+ .search-submit（Home CSS） */
+html body .noxc-yunamo.home-page.orbit-active button.search-submit {
+  min-height: 52px !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+  line-height: 20px !important;
+  border-radius: 10px !important;
+  width: 100% !important;
+  background: rgb(var(--y-text)) !important;
+  color: rgb(var(--y-bg)) !important;
+  font-family: Geist Mono, ui-monospace, monospace !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+  gap: 10px !important;
+}
+/* .example-chips button（Home CSS） */
+html body .noxc-yunamo.home-page.orbit-active .example-chips button {
+  min-height: 32px !important;
+  padding: 3px 7px !important;
+  border: 1px solid transparent !important;
+  border-radius: 5px !important;
+  color: #b7c7bf !important;
+  font-family: Geist Mono, monospace !important;
+  font-size: 10px !important;
+  gap: 4px !important;
+}
+/* .motion-toggle（Home CSS） */
+html body .noxc-yunamo.home-page.orbit-active button.motion-toggle {
+  min-height: 44px !important;
+  padding: 0 13px !important;
+  border: 1px solid rgb(255 255 255 / .14) !important;
+  border-radius: 999px !important;
+  background: #0a0b0d80 !important;
+  color: #c2cdc9 !important;
+  font-family: Geist Mono, monospace !important;
+  font-size: 10px !important;
+  gap: 7px !important;
+}
+/* .preview-domain（Home CSS）：本站 button 兜底会强制 inline-flex + 居中 */
+/* shell.css 的 button:not(...)×6 兜底特异性 (0,6,1)，这里叠类名把
+   特异性抬到 (0,6,3) 才能夺回 display:flex，且只作用于真源舞台。 */
+html body .noxc-yunamo.noxc-yunamo.home-page.orbit-active.motion-enabled button.preview-domain {
+  min-height: 44px !important;
+  display: flex !important;
+  text-align: left !important;
+  gap: 11px !important;
+}
+/* 输入框 / 后缀下拉：本站液态玻璃把它们改成浅色内凹面 */
+html body .noxc-yunamo.home-page.orbit-active input#qName {
+  height: 52px !important;
+  color: rgb(var(--y-text)) !important;
+  font-family: Geist Mono, ui-monospace, monospace !important;
+  font-size: 1rem !important;
+  outline: none !important;
+}
+html body .noxc-yunamo.home-page.orbit-active select#qRoot {
+  color: rgb(var(--y-text)) !important;
+  font-family: Geist Mono, ui-monospace, monospace !important;
+  font-size: 15px !important;
+  outline: none !important;
+}
 `;

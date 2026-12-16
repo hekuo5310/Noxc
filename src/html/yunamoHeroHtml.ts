@@ -42,7 +42,7 @@ export const YUNAMO_HERO_PATCH: Array<{ from: RegExp; to: string; why: string }>
   { from: /(<button data-v-14cfb57f="" type="button" class="preview-domain")/g,
     to: '$1 data-yn-try="hello-world"', why: '预览域名点击后回填查询框，复用本站 data-yn-try 监听' },
   { from: /(<button data-v-14cfb57f="" type="button" aria-label="在搜索框中试试 )([^"]+)"/g,
-    to: '$1$2" data-yn-try="$2', why: '三个示例 chip 复用本站 data-yn-try 监听' },
+    to: '$1$2" data-yn-try="$2"', why: '三个示例 chip 复用本站 data-yn-try 监听' },
 ];
 
 /** 应用接线后返回可直接注入的 hero HTML；原文常量本身永不改写。 */

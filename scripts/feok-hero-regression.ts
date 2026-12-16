@@ -95,6 +95,13 @@ function main() {
   check(wiring.includes('.noxc-price-line') && wiring.includes('.noxc-results'),
     'D6 · 本站价格行与结果容器有承接样式');
 
+  /* ── D7 · Z.59 本站控件隔离不破坏真源本体 ───────────────────────── */
+  check(real.indexOf('Z.59 · 本站全局控件规则隔离') > real.indexOf(fixture),
+    'D7 · 隔离层追加在真源 CSS 全文之后，1:1 照抄口径不变');
+  check(real.includes('min-height: 52px !important')
+    && real.includes('border-radius: 10px !important'),
+    'D8 · 提交按钮按真源 16px root 换算写死，不再被本站 13px root 缩成 42px');
+
   /* ── E. 反向对照：断言不能恒真 ───────────────────────────────────── */
   const brokenCss = real.replace('.orbit-signal[data-v-124d8496]{stroke-width:2;stroke-dasharray:2 998',
     '.orbit-signal[data-v-124d8496]{stroke-width:2');
