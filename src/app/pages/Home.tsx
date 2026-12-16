@@ -4,6 +4,7 @@ import { mountCloudShader } from '../lib/cloudShader';
 import { refreshRuntime, cleanupPage, readUserCache, authProbe } from '../lib/runtime';
 import { ICON_PATHS, type IconName } from '../lib/icons';
 import { currentLang } from '../lib/i18n';
+import { buildYunamoHero } from '../../html/yunamoHeroHtml';
 
 /**
  * Home · Noxc 落地页 —— 排版对齐 store.9v4.com
@@ -179,148 +180,17 @@ export default function HomePage() {
       </header>
 
       <main className="rv-main st-main">
-        {/* ══ Hero：左文案 / 右 Find your domain ══ */}
-        {/* cloud-bg / tech-cloud 只作为语义标记：真正的全屏云画在 #bg 上，
-            这里保持透明，避免自己的天空渐变把整屏云挡住。 */}
-        <section
-          className="rv-hero rv-reveal yn-hero st-hero cloud-bg tech-cloud"
-          style={{ '--i': 0 } as CSSProperties}
-        >
-          {/* Z.57：模仿 yunamo 首页的 .home-orbit —— 三条贝塞尔轨道、
-              跑动信号点、错峰呼吸星点与地平线光晕。纯内联 SVG，零请求、
-              零定时器；动效由 CSS 层跟随既有「暂停动效」开关启停。 */}
-          <div className="feok-orbit" aria-hidden="true">
-            <svg className="feok-orbit-map" viewBox="0 0 1440 840" preserveAspectRatio="xMidYMid slice" fill="none">
-              <defs>
-                <linearGradient id="noxc-orbit-line" x1="80" y1="610" x2="1380" y2="350" gradientUnits="userSpaceOnUse">
-                  <stop className="feok-orbit-line-stop-0" offset="0" />
-                  <stop className="feok-orbit-line-stop-1" offset=".4" />
-                  <stop className="feok-orbit-line-stop-2" offset=".8" />
-                  <stop className="feok-orbit-line-stop-3" offset="1" />
-                </linearGradient>
-              </defs>
-              <g stroke="url(#noxc-orbit-line)" strokeWidth=".8">
-                <path d="M-160 810C160 250 1010 210 1600 570" />
-                <path d="M-120 500C310 910 1180 730 1520 230" />
-                <path d="M200 920C370 210 1000 130 1330 650" />
-              </g>
-              <g className="feok-orbit-signals">
-                <path className="feok-orbit-signal signal-one" pathLength={1000} d="M-160 810C160 250 1010 210 1600 570" />
-                <path className="feok-orbit-signal signal-two" pathLength={1000} d="M-120 500C310 910 1180 730 1520 230" />
-                <path className="feok-orbit-signal signal-three" pathLength={1000} d="M200 920C370 210 1000 130 1330 650" />
-              </g>
-              <g className="feok-orbit-stars">
-                {([
-                  [95, 125, 1.2, '-1s'], [345, 96, 1, '-3s'],
-                  [605, 188, 1.4, '-2s'], [885, 88, 1.1, '-5s'],
-                  [1190, 170, 1.4, '-4s'], [1330, 300, 1, '0s'],
-                  [185, 355, 1.3, '-2.5s'], [1065, 320, 1.1, '-1.5s'],
-                ] as Array<[number, number, number, string]>).map(([cx, cy, r, d]) => (
-                  <circle key={`${cx}-${cy}`} className="feok-orbit-star" cx={cx} cy={cy} r={r}
-                    style={{ '--star-delay': d } as CSSProperties} />
-                ))}
-              </g>
-            </svg>
-            <div className="feok-horizon-halo"></div>
-          </div>
-
-          <div className="yn-hero-grid st-hero-grid">
-
-            <div className="yn-hero-copy st-hero-copy">
-              <span className="st-badge"><i className="st-badge-dot" aria-hidden="true"></i>Free domain first</span>
-              <p className="rv-eyebrow yn-eyebrow st-eyebrow">OPEN REGISTRATION <span>·</span> <span data-default-quota data-no-i18n>5</span> FREE DOMAINS PER EMAIL</p>
-              <h1 className="rv-title yn-title st-title">
-                <span className="yn-line" data-en="Your own subdomain.">属于你的</span>
-                <span className="yn-line" data-en="Starts with a name."><em>专属子域名</em><span className="rv-fullstop">.</span></span>
-              </h1>
-              <p className="st-tagline">Launch your project in minutes.</p>
-              <p className="rv-lede st-lede">免费注册子域名，通过 NS 委托掌控解析。每个邮箱都有免费额度，超出后可随时在控制台购买额外配额。</p>
-              {/* Z.55：价格跟 /api/config 的 nlFlatPrice 走，后台改价首页同步变，零新增请求 */}
-              <p className="feok-price-line"><span className="feok-price" id="feokPrice">10 NL</span><span data-en="each · paid with NodeLoc energy">/ 个 · NodeLoc 能量支付</span></p>
-              <div className="rv-actions st-actions">
-                <a className="rv-pill ink lg st-btn-primary" href="/register">开始注册 <Ico name="arrow" size={17} /></a>
-                <a className="rv-pill line lg st-btn-ghost" href="/dashboard">管理控制台 <Ico name="arrowUp" size={15} /></a>
-              </div>
-              {/* 站点公开数据：随 /api/config 一次返回，首屏同一帧填好。 */}
-              <div className="rv-stats st-stats" id="siteStats" aria-label="站点数据">
-                <div className="rv-stat"><b data-stat-users>—</b><span>注册人数</span></div>
-                <i className="rv-stat-rule" aria-hidden="true"></i>
-                <button
-                  type="button"
-                  className="rv-stat rv-stat-toggle"
-                  id="statDomainsToggle"
-                  aria-expanded="false"
-                  aria-controls="statBreakdown"
-                >
-                  <b data-stat-domains>—</b>
-                  <span>已开通域名<i className="rv-stat-caret" aria-hidden="true"></i></span>
-                </button>
-              </div>
-              <div className="rv-hottest" id="statHottest" hidden></div>
-              <div className="rv-breakdown" id="statBreakdown" hidden>
-                <div className="rv-bd-head">
-                  <span data-en="SUFFIX">后缀</span>
-                  <span data-en="DOMAINS">域名数</span>
-                  <span data-en="USERS">注册人数</span>
-                </div>
-                <div id="statBreakdownRows"></div>
-              </div>
-            </div>
-
-            <div className="yn-hero-panel st-finder-wrap">
-              <div className="yn-panel">
-                {/* Z.56：DOM 层直接 hidden，不再靠 CSS 特异性跟旧 store 皮肤抢 */}
-                <h2 className="st-finder-title" hidden>Find your domain</h2>
-                <p className="st-finder-sub" hidden data-en="Type your domain name, choose a root domain, then check availability.">输入域名前缀，选一个后缀，再查询是否可用。</p>
-
-                <button type="button" className="yn-sample" hidden data-yn-try="hello-world" aria-label="Fill in example name hello-world">
-                  <span className="yn-sample-name">hello-world<span id="ynSampleRoot">.noxc.uk</span></span>
-                  <span className="yn-sample-arrow" aria-hidden="true">↗</span>
-                </button>
-                <p className="yn-sample-hint" hidden data-en="Example name · click to try">示例域名 · 点击试试</p>
-
-                <div className="yn-rule" hidden aria-hidden="true"></div>
-
-                <p className="yn-panel-label" hidden data-en="Check availability">查询可用性</p>
-
-                <form className="rv-ask st-form" id="searchForm">
-                  <span className="rv-ask-ico" aria-hidden="true"></span>
-                  <input id="qName" placeholder="输入你想要的前缀" autoComplete="off" spellCheck={false} aria-label="域名前缀" />
-                  <div className="rv-root-wrap st-root-wrap" data-no-i18n>
-                    <select id="qRoot" aria-label="选择根域名"></select>
-                    <Ico name="chevron" size={16} />
-                  </div>
-                  <button type="submit" className="rv-pill ink rv-ask-btn st-submit" data-en="Check availability →">查询可用性 →</button>
-                </form>
-
-                <div className="zx-results rv-results" id="results"></div>
-
-                <div className="yn-try st-try" aria-label="Example prefixes">
-                  <span data-en="TRY:">试试：</span>
-                  <button type="button" data-yn-try="hello-world">hello-world ↗</button>
-                  <button type="button" data-yn-try="my-app">my-app ↗</button>
-                  <button type="button" data-yn-try="portfolio">portfolio ↗</button>
-                </div>
-              </div>
-              <p className="rv-hint yn-panel-foot" hidden data-en="Enter a prefix to check availability across every suffix.">输入前缀，查询它在各个后缀下是否可用</p>
-            </div>
-
-            {/* Z.55：参考 feok-sub 首页的 hero-visual，纯 CSS 地平线，不引入对方品牌图片。
-                CSS 用 grid-template-areas 把它放到右列整块，旧 DOM 顺序与契约不动。 */}
-            <figure className="feok-visual" aria-label="Domain preview">
-              <figcaption>
-                <p data-en="Domain preview">域名预览</p>
-                <button type="button" className="feok-preview" data-yn-try="hello-world"
-                        aria-label="Fill in example name hello-world">
-                  <Ico name="globe" size={19} />
-                  <span>hello-world<em id="feokSampleRoot">.noxc.uk</em></span>
-                  <span className="feok-arrow" aria-hidden="true">↗</span>
-                </button>
-              </figcaption>
-            </figure>
-
-          </div>
-        </section>
+        {/* ══ Z.58 · yunamo.com 首页 hero 1:1 照抄 ══════════════════════
+            镜像 rendered/index.html 的 <section class="home-hero ..."> 原文，
+            经 yunamoHeroHtml.ts 的显式接线（品牌图 / mountHome 的 id /
+            真实后缀 / 本站文案与价格 / 社群外链）后注入。真源 CSS 由
+            main.tsx 注入 yunamoRealCss，data-v-* 属性选择器原样命中。
+            外层挂 noxc-yunamo / home-page / motion-enabled / orbit-active，
+            让加了作用域前缀的 Tailwind 原子规则与真源开关语义生效。 */}
+        <div
+          className="noxc-yunamo home-page motion-enabled motion-running orbit-active"
+          dangerouslySetInnerHTML={{ __html: buildYunamoHero() }}
+        />
 
         {/* ══ 四张特性条（store 的 stats strip 位置） ══ */}
         <section className="zx-facts rv-reveal st-facts" style={{ '--i': 1 } as CSSProperties} aria-label="服务概览">
@@ -328,6 +198,34 @@ export default function HomePage() {
           <div className="zx-fact"><span className="zx-fact-k">开通时效</span><span className="zx-fact-v">30 秒</span></div>
           <div className="zx-fact"><span className="zx-fact-k">解析方式</span><span className="zx-fact-v">NS 委托</span></div>
           <div className="zx-fact"><span className="zx-fact-k">有效期</span><span className="zx-fact-v" id="factValidDays">—</span></div>
+        </section>
+
+        {/* ══ Z.58 · 本站站点数据区（真源 hero 之外的本站扩展，保留原有
+             公开统计 / 展开明细 / 最热后缀功能，与 /api/config 同一帧返回） ══ */}
+        <section className="noxc-site-stats" aria-label="站点数据">
+          <div className="rv-stats st-stats" id="siteStats">
+            <div className="rv-stat"><b data-stat-users>—</b><span>注册人数</span></div>
+            <i className="rv-stat-rule" aria-hidden="true"></i>
+            <button
+              type="button"
+              className="rv-stat rv-stat-toggle"
+              id="statDomainsToggle"
+              aria-expanded="false"
+              aria-controls="statBreakdown"
+            >
+              <b data-stat-domains>—</b>
+              <span>已开通域名<i className="rv-stat-caret" aria-hidden="true"></i></span>
+            </button>
+          </div>
+          <div className="rv-hottest" id="statHottest" hidden></div>
+          <div className="rv-breakdown" id="statBreakdown" hidden>
+            <div className="rv-bd-head">
+              <span data-en="SUFFIX">后缀</span>
+              <span data-en="DOMAINS">域名数</span>
+              <span data-en="USERS">注册人数</span>
+            </div>
+            <div id="statBreakdownRows"></div>
+          </div>
         </section>
 
         {/* ══ Everything after the dot：3×2 产品卡 ══ */}

@@ -278,11 +278,11 @@ jobs:
       # Z.54：参考 feok-sub template.tsx / motion.css / providers.tsx
       - name: 前端动效层回归
         run: npx tsx scripts/frontend-motion-regression.ts
-      # Z.55：参考 feok-sub web-next 首页 hero 排版皮肤
-      - name: 首页 Hero 排版回归
+      # Z.58：镜像真源 Home-BCdsfolD.css 逐字照抄比对
+      - name: 首页真源 CSS 照抄回归
         run: npx tsx scripts/feok-hero-regression.ts
-      # Z.57：模仿 yunamo.com 首页的星轨 / 光晕 / 错峰入场动态层
-      - name: 首页动态星空风格层回归
+      # Z.58：镜像真源 hero section 逐字照抄 + 业务接线核对
+      - name: 首页真源 Hero 接线回归
         run: npx tsx scripts/orbit-hero-regression.ts
       # NodeLoc 能量兑换：真跑 Hono + node:sqlite（同样需要 Node 24）
       - name: NodeLoc 能量兑换回归

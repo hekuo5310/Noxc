@@ -108,6 +108,25 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
   }
 
   /* 点击「已开通域名」展开 / 收起 */
+  /* Z.58 · 照抄 yunamo 首页右上角 .motion-toggle 的行为：切 .orbit-active /
+     .motion-running 让真源 CSS 自行启停星轨、光晕、星球漂浮与滚动提示。
+     不新增定时器，也不改真源 CSS 本体。 */
+  const yunamoStage = document.querySelector('.noxc-yunamo') as HTMLElement | null;
+  const yunamoToggle = document.querySelector('.noxc-yunamo .motion-toggle') as HTMLButtonElement | null;
+  if (yunamoStage && yunamoToggle) {
+    const syncYunamoMotion = () => {
+      const running = yunamoStage.classList.contains('orbit-active');
+      yunamoToggle.setAttribute('aria-pressed', running ? 'false' : 'true');
+      yunamoToggle.textContent = running ? '暂停动效' : '恢复动效';
+    };
+    syncYunamoMotion();
+    yunamoToggle.addEventListener('click', () => {
+      const running = yunamoStage.classList.toggle('orbit-active');
+      yunamoStage.classList.toggle('motion-running', running);
+      syncYunamoMotion();
+    });
+  }
+
   const toggle = document.getElementById('statDomainsToggle');
   const panel = document.getElementById('statBreakdown');
   if (toggle && panel) {

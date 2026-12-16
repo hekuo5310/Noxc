@@ -80,7 +80,8 @@ check(/t\.parentElement\?\.closest\?\.\('\[data-en\]'\)/.test(i18n),
 check((home.match(/data-en=/g) || []).length >= 4 &&
   /data-en="SUFFIX"/.test(home) && /data-en="DOMAINS"/.test(home) && /data-en="USERS"/.test(home),
   'Home.tsx 的 data-en 覆盖主标题 / 后缀段 / 代码注释 / 展开表头');
-check(/data-en="Your own subdomain\."/.test(home), '主标题英文整句不含残留「专属」');
+check(/data-en="Start with a free subdomain, then grow with the services around it\."/.test(home),
+  '本站正文英文整句词条仍在（Z.58 首屏改由真源常量注入，旧主标题已不在 Home.tsx）');
 check(/data-en="# Check subdomain status \(public API\)"/.test(home) &&
       /data-en="# Example response"/.test(home), '代码块注释有英文整句');
 

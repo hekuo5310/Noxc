@@ -450,7 +450,7 @@ try {
 
 /* 16. Reverie 设计系统：Uiverse Reverie 版式 + 按各库替换按钮/图标 + 全站手机适配 */
 const rv = shellCss;
-const rvHome = read('src/app/pages/Home.tsx');
+const rvHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
 const rvIcons = read('src/app/lib/icons.ts');
 const rvLegacy = read('src/app/legacy/home.ts');
 const rvDict = read('src/app/lib/dict.en.ts');
@@ -477,8 +477,9 @@ for (const cls of ['yn-hero-grid', 'yn-hero-copy', 'yn-hero-panel', 'yn-panel', 
   check(rvHome.includes(cls), `首页含 Yunamo 结构 ${cls}`);
 }
 check(!/rv-landscape|rv-frame/.test(rvHome), '旧的单列横跨查询区已收进右侧卡片');
-check(/yn-sample[\s\S]{0,400}yn-rule[\s\S]{0,300}yn-panel-label[\s\S]{0,500}id="searchForm"[\s\S]{0,900}yn-try/.test(rvHome),
-  '查询卡内顺序：示例域名 → 分隔线 → 查询可用性 → 输入表单 → Try 示例');
+check(/domain-preview[\s\S]{0,6000}example-chips/.test(rvHome)
+  && /to: '<form data-v-14cfb57f="" id="searchForm"/.test(rvHome),
+  '查询卡照抄真源顺序：域名预览 → 表单 → 示例 chips');
 for (const id of ['searchForm', 'qName', 'qRoot', 'results', 'suffixGrid', 'rtTags', 'rtMore', 'apiHost', 'yr', 'toast']) {
   check(new RegExp(`id="${id}"`).test(rvHome), `首页保留 legacy id #${id}`);
 }
@@ -720,7 +721,7 @@ check(/import '\.\/styles\/captcha\.css'/.test(cpMain), '组件样式层已挂�
 check(cpServerDict.includes("'请先完成滑块验证'") && cpDict.includes("'安全验证'"), '服务端与前端英文词条齐，英文模式不夹生');
 
 /* 首页公开统计：注册人数 / 已开通域名，不新增首屏请求 */
-const stHome = read('src/app/pages/Home.tsx');
+const stHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
 const stLegacy = read('src/app/legacy/home.ts');
 const stCss = shellCss;
 const stLib = read('src/lib/publicStats.ts');
@@ -2271,7 +2272,7 @@ check(/backup-regression\.ts/.test(read('.github/workflows/deploy.yml'))
 /* ── Material 3 形态层防回流（蓝黑双主题，形态层仍不定义色值） ── */
 const ynSkin = read('src/app/styles/nodeloc-skin.css');
 const ynMain = read('src/app/main.tsx');
-const ynHome = read('src/app/pages/Home.tsx');
+const ynHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
 const ynCode = ynSkin.replace(/\/\*[\s\S]*?\*\//g, '');
 check(!/#[0-9a-fA-F]{3,8}\b/.test(ynCode) && !/\brgba?\(/.test(ynCode) && !/\bhsla?\(/.test(ynCode),
   '形态层零颜色字面量，明/暗色值仍由 design-system.css 独占');

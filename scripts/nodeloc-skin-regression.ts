@@ -32,7 +32,7 @@ const read = (p: string) => fs.readFileSync(path.resolve(p), 'utf8');
 const SKIN = 'src/app/styles/nodeloc-skin.css';
 const skin = read(SKIN);
 const mainSrc = read('src/app/main.tsx');
-const home = read('src/app/pages/Home.tsx');
+const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
 const deploy = read('.github/workflows/deploy.yml');
 const readme = read('README.md');
 
@@ -114,15 +114,18 @@ const readme = read('README.md');
   check(/id="ynMotion"/.test(home) && /aria-pressed/.test(home), '首页有暂停动效按钮且带 aria-pressed');
   check(/yn-motion-float/.test(home) && /yn-hero-grid/.test(home) && /yn-hero-panel/.test(home),
     'Hero 改为左右分栏 + 右侧查询卡，暂停动效移到顶栏右下悬浮');
-  check(/yn-sample[\s\S]{0,400}yn-rule[\s\S]{0,300}yn-panel-label[\s\S]{0,500}id="searchForm"[\s\S]{0,900}yn-try/.test(home),
-    '卡片内顺序：示例域名 → 分隔线 → 查询可用性 → 输入表单 → Try 示例');
+  /* Z.58：真源 hero 的查询卡顺序（domain-preview → form → example-chips） */
+  check(/domain-preview[\s\S]{0,6000}example-chips/.test(home)
+    && /to: '<form data-v-14cfb57f="" id="searchForm"/.test(home),
+    '查询卡照抄真源顺序：域名预览 → 表单 → 示例 chips');
   check(/id="ynSampleRoot"/.test(home) && /MutationObserver/.test(home),
     '示例域名后缀随后台根域名动态同步，零接口请求');
-  check(/id="results"/.test(home) && /className="yn-panel"/.test(home),
-    '查询结果区也收进同一张卡片');
+  check(/id="results"/.test(home) && /class="hero-enter search-panel/.test(home),
+    '查询结果区收进真源 .search-panel 卡片');
   check(!/rv-landscape|rv-frame/.test(home), '旧的单列横跨查询区已移除');
   check(/noxc-motion-paused/.test(home) && /localStorage/.test(home), '暂停选择记在 localStorage');
-  check((home.match(/data-yn-try=/g) || []).length >= 3, 'Try 示例前缀 + 卡片示例域名都可点');
+  check(/YUNAMO_HERO_PATCH/.test(home) && (home.match(/data-yn-try=/g) || []).length >= 2,
+    '真源预览与三个示例 chips 由显式 patch 接回 data-yn-try 填名机制');
   check(/只把前缀填进输入框|不发任何查询请求/.test(home)
     && !/data-yn-try[\s\S]{0,300}fetch\(/.test(home),
     '示例 chips 只填输入框，零接口请求（不增加 D1 读取）');

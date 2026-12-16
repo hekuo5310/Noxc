@@ -4948,3 +4948,50 @@ Vue + Tailwind 首页**，与 feok 的 Next 版不同：核心是 `.home-orbit` 
 5 条反向对照会真挂）；既有 Z.56 排版 78 / store 180 / 健康巡检 1159 /
 科技视觉 80 / M3 皮肤 118 / 前端架构 22 / 动效层 27 全绿，Vite 构建与
 TypeScript 检查在 CI 内完成。
+
+#### Z.58 · 1:1 照抄 yunamo 首页，撤掉自造皮肤（2026-12-16）
+
+站长反馈上一轮「太敷衍、照抄也能抄得那么垃圾、别凭自己的感觉去做」，并已给出
+完整镜像。这轮**不再自己造类名 / 色值 / 抽象**，直接把镜像里的真源搬进仓库：
+
+- `scripts/fixtures/yunamo-Home-BCdsfolD.css`：镜像 `assets/Home-BCdsfolD.css`
+  全文（13290 字符、122 条规则）；`src/html/yunamoRealCss.ts` 的 String.raw 常量
+  **逐字包含它**，回归直接做 `includes(fixture)` 比对
+- `scripts/fixtures/yunamo-hero-segment.html`：镜像 `rendered/index.html` 里
+  `<section class="home-hero ...">` 标签配对精确截取的 11923 字符原文；
+  `src/html/yunamoHeroHtml.ts` 的 `yunamoHeroHtml` 常量**逐字包含它**
+- 真源 CSS 另含 `:root,[data-theme=yunamo]` 令牌段与从 `index-BgcICWjj.css`
+  按 hero 用到的 128 个 class 精确提取的 136 条 Tailwind 原子规则；
+  原子规则统一加 `.noxc-yunamo` 前缀做作用域隔离，`body` 字体规则改成
+  `.noxc-yunamo`，**这是仅有的两处工程改写**，色值 / 类名 / 关键帧一字未动
+- `public/img/planet-horizon-2880x1800.jpg`（真源品牌星球图）、
+  `public/fonts/Geist*.ttf`（8 个真源字体）原样复制，不再用纯 CSS 假弧光
+- `Home.tsx` 首屏改为 `dangerouslySetInnerHTML` 注入原文，外层挂
+  `noxc-yunamo home-page motion-enabled motion-running orbit-active`，
+  让真源的 `[data-v-*]` 选择器与 `.motion-enabled` / `.orbit-active` /
+  `.motion-running` 开关语义原样命中
+
+**上一轮自造的两层皮肤（`feokHeroCss` / `orbitHeroCss`）不再注入**，避免两套样式
+叠成一坨——Z.56 那次「一坨屎」的根因。删掉 `main.tsx` 的 `yunamoRealCss` 注入段
+即可整体回滚到本站原有首页样式，5 层 CSS 顺序与形态层最后加载的契约不动。
+
+**业务接线全部集中在 `YUNAMO_HERO_PATCH`**，每条写明 `why`，原文常量永不改写：
+品牌图路径、`#qName` / `#qRoot` / `#searchForm` / `#results` / `#feokPrice` /
+`#ynSampleRoot` 六个 id（复用 `mountHome` 与 `syncSample`，后缀 option 由
+`/api/config` 真实数据覆盖）、`#products` 探索锚点、本站 Telegram 群、
+示例后缀 `.noxc.uk`、h1 / lead / kicker 文案本站化（本站是 NL 付费，不能照抄
+「真的免费」）、价格行与结果容器、`data-yn-try` 四个点击点。真源右上角
+`.motion-toggle` 的行为也照抄：`mountHome` 里切 `orbit-active` /
+`motion-running` class，由真源 CSS 本体消费，不另写动效。真源动效**不受本站
+「动效默认关闭」影响**，`prefers-reduced-motion` 才降级。
+
+本站公开统计 / 展开明细 / 最热后缀移到 hero 之后的 `.noxc-site-stats` 扩展区，
+功能与 legacy id 全保留，不破坏首屏 1:1。
+
+验证：两份回归重写为逐字照抄口径并进 CI ——
+`feok-hero-regression.ts` 40 项（fixture 逐字比对、8 个关键帧、真源色值、
+作用域前缀、独立注入、接线层、5 条反向对照）、
+`orbit-hero-regression.ts` 63 项（section 原文逐字比对、23 个真源类名、
+8 颗星点 / 3 条信号点、真源色值、品牌图与字体资源、patch 逐条核对、
+真源暂停按钮、5 条反向对照）；既有 store 排版 180 / 健康巡检 1161 /
+科技视觉 80 / M3 皮肤 118 / 前端架构 22 / 动效层 27 等全量同步到新口径。

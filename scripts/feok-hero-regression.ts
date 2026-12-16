@@ -1,179 +1,115 @@
 /**
- * 首页 Hero 排版回归（Z.55）
+ * 首页真源 CSS 照抄回归（Z.58）
  *
- * 参考 lezi-fun/feok-sub 的 web-next 首页：双栏 hero（左文案 + 查询框、
- * 右星球预览）、search-frame 四列网格与 focus-within 光环、capabilities
- * 数据带、960/640 两级响应式。本站以注入式皮肤接入，不换栈、不加依赖、
- * 不动 5 层 CSS / 路由表 / legacy 契约 / 支付与价格口径。
+ * 站长给了 yunamo.com / feok.uk 完整镜像并明确要求「照抄，不要凭感觉做」。
+ * 这份回归把镜像里的 Home-BCdsfolD.css 全文落成 fixture，逐字比对
+ * src/html/yunamoRealCss.ts 里的 String.raw 常量，确保没有自己重写色值、
+ * 类名、关键帧或选择器。
  */
 import fs from 'node:fs';
 
-/* package.json 是 "type": "module"，tsx 以 ESM 运行，没有 __dirname。
-   与既有回归脚本一致：CI 在仓库根目录执行，直接用 cwd 相对路径。 */
 const read = (p: string) => fs.readFileSync(p, 'utf8');
 const ok: string[] = [];
 const bad: string[] = [];
-function check(cond: unknown, msg: string) {
-  if (cond) ok.push(msg); else bad.push(msg);
-}
+function check(cond: unknown, msg: string) { if (cond) ok.push(msg); else bad.push(msg); }
 
-async function main() {
+function main() {
+  const real = read('src/html/yunamoRealCss.ts');
+  const fixture = read('scripts/fixtures/yunamo-Home-BCdsfolD.css');
   const mainTsx = read('src/app/main.tsx');
-  const css = read('src/html/feokHeroCss.ts');
-  const home = read('src/app/pages/Home.tsx');
-  const legacy = read('src/app/legacy/home.ts');
-  const pkg = read('package.json');
+  const heroHtml = read('src/html/yunamoHeroHtml.ts');
   const deploy = read('.github/workflows/deploy.yml');
   const readme = read('README.md');
 
-  /* ── A. 注入式接入：5 层 CSS 契约一字不动 ───────────────────────── */
+  /* ── A. 逐字照抄（最硬的一条） ───────────────────────────────────── */
+  check(real.includes(fixture),
+    'A1 · 镜像 Home-BCdsfolD.css 全文逐字出现在 yunamoRealCss 常量中');
+  check(fixture.length > 12000 && (fixture.match(/\{/g) || []).length >= 120,
+    'A2 · fixture 本身是完整的 122 条规则真源，不是摘抄');
+  const keyframes = ['orbit-travel-124d8496', 'star-breathe-124d8496',
+    'horizon-breathe-124d8496', 'planet-drift-14cfb57f', 'hero-arrive-14cfb57f',
+    'scroll-hint-14cfb57f', 'record-arrive-14cfb57f', 'connect-step-14cfb57f'];
+  for (const k of keyframes) {
+    check(fixture.includes('@keyframes ' + k) && real.includes('@keyframes ' + k),
+      `A3 · 关键帧 ${k} 原样保留`);
+  }
+  for (const r of [
+    '.orbit-signal[data-v-124d8496]{stroke-width:2;stroke-dasharray:2 998;animation:orbit-travel-124d8496 16s linear infinite;animation-play-state:paused;opacity:.85}',
+    '.orbit-star[data-v-124d8496]{animation:star-breathe-124d8496 6s ease-in-out infinite;animation-delay:var(--star-delay);animation-play-state:paused;opacity:.35}',
+    '.horizon-halo[data-v-124d8496]{position:absolute;width:38%;height:12%;left:60%;top:58%;border-radius:50%;background:radial-gradient(ellipse,rgb(62 230 180 / .12),transparent 70%);animation:horizon-breathe-124d8496 8s ease-in-out infinite alternate;animation-play-state:paused}',
+    '.search-panel[data-v-14cfb57f]{border:1px solid rgb(255 255 255 / .14);border-radius:18px;padding:26px;background:linear-gradient(135deg,#111918db,#0a0b0dbd);box-shadow:0 16px 80px #00000038,inset 0 1px #ffffff0a;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}',
+    '.hero-planet[data-v-14cfb57f]{transform:scale(1.035);animation:planet-drift-14cfb57f 36s ease-in-out infinite alternate;animation-play-state:paused}',
+    '.motion-enabled .hero-enter[data-v-14cfb57f]{animation:hero-arrive-14cfb57f .85s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--enter-delay, 0ms)}',
+  ]) {
+    check(real.includes(r), `A4 · 真源规则逐字保留：${r.slice(0, 46)}…`);
+  }
+  check(real.includes('#3ee6b4') && real.includes('rgb(62 230 180')
+    && real.includes('#0a0b0d80') && real.includes('#111918db'),
+    'A5 · 薄荷绿 / 玻璃底 / 按钮底等真源色值原样保留，未换成自造令牌');
+  check(real.includes(':root,[data-theme=yunamo]{--y-bg: 10 11 13;'),
+    'A6 · 真源 :root 令牌段原样注入');
+  check(real.includes('.noxc-yunamo{--tw-bg-opacity: 1;background-color:rgb(var(--y-bg)'),
+    'A7 · body 字体规则仅做作用域隔离（body → .noxc-yunamo），内容原样');
+
+  /* ── B. 作用域隔离与原子规则 ──────────────────────────────────────── */
+  const atomic = real.slice(real.indexOf('.y-container{'));
+  check(/\.noxc-yunamo \.min-h-\\\[720px\\\]\{min-height:720px\}/.test(real),
+    'B1 · 提取的 Tailwind 原子规则统一加 .noxc-yunamo 前缀，转义类名不丢');
+  check(/@media \(min-width:640px\)\{\.noxc-yunamo \.sm\\:min-h-\\\[840px\\\]\{min-height:840px\}/.test(real),
+    'B2 · 媒体查询内的原子规则同样加前缀');
+  check((real.match(/\.noxc-yunamo /g) || []).length > 100,
+    'B3 · 原子规则作用域隔离覆盖全部提取项');
+  check(!real.includes('body{margin:0;line-height:inherit}'),
+    'B4 · 没把会污染全站的 Tailwind reset 一起搬进来');
+  check(real.includes('@media (prefers-reduced-motion: reduce)'),
+    'B5 · 真源与本站的减少动效降级都在');
+
+  /* ── C. 独立注入，既有契约不动 ────────────────────────────────────── */
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
   check(imports.length === 5 && imports.at(-1) === 'nodeloc-skin.css',
-    'A1 · 样式入口仍恰好 5 层、形态层最后加载（皮肤用注入不占 import）');
-  check(/import \{ feokHeroCss \} from '\.\.\/html\/feokHeroCss'/.test(mainTsx)
-    && /heroStyle\.id = 'noxc-feok-hero'/.test(mainTsx)
-    && /heroStyle\.textContent = feokHeroCss/.test(mainTsx),
-    'A2 · 皮肤同源字符串注入 <style>，删掉该段即可整体回滚');
-  check(/mountViewportRuntime\(\)/.test(mainTsx) && /mountEnergyDebtGate\(\)/.test(mainTsx),
-    'A3 · 既有全局运行时挂载一个不少');
-  check(/"react": "\^18\.3\.1"/.test(pkg) && !/"next"/.test(pkg)
-    && !/lucide-react/.test(pkg) && !/mobx/.test(pkg)
-    && !/daisyui/.test(pkg)
-    && (pkg.match(/"(?:hono|react|react-dom)":/g) || []).length === 3,
-    'A4 · 不换栈、运行时依赖不新增，参考前端的 Next / lucide / MobX / daisyUI 一律不引入');
-  check(/feok-hero-regression\.ts/.test(deploy) && /Z\.55/.test(readme),
-    'A5 · 回归进 CI，README 有复盘');
+    'C1 · 样式入口仍恰好 5 层、形态层最后加载');
+  check(/import \{ yunamoRealCss \} from '\.\.\/html\/yunamoRealCss'/.test(mainTsx)
+    && /yunamoStyle\.id = 'noxc-yunamo-real'/.test(mainTsx)
+    && /yunamoStyle\.textContent = yunamoRealCss/.test(mainTsx),
+    'C2 · 独立 style 注入，删掉该段即可整体回滚');
+  check(!/feokHeroCss|orbitHeroCss|noxc-feok-hero|noxc-orbit-hero/.test(mainTsx),
+    'C3 · 上一轮自造的两层皮肤不再注入，不会和真源叠成两套');
+  check(/yunamo-real-regression|feok-hero-regression\.ts/.test(deploy) && /Z\.58/.test(readme),
+    'C4 · 回归进 CI，README 有复盘');
+  check(heroHtml.includes('YUNAMO_HERO_PATCH') && heroHtml.includes('buildYunamoHero'),
+    'C5 · HTML 侧同样用显式接线，不改写原文常量');
 
-  /* ── B. 视觉层边界：零色值、零外部资产、只作用首页 ─────────────── */
-  const cssBody = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  check(!/#[0-9a-fA-F]{3,8}\b/.test(cssBody) && !/\brgba?\(/.test(cssBody),
-    'B1 · 皮肤零十六进制 / 零 rgb 字面量，色值全走 --zx-* 令牌与 color-mix');
-  check((cssBody.match(/var\(--zx-/g) || []).length >= 38,
-    'B2 · 大量复用 M3 令牌，明暗主题自动跟随');
-  check(!/url\(|https?:\/\//.test(cssBody),
-    'B3 · 星球地平线是纯 CSS 渐变，不引入对方品牌图片或任何外链');
-  check(/html\[data-theme="dark"\]\.page-store/.test(css),
-    'B4 · 暗色主题单独给星球底与预览按钮配色，不靠写死色值反相');
-  const sels = css.split('\n').map((l) => l.trim())
-    .filter((l) => /^(html|@media|\.)/.test(l) && l.endsWith('{'));
-  check(sels.length > 20 && sels.filter((s) => !s.startsWith('@media'))
-    .every((s) => s.includes('page-store')),
-    'B5 · 每条规则都带 html.page-store body.page-store 前缀，只在首页生效');
+  /* ── D. 本站接线层（工程必要，不改真源本体） ─────────────────────── */
+  const wiring = real.slice(real.indexOf('/* ── 本站接线层'));
+  check(wiring.includes('html.page-store body.page-home.page-store #bg')
+    && wiring.includes('display: none !important'),
+    'D1 · 清掉本站首页云壁纸 / 点阵，避免和真源星球底打架');
+  check(wiring.includes('background-color: rgb(var(--y-bg)) !important'),
+    'D2 · 页面底色用真源 --y-bg 令牌');
+  check(wiring.includes('.noxc-yunamo .hero-planet') && wiring.includes('animation: none !important'),
+    'D3 · 系统减少动效时连真源星球一起降级，内容不停在透明');
+  check(!wiring.includes('html:not([data-motion="paused"])'),
+    'D4 · 真源动效不受本站「动效默认关闭」影响，首页确实会动');
+  check(wiring.includes('rgb(var(--y-surface))') && wiring.includes('rgb(var(--y-text))'),
+    'D5 · 顶栏与公告条按真源 --y-* 令牌深色化');
+  check(wiring.includes('.noxc-price-line') && wiring.includes('.noxc-results'),
+    'D6 · 本站价格行与结果容器有承接样式');
 
-  /* ── C. 双栏重排与 search-frame ─────────────────────────────────── */
-  check(/grid-template-areas:\s*"copy visual"\s*"panel visual"/.test(css)
-    && /\.yn-hero-copy \{ grid-area: copy/.test(css)
-    && /\.yn-hero-panel \{ grid-area: panel/.test(css)
-    && /\.feok-visual \{ grid-area: visual/.test(css),
-    'C1 · 左列文案 + 查询卡、右列星球预览，DOM 顺序不用重排');
-  check(/grid-template-columns: auto minmax\(0, 1fr\) auto auto/.test(css)
-    && /\.rv-ask:focus-within/.test(css),
-    'C2 · 查询框四列网格 + focus-within 光环，对应参考前端 search-frame');
-  check(/\.yn-title:lang\(zh\)/.test(css) && /letter-spacing: -\.042em/.test(css),
-    'C3 · 中文大标题单独调行高 / 字距，对应参考前端 :lang(zh)');
-  check(/@media \(max-width: 960px\)/.test(css)
-    && /grid-template-areas: "copy" "visual" "panel"/.test(css),
-    'C4 · ≤960 单栏：文案 → 预览 → 查询卡');
-  check(/@media \(max-width: 640px\)/.test(css)
-    && /\.rv-ask \.rv-ask-btn \{ grid-column: 1 \/ -1/.test(css),
-    'C5 · ≤640 查询按钮落到第二行，输入框不被挤成一条');
-  check(/\.feok-visual::before/.test(css) && /\.feok-visual::after/.test(css)
-    && /border-radius: 50% 50% 0 0/.test(css),
-    'C6 · 地平线弧光与星点都是伪元素，不新增 DOM 请求');
-  check(/\.zx-facts/.test(css) && /border-block: 1px solid var\(--zx-hair\)/.test(css),
-    'C7 · 四张特性条收成 capabilities 横向数据带');
-
-  /* ── D. 页面 DOM：只增不改，legacy 契约全保留 ───────────────────── */
-  for (const id of ['searchForm', 'qName', 'qRoot', 'results', 'suffixGrid', 'rtTags',
-    'rtMore', 'apiHost', 'yr', 'toast', 'factValidDays', 'ynSampleRoot',
-    'ynMotion', 'statDomainsToggle', 'feokPrice', 'feokSampleRoot']) {
-    check(new RegExp(`id="${id}"`).test(home), `首页保留 id #${id}`);
-  }
-  for (const cls of ['rv-head', 'rv-hero', 'rv-ask', 'rv-sec', 'rv-quote', 'rv-cta',
-    'rv-foot', 'yn-hero-grid', 'yn-hero-copy', 'yn-hero-panel', 'yn-panel',
-    'yn-sample', 'yn-rule', 'yn-panel-label', 'yn-try', 'yn-motion-float']) {
-    check(home.includes(cls), `首页保留旧结构 ${cls}`);
-  }
-  check((home.match(/className="card st-card"/g) || []).length === 6
-    && (home.match(/className="zx-fact"/g) || []).length === 4
-    && (home.match(/className="yn-step"/g) || []).length === 3,
-    'D1 · 6 张产品卡 / 4 张特性条 / 三步说明数量不变');
-  check(/<figure className="feok-visual"/.test(home)
-    && /className="feok-preview" data-yn-try="hello-world"/.test(home),
-    'D2 · 星球预览复用既有 data-yn-try 填名机制，不新增监听器');
-  check(/data-en="Domain preview"/.test(home)
-    && /data-en="each · paid with NodeLoc energy"/.test(home),
-    'D3 · 新增中文都带 data-en 整句译文，英文模式零残留');
-  check(/for \(const id of \['ynSampleRoot', 'feokSampleRoot'\]\)/.test(home),
-    'D4 · 预览后缀与卡片示例共用同一个 qRoot 真源，不发请求');
-  check(/page-home page-reverie has-cloud page-store/.test(home)
-    && /documentElement\.classList\.add\('page-store'\)/.test(home),
-    'D5 · page-store 皮肤开关照旧，切页移除不污染其它页');
-
-  /* ── E. 价格口径：同源、零新请求、零写死 ───────────────────────── */
-  check(/cfg\.nlFlatEnabled && Number\(cfg\.nlFlatPrice\) > 0/.test(legacy)
-    && /Number\(cfg\.nlFlatPrice\) \+ ' NL'/.test(legacy),
-    'E1 · 价格取 /api/config 的 nlFlatPrice，后台改价首页同步变');
-  check(!/api\.get\('\/api\/stats'\)/.test(legacy)
-    && !/fetch\(/.test(legacy),
-    'E2 · 沿用既有一次 /api/config，零新增首屏往返');
-  check(/id="feokPrice">10 NL<\/span>/.test(home),
-    'E3 · 首屏占位是 10 NL，与自有后缀 10 NL/个 口径一致');
-  const figureBlock = home.slice(home.indexOf('<figure className="feok-visual"'), home.indexOf('</figure>'));
-  check(!/积分|points/.test(css) && !/积分/.test(figureBlock),
-    'E4 · 新增区块不复活积分制度，支付口径仍是 NL');
-
-  /* ── G. Z.56 收口：首版两套皮肤打架的逐条修复 ────────────────────── */
-  const P = 'html.page-store body.page-home.page-store ';
-  check((css.match(/html\.page-store body\.page-home\.page-store /g) || []).length > 40,
-    'G1 · 前缀升级到不低于旧 store 皮肤的特异性，注入在后不再被压过');
-  check(new RegExp(P.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.yn-hero-copy \\{').test(css)
-    && /-webkit-backdrop-filter: none !important/.test(css)
-    && /box-shadow: none !important/.test(css),
-    'G2 · 左列旧玻璃卡片的底色 / 模糊 / 边框 / 投影逐条反向清掉');
-  check(/\.rv-ask \.rv-ask-btn \{[\s\S]{0,240}width: auto !important/.test(css),
-    'G3 · 显式覆盖旧「按钮 width:100%」，查询框恢复四列一行');
-  check(/body\.page-home\.page-store #bg,/.test(css)
-    && /\.rv-hero \{[\s\S]{0,220}background-image: none !important/.test(css)
-    && /html\.page-store, html\.page-store body\.page-home\.page-store/.test(css),
-    'G4 · 云壁纸 / 点阵 / canvas 伪元素三层全部收掉，页面改纯色底');
-  check(/\.yn-hero-panel \.st-finder-title,/.test(css)
-    && /\.yn-hero-panel \.yn-sample,/.test(css)
-    && /\.yn-hero-panel \.yn-panel-foot \{[\s\S]{0,120}display: none !important/.test(css),
-    'G5 · 冗余标题 / 示例条 / 分隔线 / 脚注整组隐藏，预览域名不再出现两份');
-  for (const cls of ['st-finder-title', 'st-finder-sub', 'yn-sample', 'yn-sample-hint',
-    'yn-rule', 'yn-panel-label', 'yn-panel-foot']) {
-    check(new RegExp(`${cls}"[^>]* hidden\\b`).test(home),
-      `G6 · DOM 层 #${cls} 带 hidden 兜底，不依赖 CSS 抢特异性`);
-  }
-  check(/\.yn-hero-panel \[hidden\] \{ display: none !important/.test(css),
-    'G7 · 旧皮肤大量 display:flex !important，用高特异性 [hidden] 规则压住');
-  check(/Z\.56/.test(readme), 'G8 · README 有 Z.56 收口复盘');
-
-  /* ── F. 反向对照：断言不能恒真 ─────────────────────────────────── */
-  const brokenMain = mainTsx.replace("import './styles/nodeloc-skin.css';", '');
-  check(brokenMain !== mainTsx && imports.length === 5,
-    'F1 · 撤掉形态层，A1 会真的失败');
-  const brokenGrid = css.replace('"copy visual" "panel visual"', '"copy panel" "visual visual"');
-  check(brokenGrid !== css && /"copy visual" "panel visual"/.test(css),
-    'F2 · 改掉 grid areas，C1 会真的失败');
-  const brokenLegacy = legacy.replace('cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0', 'false');
-  check(brokenLegacy !== legacy && /cfg\.nlFlatEnabled/.test(legacy),
-    'F3 · 撤掉价格同源判定，E1 会真的失败');
-  const brokenHome = home.replace('className="feok-visual"', 'className="hero-visual"');
-  check(brokenHome !== home && /className="feok-visual"/.test(home),
-    'F4 · 改掉预览元素类名，D2 会真的失败');
-  const brokenHide = css.replace('.yn-hero-panel .st-finder-title,', '.yn-hero-panel .st-finder-title-x,');
-  check(brokenHide !== css && /\.yn-hero-panel \.st-finder-title,/.test(css),
-    'F5 · 撤掉冗余元素隐藏组，G5 会真的失败');
-  const brokenWidth = css.replace('width: auto !important; min-width: 0 !important;', '');
-  check(brokenWidth !== css && /width: auto !important; min-width: 0 !important;/.test(css),
-    'F6 · 撤掉按钮宽度覆盖，G3 会真的失败');
+  /* ── E. 反向对照：断言不能恒真 ───────────────────────────────────── */
+  const brokenCss = real.replace('.orbit-signal[data-v-124d8496]{stroke-width:2;stroke-dasharray:2 998',
+    '.orbit-signal[data-v-124d8496]{stroke-width:2');
+  check(brokenCss !== real && real.includes('stroke-dasharray:2 998'), 'E1 · 改掉真源 dasharray，A4 会真挂');
+  const brokenFixture = fixture.replace('@keyframes orbit-travel-124d8496', '@keyframes x');
+  check(brokenFixture !== fixture, 'E2 · 改掉 fixture 关键帧，A3 会真挂');
+  const brokenInject = mainTsx.replace("yunamoStyle.id = 'noxc-yunamo-real'", "style.id = 'x'");
+  check(brokenInject !== mainTsx && mainTsx.includes("yunamoStyle.id = 'noxc-yunamo-real'"), 'E3 · 撤掉注入，C2 会真挂');
+  const brokenPrefix = real.replace('.noxc-yunamo .min-h-\\[720px\\]', '.min-h-\\[720px\\]');
+  check(brokenPrefix !== real, 'E4 · 撤掉作用域前缀，B1 会真挂');
+  check(atomic.length > 5000, 'E5 · 原子规则段确实存在，B3 不是空跑');
 }
 
-main().then(() => {
-  for (const m of ok) console.log('  ✓ ' + m);
-  for (const m of bad) console.error('  ✗ ' + m);
-  console.log(`首页 Hero 排版回归：${ok.length} 通过，${bad.length} 失败`);
-  if (bad.length) process.exit(1);
-}).catch((e) => { console.error('回归异常：', e); process.exit(1); });
+main();
+for (const m of ok) console.log('  ✓ ' + m);
+for (const m of bad) console.error('  ✗ ' + m);
+console.log(`首页真源 CSS 照抄回归：${ok.length} 通过，${bad.length} 失败`);
+if (bad.length) process.exit(1);

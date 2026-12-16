@@ -19,8 +19,7 @@ import './styles/design-system.css';
 import './styles/nodeloc-skin.css';
 import { liquidGlassCss } from '../html/liquidGlassCss';
 import { frontendMotionCss } from '../html/frontendMotionCss';
-import { feokHeroCss } from '../html/feokHeroCss';
-import { orbitHeroCss } from '../html/orbitHeroCss';
+import { yunamoRealCss } from '../html/yunamoRealCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -46,26 +45,17 @@ try {
   document.head.appendChild(motionStyle);
 } catch { /* 注入失败时页面保持既有动效口径 */ }
 
-/* Z.55 · 首页 Hero 排版皮肤（参考 feok-sub web-next 首页）。
-   同样是注入而非 import：5 层 CSS 顺序与形态层最后加载的契约一字不动。
-   选择器全带首页皮肤开关前缀，只在首页生效；
-   色值全部走 --zx-* 令牌 / color-mix，明暗主题自动跟随。删掉即可回滚。 */
+/* Z.58 · yunamo.com 首页真源样式（1:1 照抄，见 src/html/yunamoRealCss.ts）。
+   镜像里的 Home-BCdsfolD.css 全文 + :root 令牌 + 所需 Tailwind 原子规则，
+   只做作用域隔离与本站开关接线，不改真源色值 / 类名 / 关键帧。
+   同样用注入而非 import：5 层样式顺序与形态层最后加载的契约一字不动。
+   删掉这一段即可整体回滚到本站原有首页样式。 */
 try {
-  const heroStyle = document.createElement('style');
-  heroStyle.id = 'noxc-feok-hero';
-  heroStyle.textContent = feokHeroCss;
-  document.head.appendChild(heroStyle);
-} catch { /* 注入失败时首页保持既有 store 皮肤 */ }
-
-/* Z.57 · yunamo 式动态星空层（星轨 SVG / 信号点 / 星点呼吸 / 地平线光晕 /
-   错峰入场）。独立一层、注入在后，删掉即可回到 Z.56 的静态首页；
-   动效跟随既有「暂停动效」开关与系统减少动效设置，零新增请求与定时器。 */
-try {
-  const orbitStyle = document.createElement('style');
-  orbitStyle.id = 'noxc-orbit-hero';
-  orbitStyle.textContent = orbitHeroCss;
-  document.head.appendChild(orbitStyle);
-} catch { /* 注入失败时首页保持 Z.56 静态排版 */ }
+  const yunamoStyle = document.createElement('style');
+  yunamoStyle.id = 'noxc-yunamo-real';
+  yunamoStyle.textContent = yunamoRealCss;
+  document.head.appendChild(yunamoStyle);
+} catch { /* 注入失败时首页保持既有样式，功能不受影响 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层

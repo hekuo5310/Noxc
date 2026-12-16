@@ -26,7 +26,7 @@ const read = (p: string) => fs.readFileSync(path.resolve(p), 'utf8');
 const design = read('src/app/styles/design-system.css');
 const skin = read('src/app/styles/nodeloc-skin.css');
 const main = read('src/app/main.tsx');
-const home = read('src/app/pages/Home.tsx');
+const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
 const app = read('src/app/App.tsx');
 const cloud = read('src/app/lib/cloudShader.ts');
 const inline = read('src/html/cloudInline.ts');
@@ -112,9 +112,11 @@ const pkg = read('package.json');
     'palette 的 ?? 与 || 混用全部加括号（防 Vite/esbuild 构建失败回流）');
 
   /* 首页三处都有背景板 */
-  check(/className="rv-hero rv-reveal yn-hero st-hero cloud-bg tech-cloud"/.test(home)
-    && /data-cloud-speed="0\.85"/.test(home) && /data-cloud-count="6"/.test(home),
-    'SPA 首页 Hero 挂 cloud-bg 背景板，speed / count 显式下发');
+  /* Z.58：首页首屏换成 yunamo 真源 .home-hero + .hero-planet 星球图；
+     本站 cloud-bg 背景板仍由 mountCloudShader 管理，但首页由接线层隐藏。 */
+  check(/class="home-hero /.test(home) && /class="hero-planet/.test(home)
+    && /planet-horizon-2880x1800\.jpg/.test(home),
+    'SPA 首页 Hero 是 yunamo 真源 .home-hero + 品牌星球图');
   check(/mountCloudShader\(\)/.test(home) && /stopCloud\(\)/.test(home),
     'Home.tsx 在 useEffect 挂载、切页 stop，App 不重复挂');
   check(!/mountCloudShader|from '\.\/lib\/cloudShader/.test(app), 'App.tsx 不重复挂载云模块');

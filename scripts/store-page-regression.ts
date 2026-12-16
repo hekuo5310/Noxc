@@ -183,11 +183,11 @@ const style = (html.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
    使用者澄清「我要 store.9v4.com 那種排版」係指**我哋嘅落地頁本身**，
    唔係另開一個 /store.html。呢段鎖住主交付，防止日後改返去 Reverie 骨架。 */
 {
-  const home = read('src/app/pages/Home.tsx');
+  const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
   const skin = read('src/app/styles/nodeloc-skin.css');
   const storeSkin = skin.slice(skin.indexOf('11. Store 落地页皮肤'));
 
-  for (const c of ['st-nav','st-nav-links','st-hero-grid','st-hero-copy','st-finder',
+  for (const c of ['st-nav','st-nav-links','y-container','hero-copy','search-panel',
                    'st-facts','st-section','st-grid','st-card','st-cta','st-foot-grid','st-foot-col']) {
     check(home.includes(c), `落地頁含 store 排版類名 ${c}`);
   }
@@ -221,8 +221,9 @@ const style = (html.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
   check((home.match(/className="yn-step"/g) || []).length === 3, 'How it works 三步仍喺');
   check(/data-logo-img/.test(home) && /data-site-name/.test(home)
     && /data-icp-slot/.test(home) && /data-contact-slot/.test(home), '品牌 / 備案插槽仍喺');
-  check(/data-en="Your own subdomain\."/.test(home) && /data-en="SUFFIX"/.test(home),
-    'i18n data-en 機制仍喺');
+  check(/data-en=/.test(home) && /data-en="SUFFIX"/.test(home)
+    && /yunamoHeroHtml/.test(home),
+    'i18n data-en 機制仍喺（真源 hero 由獨立常數注入）');
 
   /* 皮膚層：唔定義色值、只做形態，並清掉兩處全局浮島 */
   check(storeSkin.length > 3000, '形態層有落地頁皮膚段');
