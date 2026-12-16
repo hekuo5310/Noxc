@@ -168,6 +168,12 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
         renderBreakdown(st.roots, fmt);
         renderHottest(HOTTEST);
       }
+      /* Z.55：首页价格标记跟 /api/config 的 nlFlatPrice 走（后台可改），
+         与注册页 / 支付页同源；不新增任何请求，也不写死 10。 */
+      const feokPrice = document.getElementById('feokPrice');
+      if (feokPrice && cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0) {
+        feokPrice.textContent = Number(cfg.nlFlatPrice) + ' NL';
+      }
       const expiry = cfg.expiry || {};
       renderSuffix(ROOTS, expiry);
       /* 四张特性卡的「有效期」也跟站点设置走，不再写「长期有效」误导用户 */

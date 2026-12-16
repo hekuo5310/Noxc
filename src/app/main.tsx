@@ -19,6 +19,7 @@ import './styles/design-system.css';
 import './styles/nodeloc-skin.css';
 import { liquidGlassCss } from '../html/liquidGlassCss';
 import { frontendMotionCss } from '../html/frontendMotionCss';
+import { feokHeroCss } from '../html/feokHeroCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -43,6 +44,17 @@ try {
   motionStyle.textContent = frontendMotionCss;
   document.head.appendChild(motionStyle);
 } catch { /* 注入失败时页面保持既有动效口径 */ }
+
+/* Z.55 · 首页 Hero 排版皮肤（参考 feok-sub web-next 首页）。
+   同样是注入而非 import：5 层 CSS 顺序与形态层最后加载的契约一字不动。
+   选择器全带首页皮肤开关前缀，只在首页生效；
+   色值全部走 --zx-* 令牌 / color-mix，明暗主题自动跟随。删掉即可回滚。 */
+try {
+  const heroStyle = document.createElement('style');
+  heroStyle.id = 'noxc-feok-hero';
+  heroStyle.textContent = feokHeroCss;
+  document.head.appendChild(heroStyle);
+} catch { /* 注入失败时首页保持既有 store 皮肤 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层

@@ -4837,3 +4837,38 @@ Vite 真实构建与 TypeScript 检查在 CI 内完成。全量回归 0 失败�
 对照（5 层 import 不变、popstate 只认 pathname、双降级、iPad 节流与跳过、
 CSS 精细层、四条反向对照会真挂）；Z.53 架构回归 22 项、Vite 真实构建与
 TypeScript 检查在 CI 内完成。
+
+
+#### Z.55 · 参考 feok-sub 首页 hero 排版落到本站首页（2026-12-16）
+
+站长给出 feok.uk 首页实拍，要求「找一下他的仓库代码」后「做吧」。已定位到
+`web-next/app/page.tsx` / `components/home.tsx` / `app/globals.css` /
+`components/site-shell.tsx`（另整理成对照文档），按**只借排版关系、不抄配色与资产**
+把首页 hero 改成参考形态：
+
+- **注入式皮肤** `src/html/feokHeroCss.ts`（`main.tsx` 注入 `<style>`）：
+  `health-check` 锁死「样式入口恰好 5 层、形态层最后加载」，不新增 CSS import；
+  选择器全带首页皮肤开关前缀，只在首页生效。零十六进制色值，全部走 `--zx-*`
+  令牌与 `color-mix`，明暗主题自动跟随；星球地平线是纯 CSS 渐变，**不引入对方
+  的 planet-horizon 品牌图片**。
+- **双栏重排**：`.yn-hero-grid` 用 `grid-template-areas: "copy visual" "panel visual"`
+  让左列变成「文案 + 查询框」、右列整块星球预览 —— **旧 DOM 顺序一字不动**，
+  只在 grid 内新增一个 `<figure className="feok-visual">`。
+- **search-frame**：`#searchForm` 收成放大镜 / 输入框 / 后缀 / 按钮四列一体，
+  加 `focus-within` 光环；`.yn-try` 改成 chips；中文大标题单独调行高与字距
+  （对应参考前端 `:lang(zh)`）；≤960 单栏、≤640 按钮落第二行。
+- **capabilities**：既有四张 `.zx-fact` 特性条收成横向数据带，数量与文案不变。
+- **价格口径**：新增 `#feokPrice` 标记，由 `legacy/home.ts` 用**既有一次**
+  `/api/config` 的 `nlFlatPrice` 填充（后台改价首页同步变，零新增请求），
+  与注册页 / 支付页同源；预览后缀与卡片示例共用 `qRoot` 真源，预览按钮复用
+  `data-yn-try` 填名机制，新中文都带 `data-en` 整句译文。
+
+**边界**：不换栈、不加依赖、不改路由表 / 5 层 CSS 顺序 / 液态玻璃 / 旧 id 与
+class / 6 张产品卡 / 三步说明；后端、支付、Zerexa 合作链路、券与永久域名、积分
+下线口径一律未动，schema 与 package.json 未改，零新增网络请求。删掉注入段即整体回滚。
+
+验证：新增 `scripts/feok-hero-regression.ts` 并进 CI，62 项静态与反向对照
+（5 层 import 不变、皮肤零色值零外链且只作用首页、grid areas、两级断点、
+16 个 legacy id 与 16 个旧结构全在、价格同源零写死、四条反向对照会真挂）；
+既有首页 i18n / store 排版 / 科技视觉 / M3 皮肤 / 前端架构 / 动效层回归随 CI
+全量复跑，Vite 真实构建与 TypeScript 检查在 CI 内完成。

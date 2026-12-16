@@ -102,11 +102,15 @@ export default function HomePage() {
        用 MutationObserver 等它落地，用户切换后缀时也同步，不发任何请求。 */
     const syncSample = () => {
       const sel = document.getElementById('qRoot') as HTMLSelectElement | null;
-      const el = document.getElementById('ynSampleRoot');
-      if (!sel || !el) return;
+      if (!sel) return;
       const opt = sel.selectedOptions?.[0];
       const root = String(opt?.textContent || sel.value || '').trim().replace(/^\./, '');
-      if (root) el.textContent = '.' + root;
+      if (!root) return;
+      /* Z.55：卡片示例与右侧星球预览共用同一个后缀真源，不发任何请求 */
+      for (const id of ['ynSampleRoot', 'feokSampleRoot']) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '.' + root;
+      }
     };
     const rootObserver = new MutationObserver(syncSample);
     const qRootEl = document.getElementById('qRoot');
@@ -193,6 +197,8 @@ export default function HomePage() {
               </h1>
               <p className="st-tagline">Launch your project in minutes.</p>
               <p className="rv-lede st-lede">免费注册子域名，通过 NS 委托掌控解析。每个邮箱都有免费额度，超出后可随时在控制台购买额外配额。</p>
+              {/* Z.55：价格跟 /api/config 的 nlFlatPrice 走，后台改价首页同步变，零新增请求 */}
+              <p className="feok-price-line"><span className="feok-price" id="feokPrice">10 NL</span><span data-en="each · paid with NodeLoc energy">/ 个 · NodeLoc 能量支付</span></p>
               <div className="rv-actions st-actions">
                 <a className="rv-pill ink lg st-btn-primary" href="/register">开始注册 <Ico name="arrow" size={17} /></a>
                 <a className="rv-pill line lg st-btn-ghost" href="/dashboard">管理控制台 <Ico name="arrowUp" size={15} /></a>
@@ -259,6 +265,20 @@ export default function HomePage() {
               </div>
               <p className="rv-hint yn-panel-foot" data-en="Enter a prefix to check availability across every suffix.">输入前缀，查询它在各个后缀下是否可用</p>
             </div>
+
+            {/* Z.55：参考 feok-sub 首页的 hero-visual，纯 CSS 地平线，不引入对方品牌图片。
+                CSS 用 grid-template-areas 把它放到右列整块，旧 DOM 顺序与契约不动。 */}
+            <figure className="feok-visual" aria-label="Domain preview">
+              <figcaption>
+                <p data-en="Domain preview">域名预览</p>
+                <button type="button" className="feok-preview" data-yn-try="hello-world"
+                        aria-label="Fill in example name hello-world">
+                  <Ico name="globe" size={19} />
+                  <span>hello-world<em id="feokSampleRoot">.noxc.uk</em></span>
+                  <span className="feok-arrow" aria-hidden="true">↗</span>
+                </button>
+              </figcaption>
+            </figure>
 
           </div>
         </section>
