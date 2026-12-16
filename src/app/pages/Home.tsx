@@ -69,67 +69,9 @@ export default function HomePage() {
     const tryBtns = Array.from(ref.current?.querySelectorAll('[data-yn-try]') || []);
     tryBtns.forEach((b) => b.addEventListener('click', onTry));
 
-    /* ── feok 前端交互接线：抽屉 / 语言 / 主题 / 侧栏收起 ──────────────
-       源码靠 Next.js 的 useState/dialog 驱动，这里用等价的 DOM 接线，
-       不引入框架、不新增请求；真源 CSS 的 [open] / [data-compact] 状态
-       规则原样消费。 */
-    const drawer = ref.current?.querySelector<HTMLDialogElement>('#site-drawer') || null;
-    const menuTrigger = ref.current?.querySelector<HTMLElement>('.mobile-bar > .menu-trigger') || null;
-    const closeTrigger = ref.current?.querySelector<HTMLElement>('.sheet-top .menu-trigger') || null;
-    const openDrawer = () => {
-      if (!drawer) return;
-      try { drawer.showModal(); } catch { drawer.setAttribute('open', ''); }
-      menuTrigger?.setAttribute('aria-expanded', 'true');
-    };
-    const closeDrawer = () => {
-      if (!drawer) return;
-      try { drawer.close(); } catch { drawer.removeAttribute('open'); }
-      menuTrigger?.setAttribute('aria-expanded', 'false');
-    };
-    menuTrigger?.addEventListener('click', openDrawer);
-    closeTrigger?.addEventListener('click', closeDrawer);
-    drawer?.addEventListener('click', (e) => { if (e.target === drawer) closeDrawer(); });
-    drawer?.addEventListener('close', () => menuTrigger?.setAttribute('aria-expanded', 'false'));
-
-    const onLanguage = () => {
-      try {
-        const cur = localStorage.getItem('terradata_lang') === 'en' ? 'en' : 'zh';
-        localStorage.setItem('terradata_lang', cur === 'en' ? 'zh' : 'en');
-        location.reload();
-      } catch { /* 忽略 */ }
-    };
-    const langBtns = Array.from(ref.current?.querySelectorAll('.language-button') || []);
-    langBtns.forEach((b) => b.addEventListener('click', onLanguage));
-
-    const themeBtns = Array.from(ref.current?.querySelectorAll('.theme-button') || []);
-    const stage = ref.current?.querySelector<HTMLElement>('.feok-stage') || null;
-    const onTheme = () => {
-      const light = stage?.getAttribute('data-theme') === 'light';
-      stage?.setAttribute('data-theme', light ? 'dark' : 'light');
-    };
-    themeBtns.forEach((b) => b.addEventListener('click', onTheme));
-
-    const compactBtn = ref.current?.querySelector<HTMLElement>('.sidebar-top .icon-button') || null;
-    const sidebar = ref.current?.querySelector<HTMLElement>('.desktop-sidebar') || null;
-    const onCompact = () => {
-      if (!sidebar) return;
-      const compact = sidebar.getAttribute('data-compact') !== 'true';
-      sidebar.setAttribute('data-compact', String(compact));
-      compactBtn?.setAttribute('aria-expanded', String(!compact));
-    };
-    compactBtn?.addEventListener('click', onCompact);
-
-    /* site-shell.tsx 的 AccountEntry 在 signedIn 时显示 dashboard-entry：
-       这里把 feok 的登录入口等价换成控制台入口，状态由共享探测校正。 */
-    const applyAuthEntry = (signedIn: boolean) => {
-      if (!signedIn) return;
-      Array.from(ref.current?.querySelectorAll('.mobile-signin, .sidebar-signin') || []).forEach((a) => {
-        a.setAttribute('href', '/dashboard');
-        a.textContent = '仪表盘';
-      });
-    };
-    applyAuthEntry(authed);
-    authProbe().then((u) => { if (alive) { setAuthed(!!(u && u.id)); applyAuthEntry(!!(u && u.id)); } });
+    /* Z.61：feok 导航（抽屉 / 语言 / 主题 / 侧栏收起 / 登录态入口）
+       由 App.tsx 的 FeokShell 全站统一接线（mountFeokNav），首页不再重复挂一份。 */
+    authProbe().then((u) => { if (alive) setAuthed(!!(u && u.id)); });
     /* 预览域名跟着当前后缀走：mountHome 会异步填充 qRoot，
        用 MutationObserver 等它落地，用户切换后缀时也同步，不发任何请求。 */
     const syncSample = () => {
@@ -162,11 +104,6 @@ export default function HomePage() {
       document.documentElement.classList.remove('page-store');
       motionBtn?.removeEventListener('click', onMotion);
       tryBtns.forEach((b) => b.removeEventListener('click', onTry));
-      menuTrigger?.removeEventListener('click', openDrawer);
-      closeTrigger?.removeEventListener('click', closeDrawer);
-      langBtns.forEach((b) => b.removeEventListener('click', onLanguage));
-      themeBtns.forEach((b) => b.removeEventListener('click', onTheme));
-      compactBtn?.removeEventListener('click', onCompact);
       rootObserver.disconnect();
       qRootEl?.removeEventListener('change', syncSample);
     };
@@ -186,7 +123,7 @@ export default function HomePage() {
       {/* ══ 本站 legacy 承接点（hidden，零视觉） ══════════════════════
           mountHome / applyBranding / i18n / 回归契约仍需要这些 id 与 data-*；
           feok 前端本身没有对应元素，全部收在这块隐藏容器里，不产生任何画面。 */}
-      <div className="noxc-legacy-hooks" hidden aria-hidden="true">
+      <div className="noxc-legacy-hooks" data-authed={authed ? '1' : '0'} hidden aria-hidden="true">
         <span data-logo-img></span><span data-site-name></span>
         <span data-icp-slot></span><span data-contact-slot></span>
         <span className="yn-motion yn-motion-float" id="ynMotion" aria-pressed="false" data-en="Pause motion">暂停动效</span>

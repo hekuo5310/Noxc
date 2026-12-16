@@ -19,7 +19,7 @@ import './styles/design-system.css';
 import './styles/nodeloc-skin.css';
 import { liquidGlassCss } from '../html/liquidGlassCss';
 import { frontendMotionCss } from '../html/frontendMotionCss';
-import { feokScopedCss } from '../html/feokFrontCss';
+import { feokScopedCss, feokNavScopedCss } from '../html/feokFrontCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -55,6 +55,11 @@ try {
   feokStyle.id = 'noxc-feok-front';
   feokStyle.textContent = feokScopedCss;
   document.head.appendChild(feokStyle);
+  // 全站共享导航用独立作用域，不把首页那套控件隔离规则带进内页内容区
+  const navStyle = document.createElement('style');
+  navStyle.id = 'noxc-feok-nav';
+  navStyle.textContent = feokNavScopedCss;
+  document.head.appendChild(navStyle);
 } catch { /* 注入失败时首页保持既有样式，功能不受影响 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────

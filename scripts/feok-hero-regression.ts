@@ -80,10 +80,17 @@ function main() {
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
   check(imports.length === 5 && imports.at(-1) === 'nodeloc-skin.css',
     'C1 · 样式入口仍恰好 5 层、形态层最后加载');
-  check(/import \{ feokScopedCss \} from '\.\.\/html\/feokFrontCss'/.test(mainTsx)
+  check(/import \{ feokScopedCss, feokNavScopedCss \} from '\.\.\/html\/feokFrontCss'/.test(mainTsx)
     && /feokStyle\.id = 'noxc-feok-front'/.test(mainTsx)
-    && /feokStyle\.textContent = feokScopedCss/.test(mainTsx),
-    'C2 · 独立 style 注入，删掉该段即可整体回滚');
+    && /feokStyle\.textContent = feokScopedCss/.test(mainTsx)
+    && /navStyle\.id = 'noxc-feok-nav'/.test(mainTsx)
+    && /navStyle\.textContent = feokNavScopedCss/.test(mainTsx),
+    'C2 · 首页 / 全站导航各一份独立 style 注入，删掉该段即可整体回滚');
+  check(real.includes('export const feokNavScopedCss = String.raw`')
+    && (real.match(/\.feok-nav-layer/g) || []).length > 800,
+    'C2b · 全站导航 CSS 用独立 .feok-nav-layer 作用域，不带首页控件隔离规则进内容区');
+  check(read('scripts/fixtures/feok-front/wiring-nav.css').includes('.feok-nav-content'),
+    'C2c · 接线层显式定义壳布局与内页旧导航收掉规则');
   check(!/yunamoRealCss|noxc-yunamo-real/.test(mainTsx),
     'C3 · 上一轮 yunamo 渲染镜像那层不再注入，不会和源码皮肤叠成两套');
   check(/feok-front-render\.py/.test(deploy) && /feok-hero-regression\.ts/.test(deploy)

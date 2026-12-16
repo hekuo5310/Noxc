@@ -113,10 +113,11 @@ function main() {
   check(legacy.includes("document.getElementById('feokPrice')")
     && legacy.includes('cfg.nlFlatEnabled'),
     'C4 · 价格行由 /api/config 的 nlFlatPrice 覆盖，零写死');
-  check(home.includes('showModal') && home.includes('closeDrawer')
-    && home.includes('.language-button') && home.includes('.theme-button')
-    && home.includes('data-compact'),
-    'C5 · 抽屉 / 语言 / 主题 / 侧栏收起接回本站交互口径');
+  const navCode = read('src/html/feokNav.ts');
+  check(navCode.includes('showModal') && navCode.includes('closeDrawer')
+    && navCode.includes('.language-button') && navCode.includes('.theme-button')
+    && navCode.includes('data-compact') && read('src/app/App.tsx').includes('mountFeokNav'),
+    'C5 · 抽屉 / 语言 / 主题 / 侧栏收起由全站壳统一接回本站交互口径');
   check(home.includes('noxc-legacy-hooks') && home.includes('hidden'),
     'C6 · 本站 legacy id / data-* 契约收进隐藏承接区，零视觉');
   check(css.includes('/* ── Z.60 · 本站接线层'),

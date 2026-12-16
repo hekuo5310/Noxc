@@ -604,8 +604,10 @@ check(/p!=='\/login'/.test(agShell) && /location\.replace\('\/dashboard'\)/.test
 check(/export function authProbe/.test(agRuntime) && /w\.__tdAuthProbe/.test(agRuntime), 'runtime 复用首屏探测，SPA 切页可补发');
 check(/authProbe\(\)/.test(agLoginCtrl) && /location\.replace\('\/dashboard'\)/.test(agLoginCtrl), '登录页 SPA 切页兜底：已登录不再停在登录页');
 check(/authProbe\(\)/.test(agHome) && /readUserCache\(\)/.test(agHome), '首页读缓存首帧切换，再以共享探测校正');
-check(/authed/.test(agHome) && /mobile-signin/.test(agHome)
-  && /\/dashboard/.test(agHome), '首页按登录态把 feok 的登录入口换成仪表盘入口');
+check(/authed/.test(agHome) && /mountFeokNav/.test(read('src/app/App.tsx'))
+  && /'\/dashboard'/.test(read('src/html/feokNav.ts'))
+  && /mobile-signin, \.sidebar-signin/.test(read('src/html/feokNav.ts')),
+  'Z.61 全站壳按登录态把 feok 登录入口换成仪表盘入口');
 check(/href="\/login"/.test(read('src/html/feokFrontHtml.ts')), '未登录仍保留源码登录入口');
 check(agDict.includes("'→ 去往控制台'") && agDict.includes("'→ 控制台'"), '英文词典含两个整句词条，不夹生');
 

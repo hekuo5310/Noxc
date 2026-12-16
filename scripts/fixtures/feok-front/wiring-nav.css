@@ -1,0 +1,72 @@
+/* ── Z.61 · 全站共享 feok 侧栏的接线层 ────────────────────────────────
+   真源 CSS 由 gen-feok-front.py 加 .feok-nav-layer 前缀（与首页
+   .feok-stage 完全隔离）。这一层只负责：
+     1) 舞台布局与令牌；2) 撤销本站全局控件 !important 时**只**作用于导航子树；
+     3) 隐藏内页自带的旧 topbar / sidebar，让内容区并到 feok 侧栏右边。
+   本站内容区的按钮 / 输入框 / 卡片一概不受影响。 */
+
+.feok-nav-stage {
+  --geist: Geist, system-ui, sans-serif;
+  --geist-mono: 'Geist Mono', ui-monospace, monospace;
+  min-height: 100vh;
+  background: #080b14;
+}
+.feok-nav-stage:has(.feok-nav-layer[data-theme="light"]) { background: #f7f9fd; }
+html body .feok-nav-layer { display: contents !important; }
+.feok-nav-content { flex: 1; min-width: 0; background: var(--zx-paper, #080b14); }
+@media (min-width: 1024px) {
+  html body .feok-nav-stage { display: flex; flex-direction: row; align-items: flex-start; }
+}
+@media (max-width: 1023px) {
+  html body .feok-nav-stage { display: flex; flex-direction: column; }
+}
+
+/* 只撤销导航子树内的本站全局控件规则，再按真源值写回 */
+html body .feok-nav-layer :is(.mobile-bar, .mobile-sheet, .desktop-sidebar) :is(button, input, select, textarea) {
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  outline: none !important;
+}
+html body .feok-nav-layer button.button {
+  display: inline-flex !important; min-height: 42px !important; padding: 8px 15px !important;
+  align-items: center !important; justify-content: center !important; gap: 7px !important;
+  border: 1px solid transparent !important; border-radius: 10px !important;
+  font-size: .89rem !important; font-weight: 600 !important; text-decoration: none !important;
+}
+html body .feok-nav-layer button.button-primary { background: var(--button) !important; color: var(--on-button) !important; }
+html body .feok-nav-layer button.icon-button {
+  display: inline-flex !important; justify-content: center !important; align-items: center !important;
+  gap: 4px !important; min-width: 36px !important; min-height: 40px !important;
+  border: 0 !important; border-radius: 9px !important; background: transparent !important; color: var(--muted) !important;
+}
+html body .feok-nav-layer button.menu-trigger {
+  display: grid !important; flex: none !important; place-items: center !important;
+  width: 44px !important; height: 44px !important; padding: 0 !important;
+  border: none !important; border-radius: 12px !important; color: var(--ink) !important;
+  background: transparent !important; cursor: pointer !important;
+}
+html body .feok-nav-layer :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--accent) !important; outline-offset: 3px !important;
+}
+
+/* 内页自带的旧壳收掉，内容区直接贴在 feok 侧栏右边 */
+html body .feok-nav-content .topbar,
+html body .feok-nav-content #sidebar,
+html body .feok-nav-content .site-nav,
+html body .feok-nav-content .home-top { display: none !important; }
+html body .feok-nav-content .main {
+  margin-left: 0 !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
+}
+@media (max-width: 1023px) {
+  html body .feok-nav-content .main { padding-top: 24px !important; }
+}

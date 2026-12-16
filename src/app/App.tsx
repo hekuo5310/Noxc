@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useState, type JSX } from 'react';
-import { navigate, bumpPageGeneration } from './lib/runtime';
+import { useEffect, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { navigate, bumpPageGeneration, readUserCache, authProbe } from './lib/runtime';
+import { buildFeokNav, mountFeokNav } from '../html/feokNav';
 import { startI18n } from './lib/i18n';
 import { prefetchRoute } from './lib/prefetch';
 import { UiProvider } from './ui/UiProvider';
@@ -95,6 +96,30 @@ function isInternal(href: string): boolean {
  * 这里保持 App 只管路由，不在全局重复挂载，避免两个 rAF 抢同一块 canvas。
  * 云层纯前端、零 fetch / 零 D1；暂停动效时只画一帧静态云。
  */
+/**
+ * Z.61 · 全站共享 feok.uk 源码导航（mobile-bar + 抽屉 + desktop-sidebar）。
+ * 首页与 dashboard 等所有内页都走这一份，不再首页一套 / 控制台一套。
+ * 导航交互与登录态入口由 mountFeokNav 统一接线；内容区保留本站真实功能，
+ * 内页自带的旧 topbar / sidebar 由 wiring-nav.css 收掉。
+ */
+function FeokShell({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [authed, setAuthed] = useState(() => {
+    const u = readUserCache();
+    return !!(u && u.id);
+  });
+  useEffect(() => {
+    let alive = true;
+    authProbe().then((u) => { if (alive) setAuthed(!!(u && u.id)); });
+    return () => { alive = false; };
+  }, []);
+  useEffect(() => mountFeokNav(ref.current, authed), [authed]);
+  return <div className="feok-nav-stage">
+    <div className="feok-nav-layer" ref={ref} dangerouslySetInnerHTML={{ __html: buildFeokNav() }} />
+    <div className="feok-nav-content">{children}</div>
+  </div>;
+}
+
 export default function App() {
   const [key, setKey] = useState(() => keyOf(window.location.pathname));
 
@@ -151,5 +176,5 @@ export default function App() {
   // Z.53：统一 UI 状态层 + 路由级错误边界。两者都不接管 i18n / 主题 / 会话的
   // 既有真源，也不改页面 DOM；key 变化会卸载旧页面（cleanupPage 清事件与定时器），
   // 同时重置错误边界，不会把上一页的异常带到下一页。
-  return <UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider>;
+  return <FeokShell><UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider></FeokShell>;
 }

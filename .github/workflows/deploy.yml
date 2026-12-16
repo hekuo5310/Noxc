@@ -284,7 +284,10 @@ jobs:
       # Z.60：源码落地页结构逐字照抄 + 业务接线核对
       - name: feok 真源前端接线回归
         run: npx tsx scripts/orbit-hero-regression.ts
-      # Z.60：手机 / 桌面真实浏览器实拍，有 Chromium 才跑（无则静默跳过）
+      # Z.61：全站共享导航 + logo 还原 + 工作区入口无死链
+      - name: 全站 feok 导航与 logo 回归
+        run: npx tsx scripts/feok-nav-regression.ts
+      # Z.60 / Z.61：首页 / 内页壳手机 + 桌面真实浏览器实拍，有 Chromium 才跑
       - name: feok 真源前端浏览器实拍
         run: python3 scripts/feok-front-render.py
       # NodeLoc 能量兑换：真跑 Hono + node:sqlite（同样需要 Node 24）

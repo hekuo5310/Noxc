@@ -63,23 +63,60 @@ export const feokFrontHtml = String.raw`<a href="#main-content" class="skip-link
 /**
  * 业务接线（非视觉改写）：把 feok 前端接回 Noxc 自己的运行时。
  * 每条都显式列出、可逐条核对；视觉类名与真源结构一律原样保留。
+ * 首页与全站共享导航都走同一组 FEOK_FRONT_PATCH，避免两边漂移。
  */
+
+/** 工作区分组：本站真实存在的路由，用真源 .sheet-link 结构和 lucide 细线图标。 */
+const WORKSPACE_LINKS = [
+  ['/dashboard', '仪表盘', 'm3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 21V12h6v9'],
+  ['/register', '注册域名', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.2 9h17.6M3.2 15h17.6M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3Z'],
+  ['/whois', '域名查询', 'm21 21-4.34-4.34M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16'],
+  ['/profile', '个人资料', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM6.5 20a6 6 0 0 1 11 0'],
+  ['/rewards', '奖励', 'M20 7h-2.2A3 3 0 0 0 12 3.2 3 3 0 0 0 6.2 7H4a1 1 0 0 0-1 1v3h8V8h2v3h8V8a1 1 0 0 1-1-1ZM4 13v7a1 1 0 0 0 1 1h6v-8H4Zm9 8h6a1 1 0 0 0 1-1v-7h-7v8Z'],
+  ['/energy', '能量支付', 'M13 2 4 14h6l-1 8 9-12h-6l1-8Z'],
+];
+const workspaceHtml = '<h2 class="sheet-heading">工作区</h2>' + WORKSPACE_LINKS.map(([href, label, d]) =>
+  `<a href="${href}" class="sheet-link" title="${label}">` +
+  `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>` +
+  `<span>${label}</span></a>`).join('');
+
 export const FEOK_FRONT_PATCH: Array<{ from: RegExp; to: string; why: string }> = [
   { from: /乐子Domain/g, to: 'Noxc', why: '品牌名本站化（其余文案照抄源码）' },
+  { from: /src="\/brand\/lezidomain-mark\.png"/g, to: 'src="/img/logo.jpg" data-logo-img',
+    why: 'logo 用回 Noxc 自己的 /img/logo.jpg，并接 applyBranding 的后台 logo_url（默认同值）；不抄对方品牌图' },
   { from: /\.feok\.uk/g, to: '.noxc.uk', why: '示例与预览后缀换成本站主推后缀' },
   { from: /id="home-domain"/g, to: 'id="qName"', why: 'label for 与 mountHome 的 #qName 对齐' },
   { from: /for="home-domain"/g, to: 'for="qName"', why: 'label 跟随 input id' },
   { from: /https:\/\/github\.com\/lezi-fun\/feok-sub/g, to: 'https://github.com/wcvjk8tnz8-create/Noxc', why: '仓库外链换成本站仓库' },
   { from: /support@lezi\.chat/g, to: 'https://t.me/+cTDEQy_0HqcxZDVl', why: '联系入口换成本站 Telegram 群' },
   { from: /href="\/pages\/documentation"/g, to: 'href="/docs"', why: '文档入口接本站 /docs' },
+  { from: /href="\/announcements"/g, to: 'href="/dashboard"', why: '本站公告在控制台展示，接到真实页面而非死链' },
+  /* 域名健康 / 状态 / 赞助：本站无对应页面，按用户口径除外，从导航移除避免死链 */
+  { from: /<a href="\/domain-health"[\s\S]*?<\/a>/g, to: '', why: '域名健康除外：本站无此页，不摆死链' },
+  { from: /<a href="\/status"[\s\S]*?<\/a>/g, to: '', why: '状态除外：本站无此页，不摆死链' },
+  { from: /<a href="\/sponsor"[\s\S]*?<\/a>/g, to: '', why: '赞助除外：本站无此页，不摆死链' },
+  /* 工作区分组：桌面侧栏与手机抽屉各插一份，指向本站真实路由 */
+  { from: /(<h2 class="sheet-heading">站点<\/h2>)/g,
+    to: workspaceHtml + '$1', why: '侧栏在「首页」之后补上本站工作区入口（仪表盘 / 注册 / 查询 / 资料 / 奖励 / 能量），不抢首页首位' },
+  { from: /(<a href="\/" class="sheet-link" title="返回首页"[\s\S]*?<\/a>)/g,
+    to: '$1' + workspaceHtml, why: '手机抽屉在「返回首页」之后补上同一组工作区入口，两边不漂移' },
   { from: /(<ul class="container">[\s\S]*?<\/ul>)/g,
     to: '$1\n<div class="noxc-extras" id="siteStats" aria-label="站点数据"><div class="noxc-price-line"><b id="feokPrice">10 NL</b> / 个 · NodeLoc 能量支付</div></div>',
     why: '本站价格行接在真源 capabilities 之后，值由 /api/config 的 nlFlatPrice 覆盖' },
+];
+
+/** 首页整页导航由全站壳统一提供，这里把原文里的 nav 段摘掉（原文常量不动）。 */
+export const FEOK_HOME_TRIM_NAV: Array<{ from: RegExp; to: string; why: string }> = [
+  { from: /<a href="#main-content"[\s\S]*?<header class="mobile-bar">[\s\S]*?<\/header>/g,
+    to: '', why: 'skip-link + 手机顶栏（含抽屉）由全站壳注入一份，首页不重复' },
+  { from: /<aside class="desktop-sidebar"[\s\S]*?<\/aside>/g,
+    to: '', why: '桌面侧栏由全站壳注入一份，首页不重复' },
 ];
 
 /** 应用接线后返回可直接注入的前端 HTML；原文常量本身永不改写。 */
 export function buildFeokFront(): string {
   let html = feokFrontHtml;
   for (const p of FEOK_FRONT_PATCH) html = html.replace(p.from, p.to);
+  for (const p of FEOK_HOME_TRIM_NAV) html = html.replace(p.from, p.to);
   return html;
 }

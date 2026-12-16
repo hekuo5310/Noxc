@@ -41,6 +41,7 @@ INJECT_ORDER = [
     ('src/html/liquidGlassCss.ts', 'liquidGlassCss'),
     ('src/html/frontendMotionCss.ts', 'frontendMotionCss'),
     ('src/html/feokFrontCss.ts', 'feokScopedCss'),
+    ('src/html/feokFrontCss.ts', 'feokNavScopedCss'),
 ]
 
 CHECKS = []
@@ -72,23 +73,56 @@ def built_front():
     return (ROOT / 'scripts/fixtures/feok-front/home.html.txt').read_text(encoding='utf-8')
 
 
-def page_html(front):
-    img = ROOT / 'public/brand/planet-horizon-2880x1800.jpg'
-    mark = ROOT / 'public/brand/lezidomain-mark.png'
-    front = front.replace('/brand/planet-horizon-2880x1800.jpg', img.as_uri())
-    front = front.replace('/brand/lezidomain-mark.png', mark.as_uri())
+def built_nav():
+    code = "import('./src/html/feokNav.ts').then(m=>process.stdout.write(m.buildFeokNav()))"
+    r = subprocess.run(['node', '--experimental-strip-types', '-e', code],
+                       cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+    if r.returncode == 0 and 'mobile-bar' in r.stdout:
+        return r.stdout
+    check(False, 'buildFeokNav() 可由运行时导出（实拍用的是真实导航产物）')
+    return (ROOT / 'scripts/fixtures/feok-front/nav.html.txt').read_text(encoding='utf-8')
+
+
+def css_head():
     layers = ''.join('<style data-layer="%d">\n%s\n</style>\n' % (i, (ROOT / p).read_text(encoding='utf-8'))
                      for i, p in enumerate(CSS_ORDER))
     injected = ''.join('<style data-inject="%s">\n%s\n</style>\n' % (name, raw_const(p, name))
                        for p, name in INJECT_ORDER)
     return ('<!doctype html><html class="page-store" data-skin="doc" lang="zh-CN"><head>'
             '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            + layers + injected + '</head>'
-            '<body class="page-home page-reverie has-cloud page-store st-page">'
-            '<div class="page-root rv-page st-page">'
+            + layers + injected + '</head>')
+
+
+def page_html(front, nav):
+    img = ROOT / 'public/brand/planet-horizon-2880x1800.jpg'
+    logo = ROOT / 'public/img/logo.jpg'
+    front = front.replace('/brand/planet-horizon-2880x1800.jpg', img.as_uri())
+    nav = nav.replace('/img/logo.jpg', logo.as_uri())
+    return (css_head()
+            + '<body class="page-home page-reverie has-cloud page-store st-page">'
+            '<div class="feok-nav-stage">'
+            '<div class="feok-nav-layer">' + nav + '</div>'
+            '<div class="feok-nav-content"><div class="page-root rv-page st-page">'
             '<div class="feok-stage" data-theme="dark">' + front + '</div>'
             '<div class="noxc-legacy-hooks" hidden aria-hidden="true"></div>'
-            '</div></body></html>')
+            '</div></div></div></body></html>')
+
+
+def inner_html(nav):
+    """模拟 dashboard 内页：本站旧壳 + 全站 feok 导航，验证接线层隔离。"""
+    logo = ROOT / 'public/img/logo.jpg'
+    nav = nav.replace('/img/logo.jpg', logo.as_uri())
+    return (css_head()
+            + '<body><div class="feok-nav-stage"><div class="feok-nav-layer">' + nav + '</div>'
+            '<div class="feok-nav-content"><div class="page-root">'
+            '<div id="bg"></div><header class="topbar" id="topbar"></header>'
+            '<aside class="sidebar" id="sidebar"></aside>'
+            '<main class="main"><div class="main-in"><div class="wrap td-wrap">'
+            '<div class="card" id="applyCard"><div class="head-row"><h3>注册域名</h3>'
+            '<a class="btn sm" id="goRegister" href="/register">前往注册</a></div></div>'
+            '<div class="stat-row"><div class="stat-card"><div class="sc-num" id="stDomains">3</div>'
+            '<div class="sc-lbl">域名总数</div></div></div>'
+            '</div></div></main></div></div></div></body></html>')
 
 
 PROBE = r"""() => {
@@ -124,7 +158,14 @@ PROBE = r"""() => {
           ids: ['qName','qRoot','results','feokPrice','ynSampleRoot','siteStats'],
           stats: [...document.querySelectorAll('[data-stat-domains],[data-stat-users]')].length,
           divOpen: (document.body.innerHTML.match(/<div/g) || []).length,
-          divClose: (document.body.innerHTML.match(/<\/div>/g) || []).length};
+          divClose: (document.body.innerHTML.match(/<\/div>/g) || []).length,
+          logoOk: (() => { const i = document.querySelector('.sidebar-top .brand img'); return !!i && i.complete && i.naturalWidth > 0; })(),
+          logoSrc: (document.querySelector('.sidebar-top .brand img') || {}).getAttribute
+            ? document.querySelector('.sidebar-top .brand img').getAttribute('src') : '',
+          shell: !!document.querySelector('.feok-nav-layer') && !!document.querySelector('.feok-nav-content'),
+          workspace: [...document.querySelectorAll('.feok-nav-layer a.sheet-link')].map(a => a.getAttribute('href')),
+          deadLinks: [...document.querySelectorAll('.feok-nav-layer a.sheet-link')].filter(a =>
+            /^\/(status|sponsor|domain-health|announcements|pages\/)/.test(a.getAttribute('href') || '')).length};
 }"""
 
 
@@ -136,7 +177,7 @@ def lum(rgb):
 
 
 def main():
-    html = page_html(built_front())
+    html = page_html(built_front(), built_nav())
     doc = PREVIEW / 'feok_front_fixture.html'
     doc.write_text(html, encoding='utf-8')
     exe = ('/usr/local/bin/chromium' if Path('/usr/local/bin/chromium').exists()
@@ -201,8 +242,58 @@ def main():
                       tag + '真源 .desktop-sidebar 桌面侧栏可见（%s）' % ((d['sidebar'] or {}).get('w')))
                 check(d['mobileBar'] and d['mobileBar']['display'] == 'none',
                       tag + '真源 .mobile-bar 桌面隐藏')
+            check(d['shell'], tag + '全站壳 .feok-nav-layer / .feok-nav-content 都在（首页与内页共用一份导航）')
+            check(d['logoOk'] and 'logo.jpg' in d['logoSrc'] and 'lezidomain' not in d['logoSrc'],
+                  tag + 'logo 用回 Noxc 的 /img/logo.jpg 并已加载（不再抄对方品牌 mark）')
+            check(d['deadLinks'] == 0, tag + '导航零死链（%d 个指向不存在路由）' % d['deadLinks'])
+            for href in ['/dashboard', '/register', '/whois', '/profile', '/rewards', '/energy', '/docs']:
+                check(href in d['workspace'], tag + '工作区入口 ' + href + ' 指向本站真实路由')
+            check(len(d['workspace']) >= 12 and d['workspace'].count('/dashboard') >= 1,
+                  tag + '导航共 %d 项，工作区分组已补齐' % len(d['workspace']))
             check(not errors, tag + '零 JS 错误' + (('：' + errors[0][:100]) if errors else ''))
 
+            out = PREVIEW / ('feok_front_%s.png' % label)
+            pg.screenshot(path=str(out), full_page=False)
+            IMAGES.append(str(out))
+            pg.close()
+        # Z.61：内页壳（dashboard 等）也真跑一次，确认旧壳收掉、内容区不被改形
+        doc_inner = PREVIEW / 'feok_front_inner_fixture.html'
+        doc_inner.write_text(inner_html(built_nav()), encoding='utf-8')
+        for label, w, h in [('inner-mobile', 390, 844), ('inner-desktop', 1440, 900)]:
+            pg = browser.new_page(viewport={'width': w, 'height': h}, device_scale_factor=1)
+            errors = []
+            pg.on('pageerror', lambda e: errors.append(str(e)))
+            pg.goto(doc_inner.as_uri())
+            pg.wait_for_timeout(300)
+            d = pg.evaluate('''() => {
+              const disp = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).display : null; };
+              const main = document.querySelector('.feok-nav-content .main');
+              const btn = document.querySelector('.feok-nav-content .btn');
+              const c = btn && getComputedStyle(btn);
+              return {scroll: document.documentElement.scrollWidth, inner: innerWidth,
+                topbar: disp('.feok-nav-content .topbar'), sidebar: disp('.feok-nav-content #sidebar'),
+                card: disp('.feok-nav-content .card'),
+                mainMargin: main && getComputedStyle(main).marginLeft,
+                btnRadius: c && c.borderRadius, btnBg: c && c.backgroundColor, btnBorder: c && c.border,
+                btnMinH: c && c.minHeight,
+                navSidebar: disp('.desktop-sidebar'), mobileBar: disp('.mobile-bar'),
+                logoOk: (() => { const i=document.querySelector('.sidebar-top .brand img'); return !!i && i.complete && i.naturalWidth>0; })()};
+            }''')
+            tag = '[' + label + '] '
+            check(d['scroll'] <= d['inner'] + 1, tag + '内页零横向溢出（%d/%d）' % (d['scroll'], d['inner']))
+            check(d['topbar'] == 'none' and d['sidebar'] == 'none',
+                  tag + '内页自带的旧 topbar / sidebar 已收掉（%s / %s）' % (d['topbar'], d['sidebar']))
+            check(d['card'] != 'none' and d['mainMargin'] == '0px',
+                  tag + '内容区可见且 .main 左边距归零（%s）' % d['mainMargin'])
+            check(d['btnRadius'] == '999px' and '1px solid' in (d['btnBorder'] or ''),
+                  tag + '内容区本站按钮仍是 999px 胶囊 + 线框，未被导航接线层改掉（%s / %s）'
+                  % (d['btnRadius'], d['btnBorder']))
+            check(d['logoOk'], tag + '内页侧栏 logo 仍是 Noxc 本站图')
+            if label == 'inner-desktop':
+                check(d['navSidebar'] == 'flex', tag + '桌面仍显示 feok 侧栏')
+            else:
+                check(d['mobileBar'] == 'flex', tag + '手机仍显示 feok 顶栏')
+            check(not errors, tag + '内页零 JS 错误' + (('：' + errors[0][:100]) if errors else ''))
             out = PREVIEW / ('feok_front_%s.png' % label)
             pg.screenshot(path=str(out), full_page=False)
             IMAGES.append(str(out))

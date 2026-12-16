@@ -5090,3 +5090,44 @@ hero-visual button 58px/12px、icon-button / menu-trigger / 输入框 / 下拉�
 `feok-hero-regression.ts`（CSS 逐字比对 57 项）与
 `orbit-hero-regression.ts`（HTML 逐字比对 + 产物良构 + 接线 84 项）重写为源码口径，
 既有 store 排版 / 健康巡检 / 科技视觉 / M3 皮肤等全量同步进 CI 复跑。
+
+#### Z.61 · 全站共享 feok 导航、还原 logo、补做导航项背后页面（2026-12-17）
+
+站长看实拍后三连质问：「你 dashboard 界面不用改？而且你没做这些（域名健康，
+状态，赞助除外）你还把 logo 改了」。上一轮只把**首页**换成 feok 源码结构，
+问题如实存在：导航只在首页、dashboard 等内页还是旧皮肤；侧栏照抄了 feok.uk
+未登录态的 resources 组，其中 /status、/sponsor、/domain-health 在本站根本没有
+页面（点进去回落首页）；登录后才出现的「工作区」分组完全没做；更糟的是把
+`lezidomain-mark.png` 一起抄了过来，红圈圈住的 logo 变成对方的 L 标。
+
+这轮的修法（仍然不碰后端、不碰本站 5 层 CSS 顺序）：
+
+- **logo 还原**：`FEOK_FRONT_PATCH` 加一条把 `src="/brand/lezidomain-mark.png"`
+  换成 `src="/img/logo.jpg" data-logo-img`，并接 `applyBranding` 的后台
+  `logo_url`（默认同值）；原文 fixture 一字不动
+- **导航全站唯一一份**：从 `home.html.txt` 逐字切出 skip-link +
+  mobile-bar（含抽屉）+ desktop-sidebar 成 `nav.html.txt`，生成
+  `src/html/feokNav.ts`；`App.tsx` 的 `FeokShell` 给**所有路由**注入
+  `buildFeokNav()`，`mountFeokNav()` 统一接抽屉 / 语言 / 主题 / 侧栏收起 /
+  登录态入口（对应源码 site-shell.tsx 的 AccountEntry）。首页正文由
+  `FEOK_HOME_TRIM_NAV` 摘掉自带 nav，不再有第二套导航
+- **导航项背后有真实页面**：桌面侧栏与手机抽屉各补一组「工作区」
+  （/dashboard、/register、/whois、/profile、/rewards、/energy，全部在
+  `SPA_PAGE_NAMES` 里）；文档接 /docs、公告接 /dashboard、GitHub 接本站仓库；
+  「域名健康 / 状态 / 赞助」按站长口径除外，逐条写明原因后从导航移除，
+  不再摆死链
+- **作用域隔离**：`feokNavScopedCss` 用 `.feok-nav-layer` 前缀（与首页
+  `.feok-stage` 完全分开），`wiring-nav.css` 只撤销导航子树内的本站全局
+  `!important` 并写回真源按钮值；内页自带的旧 topbar / sidebar 收掉、
+  `.main` 左边距归零，内容区按钮仍是本站 999px 胶囊 + 线框，不被改形；
+  内容区背景跟随 `--zx-paper` 令牌，明暗主题都融得进本站卡片
+
+**dashboard 内容区的取舍**：换的是**全站导航层**，dashboard / 控制台的
+内容区仍是本站真实功能（注册域名、DNS、能量支付、API 控制台等），不换成 feok
+源码的 `Workspace` 排版——那套组件绑的是 feok 自己的数据模型与 API，照搬会
+把本站功能全废掉。「抄前端」抄的是壳与视觉，不是把能跑的业务换掉。
+
+验证：新增 `feok-nav-regression.ts`（44 项，逐字照抄 / logo / 无死链 /
+工作区 / 全站壳 / 作用域隔离 / 反向对照）进 CI；`feok-front-render.py` 扩到
+首页手机 + 桌面、内页壳手机 + 桌面四个视口，用 `buildFeokFront()` 与
+`buildFeokNav()` 真实产物真跑 Chromium，共 4 张实拍图、零 ✗。

@@ -42,27 +42,27 @@ def parse(css):
     return rules
 
 
-def scope_selector(sel):
+def scope_selector(sel, stage='.feok-stage'):
     s = sel.strip()
     if s.startswith('@keyframes') or s.startswith('@font-face'):
         return None
     if s == ':root':
-        return '.feok-stage'
+        return stage
     if s.startswith(':root['):
-        return '.feok-stage' + s[len(':root'):]
+        return stage + s[len(':root'):]
     if s == 'html' or s == 'body':
-        return '.feok-stage'
+        return stage
     if s == '*':
-        return '.feok-stage *'
+        return stage + ' *'
     if s in ('*::before', '*::after'):
-        return '.feok-stage ' + s
+        return stage + ' ' + s
     # 文档级 view-transition 伪元素不能加后代前缀（加了就不匹配）
     if s.startswith('::view-transition'):
         return s
-    return '.feok-stage ' + s
+    return stage + ' ' + s
 
 
-def scope_rule(rule):
+def scope_rule(rule, stage='.feok-stage'):
     i = rule.find('{')
     # 去掉选择器里的前导注释，避免把注释拼进 scoped 选择器
     sel = re.sub(r'/\*[\s\S]*?\*/', '', rule[:i]).strip()
@@ -71,11 +71,11 @@ def scope_rule(rule):
         if sel.startswith('@keyframes') or sel.startswith('@font-face'):
             return rule
         # @media / @supports / @starting-style：递归处理内部规则
-        inner = ''.join(scope_rule(x) for x in parse(body))
+        inner = ''.join(scope_rule(x, stage) for x in parse(body))
         return sel + '{' + inner + '}'
     parts = []
     for p in sel.split(','):
-        q = scope_selector(p)
+        q = scope_selector(p, stage)
         if q:
             parts.append(q)
     return ', '.join(parts) + '{' + body + '}' if parts else ''
@@ -90,6 +90,102 @@ def main():
     scoped = '\n'.join(scope_rule(r) for r in parse(source))
 
     wiring = (ROOT / 'scripts/fixtures/feok-front/wiring.css').read_text(encoding='utf-8')
+    wiring_nav = (ROOT / 'scripts/fixtures/feok-front/wiring-nav.css').read_text(encoding='utf-8')
+    nav_scoped = '\n'.join(scope_rule(r, '.feok-nav-layer') for r in parse(source))
+    assert '`' not in nav_scoped and '`' not in wiring_nav
+    nav_css_extra = ('\n\nexport const feokNavScopedCss = String.raw`' + nav_scoped
+                     + '\n\n' + wiring_nav + '`;\n')
+    # 导航 fixture：从原文逐字切出 skip-link + mobile-bar(含抽屉) + desktop-sidebar
+    hero_fixture = (FIX / 'home.html.txt').read_text(encoding='utf-8')
+    skip = hero_fixture[:hero_fixture.index('<header class="mobile-bar">')].strip()
+    header = hero_fixture[hero_fixture.index('<header class="mobile-bar">'):hero_fixture.index('</header>') + len('</header>')]
+    aside = hero_fixture[hero_fixture.index('<aside class="desktop-sidebar"'):hero_fixture.index('</aside>') + len('</aside>')]
+    nav_fixture = skip + '\n' + header + '\n' + aside
+    (FIX / 'nav.html.txt').write_text(nav_fixture, encoding='utf-8')
+    assert '`' not in nav_fixture
+    nav_out = ("""/**
+ * feok.uk 全站共享导航（Z.61 · 从源码 home.html.txt fixture 逐字切出）
+ * 首页与所有内页都注入这一份 nav，不再各挂一套；真源 CSS 见
+ * feokFrontCss.ts 的 feokNavScopedCss（.feok-nav-layer 作用域）。
+ */
+""" + 'export const feokNavHtml = String.raw`' + nav_fixture + '`;\n\n'
+           + """import { FEOK_FRONT_PATCH } from './feokFrontHtml.ts';
+
+/** 与首页共用同一组接线 patch，保证两边品牌 / logo / 链接完全一致。 */
+export function buildFeokNav(): string {
+  let html = feokNavHtml;
+  for (const p of FEOK_FRONT_PATCH) html = html.replace(p.from, p.to);
+  return html;
+}
+
+/**
+ * feok 前端交互接线（纯 DOM，首页与内页共用）：
+ * 抽屉 / 语言 / 主题 / 侧栏收起 / 登录态入口。不引入框架、不新增请求。
+ */
+export function mountFeokNav(root: HTMLElement | null, signedIn = false): () => void {
+  if (!root) return () => {};
+  const off: Array<() => void> = [];
+  const on = (el: Element | null, type: string, fn: EventListener) => {
+    if (!el) return;
+    el.addEventListener(type, fn);
+    off.push(() => el.removeEventListener(type, fn));
+  };
+  const drawer = root.querySelector<HTMLDialogElement>('#site-drawer');
+  const menuTrigger = root.querySelector<HTMLElement>('.mobile-bar > .menu-trigger');
+  const closeTrigger = root.querySelector<HTMLElement>('.sheet-top .menu-trigger');
+  const openDrawer = () => {
+    if (!drawer) return;
+    try { drawer.showModal(); } catch { drawer.setAttribute('open', ''); }
+    menuTrigger?.setAttribute('aria-expanded', 'true');
+  };
+  const closeDrawer = () => {
+    if (!drawer) return;
+    try { drawer.close(); } catch { drawer.removeAttribute('open'); }
+    menuTrigger?.setAttribute('aria-expanded', 'false');
+  };
+  on(menuTrigger, 'click', openDrawer);
+  on(closeTrigger, 'click', closeDrawer);
+  on(drawer, 'click', ((e: Event) => { if (e.target === drawer) closeDrawer(); }) as EventListener);
+  on(drawer, 'close', (() => menuTrigger?.setAttribute('aria-expanded', 'false')) as EventListener);
+
+  const onLanguage = () => {
+    try {
+      const cur = localStorage.getItem('terradata_lang') === 'en' ? 'en' : 'zh';
+      localStorage.setItem('terradata_lang', cur === 'en' ? 'zh' : 'en');
+      location.reload();
+    } catch { /* 忽略 */ }
+  };
+  root.querySelectorAll('.language-button').forEach((b) => on(b, 'click', onLanguage));
+
+  const themeBtns = Array.from(root.querySelectorAll('.theme-button'));
+  const stage = root.matches('.feok-nav-layer') ? root : root.closest<HTMLElement>('.feok-stage, .feok-nav-stage');
+  const onTheme = () => {
+    const light = stage?.getAttribute('data-theme') === 'light';
+    stage?.setAttribute('data-theme', light ? 'dark' : 'light');
+  };
+  themeBtns.forEach((b) => on(b, 'click', onTheme));
+
+  const compactBtn = root.querySelector<HTMLElement>('.sidebar-top .icon-button');
+  const sidebar = root.querySelector<HTMLElement>('.desktop-sidebar');
+  on(compactBtn, 'click', (() => {
+    if (!sidebar) return;
+    const compact = sidebar.getAttribute('data-compact') !== 'true';
+    sidebar.setAttribute('data-compact', String(compact));
+    compactBtn?.setAttribute('aria-expanded', String(!compact));
+  }) as EventListener);
+
+  /* site-shell.tsx 的 AccountEntry：signedIn 时登录入口换成仪表盘入口。 */
+  if (signedIn) {
+    root.querySelectorAll<HTMLAnchorElement>('.mobile-signin, .sidebar-signin').forEach((a) => {
+      a.setAttribute('href', '/dashboard');
+      a.textContent = '仪表盘';
+    });
+  }
+  return () => { for (const fn of off) fn(); };
+}
+""")
+    (ROOT / 'src/html/feokNav.ts').write_text(nav_out, encoding='utf-8')
+
 
     css_header = """/**
  * feok.uk 前端真源样式（Z.60 · 1:1 照抄源码，不凭感觉重写）
@@ -106,7 +202,8 @@ def main():
     assert '`' not in source and '`' not in scoped and '`' not in wiring
     css_out = (css_header
                + 'export const feokSourceCss = String.raw`' + source + '`;\n\n'
-               + 'export const feokScopedCss = String.raw`' + scoped + '\n\n' + wiring + '`;\n')
+               + 'export const feokScopedCss = String.raw`' + scoped + '\n\n' + wiring + '`;\n'
+               + nav_css_extra)
     (ROOT / 'src/html/feokFrontCss.ts').write_text(css_out, encoding='utf-8')
 
     hero = (FIX / 'home.html.txt').read_text(encoding='utf-8')
@@ -121,8 +218,8 @@ def main():
     assert '`' not in hero
     html_out = (html_header + 'export const feokFrontHtml = String.raw`' + hero + '`;\n\n' + patch)
     (ROOT / 'src/html/feokFrontHtml.ts').write_text(html_out, encoding='utf-8')
-    print('generated: feokFrontCss.ts (%d bytes), feokFrontHtml.ts (%d bytes)'
-          % (len(css_out.encode()), len(html_out.encode())))
+    print('generated: feokFrontCss.ts (%d bytes), feokFrontHtml.ts (%d bytes), feokNav.ts (%d bytes)'
+          % (len(css_out.encode()), len(html_out.encode()), len(nav_out.encode())))
 
 
 if __name__ == '__main__':
