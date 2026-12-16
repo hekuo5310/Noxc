@@ -4904,3 +4904,47 @@ schema 与 package.json 一字未动，删掉注入段即整体回滚。
 按钮宽度覆盖、三层壁纸收口、隐藏组、7 个 DOM hidden 兜底）与 F5/F6 两条
 反向对照，共 **78 项**；既有 store 排版 180 / 健康巡检 1158 / 科技视觉 80 /
 M3 皮肤 118 / 前端架构 22 / 动效层 27 全绿，Vite 构建与类型检查在 CI 内完成。
+
+#### Z.57 · 模仿 yunamo 首页的动态星空风格层（2026-12-16）
+
+站长给了 `yunamo.com` / `feok.uk` 完整镜像（含 `_next` 分包、Vue SPA 的
+97 个 assets、`Home-BCdsfolD.css`、品牌图与字体），要求「前端风格改了，要比较
+动态的，背景像 yunamo 那样，模仿好一点」。真源读完确认是**上游 yunamo 的另一套
+Vue + Tailwind 首页**，与 feok 的 Next 版不同：核心是 `.home-orbit` 里的
+1440×840 星轨 SVG（三条贝塞尔轨道 + 三条 `stroke-dasharray:2 998` 的信号点
+跑 16s + 8 颗按 `--star-delay` 错峰呼吸的星点）、`.horizon-halo` 径向光晕、
+`.hero-planet` 36s 慢漂浮、`.hero-enter` .85s 错峰入场与右上角可暂停开关。
+
+**落地方式：独立一层，不推翻 Z.56 排版**
+
+- 新增 `src/html/orbitHeroCss.ts` 与 `main.tsx` 第二次 style 注入，排在排版层
+  之后；删掉该段即回到 Z.56 静态首页，5 层 CSS 顺序与 import 契约仍一字不动
+- `Home.tsx` 的 `.rv-hero` 内新增内联 `.feok-orbit` SVG DOM（三条轨道、三条
+  `pathLength=1000` 信号路径、8 颗星点、光晕 div），**零请求、零定时器**；
+  颜色由 CSS 类给 SVG 的 stop / stroke / fill 下发，SVG 自身零色值
+- 五个关键帧逐项对齐真源：`noxc-orbit-travel`（16s，dashoffset -1000）、
+  `noxc-star-breathe`（6s）、`noxc-horizon-breathe`（8s + scale 1.2）、
+  `noxc-orbit-drift`（36s alternate）、`noxc-hero-arrive`（.85s
+  cubic-bezier(.16,1,.3,1)）；入场按 100ms 递增到 560ms 覆盖首屏各块
+- **动效复用既有 `#ynMotion` 暂停开关**：`html:not([data-motion="paused"])`
+  才 running，默认 paused；`prefers-reduced-motion` 下连入场动画一起取消，
+  保证内容不会停在 opacity:0；≤640 把星轨透明度降到 .45
+- **深色第一屏**：顶栏 / 公告条 / hero / 数据带连成沉浸舞台，右列预览去掉
+  自己的深色框融入星空，查询框换半透明浅底但四列形态不变；数据带以下的
+  section / 卡片 / CTA / footer 仍是本站原主题，不把整站染黑
+
+**零色值的诀窍**：不写死任何深色，亮色主题把 `--zx-ink`(深墨蓝) 当底、
+`--zx-paper`(白) 当字，暗色主题反过来用 `--zx-paper`(近黑) 当底、
+`--zx-ink`(近白) 当字；星色 `--feok-star` 由两者与 `--zx-blue` 经
+`color-mix` 派生，两个主题都自然得到深色星空且星点始终浅亮。
+
+**边界**：不换栈不加依赖，不改路由表 / 5 层 CSS / 液态玻璃 / 旧 id 与 class /
+6 张产品卡 / 三步说明 / 10 NL 价格同源；后端、支付、Zerexa 合作链路、券与
+永久域名、积分下线口径、schema 与 package.json 一律未动。
+
+验证：新增 `scripts/orbit-hero-regression.ts` 并进 CI，**49 项**静态与反向
+对照（注入顺序、零色值零外链、令牌反相、五个关键帧、dasharray 与错峰、
+暂停与 reduced-motion 联动、内联 SVG 结构、深色第一屏与下方主题隔离、
+5 条反向对照会真挂）；既有 Z.56 排版 78 / store 180 / 健康巡检 1159 /
+科技视觉 80 / M3 皮肤 118 / 前端架构 22 / 动效层 27 全绿，Vite 构建与
+TypeScript 检查在 CI 内完成。

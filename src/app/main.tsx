@@ -20,6 +20,7 @@ import './styles/nodeloc-skin.css';
 import { liquidGlassCss } from '../html/liquidGlassCss';
 import { frontendMotionCss } from '../html/frontendMotionCss';
 import { feokHeroCss } from '../html/feokHeroCss';
+import { orbitHeroCss } from '../html/orbitHeroCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -55,6 +56,16 @@ try {
   heroStyle.textContent = feokHeroCss;
   document.head.appendChild(heroStyle);
 } catch { /* 注入失败时首页保持既有 store 皮肤 */ }
+
+/* Z.57 · yunamo 式动态星空层（星轨 SVG / 信号点 / 星点呼吸 / 地平线光晕 /
+   错峰入场）。独立一层、注入在后，删掉即可回到 Z.56 的静态首页；
+   动效跟随既有「暂停动效」开关与系统减少动效设置，零新增请求与定时器。 */
+try {
+  const orbitStyle = document.createElement('style');
+  orbitStyle.id = 'noxc-orbit-hero';
+  orbitStyle.textContent = orbitHeroCss;
+  document.head.appendChild(orbitStyle);
+} catch { /* 注入失败时首页保持 Z.56 静态排版 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层

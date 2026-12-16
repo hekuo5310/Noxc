@@ -281,6 +281,9 @@ jobs:
       # Z.55：参考 feok-sub web-next 首页 hero 排版皮肤
       - name: 首页 Hero 排版回归
         run: npx tsx scripts/feok-hero-regression.ts
+      # Z.57：模仿 yunamo.com 首页的星轨 / 光晕 / 错峰入场动态层
+      - name: 首页动态星空风格层回归
+        run: npx tsx scripts/orbit-hero-regression.ts
       # NodeLoc 能量兑换：真跑 Hono + node:sqlite（同样需要 Node 24）
       - name: NodeLoc 能量兑换回归
         run: npx tsx scripts/energy-regression.ts

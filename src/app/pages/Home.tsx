@@ -186,6 +186,44 @@ export default function HomePage() {
           className="rv-hero rv-reveal yn-hero st-hero cloud-bg tech-cloud"
           style={{ '--i': 0 } as CSSProperties}
         >
+          {/* Z.57：模仿 yunamo 首页的 .home-orbit —— 三条贝塞尔轨道、
+              跑动信号点、错峰呼吸星点与地平线光晕。纯内联 SVG，零请求、
+              零定时器；动效由 CSS 层跟随既有「暂停动效」开关启停。 */}
+          <div className="feok-orbit" aria-hidden="true">
+            <svg className="feok-orbit-map" viewBox="0 0 1440 840" preserveAspectRatio="xMidYMid slice" fill="none">
+              <defs>
+                <linearGradient id="noxc-orbit-line" x1="80" y1="610" x2="1380" y2="350" gradientUnits="userSpaceOnUse">
+                  <stop className="feok-orbit-line-stop-0" offset="0" />
+                  <stop className="feok-orbit-line-stop-1" offset=".4" />
+                  <stop className="feok-orbit-line-stop-2" offset=".8" />
+                  <stop className="feok-orbit-line-stop-3" offset="1" />
+                </linearGradient>
+              </defs>
+              <g stroke="url(#noxc-orbit-line)" strokeWidth=".8">
+                <path d="M-160 810C160 250 1010 210 1600 570" />
+                <path d="M-120 500C310 910 1180 730 1520 230" />
+                <path d="M200 920C370 210 1000 130 1330 650" />
+              </g>
+              <g className="feok-orbit-signals">
+                <path className="feok-orbit-signal signal-one" pathLength={1000} d="M-160 810C160 250 1010 210 1600 570" />
+                <path className="feok-orbit-signal signal-two" pathLength={1000} d="M-120 500C310 910 1180 730 1520 230" />
+                <path className="feok-orbit-signal signal-three" pathLength={1000} d="M200 920C370 210 1000 130 1330 650" />
+              </g>
+              <g className="feok-orbit-stars">
+                {([
+                  [95, 125, 1.2, '-1s'], [345, 96, 1, '-3s'],
+                  [605, 188, 1.4, '-2s'], [885, 88, 1.1, '-5s'],
+                  [1190, 170, 1.4, '-4s'], [1330, 300, 1, '0s'],
+                  [185, 355, 1.3, '-2.5s'], [1065, 320, 1.1, '-1.5s'],
+                ] as Array<[number, number, number, string]>).map(([cx, cy, r, d]) => (
+                  <circle key={`${cx}-${cy}`} className="feok-orbit-star" cx={cx} cy={cy} r={r}
+                    style={{ '--star-delay': d } as CSSProperties} />
+                ))}
+              </g>
+            </svg>
+            <div className="feok-horizon-halo"></div>
+          </div>
+
           <div className="yn-hero-grid st-hero-grid">
 
             <div className="yn-hero-copy st-hero-copy">
