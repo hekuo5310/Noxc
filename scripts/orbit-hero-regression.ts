@@ -14,7 +14,7 @@ function check(cond: unknown, msg: string) { if (cond) ok.push(msg); else bad.pu
 
 function main() {
   const src = read('src/html/yunamoHeroHtml.ts');
-  const fixture = read('scripts/fixtures/yunamo-hero-segment.html');
+  const fixture = read('scripts/fixtures/yunamo-hero-segment.html.txt');
   const home = read('src/app/pages/Home.tsx');
   const legacy = read('src/app/legacy/home.ts');
   const css = read('src/html/yunamoRealCss.ts');

@@ -4957,7 +4957,7 @@ TypeScript 检查在 CI 内完成。
 - `scripts/fixtures/yunamo-Home-BCdsfolD.css`：镜像 `assets/Home-BCdsfolD.css`
   全文（13290 字符、122 条规则）；`src/html/yunamoRealCss.ts` 的 String.raw 常量
   **逐字包含它**，回归直接做 `includes(fixture)` 比对
-- `scripts/fixtures/yunamo-hero-segment.html`：镜像 `rendered/index.html` 里
+- `scripts/fixtures/yunamo-hero-segment.html.txt`：镜像 `rendered/index.html` 里
   `<section class="home-hero ...">` 标签配对精确截取的 11923 字符原文；
   `src/html/yunamoHeroHtml.ts` 的 `yunamoHeroHtml` 常量**逐字包含它**
 - 真源 CSS 另含 `:root,[data-theme=yunamo]` 令牌段与从 `index-BgcICWjj.css`
