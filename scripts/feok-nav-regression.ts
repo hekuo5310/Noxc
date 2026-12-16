@@ -81,10 +81,11 @@ function runChecks() {
 
   /* ── D. 全站壳：首页与 dashboard 共用一份导航 ────────────────────── */
   check(/function FeokShell/.test(app) && /buildFeokNav\(\)/.test(app)
-    && /mountFeokNav\(ref\.current, authed\)/.test(app),
+    && /mountFeokNav\(ref\.current, user\)/.test(app),
     'D1 · App.tsx 的全站壳注入同一份导航并统一接交互');
-  check(/<FeokShell>/.test(app) && !/isHome|key === '\/'/.test(app),
-    'D2 · 所有路由（含首页与 dashboard）都过壳，不做首页特例');
+  check(/<FeokShell workspace=/.test(app) && (app.match(/<FeokShell/g) || []).length === 1
+    && !/isHome/.test(app),
+    'D2 · 所有路由（含首页与 dashboard）都过同一层壳，不做首页特例');
   check(!front.includes('mobile-bar') && !front.includes('desktop-sidebar'),
     'D3 · 首页正文不再自带第二份导航');
   check(patch.includes('FEOK_HOME_TRIM_NAV') && patch.includes('全站壳注入一份'),

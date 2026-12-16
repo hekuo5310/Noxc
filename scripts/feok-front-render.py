@@ -42,6 +42,7 @@ INJECT_ORDER = [
     ('src/html/frontendMotionCss.ts', 'frontendMotionCss'),
     ('src/html/feokFrontCss.ts', 'feokScopedCss'),
     ('src/html/feokFrontCss.ts', 'feokNavScopedCss'),
+    ('src/html/feokFrontCss.ts', 'mobileWorkspaceCss'),
 ]
 
 CHECKS = []
@@ -114,7 +115,7 @@ def inner_html(nav):
     nav = nav.replace('/img/logo.jpg', logo.as_uri())
     return (css_head()
             + '<body><div class="feok-nav-stage"><div class="feok-nav-layer">' + nav + '</div>'
-            '<div class="feok-nav-content"><div class="page-root">'
+            '<div class="feok-nav-content" data-workspace="1"><div class="page-root">'
             '<div id="bg"></div><header class="topbar" id="topbar"></header>'
             '<aside class="sidebar" id="sidebar"></aside>'
             '<main class="main"><div class="main-in"><div class="wrap td-wrap">'

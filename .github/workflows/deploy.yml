@@ -290,6 +290,12 @@ jobs:
       # Z.60 / Z.61：首页 / 内页壳手机 + 桌面真实浏览器实拍，有 Chromium 才跑
       - name: feok 真源前端浏览器实拍
         run: python3 scripts/feok-front-render.py
+      # Z.62：以 yunamo 门户实机截图为示范的正确手机适配（静态断言必跑）
+      - name: 正确手机适配回归
+        run: npx tsx scripts/mobile-workspace-regression.ts
+      # Z.62：390x844 真跑 Chromium，出 4 张工作区实拍（无则静默跳过）
+      - name: 正确手机适配示范实拍
+        run: python3 scripts/mobile-workspace-render.py
       # NodeLoc 能量兑换：真跑 Hono + node:sqlite（同样需要 Node 24）
       - name: NodeLoc 能量兑换回归
         run: npx tsx scripts/energy-regression.ts

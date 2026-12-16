@@ -95,6 +95,10 @@ def main():
     assert '`' not in nav_scoped and '`' not in wiring_nav
     nav_css_extra = ('\n\nexport const feokNavScopedCss = String.raw`' + nav_scoped
                      + '\n\n' + wiring_nav + '`;\n')
+    # Z.62：手机工作区适配层（按 yunamo 门户实机示范写的本站接线层，非真源照抄）
+    wiring_mobile = (ROOT / 'scripts/fixtures/feok-front/wiring-mobile.css').read_text(encoding='utf-8')
+    assert '`' not in wiring_mobile
+    mobile_css_extra = ('\n\nexport const mobileWorkspaceCss = String.raw`' + wiring_mobile + '`;\n')
     # 导航 fixture：从原文逐字切出 skip-link + mobile-bar(含抽屉) + desktop-sidebar
     hero_fixture = (FIX / 'home.html.txt').read_text(encoding='utf-8')
     skip = hero_fixture[:hero_fixture.index('<header class="mobile-bar">')].strip()
@@ -122,7 +126,8 @@ export function buildFeokNav(): string {
  * feok 前端交互接线（纯 DOM，首页与内页共用）：
  * 抽屉 / 语言 / 主题 / 侧栏收起 / 登录态入口。不引入框架、不新增请求。
  */
-export function mountFeokNav(root: HTMLElement | null, signedIn = false): () => void {
+export function mountFeokNav(root: HTMLElement | null, user: { username?: string; email?: string } | null = null): () => void {
+  const signedIn = !!user;
   if (!root) return () => {};
   const off: Array<() => void> = [];
   const on = (el: Element | null, type: string, fn: EventListener) => {
@@ -180,6 +185,24 @@ export function mountFeokNav(root: HTMLElement | null, signedIn = false): () => 
       a.setAttribute('href', '/dashboard');
       a.textContent = '仪表盘';
     });
+    /* Z.62：抽屉底部用户卡（头像 / 用户名 / 邮箱 / 退出），照 yunamo 门户示范。 */
+    const tools = root.querySelector<HTMLElement>('.mobile-sheet .sheet-tools');
+    if (tools && !tools.querySelector('.sheet-user')) {
+      const card = document.createElement('div');
+      card.className = 'sheet-user';
+      const name = user?.username || '我的账户';
+      const mail = user?.email || '';
+      card.innerHTML = '<img class="sheet-avatar" src="/img/avatar/miku-headset.webp" alt="" />'
+        + '<span class="sheet-who"><strong></strong><small></small></span>'
+        + '<button class="sheet-logout" type="button" title="退出登录" aria-label="退出登录">'
+        + '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></button>';
+      const strong = card.querySelector('strong'), small = card.querySelector('small');
+      if (strong) strong.textContent = name;
+      if (small) small.textContent = mail;
+      tools.appendChild(card);
+      const btn = card.querySelector<HTMLElement>('.sheet-logout');
+      on(btn, 'click', (() => { void fetch('/api/auth/logout', { method: 'POST' }).finally(() => { location.href = '/login'; }); }) as EventListener);
+    }
   }
   return () => { for (const fn of off) fn(); };
 }
@@ -203,7 +226,7 @@ export function mountFeokNav(root: HTMLElement | null, signedIn = false): () => 
     css_out = (css_header
                + 'export const feokSourceCss = String.raw`' + source + '`;\n\n'
                + 'export const feokScopedCss = String.raw`' + scoped + '\n\n' + wiring + '`;\n'
-               + nav_css_extra)
+               + nav_css_extra + mobile_css_extra)
     (ROOT / 'src/html/feokFrontCss.ts').write_text(css_out, encoding='utf-8')
 
     hero = (FIX / 'home.html.txt').read_text(encoding='utf-8')

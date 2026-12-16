@@ -5131,3 +5131,43 @@ hero-visual button 58px/12px、icon-button / menu-trigger / 输入框 / 下拉�
 工作区 / 全站壳 / 作用域隔离 / 反向对照）进 CI；`feok-front-render.py` 扩到
 首页手机 + 桌面、内页壳手机 + 桌面四个视口，用 `buildFeokFront()` 与
 `buildFeokNav()` 真实产物真跑 Chromium，共 4 张实拍图、零 ✗。
+
+#### Z.62 · 正确手机适配（以 yunamo 门户实机截图为示范，2026-12-17）
+
+站长发来 8 张「正確手機適配示範」实机截图（yunamo 门户）：固定顶栏是
+汉堡 + 品牌 + 文A中 + 太阳；首屏是 kicker「概览」+ 双行大标题 + 灰说明 +
+实心主按钮；下面是大圆角卡片单列堆叠（已用域名、账户等级、邮箱、余额）；
+域名列表是行卡而非 7 列横挤；抽屉有工作区分组与底部用户卡。对照上一轮
+的手机实拍，本站工作区是白底稀疏骨架、旧顶栏、点阵噪点、表格横挤，
+确实不算「适配」，只是「塞进小屏」。
+
+这轮新增独立一层 `wiring-mobile.css`（由 gen-feok-front.py 导出成
+`mobileWorkspaceCss`，main.tsx 以 `noxc-mobile-workspace` 单独注入），
+只在 `< 1024px` 且 `data-workspace` 的内容区生效：
+
+- **作用域隔离**：`FeokShell` 按路由给内容区打 `data-workspace`，首页
+  `.feok-stage` 不带标记，真源首页舞台与导航层完全不被皮肤改形；删掉
+  main.tsx 的注入段即可整体回滚
+- **顶栏 / 抽屉**：`FEOK_FRONT_PATCH` 给 mobile-bar 补上语言键与太阳键
+  （对应 site-shell.tsx 的 Preferences），`mountFeokNav` 按登录态在抽屉底
+  注入用户卡（头像 / 用户名 / 邮箱 / 退出登录），交互全部共用一份接线
+- **形状语言**：kicker「概览」+ clamp 大标题 + 实心蓝主按钮（56px / 14px
+  圆角）；统计卡单列 22px 大圆角、42px 大数字；快捷操作两列 88px 图标卡；
+  内容卡、弹窗、toast 全部贴边不溢出；所有按钮 / 输入框 >= 44px 触控
+- **顺序不改 DOM**：`quick-row` 用 `display: contents` 让主按钮能提到统计卡
+  之前，其余快捷卡落到内容卡之后（与示范一致），Dashboard.tsx 的骨架和
+  legacy 控制器一个字不动，本站注册域名 / DNS / 能量支付功能全部保留
+- **表格转行卡**：手机下 thead 隐藏、tr 改 grid、td 用 nth-child 伪元素补
+  列名（域名 / 状态 / 根域名 / 记录数 / 注册时间 / 到期时间 / 操作），
+  清掉形态层蓝渐变；同时清掉 html / body / main-in 的 26px 点阵与 `#bg`
+  壁纸，示范那种纯色深底 + 卡片描边才立得住
+- **配色口径**：形状照示范，主色仍走本站 `--zx-*` 亮蓝，不换成对方的品牌绿；
+  logo 仍是 `/img/logo.jpg`（暗色由本站既有 `logo-light.png` 规则接管）
+
+验证：`mobile-workspace-regression.ts` 34 项（独立层 / 顶栏抽屉 / 形状语言 /
+真跑断言 / 反向对照）进 CI；`mobile-workspace-render.py` 用 Dashboard.tsx
+真实骨架 + buildFeokNav() 真实产物 + 生产 CSS 顺序，在 390x844 真跑
+Chromium 出 4 张实拍（概览 / 卡片 / 域名行卡 / 抽屉），断言零横向溢出、
+顶栏 sticky、主按钮排在统计卡前、两列图标卡、表格行卡、44px 触控、
+抽屉 <= 86vw 且含用户卡；`feok-front-render.py` 同步补上这层注入顺序，
+首页 chip 的 34px 真源形状不再被误改。

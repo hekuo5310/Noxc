@@ -80,12 +80,14 @@ function main() {
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
   check(imports.length === 5 && imports.at(-1) === 'nodeloc-skin.css',
     'C1 · 样式入口仍恰好 5 层、形态层最后加载');
-  check(/import \{ feokScopedCss, feokNavScopedCss \} from '\.\.\/html\/feokFrontCss'/.test(mainTsx)
+  check(/import \{ feokScopedCss, feokNavScopedCss, mobileWorkspaceCss \} from '\.\.\/html\/feokFrontCss'/.test(mainTsx)
     && /feokStyle\.id = 'noxc-feok-front'/.test(mainTsx)
     && /feokStyle\.textContent = feokScopedCss/.test(mainTsx)
     && /navStyle\.id = 'noxc-feok-nav'/.test(mainTsx)
-    && /navStyle\.textContent = feokNavScopedCss/.test(mainTsx),
-    'C2 · 首页 / 全站导航各一份独立 style 注入，删掉该段即可整体回滚');
+    && /navStyle\.textContent = feokNavScopedCss/.test(mainTsx)
+    && /mobileStyle\.id = 'noxc-mobile-workspace'/.test(mainTsx)
+    && /mobileStyle\.textContent = mobileWorkspaceCss/.test(mainTsx),
+    'C2 · 首页 / 全站导航 / 手机适配各一份独立 style 注入，删掉该段即可整体回滚');
   check(real.includes('export const feokNavScopedCss = String.raw`')
     && (real.match(/\.feok-nav-layer/g) || []).length > 800,
     'C2b · 全站导航 CSS 用独立 .feok-nav-layer 作用域，不带首页控件隔离规则进内容区');

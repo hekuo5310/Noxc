@@ -19,7 +19,7 @@ import './styles/design-system.css';
 import './styles/nodeloc-skin.css';
 import { liquidGlassCss } from '../html/liquidGlassCss';
 import { frontendMotionCss } from '../html/frontendMotionCss';
-import { feokScopedCss, feokNavScopedCss } from '../html/feokFrontCss';
+import { feokScopedCss, feokNavScopedCss, mobileWorkspaceCss } from '../html/feokFrontCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -61,6 +61,17 @@ try {
   navStyle.textContent = feokNavScopedCss;
   document.head.appendChild(navStyle);
 } catch { /* 注入失败时首页保持既有样式，功能不受影响 */ }
+
+/* Z.62 · 正确手机适配（以 yunamo 门户实机截图为示范）。
+   只在 < 1024px 作用于全站壳内容区：固定顶栏下的大标题 / 主按钮 / 大圆角
+   卡片单列堆叠 / 表格转行卡 / 44px 触控。首页 .feok-stage 与导航层不受影响，
+   配色仍走本站 --zx-* 令牌。删掉这一段即可整体回滚。 */
+try {
+  const mobileStyle = document.createElement('style');
+  mobileStyle.id = 'noxc-mobile-workspace';
+  mobileStyle.textContent = mobileWorkspaceCss;
+  document.head.appendChild(mobileStyle);
+} catch { /* 注入失败时保持既有手机布局，功能不受影响 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层

@@ -70,3 +70,26 @@ html body .feok-nav-content .main {
 @media (max-width: 1023px) {
   html body .feok-nav-content .main { padding-top: 24px !important; }
 }
+
+/* Z.62 · 手机顶栏按 yunamo 门户示范：汉堡 + 品牌 + 语言 + 主题 + 登录 */
+.feok-nav-layer .mobile-bar > .mobile-brand { margin-right: auto !important; }
+.feok-nav-layer .mobile-bar > .mobile-signin { margin-left: 0 !important; }
+.feok-nav-layer .mobile-bar > .icon-button {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  gap: 3px !important; min-width: 38px !important; min-height: 44px !important;
+  border: 0 !important; border-radius: 9px !important; background: transparent !important;
+  color: var(--muted) !important; font-size: 13px !important;
+}
+.feok-nav-layer .mobile-bar > .theme-button svg { width: 22px; height: 22px; color: var(--ink); stroke: var(--ink); }
+
+/* 抽屉底部用户卡（由 mountFeokNav 按登录态注入） */
+.feok-nav-layer .sheet-user {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.feok-nav-layer .sheet-avatar { width: 42px; height: 42px; border-radius: 50%; flex: none; }
+.feok-nav-layer .sheet-who { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.feok-nav-layer .sheet-who strong { font-size: 15px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feok-nav-layer .sheet-who small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feok-nav-layer .sheet-user .sheet-logout { flex: none; min-height: 40px; padding: 0 6px; }

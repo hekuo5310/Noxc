@@ -1,0 +1,307 @@
+/* ── Z.62 · 正确手机适配（以 yunamo 门户实机截图为示范） ─────────────────
+   只在手机 / 平板竖屏（< 1024px）作用于全站壳的内容区，首页 .feok-stage
+   与导航层完全不碰。形状语言照示范：固定顶栏、kicker + 大标题、实心主按钮、
+   大圆角卡片单列堆叠、列表卡、表格转行卡、触控目标 >= 44px、零横向溢出。
+   配色仍用本站 --zx-* 令牌（亮蓝 Primary），不换成对方品牌绿。 */
+
+@media (max-width: 1023px) {
+  /* 本站 html 层的 30px 点阵底在手机上会透进卡片间隙，示范是纯色底 */
+  html:not([data-theme="dark"]), html[data-theme="dark"],
+  html body { background-image: none !important; }
+  html body .feok-nav-content[data-workspace] .main-in { background-image: none !important; }
+  html body .feok-nav-content[data-workspace] {
+    position: relative;
+    z-index: 1;                 /* 盖住 body::before 的全局曲线装饰 */
+    background: var(--zx-paper-2, #111827);
+    min-width: 0;
+    overflow-x: clip;
+  }
+  html body .feok-nav-content[data-workspace] .main {
+    padding: 20px 16px calc(40px + env(safe-area-inset-bottom)) !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    background: transparent !important;
+  }
+  html body .feok-nav-content[data-workspace] .main-in,
+  html body .feok-nav-content[data-workspace] .wrap,
+  html body .feok-nav-content[data-workspace] .td-wrap {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-inline: 0 !important;
+    padding-inline: 0 !important;
+  }
+  html body .feok-nav-content[data-workspace] .main-in > *,
+  html body .feok-nav-content[data-workspace] .wrap > * { min-width: 0 !important; max-width: 100% !important; }
+  /* 示范的顺序：概览头 → 主按钮 → 统计大卡 → 内容卡 → 快捷操作两列。
+     quick-row 用 display:contents 让主按钮能提到统计卡之前，DOM 一字不改。 */
+  html body .feok-nav-content[data-workspace] .wrap {
+    display: flex !important; flex-direction: row !important; flex-wrap: wrap !important;
+    justify-content: space-between !important; align-content: flex-start !important;
+  }
+  html body .feok-nav-content[data-workspace] .wrap > * { width: 100% !important; }
+  html body .feok-nav-content[data-workspace] .welcome { order: 0 !important; }
+  html body .feok-nav-content[data-workspace] .quick-row { display: contents !important; }
+  html body .feok-nav-content[data-workspace] .quick {
+    width: calc(50% - 5px) !important; order: 4 !important; margin: 0 0 10px !important;
+  }
+  html body .feok-nav-content[data-workspace] .quick[data-quick="apply"] {
+    width: 100% !important; order: 1 !important; margin-bottom: 18px !important;
+  }
+  html body .feok-nav-content[data-workspace] .stat-row { order: 2 !important; }
+  html body .feok-nav-content[data-workspace] .card { order: 3 !important; }
+  /* 本站壁纸层在手机上是点阵噪点，示范是纯色底 */
+  html body .feok-nav-content[data-workspace] #bg { display: none !important; }
+
+  /* 示范里没有面包屑，首屏直接是「概览」+ 大标题 */
+  html body .feok-nav-content[data-workspace] .td-crumbbar { display: none !important; }
+
+  /* ── 概览头：kicker + 双行大标题 + 灰色说明 ── */
+  html body .feok-nav-content[data-workspace] .welcome {
+    display: block !important;
+    padding: 6px 2px 20px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html body .feok-nav-content[data-workspace] .welcome::before {
+    content: '概览';
+    display: block;
+    margin-bottom: 12px;
+    color: var(--zx-blue, #a8c7fa);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+  html body .feok-nav-content[data-workspace] .welcome .w-av { display: none !important; }
+  html body .feok-nav-content[data-workspace] .welcome .w-txt { min-width: 0; }
+  html body .feok-nav-content[data-workspace] .welcome .w-hi {
+    font-size: clamp(32px, 9vw, 44px) !important;
+    line-height: 1.16 !important;
+    font-weight: 700 !important;
+    letter-spacing: -.01em;
+    color: var(--zx-ink, #e6eeff) !important;
+    overflow-wrap: anywhere;
+  }
+  html body .feok-nav-content[data-workspace] .welcome .w-sub {
+    margin-top: 10px !important;
+    font-size: 15px !important;
+    line-height: 1.6 !important;
+    color: var(--zx-muted, #7d8ca8) !important;
+  }
+  html body .feok-nav-content[data-workspace] .welcome .row { display: none !important; }
+  /* 手机端「修改密码」走 /profile 的快捷卡，标题下只留主按钮 */
+
+  /* ── 主按钮 + 快捷操作：两列图标卡 ── */
+  html body .feok-nav-content[data-workspace] .quick {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+    min-height: 88px !important;
+    padding: 16px !important;
+    border: 1px solid var(--zx-hair, rgba(214,231,255,.16)) !important;
+    border-radius: 20px !important;
+    background: var(--zx-paper, #0b0d11) !important;
+    color: var(--zx-ink, #e6eeff) !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    overflow-wrap: anywhere;
+  }
+  html body .feok-nav-content[data-workspace] .quick .q-ico {
+    display: grid !important;
+    place-items: center !important;
+    width: 40px !important; height: 40px !important;
+    border-radius: 12px !important;
+    background: var(--zx-blue-a16, rgba(168,199,250,.16)) !important;
+    color: var(--zx-blue, #a8c7fa) !important;
+  }
+  html body .feok-nav-content[data-workspace] .quick[data-quick="apply"] {
+    grid-column: 1 / -1 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    min-height: 56px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: var(--zx-blue, #a8c7fa) !important;
+    color: #08121f !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+  }
+  html body .feok-nav-content[data-workspace] .quick[data-quick="apply"] .q-ico {
+    width: auto !important; height: auto !important;
+    background: transparent !important;
+    color: inherit !important;
+  }
+  html body .feok-nav-content[data-workspace] .quick[data-quick="apply"] .q-ico::after {
+    content: '+';
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  html body .feok-nav-content[data-workspace] .quick[data-quick="apply"] .q-ico svg { display: none !important; }
+
+  /* ── 统计大卡：单列堆叠，大圆角、大数字 ── */
+  html body .feok-nav-content[data-workspace] .stat-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+    margin: 0 0 18px !important;
+  }
+  html body .feok-nav-content[data-workspace] .stat-card {
+    display: flex !important;
+    align-items: center !important;
+    gap: 18px !important;
+    min-width: 0 !important;
+    padding: 22px !important;
+    border: 1px solid var(--zx-hair, rgba(214,231,255,.16)) !important;
+    border-radius: 22px !important;
+    background: var(--zx-paper, #0b0d11) !important;
+    box-shadow: none !important;
+  }
+  html body .feok-nav-content[data-workspace] .stat-card .sc-ico {
+    display: grid !important; place-items: center !important;
+    width: 42px !important; height: 42px !important; flex: none !important;
+    border-radius: 12px !important;
+    background: var(--zx-blue-a16, rgba(168,199,250,.16)) !important;
+  }
+  html body .feok-nav-content[data-workspace] .stat-card .sc-num {
+    font-size: 42px !important;
+    line-height: 1.1 !important;
+    font-weight: 700 !important;
+    color: var(--zx-ink, #e6eeff) !important;
+  }
+  html body .feok-nav-content[data-workspace] .stat-card .sc-lbl {
+    margin-top: 2px !important;
+    font-size: 14px !important;
+    color: var(--zx-muted, #7d8ca8) !important;
+  }
+
+  /* ── 通用卡片：圆角 22px、单列、细边框、大内边距 ── */
+  html body .feok-nav-content[data-workspace] .card,
+  html body .feok-nav-content[data-workspace] .pane {
+    min-width: 0 !important;
+    margin: 0 0 18px !important;
+    padding: 20px !important;
+    border: 1px solid var(--zx-hair, rgba(214,231,255,.16)) !important;
+    border-radius: 22px !important;
+    background: var(--zx-paper, #0b0d11) !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+  }
+  html body .feok-nav-content[data-workspace] .head-row,
+  html body .feok-nav-content[data-workspace] .td-cardhead {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    align-items: center !important;
+  }
+  html body .feok-nav-content[data-workspace] .head-row h3,
+  html body .feok-nav-content[data-workspace] .td-cardhead h2 {
+    font-size: 20px !important;
+    font-weight: 650 !important;
+    color: var(--zx-ink, #e6eeff) !important;
+  }
+  html body .feok-nav-content[data-workspace] .td-cardhint { display: none !important; }
+  html body .feok-nav-content[data-workspace] .hint,
+  html body .feok-nav-content[data-workspace] .alert {
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+    color: var(--zx-muted, #7d8ca8) !important;
+    overflow-wrap: anywhere;
+  }
+
+  /* ── 搜索 / 筛选：竖排、44px 触控 ── */
+  html body .feok-nav-content[data-workspace] .td-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    margin: 16px 0 !important;
+  }
+  html body .feok-nav-content[data-workspace] .td-field { min-width: 0 !important; }
+  html body .feok-nav-content[data-workspace] :is(button, .btn, input, select, textarea, a.btn) {
+    min-height: 44px !important;
+    font-size: 15px !important;
+  }
+  html body .feok-nav-content[data-workspace] :is(input, select, textarea) {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 10px 12px !important;
+    border: 1px solid var(--zx-hair, rgba(214,231,255,.16)) !important;
+    border-radius: 12px !important;
+    background: var(--zx-paper-2, #111827) !important;
+    color: var(--zx-ink, #e6eeff) !important;
+  }
+  html body .feok-nav-content[data-workspace] .btn.sm { min-height: 44px !important; padding-inline: 16px !important; }
+  html body .feok-nav-content[data-workspace] .row.between { flex-wrap: wrap !important; gap: 10px !important; }
+
+  /* ── 表格转行卡（对应示范的域名列表，不再横向挤 7 列） ── */
+  html body .feok-nav-content[data-workspace] .tablewrap {
+    overflow: visible !important;
+    background: var(--zx-paper, #0b0d11) !important;
+    background-image: none !important;
+    border-radius: 16px !important;
+  }
+  html body .feok-nav-content[data-workspace] .tablewrap table,
+  html body .feok-nav-content[data-workspace] .tablewrap tbody { display: block !important; width: 100% !important; min-width: 0 !important; }
+  html body .feok-nav-content[data-workspace] .tablewrap thead {
+    position: absolute !important; width: 1px !important; height: 1px !important;
+    overflow: hidden !important; clip-path: inset(50%) !important;
+  }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody tr {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 9px !important;
+    padding: 16px 0 !important;
+    border-bottom: 1px solid var(--zx-hair, rgba(214,231,255,.16)) !important;
+    min-width: 0 !important;
+  }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody tr:last-child { border-bottom: 0 !important; }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td {
+    display: grid !important;
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr) !important;
+    gap: 10px !important;
+    align-items: center !important;
+    padding: 0 !important;
+    border: 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    font-size: 14px !important;
+    overflow-wrap: anywhere;
+    text-align: start !important;
+    background: transparent !important;
+  }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td::before {
+    content: attr(data-label);
+    color: var(--zx-muted, #7d8ca8);
+    font-size: 13px;
+  }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td:nth-child(1)::before { content: '域名'; }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td:nth-child(2)::before { content: '状态'; }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td:nth-child(3)::before { content: '根域名'; }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td:nth-child(4)::before { content: '记录数'; }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td:nth-child(5)::before { content: '注册时间'; }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td:nth-child(6)::before { content: '到期时间'; }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td:nth-child(7)::before { content: '操作'; }
+  html body .feok-nav-content[data-workspace] .tablewrap tbody td[colspan] { display: block !important; }
+
+  /* ── 弹窗与浮层：贴边不溢出 ── */
+  html body .feok-nav-content[data-workspace] .modal { padding: 12px !important; }
+  html body .feok-nav-content[data-workspace] .modal :is(.box, .modal-card) {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 88dvh !important;
+    overflow: auto !important;
+    border-radius: 18px !important;
+  }
+  html body .feok-nav-content[data-workspace] #toast {
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    max-width: calc(100vw - 32px) !important;
+  }
+}

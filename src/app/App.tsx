@@ -102,21 +102,18 @@ function isInternal(href: string): boolean {
  * 导航交互与登录态入口由 mountFeokNav 统一接线；内容区保留本站真实功能，
  * 内页自带的旧 topbar / sidebar 由 wiring-nav.css 收掉。
  */
-function FeokShell({ children }: { children: ReactNode }) {
+function FeokShell({ children, workspace }: { children: ReactNode; workspace: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [authed, setAuthed] = useState(() => {
-    const u = readUserCache();
-    return !!(u && u.id);
-  });
+  const [user, setUser] = useState<any>(() => readUserCache());
   useEffect(() => {
     let alive = true;
-    authProbe().then((u) => { if (alive) setAuthed(!!(u && u.id)); });
+    authProbe().then((u) => { if (alive && u) setUser(u); });
     return () => { alive = false; };
   }, []);
-  useEffect(() => mountFeokNav(ref.current, authed), [authed]);
+  useEffect(() => mountFeokNav(ref.current, user), [user]);
   return <div className="feok-nav-stage">
     <div className="feok-nav-layer" ref={ref} dangerouslySetInnerHTML={{ __html: buildFeokNav() }} />
-    <div className="feok-nav-content">{children}</div>
+    <div className="feok-nav-content" data-workspace={workspace ? '1' : undefined}>{children}</div>
   </div>;
 }
 
@@ -176,5 +173,5 @@ export default function App() {
   // Z.53：统一 UI 状态层 + 路由级错误边界。两者都不接管 i18n / 主题 / 会话的
   // 既有真源，也不改页面 DOM；key 变化会卸载旧页面（cleanupPage 清事件与定时器），
   // 同时重置错误边界，不会把上一页的异常带到下一页。
-  return <FeokShell><UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider></FeokShell>;
+  return <FeokShell workspace={key !== '/'}><UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider></FeokShell>;
 }

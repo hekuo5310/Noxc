@@ -90,6 +90,13 @@ export const FEOK_FRONT_PATCH: Array<{ from: RegExp; to: string; why: string }> 
   { from: /https:\/\/github\.com\/lezi-fun\/feok-sub/g, to: 'https://github.com/wcvjk8tnz8-create/Noxc', why: '仓库外链换成本站仓库' },
   { from: /support@lezi\.chat/g, to: 'https://t.me/+cTDEQy_0HqcxZDVl', why: '联系入口换成本站 Telegram 群' },
   { from: /href="\/pages\/documentation"/g, to: 'href="/docs"', why: '文档入口接本站 /docs' },
+  /* Z.62：手机顶栏补上语言 / 主题开关，照 yunamo 门户顶栏示范（文A 中 + 太阳）；
+     与 site-shell.tsx 的 Preferences 同结构，交互由 mountFeokNav 统一接。 */
+  { from: /<a href="\/login" class="mobile-signin">登录<\/a>/g,
+    to: '<button class="icon-button language-button" type="button" title="切换为英文" aria-label="切换为英文"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg> <span>中</span></button>'
+      + '<button class="icon-button theme-button" type="button" title="使用浅色主题" aria-label="使用浅色主题"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/>M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41</svg></button>'
+      + '<a href="/login" class="mobile-signin">登录</a>',
+    why: '手机顶栏的语言 / 主题按钮按 yunamo 门户示范补上，不再只塞在抽屉里' },
   { from: /href="\/announcements"/g, to: 'href="/dashboard"', why: '本站公告在控制台展示，接到真实页面而非死链' },
   /* 域名健康 / 状态 / 赞助：本站无对应页面，按用户口径除外，从导航移除避免死链 */
   { from: /<a href="\/domain-health"[\s\S]*?<\/a>/g, to: '', why: '域名健康除外：本站无此页，不摆死链' },
