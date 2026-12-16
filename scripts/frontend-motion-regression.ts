@@ -7,11 +7,11 @@
  * 不动业务与页面 DOM。本回归锁死这些边界并做反向对照防止断言恒真。
  */
 import fs from 'node:fs';
-import path from 'node:path';
 
-const root = path.resolve(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
-const exists = (p: string) => fs.existsSync(path.join(root, p));
+/* package.json 是 "type": "module"，tsx 以 ESM 运行，没有 __dirname。
+   与既有回归脚本一致：CI 在仓库根目录执行，直接用 cwd 相对路径。 */
+const read = (p: string) => fs.readFileSync(p, 'utf8');
+const exists = (p: string) => fs.existsSync(p);
 const ok: string[] = [];
 const bad: string[] = [];
 function check(cond: unknown, msg: string) {
@@ -70,7 +70,7 @@ async function main() {
     'C2 · 先强制 reflow 再比较布局宽度与视觉宽度');
   check(/RELOAD_KEY/.test(viewport) && /Date\.now\(\) - last > 10000/.test(viewport),
     'C3 · reload 有 10 秒节流，避免自愈变成循环刷新');
-  check(/SKIP_PATHS/.test(viewport) && /\visualViewport\?\.scale/.test(viewport),
+  check(/SKIP_PATHS/.test(viewport) && /visualViewport\?\.scale/.test(viewport),
     'C4 · 捏合缩放 / 虚拟键盘 / 回调页跳过，不把用户有意的缩放当故障');
   check(/100, 600, 1500/.test(viewport)
     && /orientationchange|pageshow/.test(viewport)

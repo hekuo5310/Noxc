@@ -4805,7 +4805,7 @@ UserAvatar，`components/navigation.tsx` 把工作区与管理后台写成两个
 取状态，老页面继续按既有方式工作。
 
 验证：新增 `scripts/frontend-architecture-regression.ts` 并进 CI，
-25 项静态与反向对照（架构五件齐全、真源不被另起、零新请求、路由表 /
+22 项静态与反向对照（架构五件齐全、真源不被另起、零新请求、路由表 /
 CSS 顺序 / 依赖不变、导航派生唯一真源，四条反向对照断言会真挂）；
 Vite 真实构建与 TypeScript 检查在 CI 内完成。全量回归 0 失败。
 
@@ -4833,7 +4833,7 @@ Vite 真实构建与 TypeScript 检查在 CI 内完成。全量回归 0 失败�
 零新增网络请求。Z.53 的 `UiProvider` / 四个原子 / 导航数据层 / 路由错误边界
 随本轮一并上线，页面仍可渐进从 `ui/` 取状态，老页面行为不变。
 
-验证：新增 `scripts/frontend-motion-regression.ts` 并进 CI，29 项静态与反向
+验证：新增 `scripts/frontend-motion-regression.ts` 并进 CI，27 项静态与反向
 对照（5 层 import 不变、popstate 只认 pathname、双降级、iPad 节流与跳过、
-CSS 精细层、四条反向对照会真挂）；Z.53 架构回归 25 项、Vite 真实构建与
+CSS 精细层、四条反向对照会真挂）；Z.53 架构回归 22 项、Vite 真实构建与
 TypeScript 检查在 CI 内完成。

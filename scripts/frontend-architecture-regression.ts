@@ -7,11 +7,11 @@
  * 不动页面 DOM」这些边界，并做反向对照防止断言恒真。
  */
 import fs from 'node:fs';
-import path from 'node:path';
 
-const root = path.resolve(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
-const exists = (p: string) => fs.existsSync(path.join(root, p));
+/* package.json 是 "type": "module"，tsx 以 ESM 运行，没有 __dirname。
+   与既有回归脚本一致：CI 在仓库根目录执行，直接用 cwd 相对路径。 */
+const read = (p: string) => fs.readFileSync(p, 'utf8');
+const exists = (p: string) => fs.existsSync(p);
 const ok: string[] = [];
 const bad: string[] = [];
 function check(cond: unknown, msg: string) {
