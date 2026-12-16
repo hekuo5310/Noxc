@@ -231,18 +231,19 @@ export default function HomePage() {
 
             <div className="yn-hero-panel st-finder-wrap">
               <div className="yn-panel">
-                <h2 className="st-finder-title">Find your domain</h2>
-                <p className="st-finder-sub" data-en="Type your domain name, choose a root domain, then check availability.">输入域名前缀，选一个后缀，再查询是否可用。</p>
+                {/* Z.56：DOM 层直接 hidden，不再靠 CSS 特异性跟旧 store 皮肤抢 */}
+                <h2 className="st-finder-title" hidden>Find your domain</h2>
+                <p className="st-finder-sub" hidden data-en="Type your domain name, choose a root domain, then check availability.">输入域名前缀，选一个后缀，再查询是否可用。</p>
 
-                <button type="button" className="yn-sample" data-yn-try="hello-world" aria-label="Fill in example name hello-world">
+                <button type="button" className="yn-sample" hidden data-yn-try="hello-world" aria-label="Fill in example name hello-world">
                   <span className="yn-sample-name">hello-world<span id="ynSampleRoot">.noxc.uk</span></span>
                   <span className="yn-sample-arrow" aria-hidden="true">↗</span>
                 </button>
-                <p className="yn-sample-hint" data-en="Example name · click to try">示例域名 · 点击试试</p>
+                <p className="yn-sample-hint" hidden data-en="Example name · click to try">示例域名 · 点击试试</p>
 
-                <div className="yn-rule" aria-hidden="true"></div>
+                <div className="yn-rule" hidden aria-hidden="true"></div>
 
-                <p className="yn-panel-label" data-en="Check availability">查询可用性</p>
+                <p className="yn-panel-label" hidden data-en="Check availability">查询可用性</p>
 
                 <form className="rv-ask st-form" id="searchForm">
                   <span className="rv-ask-ico" aria-hidden="true"></span>
@@ -263,7 +264,7 @@ export default function HomePage() {
                   <button type="button" data-yn-try="portfolio">portfolio ↗</button>
                 </div>
               </div>
-              <p className="rv-hint yn-panel-foot" data-en="Enter a prefix to check availability across every suffix.">输入前缀，查询它在各个后缀下是否可用</p>
+              <p className="rv-hint yn-panel-foot" hidden data-en="Enter a prefix to check availability across every suffix.">输入前缀，查询它在各个后缀下是否可用</p>
             </div>
 
             {/* Z.55：参考 feok-sub 首页的 hero-visual，纯 CSS 地平线，不引入对方品牌图片。

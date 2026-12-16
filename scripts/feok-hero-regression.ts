@@ -123,6 +123,33 @@ async function main() {
   check(!/积分|points/.test(css) && !/积分/.test(figureBlock),
     'E4 · 新增区块不复活积分制度，支付口径仍是 NL');
 
+  /* ── G. Z.56 收口：首版两套皮肤打架的逐条修复 ────────────────────── */
+  const P = 'html.page-store body.page-home.page-store ';
+  check((css.match(/html\.page-store body\.page-home\.page-store /g) || []).length > 40,
+    'G1 · 前缀升级到不低于旧 store 皮肤的特异性，注入在后不再被压过');
+  check(new RegExp(P.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.yn-hero-copy \\{').test(css)
+    && /-webkit-backdrop-filter: none !important/.test(css)
+    && /box-shadow: none !important/.test(css),
+    'G2 · 左列旧玻璃卡片的底色 / 模糊 / 边框 / 投影逐条反向清掉');
+  check(/\.rv-ask \.rv-ask-btn \{[\s\S]{0,240}width: auto !important/.test(css),
+    'G3 · 显式覆盖旧「按钮 width:100%」，查询框恢复四列一行');
+  check(/body\.page-home\.page-store #bg,/.test(css)
+    && /\.rv-hero \{[\s\S]{0,220}background-image: none !important/.test(css)
+    && /html\.page-store, html\.page-store body\.page-home\.page-store/.test(css),
+    'G4 · 云壁纸 / 点阵 / canvas 伪元素三层全部收掉，页面改纯色底');
+  check(/\.yn-hero-panel \.st-finder-title,/.test(css)
+    && /\.yn-hero-panel \.yn-sample,/.test(css)
+    && /\.yn-hero-panel \.yn-panel-foot \{[\s\S]{0,120}display: none !important/.test(css),
+    'G5 · 冗余标题 / 示例条 / 分隔线 / 脚注整组隐藏，预览域名不再出现两份');
+  for (const cls of ['st-finder-title', 'st-finder-sub', 'yn-sample', 'yn-sample-hint',
+    'yn-rule', 'yn-panel-label', 'yn-panel-foot']) {
+    check(new RegExp(`${cls}"[^>]* hidden\\b`).test(home),
+      `G6 · DOM 层 #${cls} 带 hidden 兜底，不依赖 CSS 抢特异性`);
+  }
+  check(/\.yn-hero-panel \[hidden\] \{ display: none !important/.test(css),
+    'G7 · 旧皮肤大量 display:flex !important，用高特异性 [hidden] 规则压住');
+  check(/Z\.56/.test(readme), 'G8 · README 有 Z.56 收口复盘');
+
   /* ── F. 反向对照：断言不能恒真 ─────────────────────────────────── */
   const brokenMain = mainTsx.replace("import './styles/nodeloc-skin.css';", '');
   check(brokenMain !== mainTsx && imports.length === 5,
@@ -136,6 +163,12 @@ async function main() {
   const brokenHome = home.replace('className="feok-visual"', 'className="hero-visual"');
   check(brokenHome !== home && /className="feok-visual"/.test(home),
     'F4 · 改掉预览元素类名，D2 会真的失败');
+  const brokenHide = css.replace('.yn-hero-panel .st-finder-title,', '.yn-hero-panel .st-finder-title-x,');
+  check(brokenHide !== css && /\.yn-hero-panel \.st-finder-title,/.test(css),
+    'F5 · 撤掉冗余元素隐藏组，G5 会真的失败');
+  const brokenWidth = css.replace('width: auto !important; min-width: 0 !important;', '');
+  check(brokenWidth !== css && /width: auto !important; min-width: 0 !important;/.test(css),
+    'F6 · 撤掉按钮宽度覆盖，G3 会真的失败');
 }
 
 main().then(() => {

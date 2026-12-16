@@ -4872,3 +4872,35 @@ class / 6 张产品卡 / 三步说明；后端、支付、Zerexa 合作链路、
 16 个 legacy id 与 16 个旧结构全在、价格同源零写死、四条反向对照会真挂）；
 既有首页 i18n / store 排版 / 科技视觉 / M3 皮肤 / 前端架构 / 动效层回归随 CI
 全量复跑，Vite 真实构建与 TypeScript 检查在 CI 内完成。
+
+#### Z.56 · 首页 hero 收口：两套皮肤不再打架（2026-12-16）
+
+站长实拍反馈「一坨屎」：满屏蓝天白云壁纸没清掉、左列仍套着旧玻璃卡片、
+查询框被拆成「Find your domain / 示例条 / 输入行 / 按钮」四段、`hello-world.noxc.uk`
+出现两份。根因是 Z.55 注入层特异性不够，被既有 store 皮肤的
+`html body.page-home.page-store .yn-hero-copy`（玻璃卡片）、
+`html body.page-store .rv-ask { grid-template-columns: 1fr }`、
+`html body.page-store .rv-ask-btn { width: 100% }` 与 `<html>` 点阵/云壁纸压过。
+
+**收口做法**（不叠补丁、不换栈、仍是同一份注入式皮肤）：
+
+- 选择器统一升级为 `html.page-store body.page-home.page-store` 前缀，特异性不低于
+  旧规则且注入在后；逐条反向写清冲突属性，不再靠猜加载顺序
+- 左列玻璃卡片的 `background / backdrop-filter / border / padding / box-shadow`
+  全部清掉，恢复纯文字；中文标题单独调字号 / 行高 / 字距
+- `.rv-ask` 收回四列一行，显式覆盖 `width:100%` 的按钮；`.yn-panel` 连外框、
+  内边距与 `::before` 高光一起撤掉
+- 冗余标题 / 示例条 / 分隔线 / 脚注**在 DOM 层直接 `hidden`**，并加高特异性
+  `[hidden]` 规则压住旧皮肤的 `display:flex !important` —— 双保险不依赖抢特异性
+- 云壁纸 / 点阵 / `#bg` canvas 伪元素 / `.rv-hero` 背景三层全收，页面改纯
+  `--zx-paper` 底；顶栏与公告条取消玻璃模糊，回到白底细线
+- 星球弧光收细、预览浮层上移，右列与左列总高等高；数据带紧接 hero
+
+**边界**：`feokHeroCss.ts` 仍是零色值零外链、只在首页生效；5 层 CSS 顺序、
+路由表、旧 id/class、6 张产品卡、三步说明、价格同源、后端与支付链路、
+schema 与 package.json 一字未动，删掉注入段即整体回滚。
+
+验证：`feok-hero-regression.ts` 补 G 段 14 项（前缀特异性、玻璃卡片反向清理、
+按钮宽度覆盖、三层壁纸收口、隐藏组、7 个 DOM hidden 兜底）与 F5/F6 两条
+反向对照，共 **78 项**；既有 store 排版 180 / 健康巡检 1158 / 科技视觉 80 /
+M3 皮肤 118 / 前端架构 22 / 动效层 27 全绿，Vite 构建与类型检查在 CI 内完成。
