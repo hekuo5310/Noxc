@@ -19,6 +19,7 @@ import { translateText } from '../src/app/lib/i18n.ts';
 const root = process.cwd().endsWith('/') ? process.cwd() : process.cwd() + '/';
 const read = (p: string) => readFileSync(root + p, 'utf8');
 const home = read('src/app/pages/Home.tsx');
+const feokHtml = read('src/html/feokFrontHtml.ts');
 const i18n = read('src/app/lib/i18n.ts');
 const dict = read('src/app/lib/dict.en.ts');
 const lines = home.split('\n');
@@ -41,7 +42,7 @@ lines.forEach((line, i) => {
     samples.push({ text: m[1].trim(), line: i + 1, byDataEn });
   }
 });
-check(samples.length >= 60, `抽到首页中文文案 ${samples.length} 条（≥60）`);
+check(samples.length >= 2, `抽到本站首页接线文案 ${samples.length} 条（≥2；真源首屏在独立常量里照抄）`);
 
 const cn = /[\u4e00-\u9fa5]/;
 const missed: string[] = [];
@@ -77,13 +78,16 @@ check(/el\.querySelectorAll<Element>\('\[data-en\]'\)\.forEach\(applyDataEn\)/.t
   '<pre><code> 内的 data-en 注释也能被翻译');
 check(/t\.parentElement\?\.closest\?\.\('\[data-en\]'\)/.test(i18n),
   'MutationObserver 跳过 data-en 节点，切回中文可精确还原');
-check((home.match(/data-en=/g) || []).length >= 4 &&
+check((home.match(/data-en=/g) || []).length >= 3 &&
   /data-en="SUFFIX"/.test(home) && /data-en="DOMAINS"/.test(home) && /data-en="USERS"/.test(home),
-  'Home.tsx 的 data-en 覆盖主标题 / 后缀段 / 代码注释 / 展开表头');
-check(/data-en="Start with a free subdomain, then grow with the services around it\."/.test(home),
-  '本站正文英文整句词条仍在（Z.58 首屏改由真源常量注入，旧主标题已不在 Home.tsx）');
-check(/data-en="# Check subdomain status \(public API\)"/.test(home) &&
-      /data-en="# Example response"/.test(home), '代码块注释有英文整句');
+  'Z.60 首页隐藏承接区仍保留统计表头 data-en 词条');
+/* Z.60 取舍（如实记录）：feok.uk 源码首屏中文没挂 data-en，为 1:1 照抄
+   不改写原文常量，英文模式下真源首屏保持中文；本站接线文案仍走 i18n。 */
+check(feokHtml.includes('给你的项目') && !feokHtml.includes('data-en='),
+  '真源首屏中文按 1:1 照抄保留，不硬塞 data-en 改写源码结构');
+check(/lang="zh-CN"/.test(read('src/html/feokFrontHtml.ts')) === false
+  && /buildFeokFront/.test(feokHtml),
+  '首页结构由 buildFeokFront() 注入，i18n 只作用于本站接线层');
 
 /* ── 4. 词典文件本身 ───────────────────────────────────────────── */
 check(dict.includes("'不限': 'Unlimited'"), '控制台「∞ 不限」也补了词条');
