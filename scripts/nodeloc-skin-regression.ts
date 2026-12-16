@@ -32,7 +32,7 @@ const read = (p: string) => fs.readFileSync(path.resolve(p), 'utf8');
 const SKIN = 'src/app/styles/nodeloc-skin.css';
 const skin = read(SKIN);
 const mainSrc = read('src/app/main.tsx');
-const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
+const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/feokFrontHtml.ts');
 const deploy = read('.github/workflows/deploy.yml');
 const readme = read('README.md');
 
@@ -114,26 +114,26 @@ const readme = read('README.md');
   check(/id="ynMotion"/.test(home) && /aria-pressed/.test(home), '首页有暂停动效按钮且带 aria-pressed');
   check(/yn-motion-float/.test(home) && /yn-hero-grid/.test(home) && /yn-hero-panel/.test(home),
     'Hero 改为左右分栏 + 右侧查询卡，暂停动效移到顶栏右下悬浮');
-  /* Z.58：真源 hero 的查询卡顺序（domain-preview → form → example-chips） */
-  check(/domain-preview[\s\S]{0,6000}example-chips/.test(home)
-    && /to: '<form data-v-14cfb57f="" id="searchForm"/.test(home),
-    '查询卡照抄真源顺序：域名预览 → 表单 → 示例 chips');
+  /* Z.60：feok 源码查询区顺序（domain-search → search-frame → examples） */
+  check(/domain-search form-stack[\s\S]{0,900}search-frame[\s\S]{0,900}examples/.test(home),
+    '查询区照抄 feok 源码顺序：domain-search → search-frame → examples');
   check(/id="ynSampleRoot"/.test(home) && /MutationObserver/.test(home),
     '示例域名后缀随后台根域名动态同步，零接口请求');
-  check(/id="results"/.test(home) && /class="hero-enter search-panel/.test(home),
-    '查询结果区收进真源 .search-panel 卡片');
+  check(/id="results"/.test(home) && /class="domain-search form-stack"/.test(home),
+    '查询结果区收进 feok 真源 domain-search 表单');
   check(!/rv-landscape|rv-frame/.test(home), '旧的单列横跨查询区已移除');
   check(/noxc-motion-paused/.test(home) && /localStorage/.test(home), '暂停选择记在 localStorage');
-  check(/YUNAMO_HERO_PATCH/.test(home) && (home.match(/data-yn-try=/g) || []).length >= 2,
-    '真源预览与三个示例 chips 由显式 patch 接回 data-yn-try 填名机制');
+  check(/FEOK_FRONT_PATCH/.test(home) && (home.match(/data-yn-try=/g) || []).length >= 2,
+    '真源预览与三个示例 chips 接回本站 data-yn-try 填名机制');
   check(/只把前缀填进输入框|不发任何查询请求/.test(home)
     && !/data-yn-try[\s\S]{0,300}fetch\(/.test(home),
     '示例 chips 只填输入框，零接口请求（不增加 D1 读取）');
-  check(/id="how"/.test(home) && /HOW IT WORKS/.test(home)
-    && (home.match(/className="yn-step"/g) || []).length === 3,
-    '新增 How it works 三步分区');
-  check(/href="#how"/.test(home), '顶栏有「如何使用」锚点');
-  check(/04 <span>\/<\/span> TOOLS/.test(home), '后续分区编号顺延，不出现两个 03');
+  check(/home-features/.test(home) && /feature-grid/.test(home)
+    && (home.match(/class="panel feature"/g) || []).length === 3,
+    'Z.60 照抄 feok 的 home-features 三张特性卡');
+  check(/href="\/docs"/.test(home) && /docs-link/.test(home), '真源文档入口按 patch 接回本站 /docs');
+  check(/capabilities/.test(home) && /data-stat-domains/.test(home),
+    '真源 capabilities 数据带接回本站公开统计');
   check(!/[\u{1F300}-\u{1FAFF}]/u.test(home), '首页零 emoji');
   check(/形态层|不改颜色/.test(skin), '皮肤文件头声明了「不改颜色」约定');
 

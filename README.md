@@ -5039,3 +5039,54 @@ HTML 良构与零 JS 错误，共 32 项；无 Playwright / Chromium 时静默�
 
 验证：实拍 32 项、真源 CSS 照抄 42 项、Hero 接线 92 项本地全绿，
 既有 store 180 / 健康巡检 1161 / 科技视觉 80 / M3 皮肤 118 等同步进 CI 复跑。
+
+#### Z.60 · 照抄 feok.uk 源码前端，撤掉 yunamo 渲染镜像（2026-12-16）
+
+站长给了 `feok-sub-main.zip` 源码与 feok.uk 页面文本，明确「這是 feok.uk 的源碼，
+你抄抄前端就行了」。前两轮是从 yunamo.com 渲染镜像里抠 CSS 原子规则 + HTML 片段，
+属于二手照抄，还得写一堆适配层压过本站全局控件规则（Z.59 的 bug 就是从这里来）。
+这轮直接换成**一手源码**：
+
+- `scripts/fixtures/feok-front/` 落下 `web-next` 的 7 份 CSS 全文
+  （system / details / globals / navigation / choice-select / domain-dialog / motion）、
+  5 份源码组件（home.tsx / site-shell.tsx / navigation.tsx / layout.tsx / page.tsx），
+  以及按 home.tsx + site-shell.tsx 的 JSX 逐段精确转写的静态 HTML fixture
+- `scripts/gen-feok-front.py` 确定性生成 `src/html/feokFrontCss.ts`：
+  `feokSourceCss` 是 7 份原文逐字拼接（回归做 includes 比对），
+  `feokScopedCss` 由同一脚本加 `.feok-stage` 作用域前缀后接上 `wiring.css`；
+  真源 CSS 本体一字未改，前缀、字体 @font-face、本站控件隔离都显式可查
+- `src/html/feokFrontHtml.ts` 的 `feokFrontHtml` 常量逐字包含 HTML fixture，
+  本站接线全部集中在 `FEOK_FRONT_PATCH`（品牌 / 后缀 / id / 外链 / 价格行），
+  每条写明 why，原文常量永不改写
+- `public/brand/` 补上源码的 `lezidomain-mark.png` 与
+  `planet-horizon-2880x1800.jpg`（与上一轮镜像里的星球图 md5 一致），
+  字体沿用 `public/fonts/Geist*.ttf`，由接线层 @font-face 接回 next/font/local
+
+**首页整页**换成 feok.uk 前端结构：skip-link / mobile-bar + 抽屉 /
+desktop-sidebar / home-hero（kicker、大标题、intro、查询框、示例 chips、文档链接、
+星球预览）/ capabilities / home-features / site-footer。`Home.tsx` 用
+`dangerouslySetInnerHTML` 注入 `buildFeokFront()`，本站运行时接线在 useEffect：
+`#qName` / `#qRoot` / `#results` 交给 `mountHome`（数据来自 /api/config 一次返回）、
+capabilities 的 `data-stat-domains` / `data-stat-users` 同源填充、
+预览后缀由 `syncSample` 同步、价格行由 `nlFlatPrice` 覆盖；feok 的抽屉 / 语言 /
+主题 / 侧栏收起按钮接回本站交互口径。本站其它页面、后端、5 层 CSS 顺序一概不动，
+legacy id / data-* 契约收进首页隐藏承接区（零视觉）。上一轮 yunamo 渲染镜像那层
+不再注入，避免两套皮肤叠成一坨；删掉 main.tsx 的 `feokScopedCss` 注入段即可整体回滚。
+
+**接线层解决的真实问题**（都是浏览器实拍发现的，非猜测）：本站
+`nodeloc-skin.css` 的 `html body.page-store #qName/#qRoot` (1,2,2) !important
+会把 feok 的透明输入框强制刷成白底圆角；液态玻璃层对
+`button` / `input:not(...)` 的全局 !important 会强加 44px 高、999px 胶囊、墨色字与
+玻璃阴影。wiring.css 按真源值逐项写回（.button 42px/10px、chips 34px/7px、
+hero-visual button 58px/12px、icon-button / menu-trigger / 输入框 / 下拉），
+并用带 `#qRoot` 的高特异性规则压过本站强加样式。首轮还踩过两个生成 bug：
+分隔注释被拼进选择器导致 `:root` 令牌整段失效、SVG 图标的 path 没包 `<path d>`
+变成裸文本——都由实拍 computed style 当场拦下并修掉。
+
+验证：`scripts/feok-front-render.py` 进 CI，按生产顺序拼 5 层 CSS + 3 层注入，
+用 `buildFeokFront()` 真实产物在 390×844 手机 / 1440×900 桌面真跑 Chromium，
+50 项断言覆盖零横向溢出、真源结构、令牌色值、按钮/chip 形状与对比度、
+手机顶栏与桌面侧栏、品牌图、本站接线 id、零 JS 错误；
+`feok-hero-regression.ts`（CSS 逐字比对 57 项）与
+`orbit-hero-regression.ts`（HTML 逐字比对 + 产物良构 + 接线 84 项）重写为源码口径，
+既有 store 排版 / 健康巡检 / 科技视觉 / M3 皮肤等全量同步进 CI 复跑。

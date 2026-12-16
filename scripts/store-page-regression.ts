@@ -183,25 +183,26 @@ const style = (html.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
    使用者澄清「我要 store.9v4.com 那種排版」係指**我哋嘅落地頁本身**，
    唔係另開一個 /store.html。呢段鎖住主交付，防止日後改返去 Reverie 骨架。 */
 {
-  const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
+  const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/feokFrontHtml.ts');
   const skin = read('src/app/styles/nodeloc-skin.css');
   const storeSkin = skin.slice(skin.indexOf('11. Store 落地页皮肤'));
 
-  for (const c of ['st-nav','st-nav-links','y-container','hero-copy','search-panel',
-                   'st-facts','st-section','st-grid','st-card','st-cta','st-foot-grid','st-foot-col']) {
-    check(home.includes(c), `落地頁含 store 排版類名 ${c}`);
+  for (const c of ['home-hero','hero-grid','hero-copy','domain-search','search-frame',
+                   'examples','hero-visual','capabilities','home-features','feature-grid',
+                   'site-footer','footer-inner','container','mobile-bar','desktop-sidebar']) {
+    check(home.includes(c), `落地頁含 feok 真源類名 ${c}`);
   }
-  check((home.match(/className="card st-card"/g) || []).length === 6,
-    'Everything after the dot 係 3×2 共 6 張卡');
-  check((home.match(/className="rv-fcol st-foot-col"/g) || []).length === 3,
-    'footer 品牌 + 三欄 = 四欄');
+  check((home.match(/class="panel feature"/g) || []).length === 3,
+    'feok 真源 home-features 係 3 張特性卡');
+  check(/class="container footer-inner"/.test(home) && /<nav aria-label="頁腳">|<nav aria-label="页脚">/.test(home),
+    'feok 真源 footer：品牌 + 導覽');
   check(/page-home page-reverie has-cloud page-store/.test(home),
     'body 保留舊 class 並加 page-store 皮膚開關（歷史樣式層唔改）');
-  check(/Everything after the dot/.test(home) && /Find your domain/.test(home)
-    && /Ready to explore\?/.test(home) && /Free domain first\./.test(home),
-    'store 四個標誌性區塊文案都喺落地頁');
-  for (const n of ['>Home<','>Domains<','>Products<','>Health<','>How it works<','>Help<']) {
-    check(home.includes(n), `頂欄導覽 ${n.slice(1,-1)}`);
+  check(/给你的项目/.test(home) && /一个专属域名。/.test(home)
+    && /查找你的域名/.test(home) && /让项目持续运转的一切。/.test(home),
+    'feok 源碼四個標誌性文案都喺落地頁');
+  for (const n of ['文档','状态','公告','域名健康','赞助','GitHub']) {
+    check(home.includes(n), `feok 源碼側欄導覽 ${n}`);
   }
   const homeCode = home.replace(/\/\*[\s\S]*?\*\//g, '');
   check(!/Free VPS|Virtual hosting|Wallet|add it to your cart/i.test(homeCode),
@@ -212,18 +213,20 @@ const style = (html.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
                     'apiHost','yr','toast','factValidDays','ynSampleRoot','ynMotion','statDomainsToggle']) {
     check(new RegExp(`id="${id}"`).test(home), `落地頁保留 legacy id #${id}`);
   }
-  for (const k of ['rv-head','rv-hero','rv-ask','rv-sec','rv-quote','rv-cta','rv-foot',
-                   'yn-hero-grid','yn-hero-panel','yn-panel','yn-sample','yn-rule',
-                   'yn-panel-label','yn-try','yn-motion-float','yn-step']) {
-    check(home.includes(k), `落地頁保留舊結構 ${k}`);
+  for (const k of ['skip-link','mobile-bar','mobile-sheet','sheet-scroll','desktop-sidebar',
+                   'sidebar-menu','site-content','home-hero','hero-grid','hero-copy',
+                   'kicker','domain-search','search-frame','examples','docs-link',
+                   'hero-visual','capabilities','home-features','feature-grid','site-footer']) {
+    check(home.includes(k), `落地頁照抄 feok 結構 ${k}`);
   }
-  check((home.match(/className="zx-fact"/g) || []).length === 4, '四張特性條仍喺');
-  check((home.match(/className="yn-step"/g) || []).length === 3, 'How it works 三步仍喺');
+  check(/<ul class="container">/.test(home) && /data-stat-domains/.test(home),
+    '真源 capabilities 數據帶喺');
+  check((home.match(/class="panel feature"/g) || []).length === 3, '真源三張特性卡仍喺');
   check(/data-logo-img/.test(home) && /data-site-name/.test(home)
     && /data-icp-slot/.test(home) && /data-contact-slot/.test(home), '品牌 / 備案插槽仍喺');
   check(/data-en=/.test(home) && /data-en="SUFFIX"/.test(home)
-    && /yunamoHeroHtml/.test(home),
-    'i18n data-en 機制仍喺（真源 hero 由獨立常數注入）');
+    && /feokFrontHtml/.test(home),
+    'i18n data-en 機制仍喺（feok 真源前端由獨立常數注入）');
 
   /* 皮膚層：唔定義色值、只做形態，並清掉兩處全局浮島 */
   check(storeSkin.length > 3000, '形態層有落地頁皮膚段');
@@ -243,8 +246,8 @@ const style = (html.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
     'main.tsx 五層樣式入口順序唔改（皮膚放喺形態層末尾）');
 
   /* iPad 適配防回流：641–1180 呢段舊版完全冇斷點，頂欄右側被裁 */
-  check(home.includes('st-head-actions'),
-    '頂欄拆成品牌 / 導覽 / 動作組三塊（動作組唔再塞喺 <nav> 入面）');
+  check(home.includes('sidebar-top') && home.includes('sheet-tools'),
+    'feok 真源導覽：側欄頂部品牌 + 抽屜工具列各自成塊');
   const ipad = skin.slice(skin.indexOf('11.6 iPad'));
   check(ipad.length > 1200, '形態層有 iPad 適配段');
   check(/@media \(max-width: 1180px\)/.test(ipad), '新增 1180px 中寬度斷點');

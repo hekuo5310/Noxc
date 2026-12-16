@@ -1,0 +1,218 @@
+/* ── Z.60 · 本站接线层（工程隔离，不改 feok 真源 CSS 本体） ──────────────
+   本站 5 层 CSS 与液态玻璃层对 button / input / select 有全局 !important
+   （min-height:44px、border-radius:999px、font-family、玻璃底、墨色字），
+   特异性高于真源语义规则。以下值逐项抄自 web-next/app/globals.css、
+   navigation.css、choice-select.css，只作用于 .feok-stage 舞台，
+   本站其它页面的按钮形状与触控目标一概不受影响。 */
+
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/Geist-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/Geist-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/Geist-Black.ttf') format('truetype');
+  font-weight: 800 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Geist Mono;
+  src: url('/fonts/GeistMono-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+.feok-stage {
+  --geist: Geist, system-ui, sans-serif;
+  --geist-mono: 'Geist Mono', ui-monospace, monospace;
+}
+
+/* 清掉本站首页的点阵壁纸 / 云层 / 玻璃顶栏，让真源 --bg 深色底生效 */
+html.page-store body.page-home.page-store #bg,
+html.page-store body.page-home.page-store #bg canvas,
+html.page-store body.page-home.page-store #bg::before,
+html.page-store body.page-home.page-store #bg::after {
+  display: none !important;
+  background-image: none !important;
+}
+html.page-store body.page-home.page-store,
+html.page-store body.page-home.page-store .st-page,
+html.page-store body.page-home.page-store .rv-main {
+  background-image: none !important;
+  background-color: #080b14 !important;
+}
+html.page-store body.page-home.page-store .lang-switch { display: none !important; }
+
+/* 撤销本站全局控件 !important，再按真源值逐项写回 */
+html body .feok-stage :is(button, input, select, textarea) {
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  outline: none !important;
+}
+/* globals.css: .button / .button-primary */
+html body .feok-stage :is(button.button, .examples button, button.icon-button, button.menu-trigger, .hero-visual button) {
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body .feok-stage button.button {
+  display: inline-flex !important;
+  min-height: 42px !important;
+  padding: 8px 15px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  font-size: .89rem !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+html body .feok-stage button.button-primary {
+  background: var(--button) !important;
+  color: var(--on-button) !important;
+}
+html body .feok-stage .search-frame .button { white-space: nowrap !important; }
+/* globals.css: .examples button */
+html body .feok-stage .examples button {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-height: 34px !important;
+  padding-inline: 8px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  font: .75rem var(--geist-mono), monospace !important;
+  color: var(--muted) !important;
+}
+/* globals.css: .hero-visual button */
+html body .feok-stage .hero-visual button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  max-width: 100% !important;
+  gap: 12px !important;
+  min-height: 58px !important;
+  margin-block: 9px !important;
+  padding: 8px 15px !important;
+  border: 1px solid #4d7774 !important;
+  border-radius: 12px !important;
+  background: #102225ed !important;
+  color: #f2fffc !important;
+  font: clamp(.8rem, 1.6vw, 1.2rem) var(--geist-mono), monospace !important;
+  text-align: left !important;
+}
+/* globals.css: .icon-button */
+html body .feok-stage button.icon-button {
+  display: inline-flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 36px !important;
+  min-height: 40px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+}
+/* navigation.css: .menu-trigger */
+html body .feok-stage button.menu-trigger {
+  display: grid !important;
+  flex: none !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: var(--ink) !important;
+  background: transparent !important;
+  cursor: pointer !important;
+}
+/* globals.css: .search-frame input / .choice-select */
+html body .feok-stage .search-frame input#qName {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  padding: 8px 6px 8px 0 !important;
+  min-width: 0 !important;
+  font-size: 1rem !important;
+  font-weight: 400 !important;
+  font-family: var(--geist-mono), monospace !important;
+  color: var(--ink) !important;
+}
+/* 带 #qRoot 提高特异性：本站 nodeloc-skin.css 的
+   html body.page-store #qName/#qRoot (1,2,2) !important 会强加白底与圆角，
+   逐项按真源 .search-frame .choice-select / 末尾段写回。 */
+html body .feok-stage .search-frame select#qRoot.choice-select {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  max-width: clamp(102px, 13vw, 145px) !important;
+  border-left: 1px solid var(--line) !important;
+  font-size: .81rem !important;
+  font-weight: 400 !important;
+  padding: 8px 4px 8px 10px !important;
+  font-family: var(--geist-mono), monospace !important;
+  color: var(--ink) !important;
+  cursor: pointer !important;
+}
+html body .feok-stage .search-frame option { background: var(--surface) !important; }
+html body .feok-stage :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 3px !important;
+}
+
+/* 本站业务接线：价格行 / 查询结果 / 统计扩展区（沿用真源令牌） */
+.feok-stage .noxc-extras {
+  max-width: calc(1112px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.feok-stage .noxc-price-line {
+  padding-block: 14px;
+  font-family: var(--geist-mono), ui-monospace, monospace;
+  font-size: .9rem;
+  color: var(--accent);
+}
+.feok-stage .noxc-price-line b { font-size: 1.15rem; }
+.feok-stage .noxc-results {
+  font-size: .82rem;
+  color: var(--muted);
+  margin-top: 10px;
+}
+.feok-stage .noxc-results .feedback {
+  padding: 11px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  margin-top: 8px;
+}

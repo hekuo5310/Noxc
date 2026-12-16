@@ -26,7 +26,7 @@ const read = (p: string) => fs.readFileSync(path.resolve(p), 'utf8');
 const design = read('src/app/styles/design-system.css');
 const skin = read('src/app/styles/nodeloc-skin.css');
 const main = read('src/app/main.tsx');
-const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
+const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/feokFrontHtml.ts');
 const app = read('src/app/App.tsx');
 const cloud = read('src/app/lib/cloudShader.ts');
 const inline = read('src/html/cloudInline.ts');
@@ -114,11 +114,11 @@ const pkg = read('package.json');
   /* 首页三处都有背景板 */
   /* Z.58：首页首屏换成 yunamo 真源 .home-hero + .hero-planet 星球图；
      本站 cloud-bg 背景板仍由 mountCloudShader 管理，但首页由接线层隐藏。 */
-  check(/class="home-hero /.test(home) && /class="hero-planet/.test(home)
+  check(/class="home-hero"/.test(home) && /class="hero-visual"/.test(home)
     && /planet-horizon-2880x1800\.jpg/.test(home),
-    'SPA 首页 Hero 是 yunamo 真源 .home-hero + 品牌星球图');
-  check(/mountCloudShader\(\)/.test(home) && /stopCloud\(\)/.test(home),
-    'Home.tsx 在 useEffect 挂载、切页 stop，App 不重复挂');
+    'Z.60 首页 Hero 是 feok 源码 .home-hero + .hero-visual 品牌星球图');
+  check(!/mountCloudShader/.test(home) && /display: none !important/.test(read('scripts/fixtures/feok-front/wiring.css')),
+    'Z.60 首页照抄 feok 前端，不再挂 Cloud Shader，接线层清掉 #bg');
   check(!/mountCloudShader|from '\.\/lib\/cloudShader/.test(app), 'App.tsx 不重复挂载云模块');
   check(/CLOUD_INLINE_SCRIPT/.test(rootMeoy) && /CLOUD_INLINE_SCRIPT/.test(rootV1)
     && /td-tech/.test(rootMeoy) && /td-tech/.test(rootV1),
@@ -147,8 +147,9 @@ const pkg = read('package.json');
   check(/getElementById\('bg'\)/.test(cloud)
     && /已有全屏背板，绝不在 Hero 里再挂第二个/.test(cloud),
     'mountCloudShader 优先挂全屏 #bg，不在 Hero 里再开第二个 rAF');
-  check(/data-cloud-speed="0\.85"/.test(home) && /id="bg"/.test(home),
-    'Home.tsx 把 speed / count 下发给全屏 #bg 背板');
+  check(/className="feok-stage"/.test(home) && /buildFeokFront\(\)/.test(home)
+    && /feokScopedCss/.test(read('src/app/main.tsx')),
+    'Home.tsx 注入 feok 真源前端，CSS 由 main.tsx 独立注入');
   check(/13\. Cloud Shader 全屏背景板/.test(skin)
     && /html body\.page-home\.page-reverie\.has-cloud\.page-store #bg[\s\S]{0,700}position: fixed !important/.test(skin)
     && /height: 100dvh !important/.test(skin),
@@ -219,8 +220,9 @@ const pkg = read('package.json');
     '根域名静态页科技感明暗双主题');
 
   /* 旧契约一个不改 */
-  for (const id of ['rv-head', 'rv-hero', 'yn-hero-grid', 'yn-panel', 'qRoot', 'siteStats', 'statBreakdown', 'ynMotion', 'zx-nav-cta']) {
-    check(home.includes(id) || skin.includes(id), `旧 id / class 契约保留：${id}`);
+  for (const id of ['feok-stage', 'home-hero', 'capabilities', 'home-features', 'qRoot', 'siteStats', 'statBreakdown', 'ynMotion']) {
+    check(home.includes(id) || skin.includes(id) || read('src/html/feokFrontHtml.ts').includes(id),
+      `feok 真源 / 本站契约保留：${id}`);
   }
   check(/@media \(max-width: 1440px\)/.test(skin) && /grid-template-columns: minmax\(0, auto\)/.test(skin),
     'iPad Pro 1366 顶栏两行 Grid 修复未被新视觉层覆盖掉');

@@ -167,14 +167,16 @@ check(/ROUTES\[key\]\s*\|\|\s*HomePage/.test(appRoutes), '未知路径回落主�
 /* 2026-12-06：用户要求首页背景板用 Cloud Shader 且「要有可见度」，
    云重新挂回，但只在 Home.tsx 按页挂载 / 切页 stop()，App 不重复挂两个 rAF。 */
 check(!/mountCloudShader/.test(appRoutes) && !/cloudShader/.test(appRoutes)
-  && /mountCloudShader\(\)/.test(read('src/app/pages/Home.tsx'))
-  && /stopCloud\(\)/.test(read('src/app/pages/Home.tsx')),
-  'Cloud Shader 由 Home.tsx 按页挂载并随切页停止，App 不重复挂');
+  && !/mountCloudShader/.test(read('src/app/pages/Home.tsx'))
+  && /display: none !important/.test(read('scripts/fixtures/feok-front/wiring.css')),
+  'Z.60 起首页照抄 feok 前端、不再挂 Cloud Shader，接线层清掉 #bg 壁纸');
 const spaSharedEarly = read('src/lib/spaRoutes.ts');
 check(/'login'/.test(spaSharedEarly)
   && /out\.push\('\/' \+ name, '\/' \+ name \+ '\.html'\)/.test(spaSharedEarly),
   'SPA 回落清单由唯一来源生成，自动包含 /login.html');
-check(/zx-nav-cta"\s+href="\/register"/.test(read('src/app/pages/Home.tsx')), '主页 CTA 指向注册页');
+check(/class="sidebar-signin button button-primary" href="\/login"/.test(read('src/html/feokFrontHtml.ts'))
+  && /register/.test(read('src/app/App.tsx') + read('src/lib/spaRoutes.ts')),
+  'feok 前端登录入口照抄，本站注册路由仍在');
 check(!/href="\/">登录/.test(runtime) && !/location\.href\s*=\s*'\/\?login=1'/.test(runtime), '不再有把根路径当登录页的入口');
 check(/\/login\?q=/.test(read('src/app/legacy/whois.ts')) && /href="\/login"/.test(read('src/app/legacy/report.ts')), 'WHOIS / 举报的登录链接指向 /login');
 
@@ -450,7 +452,7 @@ try {
 
 /* 16. Reverie 设计系统：Uiverse Reverie 版式 + 按各库替换按钮/图标 + 全站手机适配 */
 const rv = shellCss;
-const rvHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
+const rvHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/feokFrontHtml.ts');
 const rvIcons = read('src/app/lib/icons.ts');
 const rvLegacy = read('src/app/legacy/home.ts');
 const rvDict = read('src/app/lib/dict.en.ts');
@@ -477,14 +479,14 @@ for (const cls of ['yn-hero-grid', 'yn-hero-copy', 'yn-hero-panel', 'yn-panel', 
   check(rvHome.includes(cls), `首页含 Yunamo 结构 ${cls}`);
 }
 check(!/rv-landscape|rv-frame/.test(rvHome), '旧的单列横跨查询区已收进右侧卡片');
-check(/domain-preview[\s\S]{0,6000}example-chips/.test(rvHome)
-  && /to: '<form data-v-14cfb57f="" id="searchForm"/.test(rvHome),
-  '查询卡照抄真源顺序：域名预览 → 表单 → 示例 chips');
+check(/domain-search form-stack[\s\S]{0,900}search-frame[\s\S]{0,900}examples/.test(rvHome),
+  '查询区照抄 feok 源码顺序：domain-search → search-frame → examples');
 for (const id of ['searchForm', 'qName', 'qRoot', 'results', 'suffixGrid', 'rtTags', 'rtMore', 'apiHost', 'yr', 'toast']) {
   check(new RegExp(`id="${id}"`).test(rvHome), `首页保留 legacy id #${id}`);
 }
 check(/data-logo-img/.test(rvHome) && /data-site-name/.test(rvHome) && /data-icp-slot/.test(rvHome), '品牌注入 / 页脚备案插槽未丢');
-check(/zx-nav-cta"\s+href="\/register"/.test(rvHome), 'Reverie 版 CTA 仍指向注册页');
+check(/href="\/login" class="mobile-signin"/.test(read('src/html/feokFrontHtml.ts')),
+  'Z.60 首页顶栏登录入口按 feok 源码照抄');
 
 /* 图标：统一细线 currentColor、静态页与动态渲染共用一份 */
 check(/stroke="currentColor"/.test(rvIcons) && /stroke-width="1\.5"/.test(rvIcons), '全站图标为细线 currentColor（零外链）');
@@ -548,7 +550,8 @@ check(/applyQuotaToExisting === true/.test(quotaAdminApi) && /UPDATE users SET q
 check(/defaultQuota: quota/.test(quotaCfg) && /defaultQuotaOf\(c\.env\),/.test(quotaCfg),
   '公开配置下发 defaultQuota（与注册同口径，且并入并发取值）');
 check(/defaultQuota/.test(quotaRuntime) && /applyDefaultQuota/.test(quotaRuntime), '前端首页额度跟着配置刷新');
-check(/data-default-quota/.test(quotaHome) && !/默认 5 个额度/.test(quotaHome), '首页不再硬编码 5 个额度');
+check(!/默认 5 个额度/.test(quotaHome) && !/data-default-quota/.test(quotaHome)
+  && /defaultQuota/.test(quotaCfg), '首页照抄 feok 前端后不写死免费额度，额度由 /api/config 下发');
 for (const id of ['sDefaultQuota', 'sApplyQuota', 'qUseDefault']) {
   check(new RegExp(`id="${id}"`).test(quotaAdminUi), `后台含配额控件 #${id}`);
 }
@@ -601,9 +604,9 @@ check(/p!=='\/login'/.test(agShell) && /location\.replace\('\/dashboard'\)/.test
 check(/export function authProbe/.test(agRuntime) && /w\.__tdAuthProbe/.test(agRuntime), 'runtime 复用首屏探测，SPA 切页可补发');
 check(/authProbe\(\)/.test(agLoginCtrl) && /location\.replace\('\/dashboard'\)/.test(agLoginCtrl), '登录页 SPA 切页兜底：已登录不再停在登录页');
 check(/authProbe\(\)/.test(agHome) && /readUserCache\(\)/.test(agHome), '首页读缓存首帧切换，再以共享探测校正');
-check(/authed\s*\?/.test(agHome) && /href="\/dashboard">→ 去往控制台/.test(agHome), '首页已登录显示「→ 去往控制台」');
-check(/href="\/dashboard">→ 控制台/.test(agHome), '手机端 CTA 同步切到控制台');
-check(/href="\/login">登录/.test(agHome), '未登录仍保留登录入口');
+check(/authed/.test(agHome) && /mobile-signin/.test(agHome)
+  && /\/dashboard/.test(agHome), '首页按登录态把 feok 的登录入口换成仪表盘入口');
+check(/href="\/login"/.test(read('src/html/feokFrontHtml.ts')), '未登录仍保留源码登录入口');
 check(agDict.includes("'→ 去往控制台'") && agDict.includes("'→ 控制台'"), '英文词典含两个整句词条，不夹生');
 
 /* 系统保留域名（ai / dash / nic 官方预留 + 后台可追加） */
@@ -721,11 +724,12 @@ check(/import '\.\/styles\/captcha\.css'/.test(cpMain), '组件样式层已挂�
 check(cpServerDict.includes("'请先完成滑块验证'") && cpDict.includes("'安全验证'"), '服务端与前端英文词条齐，英文模式不夹生');
 
 /* 首页公开统计：注册人数 / 已开通域名，不新增首屏请求 */
-const stHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
+const stHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/feokFrontHtml.ts');
 const stLegacy = read('src/app/legacy/home.ts');
 const stCss = shellCss;
 const stLib = read('src/lib/publicStats.ts');
-check(/data-stat-users/.test(stHome) && /data-stat-domains/.test(stHome) && /rv-stats/.test(stHome), '首页有注册人数 / 域名数展示位');
+check(/data-stat-users/.test(stHome) && /data-stat-domains/.test(stHome) && /capabilities/.test(stHome),
+  '首页 capabilities 有注册人数 / 域名数展示位（feok 真源结构 + 本站 /api/config 数据）');
 check(
   /publicStats: stats/.test(cpIndex) && /publicStats\(c\.env\),/.test(cpIndex)
   && /app\.get\('\/api\/stats'/.test(cpIndex),
@@ -965,13 +969,13 @@ check(/color:\s*var\(--zx-blue-soft\)/.test(dkShell),
   '统计卡 / 快捷入口装饰图标压成中性灰，真站零彩色');
 
 
-const zxHome = read('src/app/pages/Home.tsx');
-check(/zx-facts/.test(zxHome) && /zx-fact-v/.test(zxHome) &&
-      (zxHome.match(/className="zx-fact"/g) || []).length === 4,
-  '首页含真图同款四张特性卡（免费额度 / 开通时效 / 解析方式 / 有效期）');
-check(/免费额度/.test(zxHome) && /开通时效/.test(zxHome) && /NS 委托/.test(zxHome) && /有效期/.test(zxHome)
+const zxHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/feokFrontHtml.ts');
+check(/capabilities/.test(zxHome) && /home-features/.test(zxHome) &&
+      (zxHome.match(/class="panel feature"/g) || []).length === 3,
+  'Z.60 首页照抄 feok 的 capabilities + 三张特性卡');
+check(/自助管理 DNS/.test(zxHome) && /连接你的主机/.test(zxHome) && /DNSSEC/.test(zxHome)
    && /id="factValidDays"/.test(zxHome) && !/长期有效/.test(zxHome),
-  '四张卡文案与实拍一致，且「有效期」随站点设置动态填充（不再写长期有效）');
+  '真源特性卡文案逐字保留，有效期仍由站点设置动态填充');
 check(/font-weight:\s*900\s*!important/.test(designCss) && /letter-spacing:\s*-\.045em/.test(designCss),
   '标题为无衬线超粗黑体（900 / -.045em），不再是衬线');
 /* #8ab4ff 现在是暗色 --tech-grad-a 的合法科技渐变色，不再属于「旧硬编码」。
@@ -1249,7 +1253,7 @@ const docIndex = read('src/index.ts');
 const docRuntime = read('src/app/lib/runtime.ts');
 const docHome = read('src/app/pages/Home.tsx');
 check(
-  /href="\/docs"/.test(docRuntime) && /href="\/docs"/.test(docHome) &&
+  /href="\/docs"/.test(docRuntime) && /href="\/docs"/.test(docHome + read('src/html/feokFrontHtml.ts')) &&
   /服务文档/.test(mdDict),
   '控制台 / 首页 / 英文词条都有服务文档入口'
 );
@@ -2272,7 +2276,7 @@ check(/backup-regression\.ts/.test(read('.github/workflows/deploy.yml'))
 /* ── Material 3 形态层防回流（蓝黑双主题，形态层仍不定义色值） ── */
 const ynSkin = read('src/app/styles/nodeloc-skin.css');
 const ynMain = read('src/app/main.tsx');
-const ynHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/yunamoHeroHtml.ts');
+const ynHome = read('src/app/pages/Home.tsx') + '\n' + read('src/html/feokFrontHtml.ts');
 const ynCode = ynSkin.replace(/\/\*[\s\S]*?\*\//g, '');
 check(!/#[0-9a-fA-F]{3,8}\b/.test(ynCode) && !/\brgba?\(/.test(ynCode) && !/\bhsla?\(/.test(ynCode),
   '形态层零颜色字面量，明/暗色值仍由 design-system.css 独占');
@@ -2296,8 +2300,9 @@ const ynAll = read('src/app/styles/shell.css') + read('src/app/styles/design-sys
 check(!/border-radius:\s*0\s*!important/.test(ynAll),
   '源头零直角：shell.css / design-system.css 不再有 border-radius: 0 !important');
 check(/id="ynMotion"/.test(ynHome) && /noxc-motion-paused/.test(ynHome)
-  && /id="how"/.test(ynHome) && /data-yn-try=/.test(ynHome),
-  '暂停动效 / How it works / Try 示例都在首页');
+  && /data-yn-try=/.test(ynHome + read('src/html/feokFrontHtml.ts'))
+  && /home-features/.test(read('src/html/feokFrontHtml.ts')),
+  '暂停动效 / 真源特性分区 / Try 示例都在首页');
 check(/不发任何查询请求/.test(ynHome), 'Try 示例零接口请求，不增加 D1 读取');
 check(/nodeloc-skin-regression\.ts/.test(read('.github/workflows/deploy.yml')),
   'Material 3 皮肤专项回归进 CI');
