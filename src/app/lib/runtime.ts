@@ -2000,6 +2000,9 @@ export async function mountShell(active, opt: {
 
   // 入场动画
   document.body.classList.add('shell-ready');
+  /* Z.53：会话真源仍是这里的缓存 / /api/auth/me；派发给 UiProvider 订阅，
+     React 组件不再各自重复取用户，也不新增任何请求。 */
+  try { window.dispatchEvent(new CustomEvent('td:session', { detail: me || null })); } catch {}
   return me;
 }
 

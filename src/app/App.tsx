@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useState, type JSX } from 'react';
 import { navigate, bumpPageGeneration } from './lib/runtime';
 import { startI18n } from './lib/i18n';
 import { prefetchRoute } from './lib/prefetch';
+import { UiProvider } from './ui/UiProvider';
+import { RouteBoundary } from './ui/RouteBoundary';
 import LoginPage from './pages/Login';
 import HomePage from './pages/Home';
 import DashboardPage from './pages/Dashboard';
@@ -146,6 +148,8 @@ export default function App() {
   }, [key]);
 
   const Page = ROUTES[key] || HomePage;
-  // key 变化会卸载旧页面：cleanupPage() 清掉旧控制器注册的事件与定时器
-  return <Page key={key} />;
+  // Z.53：统一 UI 状态层 + 路由级错误边界。两者都不接管 i18n / 主题 / 会话的
+  // 既有真源，也不改页面 DOM；key 变化会卸载旧页面（cleanupPage 清事件与定时器），
+  // 同时重置错误边界，不会把上一页的异常带到下一页。
+  return <UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider>;
 }

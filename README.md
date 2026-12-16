@@ -4769,3 +4769,71 @@ iPad 横竖 / iPhone 390 / 320 共 **68 项全过**。
 `<input>` 断言**每个都同时带 `value={}` 与 `onChange`**，锁死接口字段、
 单值兼容、页面区块不丢，并做反向对照；共 58 项。
 全量回归 0 失败，schema 未改。
+
+
+#### Z.53 · 参考 feok-sub 前端架构：共存式地基，不换栈（2026-12-16）
+
+用户给出 [lezi-fun/feok-sub](https://github.com/lezi-fun/feok-sub) 作参照，
+明确「参考前端」。该仓库前端是 **Next.js 16 + React 19 + Tailwind/daisyUI +
+lucide-react + MobX**，App Router 文件式路由，`components/providers.tsx` 用
+React Context 把 `language / theme / session / siteName / t()` 收进 `useUi()`，
+`features/components/ui/` 提供 PageHeader / EmptyState / StatusDot /
+UserAvatar，`components/navigation.tsx` 把工作区与管理后台写成两个数组由
+数据驱动，路由层还有 `error.tsx` / `loading.tsx` / `not-found.tsx` 边界。
+
+本站是 **Cloudflare Workers + D1 + Hono + Vite + React 18**，5 层 CSS 与
+`ROUTES` 映射表都是既有契约，搬 Next.js 等于整体重写（用户没选换栈）。
+所以这轮只落地**架构地基**，全部共存式接入：
+
+- 新增 `src/app/ui/`：`UiProvider.tsx`（Context + `useUi()`）、`atoms.tsx`
+  （四个原子，复用既有 class，零新 CSS / 零新依赖）、`navItems.ts`
+  （由 `SHELL_NAV` 派生分组与英文名）、`RouteBoundary.tsx`（对应
+  error.tsx 的错误边界）、`index.ts` 统一出口
+- **不另起真源**：语言仍由 `i18n.ts`（`terradata_lang` / `setLang`）负责，
+  主题仍由 `MeoyTheme`（`meoy_theme` / `data-theme`）负责，会话仍由
+  `mountShell()` 的缓存 / `/api/auth/me` 负责，站名仍由 `loadBranding()`
+  的 stale-while-revalidate 缓存负责。Provider 只监听 html attribute 变化
+  与 `td:session` 事件，**零额外请求、零第二份 localStorage 键**
+- `runtime.ts` 的 `mountShell()` 在 `return me` 前派发 `td:session`，
+  `App.tsx` 在路由层包一层 `<UiProvider><RouteBoundary key={key}>`；
+  路由表、页面 DOM、5 层 CSS 顺序、液态玻璃注入、既有回归全部不变
+- 切页 key 同时重置错误边界；单个页面组件抛错时给可读错误卡片与重试，
+  不会把整站 React 树一起卸载
+
+**边界**：后端、支付、Zerexa 合作链路、券与已永久化域名一律未动，
+`package.json` 未新增依赖，`schema.sql` 未改。后续新组件可渐进从 `ui/`
+取状态，老页面继续按既有方式工作。
+
+验证：新增 `scripts/frontend-architecture-regression.ts` 并进 CI，
+25 项静态与反向对照（架构五件齐全、真源不被另起、零新请求、路由表 /
+CSS 顺序 / 依赖不变、导航派生唯一真源，四条反向对照断言会真挂）；
+Vite 真实构建与 TypeScript 检查在 CI 内完成。全量回归 0 失败。
+
+
+#### Z.54 · 参考 feok-sub 前端动效层与视口自愈（2026-12-16）
+
+用户明确「都說了前端了」，纠正上一轮把参考项目当成后端/栈参考的偏差。
+这轮把 Z.53 地基真正提交上线，并补上参考前端最有价值的两处运行时设计：
+
+- **`src/app/lib/viewport.ts`**（对应 `app/template.tsx` + `components/providers.tsx`）：
+  导航级进场隔离只用 `lastPath` 比较 `pathname`，监听既有 `navigate()` 派发的
+  `popstate`；查询参数变化、DNS 表单编辑、后台刷新保持既有 DOM 与焦点不被
+  动画重扫。动效默认关闭 / `prefers-reduced-motion` 双链路降级，标记 420ms
+  一次性清理不堆叠。另把参考前端的 **iPad Safari 分屏宽度自愈**搬过来：
+  强制 reflow 后比较布局宽度与视觉宽度，仍不一致才 10 秒内最多 reload 一次；
+  捏合缩放、虚拟键盘、OAuth 回调页跳过，开屏 100/600/1500ms 三次检查。
+- **`src/html/frontendMotionCss.ts`**（对应 `app/motion.css`）：`scroll-padding-top`、
+  tap-highlight、touch-action、移动端 focus 16px 防 iOS 自动放大、`@media (hover)`
+  与 reduced-motion 降级、内容卡片错峰入场。**沿用液态玻璃的注入式做法**，
+  不新增 CSS import —— `health-check` 锁死「样式入口恰好 5 层、形态层最后加载」，
+  这条契约一字未动，删掉注入段即可整体回滚。
+
+**边界**：不换栈、不加依赖、不改路由表 / 页面 DOM / 5 层 CSS 顺序、不动后端、
+支付、Zerexa 合作链路、券与已永久化域名；两个模块都挂在 React 之外全局一次，
+零新增网络请求。Z.53 的 `UiProvider` / 四个原子 / 导航数据层 / 路由错误边界
+随本轮一并上线，页面仍可渐进从 `ui/` 取状态，老页面行为不变。
+
+验证：新增 `scripts/frontend-motion-regression.ts` 并进 CI，29 项静态与反向
+对照（5 层 import 不变、popstate 只认 pathname、双降级、iPad 节流与跳过、
+CSS 精细层、四条反向对照会真挂）；Z.53 架构回归 25 项、Vite 真实构建与
+TypeScript 检查在 CI 内完成。

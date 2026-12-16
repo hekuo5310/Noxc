@@ -272,6 +272,12 @@ jobs:
         run: npx tsx scripts/perpetual-code-regression.ts
       - name: /rewards 券数量交互实拍
         run: python3 scripts/rewards-quantity-render.py
+      # Z.53：参考 feok-sub web-next 的前端架构地基（共存式，不换栈）
+      - name: 前端架构回归
+        run: npx tsx scripts/frontend-architecture-regression.ts
+      # Z.54：参考 feok-sub template.tsx / motion.css / providers.tsx
+      - name: 前端动效层回归
+        run: npx tsx scripts/frontend-motion-regression.ts
       # NodeLoc 能量兑换：真跑 Hono + node:sqlite（同样需要 Node 24）
       - name: NodeLoc 能量兑换回归
         run: npx tsx scripts/energy-regression.ts

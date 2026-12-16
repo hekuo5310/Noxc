@@ -18,6 +18,8 @@ import './styles/oauth.css';
 import './styles/design-system.css';
 import './styles/nodeloc-skin.css';
 import { liquidGlassCss } from '../html/liquidGlassCss';
+import { frontendMotionCss } from '../html/frontendMotionCss';
+import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
    刻意不新增 CSS import —— main.tsx 的 5 层加载顺序与「形态层最后」
@@ -29,6 +31,18 @@ try {
   glassStyle.textContent = liquidGlassCss;
   document.head.appendChild(glassStyle);
 } catch { /* 注入失败时按钮保持原材质，页面功能不受影响 */ }
+
+/* Z.54 · 前端动效与交互精细层（参考 feok-sub 的 motion.css）。
+   同样用注入而非 import：health-check 锁死「样式入口恰好 5 层」，
+   形态层必须最后加载。这一层只在 data-route-arrive 时给内容卡片做错峰
+   进场，动效默认关闭与 prefers-reduced-motion 两条降级链路都不绕过。
+   删掉这一段即可整体回滚，页面功能不受影响。 */
+try {
+  const motionStyle = document.createElement('style');
+  motionStyle.id = 'noxc-frontend-motion';
+  motionStyle.textContent = frontendMotionCss;
+  document.head.appendChild(motionStyle);
+} catch { /* 注入失败时页面保持既有动效口径 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层
@@ -54,3 +68,7 @@ createRoot(host).render(
 /* 欠能量账号的全屏付回闸门：挂在 React 之外，任何页面（含独立页）都生效。
    服务端同时拦功能 API，删掉这一层也绕不过去。 */
 void mountEnergyDebtGate();
+
+/* Z.54：导航级进场隔离 + iPad Safari 分屏宽度自愈，全局只挂一次。
+   监听随卸载清理，零请求、零依赖、不改页面 DOM 结构。 */
+void mountViewportRuntime();
