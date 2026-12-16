@@ -32,7 +32,7 @@ try {
   document.head.appendChild(glassStyle);
 } catch { /* 注入失败时按钮保持原材质，页面功能不受影响 */ }
 
-/* Z.54 · 前端动效与交互精细层（参考 feok-sub 的 motion.css）。
+/* Z.54 · 前端动效与交互精细层（参考 feok-sub 的独立动效样式层）。
    同样用注入而非 import：health-check 锁死「样式入口恰好 5 层」，
    形态层必须最后加载。这一层只在 data-route-arrive 时给内容卡片做错峰
    进场，动效默认关闭与 prefers-reduced-motion 两条降级链路都不绕过。
