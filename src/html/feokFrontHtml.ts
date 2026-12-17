@@ -102,7 +102,9 @@ export const FEOK_FRONT_PATCH: Array<{ from: RegExp; to: string; why: string }> 
       + '<button class="icon-button theme-button" type="button" title="使用浅色主题" aria-label="使用浅色主题"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/>M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41</svg></button>'
       + '<a href="/login" class="mobile-signin">登录</a>',
     why: '手机顶栏的语言 / 主题按钮按 yunamo 门户示范补上，不再只塞在抽屉里' },
-  { from: /href="\/announcements"/g, to: 'href="/dashboard"', why: '本站公告在控制台展示，接到真实页面而非死链' },
+  /* Z.65：公告不再指去 /dashboard，/announcements 已是独立真实页面（同读 /api/config 的 announcement） */
+  { from: /<button class="icon-button theme-button"[\s\S]*?<\/button>/g, to: '',
+    why: '白天模式删了：顶栏 / 抽屉 / 桌面侧栏三处主题切换按钮全部移除，交互由 mountFeokNav 只写 dark' },
   /* 域名健康 / 状态 / 赞助：本站无对应页面，按用户口径除外，从导航移除避免死链 */
   { from: /<a href="\/domain-health"[\s\S]*?<\/a>/g, to: '', why: '域名健康除外：本站无此页，不摆死链' },
   { from: /<a href="\/status"[\s\S]*?<\/a>/g, to: '', why: '状态除外：本站无此页，不摆死链' },

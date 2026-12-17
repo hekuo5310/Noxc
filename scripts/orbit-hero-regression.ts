@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import { buildFeokFront } from '../src/html/feokFrontHtml.ts';
+import { buildFeokNav } from '../src/html/feokNav.ts';
 
 const read = (p: string) => fs.readFileSync(p, 'utf8');
 const ok: string[] = [];
@@ -115,9 +116,11 @@ function main() {
     'C4 · 价格行由 /api/config 的 nlFlatPrice 覆盖，零写死');
   const navCode = read('src/html/feokNav.ts');
   check(navCode.includes('showModal') && navCode.includes('closeDrawer')
-    && navCode.includes('.language-button') && navCode.includes('.theme-button')
+    && navCode.includes('.language-button') && !navCode.includes('const onTheme')
+    && !buildFeokNav().includes('theme-button')
+    && navCode.includes("setAttribute('data-theme', 'dark')")
     && navCode.includes('data-compact') && read('src/app/App.tsx').includes('mountFeokNav'),
-    'C5 · 抽屉 / 语言 / 主题 / 侧栏收起由全站壳统一接回本站交互口径');
+    'C5 · 抽屉 / 语言 / 侧栏收起由全站壳统一接；白天模式已删，只锁 dark（Z.65）');
   check(home.includes('noxc-legacy-hooks') && home.includes('hidden'),
     'C6 · 本站 legacy id / data-* 契约收进隐藏承接区，零视觉');
   check(css.includes('/* ── Z.60 · 本站接线层'),

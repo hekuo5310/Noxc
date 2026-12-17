@@ -22,6 +22,7 @@ import { frontendMotionCss } from '../html/frontendMotionCss';
 import { feokScopedCss, feokNavScopedCss, mobileWorkspaceCss } from '../html/feokFrontCss';
 import { blueOrbitCss } from '../html/blueOrbitCss';
 import { desktopWorkspaceCss } from '../html/desktopWorkspaceCss';
+import { forceDarkCss } from '../html/forceDarkCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -94,6 +95,16 @@ try {
   orbitStyle.textContent = blueOrbitCss;
   document.head.appendChild(orbitStyle);
 } catch { /* 注入失败时首页保持既有真源样式，功能不受影响 */ }
+
+/* Z.65 · 强制黑夜模式：白天模式已删。最后加载，把两套真源令牌锁回 dark，
+   主题切换按钮由导航 patch 移除、mountFeokNav 每次挂载只写 data-theme="dark"。
+   删掉这段（连同 patch / mount 改动）即可回到双主题。 */
+try {
+  const forcedDark = document.createElement('style');
+  forcedDark.id = 'noxc-force-dark';
+  forcedDark.textContent = forceDarkCss;
+  document.head.appendChild(forcedDark);
+} catch { /* 注入失败时保持既有主题，功能不受影响 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层

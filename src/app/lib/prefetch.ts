@@ -44,6 +44,8 @@ const ROUTE_DATA: Record<string, (u: URL) => string[]> = {
   '/admin.html': (u) => ROUTE_DATA['/admin'](u),
   '/checkin': () => ['/api/config', '/api/points/me'],
   '/checkin.html': () => ['/api/config', '/api/points/me'],
+  '/announcements': () => ['/api/config'],
+  '/announcements.html': () => ['/api/config'],
   '/rewards': () => ['/api/config', '/api/redeem/mine', '/api/subdomains'],
   '/rewards.html': () => ['/api/config', '/api/redeem/mine', '/api/subdomains'],
   '/chat': () => ['/api/config', '/api/chat/posts?page=1&q='],

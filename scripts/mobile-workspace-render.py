@@ -43,6 +43,7 @@ INJECT_ORDER = [
     ('src/html/feokFrontCss.ts', 'feokScopedCss'),
     ('src/html/feokFrontCss.ts', 'feokNavScopedCss'),
     ('src/html/feokFrontCss.ts', 'mobileWorkspaceCss'),
+    ('src/html/forceDarkCss.ts', 'forceDarkCss'),
 ]
 
 CHECKS = []
@@ -191,7 +192,10 @@ PROBE = '''() => {
     drawerW: rect('.mobile-sheet')?.w,
     workspace: [...document.querySelectorAll('.sheet-scroll a.sheet-link')].map(a => a.getAttribute('href')),
     deadLinks: [...document.querySelectorAll('.feok-nav-layer a.sheet-link')].filter(a =>
-      /^\\/(status|sponsor|domain-health|announcements|pages\\/)/.test(a.getAttribute('href') || '')).length,
+      /^\\/(status|sponsor|domain-health|pages\\/)/.test(a.getAttribute('href') || '')).length,
+    allThemeBtns: document.querySelectorAll('.theme-button').length,
+    colorScheme: (() => { const e=document.querySelector('.feok-nav-layer'); return e ? getComputedStyle(e).colorScheme : ''; })(),
+    bodyBg: getComputedStyle(document.body).backgroundColor,
   };
 }'''
 
@@ -217,7 +221,7 @@ def main():
         check(d['scroll'] <= d['inner'] + 1, tag + '零横向溢出（%d/%d）' % (d['scroll'], d['inner']))
         check(d['barPos'] == 'sticky' and d['barH'] >= 56,
               tag + '顶栏 sticky 固定且 >= 56px（%s / %s）' % (d['barPos'], d['barH']))
-        check(d['langBtn'] and d['themeBtn'], tag + '顶栏含语言 / 主题开关（示范的 文A中 + 太阳）')
+        check(d['langBtn'] and not d['themeBtn'], tag + '顶栏保留语言开关，白天模式按钮已删（Z.65 强制黑夜）')
         check(d['logoOk'], tag + '顶栏品牌仍是本站 /img/logo.jpg')
         check('概览' in (d['kicker'] or '') and d['titleSize'] >= 30,
               tag + 'kicker「概览」+ 大标题 >= 30px（%s / %spx）' % (d['kicker'], d['titleSize']))
@@ -248,6 +252,10 @@ def main():
         check('tab=dns' in (d['manageHref'] or ''),
               tag + '管理按钮进 /domain 并直接落在 DNS 解析（%s）' % d['manageHref'])
         check(d['deadLinks'] == 0, tag + '导航零死链')
+        check('/announcements' in d['workspace'], tag + '抽屉公告入口指向 /announcements 独立真页')
+        check(d['allThemeBtns'] == 0 and d['colorScheme'] == 'dark' and d['bodyBg'] == 'rgb(8, 11, 20)',
+              tag + '强制黑夜：主题按钮 0 个 / color-scheme dark / 底色 #080b14（%d / %s / %s）'
+              % (d['allThemeBtns'], d['colorScheme'], d['bodyBg']))
         for href in ['/dashboard', '/register', '/whois', '/profile', '/rewards', '/energy', '/docs']:
             check(href in d['workspace'], tag + '抽屉工作区入口 ' + href)
         check(not errors, tag + '零 JS 错误' + (('：' + errors[0][:100]) if errors else ''))

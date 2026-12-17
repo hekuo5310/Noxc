@@ -5279,3 +5279,31 @@ Dashboard.tsx 真实 DOM 骨架与生产注入顺序，在 1440 桌面 / 1180 iP
 390 手机三视口真跑 Chromium，桌面断言四列卡 / 22px 圆角 / sticky 面包屑 /
 筛选器 / 紧凑表格 / 登录态用户卡，手机断言桌面专用元素全隐藏、仍是 Z.62
 那套；`feok-front-render.py` 用 computed style 验证背景层级。
+
+#### Z.65 · 公告页落地 + 强制黑夜模式（2026-12-17）
+
+站长实机截图反馈：「你的公告页面在哪？然后强制黑夜模式 白天模式删了」。
+浅色主题把工作区打成了白底蓝点阵 + 灰卡 + 看不清的浅字；导航「公告」此前被
+接到 `/dashboard`，点了根本不是公告页。
+
+**公告页**：新增 `/announcements` 独立直达页，只读 `/api/config` 的
+`announcement`，与全站每页顶部 `.site-announcement` 横幅同源（管理员在
+「站点设置 → 站点公告」填，改完不用刷新整页）。本站没有公告表 / 发布时间
+字段，所以不编造公告列表、日期、作者，无公告就显示「暂无公告」；公告是
+管理员自填纯文本，React 默认转义。ROUTES、SPA 回落清单、prefetch
+（`/api/config`）、导航「站点 → 公告」四处同源，Z.61 导航回归的死链清单
+同步去掉 `/announcements`。
+
+**强制黑夜**：`FEOK_FRONT_PATCH` 删掉顶栏 / 抽屉 / 桌面侧栏三处
+`.theme-button`；`mountFeokNav` 不再切 light，每次挂载把舞台写死
+`data-theme="dark"`；新增独立层 `forceDarkCss`（`noxc-force-dark`，
+最后注入）隐藏任何残留主题按钮、把 `--bg` 系列与 `--y-*` 两套真源令牌
+无条件锁回 dark、`color-scheme` 锁 dark，并压掉 `:has(light)` 把
+`.feok-nav-stage` 翻白的规则。真源 7 份 CSS 与 fixture 一字未改；
+删掉该注入（连同 patch / mount 改动）即可回到双主题。
+
+验证：`z65-dark-announcements-regression.ts` 26 项进 CI；四组实拍按生产
+注入顺序拼上强制黑夜层，用 computed style 验证「主题按钮 0 个 /
+color-scheme dark / 底色 #080b14」，并新增公告页独立实拍
+（`workspace_announcements.png`），验证 kicker + 大标题、公告全文、
+工作台 22px 圆角卡与导航公告项指向本页。

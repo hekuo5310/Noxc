@@ -44,6 +44,8 @@ INJECT_ORDER = [
     ('src/html/feokFrontCss.ts', 'feokNavScopedCss'),
     ('src/html/feokFrontCss.ts', 'mobileWorkspaceCss'),
     ('src/html/blueOrbitCss.ts', 'blueOrbitCss'),
+    ('src/html/desktopWorkspaceCss.ts', 'desktopWorkspaceCss'),
+    ('src/html/forceDarkCss.ts', 'forceDarkCss'),
 ]
 
 CHECKS = []
@@ -168,7 +170,7 @@ PROBE = r"""() => {
           shell: !!document.querySelector('.feok-nav-layer') && !!document.querySelector('.feok-nav-content'),
           workspace: [...document.querySelectorAll('.feok-nav-layer a.sheet-link')].map(a => a.getAttribute('href')),
           deadLinks: [...document.querySelectorAll('.feok-nav-layer a.sheet-link')].filter(a =>
-            /^\/(status|sponsor|domain-health|announcements|pages\/)/.test(a.getAttribute('href') || '')).length,
+            /^\/(status|sponsor|domain-health|pages\/)/.test(a.getAttribute('href') || '')).length,
           orbitPaths: document.querySelectorAll('.noxc-orbit-track path').length,
           orbitDots: document.querySelectorAll('.noxc-orbit-track circle').length,
           orbitAnim: (() => { const e=document.querySelector('.feok-stage'); return e ? getComputedStyle(e,'::before').animationName : ''; })(),
@@ -176,6 +178,11 @@ PROBE = r"""() => {
           orbitFixed: (() => { const e=document.querySelector('.noxc-orbit-track'); return e ? getComputedStyle(e).position : ''; })(),
           orbitZ: (() => { const e=document.querySelector('.feok-stage'); return e ? getComputedStyle(e,'::before').zIndex : ''; })(),
           heroBg: (() => { const e=document.querySelector('.home-hero'); return e ? getComputedStyle(e).backgroundColor : ''; })(),
+          themeBtns: document.querySelectorAll('.theme-button').length,
+          themeAttr: (document.querySelector('.feok-nav-layer') || {}).getAttribute
+            ? document.querySelector('.feok-nav-layer').getAttribute('data-theme') : '',
+          colorScheme: (() => { const e=document.querySelector('.feok-nav-layer'); return e ? getComputedStyle(e).colorScheme : ''; })(),
+          bodyBg: getComputedStyle(document.body).backgroundColor,
           positive: stage && getComputedStyle(stage).getPropertyValue('--positive').trim(),
           previewBorder: (() => { const e=document.querySelector('.hero-visual button'); return e ? getComputedStyle(e).borderColor : ''; })(),
           heroVisual: box('.hero-visual')};
@@ -297,6 +304,10 @@ def main():
             check(d['logoOk'] and 'logo.jpg' in d['logoSrc'] and 'lezidomain' not in d['logoSrc'],
                   tag + 'logo 用回 Noxc 的 /img/logo.jpg 并已加载（不再抄对方品牌 mark）')
             check(d['deadLinks'] == 0, tag + '导航零死链（%d 个指向不存在路由）' % d['deadLinks'])
+            check('/announcements' in d['workspace'], tag + '公告入口指向 /announcements 独立真页')
+            check(d['themeBtns'] == 0 and d['colorScheme'] == 'dark' and d['bodyBg'] == 'rgb(8, 11, 20)',
+                  tag + '强制黑夜：主题按钮 0 个 / color-scheme dark / 底色 #080b14（%d / %s / %s）'
+                  % (d['themeBtns'], d['colorScheme'], d['bodyBg']))
             for href in ['/dashboard', '/register', '/whois', '/profile', '/rewards', '/energy', '/docs']:
                 check(href in d['workspace'], tag + '工作区入口 ' + href + ' 指向本站真实路由')
             check(len(d['workspace']) >= 12 and d['workspace'].count('/dashboard') >= 1,

@@ -49,6 +49,31 @@ def load_mobile_module():
     return mw
 
 
+def announcements_body(nav, text):
+    """Announcements.tsx 的 Frame 骨架（类名 / id 原样），公告文本取真实 /api/config 同款。"""
+    logo = ROOT / 'public/img/logo.jpg'
+    nav = nav.replace('/img/logo.jpg', logo.as_uri())
+    return ('<body><div class="feok-nav-stage"><div class="feok-nav-layer">' + nav + '</div>'
+            '<div class="feok-nav-content" data-workspace="1"><div class="page-root" data-ready="1">'
+            '<div id="bg"></div><header class="topbar" id="topbar"></header>'
+            '<aside class="sidebar" id="sidebar"></aside>'
+            '<main class="main"><div class="main-in"><div class="wrap td-wrap">'
+            '<div class="td-crumbbar"><div class="td-crumb">工作区 <span>/</span> <b>公告</b></div></div>'
+            '<div class="ws-page-actions"><a class="ws-ghost" href="/dashboard">控制台</a>'
+            '<a class="ws-primary" href="/docs">阅读文档</a></div>'
+            '<div class="welcome td-pagehead" style="--ws-kicker: \'站点\'">'
+            '<img class="w-av" src="/img/avatar/miku-headset.webp" alt="" />'
+            '<div class="w-txt"><div class="w-hi">公告</div>'
+            '<div class="w-sub">站点公告由站长在后台设置，全站每个页面顶部同步显示。</div></div></div>'
+            '<div class="card"><div class="td-cardhead"><h2>当前公告</h2>'
+            '<span class="td-cardhint">SITE ANNOUNCEMENT</span></div>'
+            '<div class="announce-body" data-no-i18n>' + text + '</div></div>'
+            '<div class="card"><div class="td-cardhead"><h2>公告会显示在哪</h2>'
+            '<span class="td-cardhint">SAME SOURCE</span></div><div class="hint">'
+            '此页内容与每页顶部的公告横幅来自同一处（/api/config 的 announcement）。</div></div>'
+            '</div></div></main><div id="toast"></div></div></div></div></body></html>')
+
+
 PROBE = r"""() => {
   const cs = (s, p) => { const e=document.querySelector(s); return e ? getComputedStyle(e)[p||'display'] : null; };
   const pseud = (s, p) => { const e=document.querySelector(s); return e ? getComputedStyle(e,'::before')[p||'content'] : null; };
@@ -80,8 +105,10 @@ PROBE = r"""() => {
 def main():
     mw = load_mobile_module()
     # 生产注入顺序：手机层之后才是 Z.64 桌面层与蓝色星空层
+    mw.INJECT_ORDER = [x for x in mw.INJECT_ORDER if x[1] != 'forceDarkCss']
     mw.INJECT_ORDER.append(('src/html/desktopWorkspaceCss.ts', 'desktopWorkspaceCss'))
     mw.INJECT_ORDER.append(('src/html/blueOrbitCss.ts', 'blueOrbitCss'))
+    mw.INJECT_ORDER.append(('src/html/forceDarkCss.ts', 'forceDarkCss'))
     nav = mw.built_nav()
     body = mw.dashboard_body(nav)
     # Z.64 新增 DOM（与 Dashboard.tsx 一致）
@@ -170,6 +197,44 @@ def main():
             pg.screenshot(path=str(out), full_page=(label != 'mobile'))
             IMAGES.append(str(out))
             pg.close()
+        # 公告页：用真实 /api/config 同款文本，验证独立页在强制黑夜下的呈现
+        text = ('欢迎使用Noxc，站长在线时间：一至四16:00-23:00，五16:00-00:30，'
+                '六09:00-00:30，日09:00-23:00')
+        ann_doc = PREVIEW / 'announcements_fixture.html'
+        ann_doc.write_text(mw.css_head() + announcements_body(nav, text), encoding='utf-8')
+        pg = browser.new_page(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)
+        errors = []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.goto(ann_doc.as_uri())
+        pg.wait_for_timeout(300)
+        d = pg.evaluate(r'''() => ({
+          title: (document.querySelector('.w-hi')||{}).textContent,
+          kicker: (() => { const e=document.querySelector('.welcome'); return e ? getComputedStyle(e,'::before').content : ''; })(),
+          cardRadius: (() => { const e=document.querySelector('.card'); return e ? getComputedStyle(e).borderRadius : ''; })(),
+          bodyText: (document.querySelector('.announce-body')||{}).textContent,
+          bodyColor: (() => { const e=document.querySelector('.announce-body'); return e ? getComputedStyle(e).color : ''; })(),
+          bodyBg: getComputedStyle(document.body).backgroundColor,
+          themeBtns: document.querySelectorAll('.theme-button').length,
+          colorScheme: (() => { const e=document.querySelector('.feok-nav-layer'); return e ? getComputedStyle(e).colorScheme : ''; })(),
+          navHref: (document.querySelector('.desktop-sidebar a[href="/announcements"]')||{}).getAttribute
+            ? document.querySelector('.desktop-sidebar a[href="/announcements"]').getAttribute('href') : '',
+          crumb: (document.querySelector('.td-crumb')||{}).textContent,
+          scroll: document.documentElement.scrollWidth, inner: innerWidth,
+        })''')
+        tag = '[announcements] '
+        check(d['title'] == '公告' and '站点' in (d['kicker'] or ''),
+              tag + '独立公告页有 kicker + 大标题（%s / %s）' % (d['title'], d['kicker']))
+        check(text == (d['bodyText'] or '').strip(), tag + '公告全文来自 /api/config 同款文本，未编造')
+        check(d['cardRadius'] == '22px' and d['navHref'] == '/announcements',
+              tag + '工作台皮肤生效 + 导航公告项指向本页（%s / %s）' % (d['cardRadius'], d['navHref']))
+        check(d['themeBtns'] == 0 and d['colorScheme'] == 'dark' and d['bodyBg'] == 'rgb(8, 11, 20)',
+              tag + '强制黑夜（按钮 %d / %s / %s）' % (d['themeBtns'], d['colorScheme'], d['bodyBg']))
+        check(d['scroll'] <= d['inner'] + 1 and not errors,
+              tag + '零横向溢出、零 JS 错误')
+        out = PREVIEW / 'workspace_announcements.png'
+        pg.screenshot(path=str(out), full_page=True)
+        IMAGES.append(str(out))
+        pg.close()
         browser.close()
     for m in CHECKS:
         if not m['ok']:

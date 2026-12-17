@@ -168,13 +168,10 @@ export function mountFeokNav(root: HTMLElement | null, user: { username?: string
   };
   root.querySelectorAll('.language-button').forEach((b) => on(b, 'click', onLanguage));
 
-  const themeBtns = Array.from(root.querySelectorAll('.theme-button'));
+  /* Z.65：强制黑夜模式。主题切换按钮已从导航 DOM 移除（FEOK_FRONT_PATCH），
+     这里每次挂载都把舞台属性写死 dark，旧缓存或外部脚本写出 light 也会被拉回。 */
   const stage = root.matches('.feok-nav-layer') ? root : root.closest<HTMLElement>('.feok-stage, .feok-nav-stage');
-  const onTheme = () => {
-    const light = stage?.getAttribute('data-theme') === 'light';
-    stage?.setAttribute('data-theme', light ? 'dark' : 'light');
-  };
-  themeBtns.forEach((b) => on(b, 'click', onTheme));
+  stage?.setAttribute('data-theme', 'dark');
 
   const compactBtn = root.querySelector<HTMLElement>('.sidebar-top .icon-button');
   const sidebar = root.querySelector<HTMLElement>('.desktop-sidebar');
