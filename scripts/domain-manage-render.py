@@ -45,6 +45,7 @@ INJECT_ORDER = [
     ('src/html/desktopWorkspaceCss.ts', 'desktopWorkspaceCss'),
     ('src/html/blueOrbitCss.ts', 'blueOrbitCss'),
     ('src/html/forceDarkCss.ts', 'forceDarkCss'),
+    ('src/html/feokMotionCss.ts', 'feokMotionCss'),
 ]
 CHECKS = []
 IMAGES = []

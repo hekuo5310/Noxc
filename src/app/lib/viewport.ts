@@ -26,13 +26,27 @@ export function mountViewportRuntime(): () => void {
   /* ── 1. 导航级进场隔离 ─────────────────────────────────────────── */
   let lastPath: string | undefined;
   let arriveTimer: ReturnType<typeof setTimeout> | undefined;
+  let feokArriveTimer: ReturnType<typeof setTimeout> | undefined;
   const onNavigate = () => {
     const path = window.location.pathname;
     const changed = lastPath !== undefined && lastPath !== path;
     lastPath = path;
     const root = document.documentElement;
-    if (!changed || root.getAttribute('data-motion') === 'paused') return;
+    if (!changed) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    /* Z.67：feok 舞台 / 工作区的导航进场，独立于历史「动效默认关闭」闸门。
+       上游 template.tsx 只在 navigation commits 播一次，query 变化、DNS 表单
+       编辑、后台刷新都保持既有 DOM 与焦点 —— 这里同样只比较 pathname。
+       单独一个标记，旧皮肤动效仍按 data-motion="paused" 全停，互不干扰。 */
+    if (feokArriveTimer) clearTimeout(feokArriveTimer);
+    root.setAttribute('data-feok-arrive', '');
+    feokArriveTimer = setTimeout(() => {
+      root.removeAttribute('data-feok-arrive');
+      feokArriveTimer = undefined;
+    }, 420);
+
+    if (root.getAttribute('data-motion') === 'paused') return;
     /* 不堆叠动画：先清掉上一段，再挂一次性标记 */
     if (arriveTimer) clearTimeout(arriveTimer);
     root.setAttribute('data-route-arrive', '');
@@ -80,6 +94,7 @@ export function mountViewportRuntime(): () => void {
 
   return () => {
     if (arriveTimer) clearTimeout(arriveTimer);
+    if (feokArriveTimer) clearTimeout(feokArriveTimer);
     if (resizeTimer) clearTimeout(resizeTimer);
     window.removeEventListener('popstate', onNavigate);
     window.removeEventListener('resize', onResize);
@@ -88,5 +103,6 @@ export function mountViewportRuntime(): () => void {
     window.visualViewport?.removeEventListener('resize', onResize);
     loadChecks.forEach(clearTimeout);
     document.documentElement.removeAttribute('data-route-arrive');
+    document.documentElement.removeAttribute('data-feok-arrive');
   };
 }

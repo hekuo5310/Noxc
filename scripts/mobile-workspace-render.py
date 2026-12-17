@@ -44,6 +44,7 @@ INJECT_ORDER = [
     ('src/html/feokFrontCss.ts', 'feokNavScopedCss'),
     ('src/html/feokFrontCss.ts', 'mobileWorkspaceCss'),
     ('src/html/forceDarkCss.ts', 'forceDarkCss'),
+    ('src/html/feokMotionCss.ts', 'feokMotionCss'),
 ]
 
 CHECKS = []

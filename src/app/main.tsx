@@ -23,6 +23,7 @@ import { feokScopedCss, feokNavScopedCss, mobileWorkspaceCss } from '../html/feo
 import { blueOrbitCss } from '../html/blueOrbitCss';
 import { desktopWorkspaceCss } from '../html/desktopWorkspaceCss';
 import { forceDarkCss } from '../html/forceDarkCss';
+import { feokMotionCss } from '../html/feokMotionCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -105,6 +106,16 @@ try {
   forcedDark.textContent = forceDarkCss;
   document.head.appendChild(forcedDark);
 } catch { /* 注入失败时保持既有主题，功能不受影响 */ }
+
+/* Z.67 · 照抄上游动效样式表的动效体系：只把 feok 舞台 / 导航层 / 工作区
+   从「动效默认关闭」的闸门里豁免，旧皮肤那套花瓣 / 猫爪 / hover 过渡仍全停。
+   纯 CSS、零 JS、零请求，不进就绪门控；删掉这段即可回到全站无动画。 */
+try {
+  const feokMotion = document.createElement('style');
+  feokMotion.id = 'noxc-feok-motion';
+  feokMotion.textContent = feokMotionCss;
+  document.head.appendChild(feokMotion);
+} catch { /* 注入失败时保持既有动效口径，功能不受影响 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层

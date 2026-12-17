@@ -6,6 +6,10 @@
 /img/*
   Cache-Control: public, max-age=604800
 
+# Z.67：首页蓝色星球图 549KB，是最大的静态资源，重复访问不该再回源
+/brand/*
+  Cache-Control: public, max-age=604800
+
 /favicon.ico
   Cache-Control: public, max-age=604800
 

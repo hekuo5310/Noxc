@@ -109,6 +109,7 @@ def main():
     mw.INJECT_ORDER.append(('src/html/desktopWorkspaceCss.ts', 'desktopWorkspaceCss'))
     mw.INJECT_ORDER.append(('src/html/blueOrbitCss.ts', 'blueOrbitCss'))
     mw.INJECT_ORDER.append(('src/html/forceDarkCss.ts', 'forceDarkCss'))
+    mw.INJECT_ORDER.append(('src/html/feokMotionCss.ts', 'feokMotionCss'))
     nav = mw.built_nav()
     body = mw.dashboard_body(nav)
     # Z.64 新增 DOM（与 Dashboard.tsx 一致）
@@ -234,6 +235,31 @@ def main():
         out = PREVIEW / 'workspace_announcements.png'
         pg.screenshot(path=str(out), full_page=True)
         IMAGES.append(str(out))
+
+        # Z.67：工作区导航进场 + reduced-motion 降级，真跑 computed style
+        d2 = pg.evaluate(r'''() => {
+          const root=document.documentElement; root.setAttribute('data-feok-arrive','');
+          const card=document.querySelector('.feok-nav-content .card');
+          const main=document.querySelector('.feok-nav-content .page-root .main');
+          const r={
+            card: card ? getComputedStyle(card).animationName : '',
+            main: main ? getComputedStyle(main).animationName : '',
+            paused: root.getAttribute('data-motion'),
+          };
+          root.removeAttribute('data-feok-arrive'); return r;
+        }''')
+        check('content-in' in (d2['card'] or ''),
+              tag + '导航提交时工作区卡片错峰进场（%s）' % d2['card'])
+        check('page-arrive' in (d2['main'] or ''),
+              tag + '导航提交时内容区 page-arrive 进场（%s）' % d2['main'])
+        pg.emulate_media(reduced_motion='reduce')
+        pg.evaluate("() => document.documentElement.setAttribute('data-feok-arrive','')")
+        d3 = pg.evaluate(r'''() => {
+          const card=document.querySelector('.feok-nav-content .card');
+          return card ? getComputedStyle(card).animationName : '';
+        }''')
+        check((d3 or 'none') == 'none',
+              tag + 'reduced-motion 全量降级，卡片动画归零（%s）' % d3)
         pg.close()
         browser.close()
     for m in CHECKS:

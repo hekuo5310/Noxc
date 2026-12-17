@@ -5330,3 +5330,42 @@ width:100%; height:100%` 让 cover 生效，撤掉 blur 与压暗，透明度提
 亮部 B>G>R、两份图字节一致、img 尺寸规则与背景层都在；首页实拍新增
 computed style 断言「opacity≥.9 / backdrop=none / 文件名不变」，桌面与手机
 实拍里蓝色地平线弧光、域名预览、hello-world.noxc.uk 按钮都回到卡中。
+
+#### Z.67 · 照抄 feok 动效体系 + 加载性能口径（2026-12-17）
+
+站长反馈 feok.uk「加载速度很快，而且还有一些动画」。用 token 拉上游 HEAD、
+分支与提交 diff 核对：前端最后一次改动是 `61591b55`，本地 10 份 fixture 与
+上游 blob SHA 逐字节相同，没有需要同步的 CSS 或组件；最新 `990e651e` 是 Go
+后端的 VirusTotal 每日限频，本站无 scanner 模块可搬。
+
+**上游「快」与「动画」的真因**：`next.config.ts` 的 fingerprinted assets
+immutable + 账户路由 no-store（`check-cache.mjs` 验证）+ `output:standalone`，
+导航只提交一次 ViewTransition；`app/motion.css` 与 `template.tsx` 把动画收成
+「只在导航提交时进场、hover 只给真指针设备、按压缩放 0.965、内容卡 45/90ms
+错峰、reduced-motion 全量降级」。不靠重跑动画撑速度。
+
+**本站问题**：真源 7 份 CSS（含同名关键帧 `page-arrive / content-in / settle /
+reveal / admin-enter`）早已 scoped 进 `feokFrontCss.ts`，却被历史决策
+「动效默认关闭」的 `html[data-motion="paused"] * { animation:none !important }`
+全部压掉。直接放开全局会把当年「网站太卡、动画太多」的花瓣 / 猫爪 / 几十条
+hover 过渡一起放回来。
+
+修复：新增独立层 `feokMotionCss`（`noxc-feok-motion`，最后注入），只把
+**feok 舞台 / 导航层 / 工作区内容区** 从闸门里豁免，动画名、时长、缓动、
+错峰延迟逐条照抄上游与 `blueOrbitCss` 原值；旧皮肤暂停口径一字不动。
+`viewport.ts` 新增 `data-feok-arrive`，只在 pathname 提交时挂 420ms，
+query 变化 / 表单编辑 / 后台刷新不动 DOM 与焦点，独立于历史 paused 闸门；
+reduced-motion 块用更高特异性，避免「paused + 系统减少动效」绕过降级。
+纯 CSS、零 JS、零请求，不进就绪门控；删掉注入即可回到全站无动画。
+
+**性能口径**：`public/_headers` 补 `/brand/*` 长缓存（549KB 蓝色星球图不再
+重复回源），`/assets/*` 仍 immutable；SPA 外壳改 `private, no-store` +
+`CDN-Cache-Control: no-store`，照抄上游账户路由口径，防止 OAuth 回调后浏览器
+拿回旧控制台壳。只有一份小 HTML 回源，不拖慢重复访问。原有 800ms 就绪门控、
+共享 GET、预取、`/api/config` 60s 缓存全部不动。
+
+验证：`z67-motion-regression.ts` 32 项进 CI；首页实拍显式模拟生产默认
+`data-motion="paused"`，用 computed style 验证舞台光晕 / 星点 / 星轨 / 入场
+动画照跑、旧皮肤动画仍为 none；工作区实拍挂 `data-feok-arrive` 验证卡片
+`content-in`、内容区 `page-arrive`，再 `emulate_media(reduced_motion='reduce')`
+验证动画归零。五组实拍按生产注入顺序拼上动效层，本地 58 套回归零失败。

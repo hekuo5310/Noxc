@@ -318,6 +318,9 @@ jobs:
       # Z.66：蓝色星球图（像素级色相）+ 预览卡可见度
       - name: Z.66 蓝色星球与预览卡检查
         run: python3 scripts/z66-blue-planet-check.py
+      # Z.67：照抄 feok 动效体系 + 加载性能口径
+      - name: Z.67 动效与加载性能回归
+        run: node --experimental-strip-types scripts/z67-motion-regression.ts
       # 1440 桌面 / 1180 iPad 横屏 / 390 手机三视口实拍，有 Chromium 才跑
       - name: 电脑 / iPad / 手机工作区实拍
         run: python3 scripts/desktop-workspace-render.py

@@ -582,7 +582,14 @@ app.all('*', async (c) => {
   if (path.startsWith('/docs/')) return docsAsset(c, reqUrl.pathname);
   if (SPA_PATHS.has(path) || SPA_PATHS.has(path + '.html')) {
     const url = new URL('/', c.req.url);
-    return c.env.ASSETS.fetch(new Request(url, c.req.raw));
+    const shell = await c.env.ASSETS.fetch(new Request(url, c.req.raw));
+    /* Z.67：照抄 feok-sub next.config.ts 的账户路由口径。HTML 外壳只有一份、
+       带内容 hash 的 /assets/* 仍 immutable，所以 no-store 不会拖慢重复访问，
+       却能避免 OAuth 回调后浏览器拿回旧控制台壳、显示出上一登录态的页面。 */
+    const res = new Response(shell.body, shell);
+    res.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
+    res.headers.set('CDN-Cache-Control', 'no-store');
+    return res;
   }
   return c.env.ASSETS.fetch(c.req.raw);
 });

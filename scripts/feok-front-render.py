@@ -46,6 +46,7 @@ INJECT_ORDER = [
     ('src/html/blueOrbitCss.ts', 'blueOrbitCss'),
     ('src/html/desktopWorkspaceCss.ts', 'desktopWorkspaceCss'),
     ('src/html/forceDarkCss.ts', 'forceDarkCss'),
+    ('src/html/feokMotionCss.ts', 'feokMotionCss'),
 ]
 
 CHECKS = []
@@ -92,7 +93,7 @@ def css_head():
                      for i, p in enumerate(CSS_ORDER))
     injected = ''.join('<style data-inject="%s">\n%s\n</style>\n' % (name, raw_const(p, name))
                        for p, name in INJECT_ORDER)
-    return ('<!doctype html><html class="page-store" data-skin="doc" lang="zh-CN"><head>'
+    return ('<!doctype html><html class="page-store" data-skin="doc" lang="zh-CN" data-motion="paused"><head>'
             '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             + layers + injected + '</head>')
 
@@ -189,7 +190,13 @@ PROBE = r"""() => {
           planetBackdrop: (() => { const e=document.querySelector('.hero-visual'); return e ? getComputedStyle(e).backdropFilter : ''; })(),
           planetSrc: (document.querySelector('.hero-visual img') || {}).getAttribute
             ? document.querySelector('.hero-visual img').getAttribute('src') : '',
-          heroVisual: box('.hero-visual')};
+          heroVisual: box('.hero-visual'),
+          haloAnim: (() => { const e=document.querySelector('.feok-stage'); return e ? getComputedStyle(e,'::before').animationName : ''; })(),
+          starAnim2: (() => { const e=document.querySelector('.feok-stage'); return e ? getComputedStyle(e,'::after').animationName : ''; })(),
+          trackAnim: (() => { const e=document.querySelector('.noxc-orbit-track'); return e ? getComputedStyle(e).animationName : ''; })(),
+          heroCopyAnim: (() => { const e=document.querySelector('.home-hero .hero-copy'); return e ? getComputedStyle(e).animationName : ''; })(),
+          oldSkinAnim: (() => { const e=document.querySelector('#bg') || document.querySelector('.rv-page'); return e ? getComputedStyle(e).animationName : 'none'; })(),
+          pausedAttr: (document.documentElement.getAttribute('data-motion')||'')};
 }"""
 
 
@@ -287,6 +294,14 @@ def main():
                   tag + '星光在背景层（星轨 fixed / 舞台伪元素 z-index=%s）' % (d['orbitZ']))
             check(d['heroBg'] in ('rgba(0, 0, 0, 0)', 'transparent'),
                   tag + '首屏 hero 背景透明，背景星空能透出来（%s）' % d['heroBg'])
+            check(d['pausedAttr'] == 'paused' and 'orbitHalo' in (d['haloAnim'] or '')
+                  and 'orbitDrift' in (d['starAnim2'] or '') and 'orbitDrift' in (d['trackAnim'] or '')
+                  and 'orbitEnter' in (d['heroCopyAnim'] or ''),
+                  tag + '生产默认动效关闭下 feok 舞台动画照跑（光晕 %s / 星点 %s / 星轨 %s / 入场 %s）'
+                  % (d['haloAnim'], d['starAnim2'], d['trackAnim'], d['heroCopyAnim']))
+            check((d['oldSkinAnim'] or 'none') == 'none',
+                  tag + '旧皮肤历史动效仍全停，不把「动画太多」放回来（%s）' % d['oldSkinAnim'])
+
             check(d['positive'] in ('#83b5ff', '#7ab8ff') and '168, 199, 250' not in str(d['positive']),
                   tag + '状态色是蓝不是青绿（%s）' % d['positive'])
             check(d['previewBorder'] and ('74, 110, 168' in d['previewBorder'] or '#4a6ea8' in d['previewBorder']),
