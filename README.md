@@ -5197,3 +5197,39 @@ fixture 同步成单个「管理」按钮。
 `mountDomainAdmin()` 真源码片段抽出（只清 TS 注解）注入 390x844 Chromium，
 真点释放 → 输错禁用 → 输对启用 → DELETE `/api/subdomains/1` → 回 /dashboard，
 并反向验证接口失败不跳页、按钮恢复，出 3 张实拍。
+
+#### Z.63 · 抽屉自动收起、蓝色动态星空、域名操作聚合（2026-12-17）
+
+站长实拍连问：「你側邊欄按完頁面不會自動收起？」「你的那個星空去哪了？」
+「而且我要是藍色的，不是綠色」，并要求「把域名的 dns 記錄和釋放那些聚成
+一個按鈕，按進去可以改 dns 和刪除域名」。上一轮 Z.60 换 feok 真源后，
+首屏只剩一张静态 planet-horizon 大图，之前 yunamo 的星轨 / 光晕 / 错峰呼吸
+被撤掉；手机端那张图被拉成 900px 竖长黑框；预览按钮与 positive 状态色是青绿。
+
+**抽屉**：`mountFeokNav` 补上 site-shell.tsx 里 `<nav onClick={if closest('a')
+close()}>` 的行为 —— 点抽屉里任意导航项就 `closeDrawer()`，aria-expanded 同步
+复位。实拍脚本从 `src/html/feokNav.ts` 抽出 mountFeokNav、strip 掉 TS 注解后
+注入真实 Chromium，真点「菜单 → 工作区导航项」，断言 dialog 收起，不是静态
+字符串假绿。
+
+**蓝色星空**：新增独立层 `src/html/blueOrbitCss.ts`（main.tsx 以
+`noxc-blue-orbit` 注入，删掉即回到静态首页）。`FEOK_FRONT_PATCH` 显式往真源
+hero 注入蓝色星轨 SVG（3 条贝塞尔轨道 + 3 个信号点）；CSS 叠上蓝色径向光晕
+呼吸、星点阵漂浮 / 闪烁、信号点脉动、首屏错峰入场，reduced-motion 全降级。
+手机端 hero-visual 限高 190–220px、object-fit: cover，星空铺满首屏。青绿
+`--positive` / 预览按钮绿边 `#4d7774` / 墨绿底 `#102225ed` 在注入层与接线层
+双双覆盖成蓝（`#83b5ff` / `#4a6ea8` / `#0d1a33ed`），不把 yunamo 的
+`#3ee6b4` 带回来；feok 真源 7 份 CSS 与 fixture 一字未改。
+
+**域名操作聚合**：dashboard 列表一行原本最多 4 颗按钮（续期 / DNS 记录 /
+合作方控制台 / 释放），现在正常域名只剩一颗「管理」→ `/domain?id=X&tab=dns`，
+进来直接落在「DNS 解析」；改记录 / NS 委派 / 续期走页内标签与快捷操作；释放
+域名与对方控制台收进侧栏「域名管理」卡片，确认要手输完整 fqdn 防手机误触，
+`DELETE /api/subdomains/:id` 仍会清 DNS 记录、合作方域名与本地行。被驳回的
+申请没有 DNS 可管，保留单颗「移除」，行为不变。
+
+验证：`z63-front-regression.ts` 23 项 + `domain-manage-regression.ts`（域名聚合
+专项）进 CI；`feok-front-render.py` 真跑蓝色星轨 / 动效 / 蓝色 computed style
+与抽屉自动收起，`domain-manage-render.py` 用仓库里的 `mountDomainAdmin` 真源码
+实拍聚合后的操作列与删除链路；`mobile-workspace-render.py` 同步成单个「管理」
+按钮。本地 56 个回归脚本零显式失败。

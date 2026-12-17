@@ -47,6 +47,12 @@ export function mountFeokNav(root: HTMLElement | null, user: { username?: string
   on(drawer, 'click', ((e: Event) => { if (e.target === drawer) closeDrawer(); }) as EventListener);
   on(drawer, 'close', (() => menuTrigger?.setAttribute('aria-expanded', 'false')) as EventListener);
 
+  /* site-shell.tsx 的 <nav onClick={if closest('a') close()}>：
+     点抽屉里任意导航项后自动收起，不再停在原地挡着页面。 */
+  on(root.querySelector('.sheet-scroll'), 'click', ((e: Event) => {
+    if ((e.target as Element | null)?.closest?.('a')) closeDrawer();
+  }) as EventListener);
+
   const onLanguage = () => {
     try {
       const cur = localStorage.getItem('terradata_lang') === 'en' ? 'en' : 'zh';

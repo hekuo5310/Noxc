@@ -3683,7 +3683,7 @@ html body .feok-stage .examples button {
   font: .75rem var(--geist-mono), monospace !important;
   color: var(--muted) !important;
 }
-/* globals.css: .hero-visual button */
+/* globals.css: .hero-visual button（Z.63 青绿改蓝） */
 html body .feok-stage .hero-visual button {
   display: inline-flex !important;
   align-items: center !important;
@@ -3693,10 +3693,10 @@ html body .feok-stage .hero-visual button {
   min-height: 58px !important;
   margin-block: 9px !important;
   padding: 8px 15px !important;
-  border: 1px solid #4d7774 !important;
+  border: 1px solid #4a6ea8 !important;
   border-radius: 12px !important;
-  background: #102225ed !important;
-  color: #f2fffc !important;
+  background: #0d1a33ed !important;
+  color: #eaf2ff !important;
   font: clamp(.8rem, 1.6vw, 1.2rem) var(--geist-mono), monospace !important;
   text-align: left !important;
 }

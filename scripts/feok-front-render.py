@@ -43,6 +43,7 @@ INJECT_ORDER = [
     ('src/html/feokFrontCss.ts', 'feokScopedCss'),
     ('src/html/feokFrontCss.ts', 'feokNavScopedCss'),
     ('src/html/feokFrontCss.ts', 'mobileWorkspaceCss'),
+    ('src/html/blueOrbitCss.ts', 'blueOrbitCss'),
 ]
 
 CHECKS = []
@@ -166,7 +167,14 @@ PROBE = r"""() => {
           shell: !!document.querySelector('.feok-nav-layer') && !!document.querySelector('.feok-nav-content'),
           workspace: [...document.querySelectorAll('.feok-nav-layer a.sheet-link')].map(a => a.getAttribute('href')),
           deadLinks: [...document.querySelectorAll('.feok-nav-layer a.sheet-link')].filter(a =>
-            /^\/(status|sponsor|domain-health|announcements|pages\/)/.test(a.getAttribute('href') || '')).length};
+            /^\/(status|sponsor|domain-health|announcements|pages\/)/.test(a.getAttribute('href') || '')).length,
+          orbitPaths: document.querySelectorAll('.noxc-orbit-track path').length,
+          orbitDots: document.querySelectorAll('.noxc-orbit-track circle').length,
+          orbitAnim: (() => { const e=document.querySelector('.home-hero'); return e ? getComputedStyle(e,'::before').animationName : ''; })(),
+          starAnim: (() => { const e=document.querySelector('.home-hero'); return e ? getComputedStyle(e,'::after').animationName : ''; })(),
+          positive: stage && getComputedStyle(stage).getPropertyValue('--positive').trim(),
+          previewBorder: (() => { const e=document.querySelector('.hero-visual button'); return e ? getComputedStyle(e).borderColor : ''; })(),
+          heroVisual: box('.hero-visual')};
 }"""
 
 
@@ -175,6 +183,27 @@ def lum(rgb):
     if len(m) < 3:
         return -1
     return (0.2126 * float(m[0]) + 0.7152 * float(m[1]) + 0.0722 * float(m[2])) / 255
+
+
+def nav_mount_iife():
+    """把 src/html/feokNav.ts 的 mountFeokNav 原样 strip 类型后注入浏览器真跑。
+
+    静态断言只证明字符串存在；这里在真实 Chromium 里点菜单、点导航项，
+    验证抽屉确实自动收起（Z.63 站长反馈的那一处）。
+    """
+    src = (ROOT / 'src/html/feokNav.ts').read_text(encoding='utf-8')
+    fn = src[src.index('export function mountFeokNav'):]
+    fn = fn.replace('export function mountFeokNav', 'function mountFeokNav')
+    fn = re.sub(r'\(root: HTMLElement \| null, user: \{[^}]*\} \| null = null\): \(\) => void \{',
+                '(root, user = null) {', fn)
+    fn = fn.replace('const off: Array<() => void> = [];', 'const off = [];')
+    fn = re.sub(r'\(el: Element \| null, type: string, fn: EventListener\)', '(el, type, fn)', fn)
+    fn = re.sub(r'(querySelector|querySelectorAll|closest)<[^>]+>', r'\1', fn)
+    fn = re.sub(r'\(e\.target as Element \| null\)', '(e.target)', fn)
+    fn = re.sub(r'\s+as EventListener', '', fn)
+    fn = re.sub(r'\(e: Event\)', '(e)', fn)
+    assert ': ' not in fn.split('\n')[0], '函数签名仍有 TS 类型注解'
+    return fn.rstrip() + '\nwindow.__FeokNav = { mountFeokNav };\n'
 
 
 def main():
@@ -228,6 +257,17 @@ def main():
             check(d['stageBg'] == 'rgb(8, 11, 20)' and d['accent'] == '#83b5ff',
                   tag + '真源令牌生效：--bg #080b14 / --accent #83b5ff（%s / %s）' % (d['stageBg'], d['accent']))
             check(d['imgOk'], tag + '品牌星球图已加载')
+            check(d['orbitPaths'] >= 3 and d['orbitDots'] >= 3,
+                  tag + '蓝色星轨已叠回 hero（%d 条轨道 / %d 个信号点）' % (d['orbitPaths'], d['orbitDots']))
+            check('orbitHalo' in (d['orbitAnim'] or '') and 'orbitDrift' in (d['starAnim'] or ''),
+                  tag + '光晕呼吸 / 星点漂浮动效生效（%s / %s）' % (d['orbitAnim'], d['starAnim']))
+            check(d['positive'] in ('#83b5ff', '#7ab8ff') and '168, 199, 250' not in str(d['positive']),
+                  tag + '状态色是蓝不是青绿（%s）' % d['positive'])
+            check(d['previewBorder'] and ('74, 110, 168' in d['previewBorder'] or '#4a6ea8' in d['previewBorder']),
+                  tag + '预览按钮边框已由绿改蓝（%s）' % d['previewBorder'])
+            if label == 'mobile':
+                check(d['heroVisual'] and d['heroVisual']['h'] <= 225,
+                      tag + '手机端星球图不再拉成竖长黑框（%spx）' % (d['heroVisual'] or {}).get('h'))
             check(d['capabilities'] and d['footer'] and d['stats'] == 2,
                   tag + 'capabilities / footer / 本站统计接线都在')
             for key in d['ids']:
@@ -251,6 +291,23 @@ def main():
                 check(href in d['workspace'], tag + '工作区入口 ' + href + ' 指向本站真实路由')
             check(len(d['workspace']) >= 12 and d['workspace'].count('/dashboard') >= 1,
                   tag + '导航共 %d 项，工作区分组已补齐' % len(d['workspace']))
+            if label == 'mobile':
+                pg.add_script_tag(content=nav_mount_iife())
+                r = pg.evaluate('''() => {
+                  const root = document.querySelector('.feok-nav-layer');
+                  window.__FeokNav.mountFeokNav(root, {username:'tester', email:'t@example.com'});
+                  const dlg = document.querySelector('#site-drawer');
+                  const trigger = document.querySelector('.mobile-bar > .menu-trigger');
+                  trigger.click();
+                  const opened = dlg.open;
+                  const a = document.querySelector('.sheet-scroll a[href="/whois"]');
+                  a.addEventListener('click', e => e.preventDefault(), {once:true});
+                  a.click();
+                  return {opened, closed: !dlg.open, aria: trigger.getAttribute('aria-expanded')};
+                }''')
+                check(r['opened'] and r['closed'] and r['aria'] == 'false',
+                      tag + '点抽屉导航项后自动收起（真跑 mountFeokNav：打开=%s / 已收起=%s / aria=%s）'
+                      % (r['opened'], r['closed'], r['aria']))
             check(not errors, tag + '零 JS 错误' + (('：' + errors[0][:100]) if errors else ''))
 
             out = PREVIEW / ('feok_front_%s.png' % label)

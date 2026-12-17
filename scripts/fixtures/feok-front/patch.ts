@@ -45,6 +45,15 @@ export const FEOK_FRONT_PATCH: Array<{ from: RegExp; to: string; why: string }> 
     to: workspaceHtml + '$1', why: '侧栏在「首页」之后补上本站工作区入口（仪表盘 / 注册 / 查询 / 资料 / 奖励 / 能量），不抢首页首位' },
   { from: /(<a href="\/" class="sheet-link" title="返回首页"[\s\S]*?<\/a>)/g,
     to: '$1' + workspaceHtml, why: '手机抽屉在「返回首页」之后补上同一组工作区入口，两边不漂移' },
+  /* Z.63：蓝色动态星轨叠回真源 hero（星空不能只剩一张静态大图） */
+  { from: /(<figure class="hero-visual">)/g,
+    to: '<svg class="noxc-orbit-track" viewBox="0 0 1440 840" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+      + '<path d="M-80 620C240 470 520 760 880 520s420-330 680-250"/>'
+      + '<path d="M-80 720C280 600 620 820 980 610s380-280 620-210" opacity=".6"/>'
+      + '<path d="M-80 520C200 380 500 620 860 400s450-260 700-190" opacity=".45"/>'
+      + '<circle cx="360" cy="575" r="2"/><circle cx="880" cy="520" r="2"/><circle cx="1260" cy="330" r="2"/>'
+      + '</svg>$1',
+    why: '蓝色星轨 + 信号点叠回真源 hero，动效由 blueOrbitCss 提供；真源结构其它部分不动' },
   { from: /(<ul class="container">[\s\S]*?<\/ul>)/g,
     to: '$1\n<div class="noxc-extras" id="siteStats" aria-label="站点数据"><div class="noxc-price-line"><b id="feokPrice">10 NL</b> / 个 · NodeLoc 能量支付</div></div>',
     why: '本站价格行接在真源 capabilities 之后，值由 /api/config 的 nlFlatPrice 覆盖' },

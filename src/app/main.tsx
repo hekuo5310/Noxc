@@ -20,6 +20,7 @@ import './styles/nodeloc-skin.css';
 import { liquidGlassCss } from '../html/liquidGlassCss';
 import { frontendMotionCss } from '../html/frontendMotionCss';
 import { feokScopedCss, feokNavScopedCss, mobileWorkspaceCss } from '../html/feokFrontCss';
+import { blueOrbitCss } from '../html/blueOrbitCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -72,6 +73,16 @@ try {
   mobileStyle.textContent = mobileWorkspaceCss;
   document.head.appendChild(mobileStyle);
 } catch { /* 注入失败时保持既有手机布局，功能不受影响 */ }
+
+/* Z.63 · 蓝色动态星空（星轨 / 光晕 / 星点错峰呼吸）叠回首页真源舞台。
+   用户要蓝色不要绿色，这一层同时把青绿状态色与预览按钮覆盖成蓝。
+   只作用于 .feok-stage，删掉这段即可回到静态首页。 */
+try {
+  const orbitStyle = document.createElement('style');
+  orbitStyle.id = 'noxc-blue-orbit';
+  orbitStyle.textContent = blueOrbitCss;
+  document.head.appendChild(orbitStyle);
+} catch { /* 注入失败时首页保持既有真源样式，功能不受影响 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层
