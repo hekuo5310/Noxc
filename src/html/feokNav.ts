@@ -40,6 +40,19 @@ export function mountFeokNav(root: HTMLElement | null, user: { username?: string
   const signedIn = !!user;
   if (!root) return () => {};
   const off: Array<() => void> = [];
+  const on = (el: Element | null, type: string, fn: EventListener) => {
+    if (!el) return;
+    el.addEventListener(type, fn);
+    off.push(() => el.removeEventListener(type, fn));
+  };
+  /* Z.70：logo 若被后台设置的失效地址覆盖或旧缓存指向不存在的文件，
+     直接隐藏破图占位符，只留「Noxc」文字，不出现浏览器破图图标。 */
+  root.querySelectorAll<HTMLImageElement>('[data-logo-img]').forEach((img) => {
+    const hide = () => { img.style.display = 'none'; };
+    if (img.complete && img.naturalWidth === 0) hide();
+    on(img, 'error', hide as EventListener);
+  });
+
   /* Z.69：管理后台分组只在管理员登录态显示。初始 HTML 带 hidden + inline
      display:none，authProbe 回来后这里解开；普通用户与未登录绝不可见。 */
   const isAdmin = user?.role === 'admin';
@@ -47,11 +60,6 @@ export function mountFeokNav(root: HTMLElement | null, user: { username?: string
     if (isAdmin) { el.removeAttribute('hidden'); el.style.display = ''; }
     else { el.setAttribute('hidden', ''); el.style.display = 'none'; }
   });
-  const on = (el: Element | null, type: string, fn: EventListener) => {
-    if (!el) return;
-    el.addEventListener(type, fn);
-    off.push(() => el.removeEventListener(type, fn));
-  };
   const drawer = root.querySelector<HTMLDialogElement>('#site-drawer');
   const menuTrigger = root.querySelector<HTMLElement>('.mobile-bar > .menu-trigger');
   const closeTrigger = root.querySelector<HTMLElement>('.sheet-top .menu-trigger');

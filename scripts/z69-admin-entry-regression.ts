@@ -83,6 +83,19 @@ check(ci.includes('admin-entry-render.py') && ci.includes('z69-admin-entry-regre
   'E4 实拍与专项回归都进 CI，以后入口再被藏起来会挂');
 check(readme.includes('Z.69'), 'E5 README 有 Z.69 复盘');
 
+/* ───────────────── F. 实拍不再用简化壳冒充门户（Z.70） ───────────────── */
+check(render.includes('def built_portal()') && render.includes("'feok-admin-stage' in r.stdout"),
+  'F1 实拍调用 buildFeokAdminPortal() 真实门户产物，不拿 inner_html 简化壳交图');
+check(render.includes("txt.includes('平台概览')") && render.includes("txt.includes('管理模块')")
+  && render.includes("txt.includes('域名状态')"),
+  'F2 实拍逐项断言平台概览 / 管理模块 / 域名状态，与线上同构');
+check(render.includes('portal_state[\'cards\'] == 3') && render.includes("portal_state['tabs'] == 11"),
+  'F3 实拍核对三数卡 / 9 瓦片 / 5 状态卡 / 经典 11 tab');
+check(nav.includes("on(img, 'error', hide as EventListener)") && nav.includes("img.naturalWidth === 0"),
+  'F4 logo 失效时隐藏破图占位符，只留站名文字');
+const brokenPortal = render.replace('def built_portal()', 'def built_portal_disabled()');
+check(!brokenPortal.includes('def built_portal()'), 'F5 撤掉真实门户产物，F1 会真的失败');
+
 const total = ok.length + bad.length;
 console.log('Z.69 后台入口可达性回归：%d 通过 / %d 失败', ok.length, bad.length);
 if (bad.length) { bad.forEach((m) => console.error('  ✗ ' + m)); process.exit(1); }

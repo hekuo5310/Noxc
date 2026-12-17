@@ -59,6 +59,21 @@ def built_nav(pathname):
     return ''
 
 
+def built_portal():
+    """真实门户产物（Z.68 的 buildFeokAdminPortal），让实拍图与线上 /admin 对得上。"""
+    code = ("import('./src/html/feokAdminPortalHtml.ts').then(m=>process.stdout.write(m.buildFeokAdminPortal()))")
+    for cmd in (['node', '--experimental-strip-types', '-e', code],
+                ['npx', 'tsx', '-e', code]):
+        try:
+            r = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+            if r.returncode == 0 and 'feok-admin-stage' in r.stdout:
+                return r.stdout
+        except Exception:
+            pass
+    check(False, 'buildFeokAdminPortal() 真实门户产物可导出（实拍不得用简化壳）')
+    return ''
+
+
 def built_mount_source():
     """真源码类型剥离后注入浏览器；mountFeokNav 不依赖外部 import，删掉即可。"""
     code = ("const fs=require('node:fs'),m=require('node:module');"
@@ -78,8 +93,9 @@ def main():
     fr = load_front_module()
     dash_nav = built_nav('/dashboard')
     admin_nav = built_nav('/admin')
+    portal = built_portal()
     mount = built_mount_source()
-    if not dash_nav or not admin_nav or not mount:
+    if not dash_nav or not admin_nav or not portal or not mount:
         print('RESULT_JSON:' + json.dumps({'checks': CHECKS, 'images': IMAGES}))
         return
 
@@ -89,14 +105,33 @@ def main():
         return (fr.inner_html(nav).replace(fr.css_head(), head)
                 .replace('</body></html>', '<script>' + mount + '</script></body></html>'))
 
+    # 经典控制台的 11 个 tab（与 Admin.tsx 一致），门户下方保留
+    tabs = ('<div class="tabs">' + ''.join(
+        '<button class="tab' + (' active' if t == 'pending' else '') + '" data-tab="' + t + '">' + t + '</button>'
+        for t in ['pending', 'subs', 'users', 'locks', 'ips', 'emailreq', 'quotareq', 'settings', 'partner', 'backup', 'audit'])
+        + '</div>')
+
+    def page_admin(nav):
+        # 与线上 /admin 同序：全站导航 + 真实门户 + 经典控制台，不再拿简化工作区壳冒充
+        logo = ROOT / 'public/img/logo.jpg'
+        nav2 = nav.replace('/img/logo.jpg', logo.as_uri())
+        return (head + '<body class="page-store" data-skin="doc"><div class="feok-nav-stage">'
+                + '<div class="feok-nav-layer">' + nav2 + '</div>'
+                + '<div class="feok-nav-content" data-workspace="1"><div class="page-root">'
+                + '<div class="main"><div class="main-in"><div class="wrap">'
+                + portal + '<h1>Noxc · 管理后台</h1>' + tabs
+                + '</div></div></div></div></div></div>'
+                + '<script>' + mount + '</script></body></html>')
+
     uri_dash = PREVIEW / '_admin_entry_dashboard.html'
     uri_dash.write_text(page(dash_nav), encoding='utf-8')
     uri_admin = PREVIEW / '_admin_entry_admin.html'
-    uri_admin.write_text(page(admin_nav), encoding='utf-8')
+    uri_admin.write_text(page_admin(admin_nav), encoding='utf-8')
 
     exe = ('/usr/local/bin/chromium' if Path('/usr/local/bin/chromium').exists()
            else '/usr/bin/google-chrome' if Path('/usr/bin/google-chrome').exists() else None)
-    kw = {'headless': True, 'args': ['--no-sandbox', '--disable-dev-shm-usage']}
+    kw = {'headless': True, 'args': ['--no-sandbox', '--disable-dev-shm-usage',
+                                    '--allow-file-access-from-files']}
     if exe:
         kw['executable_path'] = exe
 
@@ -170,6 +205,28 @@ def main():
         s3 = state({'username': 'avreepercreeper', 'email': 'a@example.com', 'role': 'admin'}, True)
         check(s3['shown'] == 2 and s3['sideVisible'] and s3['drawerOpen'] and s3['tabs'] >= 20,
               '/admin 页两组后台分组展开成 16 项三层导航（%s 组 / %s tab 链接）' % (s3['shown'], s3['tabs']))
+        portal_state = pg.evaluate('''() => {
+          const s = document.querySelector('.feok-admin-stage');
+          const txt = s ? s.textContent : '';
+          return {
+            stage: !!s,
+            overview: txt.includes('平台概览'), modules: txt.includes('管理模块'),
+            status: txt.includes('域名状态'), classic: txt.includes('经典控制台'),
+            cards: s ? s.querySelectorAll('[data-admin-metric]').length : 0,
+            tiles: s ? s.querySelectorAll('.admin-grid a').length : 0,
+            filters: s ? s.querySelectorAll('[data-admin-status]').length : 0,
+            tabs: document.querySelectorAll('.tabs .tab').length,
+            visible: !!s && s.getClientRects().length > 0
+          };
+        }''')
+        check(portal_state['stage'] and portal_state['visible']
+              and portal_state['overview'] and portal_state['modules']
+              and portal_state['status'] and portal_state['classic'],
+              '实拍用的是真实门户：平台概览 / 管理模块 / 域名状态 / 经典控制台四块都在')
+        check(portal_state['cards'] == 3 and portal_state['tiles'] >= 9
+              and portal_state['filters'] >= 5 and portal_state['tabs'] == 11,
+              '门户三数卡 / %s 瓦片 / %s 状态卡 / 经典 %s tab 与线上同构'
+              % (portal_state['tiles'], portal_state['filters'], portal_state['tabs']))
         check(not errors, '零 JS 错误' + (('：' + errors[0][:100]) if errors else ''))
         pg.screenshot(path=str(PREVIEW / 'admin_entry_admin_ipad.png'), full_page=True)
         IMAGES.append(str(PREVIEW / 'admin_entry_admin_ipad.png'))
