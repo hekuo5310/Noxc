@@ -340,6 +340,10 @@ jobs:
       # 宽幅工作台实拍：明暗 / iPad 横竖 / iPhone，确认与支付页不是一套形状语言
       - name: API 控制台浏览器实拍
         run: python3 scripts/api-console-render.py
+
+      # Z.68：feok 后台门户三视口实拍（1440 桌面 / 1180 iPad / 390 手机）
+      - name: 后台门户照抄浏览器实拍
+        run: python3 scripts/admin-portal-render.py
       # 无限配额申请：用户提交 → 后台审核 → 批准后 API 注册不再受配额限制
       - name: 无限配额申请回归
         run: npx tsx scripts/quota-request-regression.ts
@@ -360,6 +364,9 @@ jobs:
         run: npx tsx scripts/d1-saver-regression.ts
       - name: 响应速度与过渡移除回归
         run: npx tsx scripts/perf-regression.ts
+      # Z.68：后台镜像 1:1 照抄 + 反向对照 + 接线链路
+      - name: 后台门户照抄回归
+        run: npx tsx scripts/feok-admin-portal-regression.ts
 
       # 构建 React 前端（产物 dist/client，由 wrangler [assets] 托管）
       # 日志端点有时被网络策略挡住，失败时把关键行同时发成 annotation 方便排查

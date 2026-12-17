@@ -5369,3 +5369,56 @@ reduced-motion 块用更高特异性，避免「paused + 系统减少动效」�
 动画照跑、旧皮肤动画仍为 none；工作区实拍挂 `data-feok-arrive` 验证卡片
 `content-in`、内容区 `page-arrive`，再 `emulate_media(reduced_motion='reduce')`
 验证动画归零。五组实拍按生产注入顺序拼上动效层，本地 58 套回归零失败。
+
+#### Z.68 · 照抄 feok.uk / yunamo.com 后台镜像（2026-12-17）
+
+站长补发 `sites-mirror.zip`（582 文件 / 19MB），`index.html` 第 78–148 行列出
+**32 + 23 个控制台页面**。第一次解压被 `Operation not permitted` 打断只吐出
+11 个文件，据此误判「没有新内容」；完整解压后确认新增的是整套工作区与
+管理后台镜像，连同 `_mock/` 两个可跑 Mock 服务、`_beautified/` 14 个 Vue
+组件 pretty JS、`_meta/` 抓取脚本、feok console 的三份 `_next` CSS。
+
+**照抄范围（feok 那套 23 页，本站前端本来就对齐 feok）**
+- 真源 CSS：`feok.uk/_next/static/chunks/0y_dx6kbukziw.css`（55KB，含
+  `admin-metrics / metric-card / admin-grid / view-heading / domain-filters /
+  y-link-tile / y-table / portal`）；Tailwind 原子类在 `0d0y8r6oiucht.css`
+  （166KB 全量集），`crawl-feok-admin-atoms.py` 只抽出 23 个后台页实际用到的
+  438 个 class 对应规则（98KB），避免整套灌进 HTML 拖慢首屏。
+- 真源结构：`console/admin.html` 的 `.portal` 段（概览三卡 + 模块网格）与
+  `console/admin-domains.html` 的 `.domain-filters` 段（状态五卡），逐字落在
+  `admin-portal.html.txt` / `admin-filters.html.txt`。
+- 生成链路与首页同款：`gen-feok-admin.py` 产出 `feokAdminCss.ts`
+  （`feokAdminSourceCss` 逐字副本 + `.feok-admin-stage` 作用域版 + 接线层），
+  `gen-feok-admin-html.py` 产出 `feokAdminPortalHtml.ts`，真源一字未改。
+- 三层导航：`navigation.tsx` 的 `desktop-sidebar` 分「工作区 / 管理后台 /
+  站点」三组；`patch.ts` 新增 `ADMIN_NAV_LINKS` 15 项，只在 `/admin` 注入，
+  桌面侧栏与手机抽屉同源；带 `data-admin-tab` 的项由 `mountFeokNav` 复用
+  `legacy/admin.ts` 已绑的 `.tab` 监听器，不重载路由。
+
+**本站接线（全部显式、每条带 why）**
+- 三张大数卡填 `/api/admin/stats` 的 `users / subdomains / records`；镜像的
+  `1280 / 1520 / NL12800.00` 是 Mock 演示值，本站无收入聚合口径，第三张改成
+  「DNS 记录数」。五张状态卡由 `/api/admin/subdomains` 全量按 `STATUS_MAP`
+  统计，镜像的「已过期 / 已暂停 / 滥用」换成本站真实状态。
+- 9 个模块瓦片全部指向本站真实功能（`/admin?tab=xxx` / `/rewards` /
+  `/announcements` / `/docs`）；无对应功能的「扫描状态」「CyberPanel 主机」
+  整块移除，不摆死链、不编造演示页。
+- 门户下方保留经典控制台与 11 个 tab，一条分隔条写明「全部功能」，
+  `legacy/admin.ts`、`schema.sql`、后端接口一概未动。
+
+**三次「假绿」都是真查出来的**，不是靠字符串存在就交：
+1. 真源 `body{display:flex}` 经 scope 变成 `.feok-admin-stage{display:flex}`，
+   把面包屑 / portal / 状态卡 / 分隔条横向压成窄条 —— 接线层显式
+   `display:block !important` 纠正（Z.59 同款）。
+2. 本站 `shell.css` 的 `button:not(...)` 与液态玻璃 `html body button:not(...)`
+   带 `display:inline-flex / border-radius:999px / 灰渐变底 / 墨色字 !important`，
+   把状态卡压成灰胶囊且文字看不清。用本站既有 `[data-no-glass]` 排除标记 +
+   `html body .feok-admin-stage ...` 逐项写回真源值（12px 圆角、深色底、亮字）。
+3. Tailwind 的 `.group` 只是标记类，撞上本站 `.group` 的 10px 小写字母样式，
+   把模块瓦片压成极小字；只在后台舞台内改回 14px / 12px 节奏。
+
+验证：`feok-admin-portal-regression.ts` 40 项进 CI（fixture 逐字比对、
+产物结构、10 条反向对照、接线链路）；`admin-portal-render.py` 在 1440 桌面 /
+1180 iPad / 390 手机三视口真跑 Chromium 33 项，把 `adminPortal.ts` 真源码
+经 `stripTypeScriptTypes` 注入，mock 两条既有 API 后真点瓦片与状态卡，断言
+tab 激活与表格行过滤。全量 60 套回归、7 组实拍脚本零失败。

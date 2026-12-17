@@ -113,12 +113,24 @@ def main():
  * feokFrontCss.ts 的 feokNavScopedCss（.feok-nav-layer 作用域）。
  */
 """ + 'export const feokNavHtml = String.raw`' + nav_fixture + '`;\n\n'
-           + """import { FEOK_FRONT_PATCH } from './feokFrontHtml.ts';
+           + """import { FEOK_FRONT_PATCH, ADMIN_NAV_LINKS } from './feokFrontHtml.ts';
 
 /** 与首页共用同一组接线 patch，保证两边品牌 / logo / 链接完全一致。 */
 export function buildFeokNav(): string {
   let html = feokNavHtml;
   for (const p of FEOK_FRONT_PATCH) html = html.replace(p.from, p.to);
+  /* Z.68：管理后台三层导航。镜像 feok.uk/console/admin.html 的 desktop-sidebar
+     在「管理后台」分组下列出 16 项；这里只在 /admin 路径注入同一结构，
+     每项都指向本站真实功能，纯路由链接走 SPA，带 tab 的由 mountFeokNav 接线。 */
+  if (typeof location !== 'undefined' && /^\\/admin(\\.html)?\\/?$/.test(location.pathname)) {
+    const group = '<h2 class="sheet-heading">管理后台</h2>' + ADMIN_NAV_LINKS.map(([href, label, d, tab]) =>
+      `<a href="${href}" class="sheet-link" title="${label}"` + (tab ? ` data-admin-tab="${tab}"` : '') + '>' +
+      `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>` +
+      `<span>${label}</span></a>`).join('');
+    html = html.replace('<h2 class="sheet-heading">站点</h2>', group + '<h2 class="sheet-heading">站点</h2>');
+    /* 手机抽屉没有「站点」标题，接在「返回首页」之后，与工作区分组同源。 */
+    html = html.replace(/(<a[^>]*title="返回首页"[^>]*>[\\s\\S]*?<\\/a>)/, '$1' + group);
+  }
   return html;
 }
 
@@ -181,6 +193,21 @@ export function mountFeokNav(root: HTMLElement | null, user: { username?: string
     sidebar.setAttribute('data-compact', String(compact));
     compactBtn?.setAttribute('aria-expanded', String(!compact));
   }) as EventListener);
+
+  /* Z.68：后台三层导航 / 模块瓦片里带 data-admin-tab 的项，就地触发经典
+     控制台对应 .tab（复用 legacy/admin.ts 已绑的监听器），不重载 /admin 路由。 */
+  root.querySelectorAll<HTMLElement>('[data-admin-tab]').forEach((el) => {
+    if (el.hasAttribute('data-admin-tab-bound')) return;
+    el.setAttribute('data-admin-tab-bound', '');
+    on(el, 'click', ((e: Event) => {
+      const tab = el.getAttribute('data-admin-tab') || '';
+      const btn = document.querySelector<HTMLElement>('.tabs .tab[data-tab="' + tab + '"]');
+      if (!btn) return;
+      e.preventDefault();
+      btn.click();
+      document.querySelector<HTMLElement>('.feok-admin-classic')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }) as EventListener);
+  });
 
   /* site-shell.tsx 的 AccountEntry：signedIn 时登录入口换成仪表盘入口。 */
   if (signedIn) {

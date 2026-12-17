@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { mountAdmin } from '../legacy/admin';
 import { refreshRuntime, cleanupPage, navigate } from '../lib/runtime';
+import { buildFeokAdminPortal } from '../../html/feokAdminPortalHtml';
+import { mountFeokAdminPortal } from '../lib/adminPortal';
 
 /** Admin —— 由 admin.html 迁移，页面结构与交互逻辑 100% 保留 */
 export default function AdminPage() {
@@ -10,11 +12,14 @@ export default function AdminPage() {
     document.documentElement.setAttribute('data-skin', 'doc');
     (window as any).MEOY_PUBLIC_PAGE = false;
     let alive = true;
+    /* Z.68：先挂 feok 后台门户的交互（纯 DOM），再跑经典控制台控制器；
+       两者用不同 id/class，门户在经典控制台之前，旧 12 tab 功能一行未动。 */
+    const unmountPortal = mountFeokAdminPortal(ref.current);
     (async () => {
       try { await mountAdmin(ref.current); } catch (e) { console.error('[admin] 页面初始化失败', e); }
       if (alive) refreshRuntime();
     })();
-    return () => { alive = false; cleanupPage(); };
+    return () => { alive = false; unmountPortal(); cleanupPage(); };
   }, []);
   return (
     <div className="page-root" ref={ref}>
@@ -23,6 +28,9 @@ export default function AdminPage() {
       <aside className="sidebar" id="sidebar"></aside>
       
       <main className="main"><div className="main-in"><div className="wrap">
+        {/* Z.68：照抄 feok.uk/console/admin.html 的后台门户（1:1 结构 + 显式接线），
+            真实数据由 mountFeokAdminPortal 填；下方经典控制台与 12 个 tab 原样保留。 */}
+        <div dangerouslySetInnerHTML={{ __html: buildFeokAdminPortal() }} />
         <h1><span data-site-name>Noxc</span> · 管理后台</h1>
         <div className="sub" id="envTip"></div>
       

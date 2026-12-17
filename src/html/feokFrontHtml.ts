@@ -143,3 +143,25 @@ export function buildFeokFront(): string {
   for (const p of FEOK_HOME_TRIM_NAV) html = html.replace(p.from, p.to);
   return html;
 }
+
+/** Z.68 · 管理后台三层导航（照 feok.uk/console/admin.html 的 desktop-sidebar
+ *  「管理后台」分组，用真源 .sheet-link / .sheet-heading 结构）。
+ *  只在 /admin 路径下注入；每项都指向本站真实存在的功能，带 tab 的由
+ *  mountFeokNav 统一触发经典控制台对应 tab，不摆死链、不重载路由。 */
+export const ADMIN_NAV_LINKS: Array<[string, string, string, string]> = [
+  ['/admin', '概览', 'M3 13h8V3H3v10ZM13 21h8V11h-8v10ZM3 21h8v-6H3v6ZM13 9h8V3h-8v6Z', ''],
+  ['/admin?tab=settings', '根域名', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.2 9h17.6M3.2 15h17.6', 'settings'],
+  ['/admin?tab=subs', '域名', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3Z', 'subs'],
+  ['/admin?tab=pending', '待激活域名', 'M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'pending'],
+  ['/admin?tab=users', '用户', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M22 11h-6', 'users'],
+  ['/admin?tab=settings', '订单', 'M6 2h12v20l-3-2-3 2-3-2-3 2V2ZM9 7h6M9 11h6', 'settings'],
+  ['/rewards', '兑换码', 'M20 7h-2.2A3 3 0 0 0 12 3.2 3 3 0 0 0 6.2 7H4a1 1 0 0 0-1 1v3h8V8h2v3h8V8a1 1 0 0 1-1-1Z', ''],
+  ['/announcements', '公告', 'm3 11 18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6', ''],
+  ['/docs', '页面', 'M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z', ''],
+  ['/report', '滥用举报', 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7', ''],
+  ['/admin?tab=partner', '合作申请', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'partner'],
+  ['/admin?tab=locks', '验证锁定', 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', 'locks'],
+  ['/admin?tab=audit', '审计日志', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6', 'audit'],
+  ['/admin?tab=backup', '数据备份', 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5', 'backup'],
+  ['/admin?tab=settings', '系统设置', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1Z', 'settings'],
+];

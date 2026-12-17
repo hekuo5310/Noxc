@@ -24,6 +24,7 @@ import { blueOrbitCss } from '../html/blueOrbitCss';
 import { desktopWorkspaceCss } from '../html/desktopWorkspaceCss';
 import { forceDarkCss } from '../html/forceDarkCss';
 import { feokMotionCss } from '../html/feokMotionCss';
+import { feokAdminScopedCss } from '../html/feokAdminCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -116,6 +117,15 @@ try {
   feokMotion.textContent = feokMotionCss;
   document.head.appendChild(feokMotion);
 } catch { /* 注入失败时保持既有动效口径，功能不受影响 */ }
+
+/* Z.68 · feok 后台镜像样式：.feok-admin-stage 独立作用域，只在 /admin 生效，
+   不影响首页舞台、导航层与旧皮肤。删掉这段即可回到旧后台外观。 */
+try {
+  const adminCss = document.createElement('style');
+  adminCss.id = 'noxc-feok-admin-css';
+  adminCss.textContent = feokAdminScopedCss;
+  document.head.appendChild(adminCss);
+} catch { /* 注入失败时保持既有后台外观，功能不受影响 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层

@@ -110,6 +110,7 @@ def main():
     mw.INJECT_ORDER.append(('src/html/blueOrbitCss.ts', 'blueOrbitCss'))
     mw.INJECT_ORDER.append(('src/html/forceDarkCss.ts', 'forceDarkCss'))
     mw.INJECT_ORDER.append(('src/html/feokMotionCss.ts', 'feokMotionCss'))
+    mw.INJECT_ORDER.append(('src/html/feokAdminCss.ts', 'feokAdminScopedCss'))
     nav = mw.built_nav()
     body = mw.dashboard_body(nav)
     # Z.64 新增 DOM（与 Dashboard.tsx 一致）
