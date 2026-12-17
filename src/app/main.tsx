@@ -25,6 +25,7 @@ import { desktopWorkspaceCss } from '../html/desktopWorkspaceCss';
 import { forceDarkCss } from '../html/forceDarkCss';
 import { feokMotionCss } from '../html/feokMotionCss';
 import { feokAdminScopedCss } from '../html/feokAdminCss';
+import { glisseSkinCss } from '../html/glisseSkinCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -126,6 +127,23 @@ try {
   adminCss.textContent = feokAdminScopedCss;
   document.head.appendChild(adminCss);
 } catch { /* 注入失败时保持既有后台外观，功能不受影响 */ }
+
+/* Z.71 · Glisse 液态玻璃皮肤：站长指定 https://glisse.kelvinzhang.com/ 为目标观感。
+   中性灰玻璃 / 大圆角药丸 / 无衬线粗标题 + 四团极光底。整层以覆盖 --lgs-* 令牌
+   与少量形状规则实现，最后加载；删掉本段与 #gl-aurora 即可整体回滚。 */
+try {
+  const glisseStyle = document.createElement('style');
+  glisseStyle.id = 'noxc-glisse-skin';
+  glisseStyle.textContent = glisseSkinCss;
+  document.head.appendChild(glisseStyle);
+  if (document.body && !document.getElementById('gl-aurora')) {
+    const aurora = document.createElement('div');
+    aurora.id = 'gl-aurora';
+    aurora.setAttribute('aria-hidden', 'true');
+    aurora.innerHTML = '<i></i><i></i><i></i><i></i>';
+    document.body.insertBefore(aurora, document.body.firstChild);
+  }
+} catch { /* 注入失败时保持既有玻璃材质，功能不受影响 */ }
 
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层
