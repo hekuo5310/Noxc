@@ -1573,9 +1573,10 @@ async function run() {
     && /dnsBackend\(c, pInfo/.test(rRec)
     && (rRec.match(/dnsBackend\(c, pInfo/g) || []).length >= 6,
     'R12 · 六个写端点 + 列表同步都接了合作方代理（静态防回流）');
-  check(/partnerManaged/.test(rDash) && /location.href='\/domain\?id=/.test(rDash)
+  check(/partnerManaged/.test(rDash) && /data-manage/.test(rDash)
+    && /location\.href\s*=\s*'\/domain\?id=/.test(rDash)
     && !/DNS 在对方控制台管理/.test(rDash),
-    'R13 · 我的域名给合作域名放出「DNS 记录」入口，旧拦截文案已撤');
+    'R13 · 合作域名与自有域名一样从「管理」按钮进 DNS 记录页，旧拦截文案已撤');
   check(/Z\.32\.10/.test(read('README.md')) && /api\/noxc\/dns\/records/.test(read('docs-src/api-console.md')),
     'R14 · README Z.32.10 与中英文档同步');
 
