@@ -5465,3 +5465,29 @@ role 判定、所有页都展开 16 项都会真挂）与实拍一起进 CI，�
 顺手加 `[data-logo-img]` 的失效兜底：后台设置里存了失效 logo 地址或旧缓存
 指向不存在的文件时，隐藏破图占位符只留「Noxc」文字。真源 CSS、Z.68 门户、
 路由、后端、schema 一概未动。
+
+#### Z.72 · /admin 按 yunamo 后台重排 + 面板搜索（2026-12-18）
+
+站长要求「根据 yunamo 改进后台」——zip 里 `yunamo/console/admin-domains.html`
+的顺序是：页头（eyebrow 管理 / 标题 / 说明）→ 五张状态筛选卡（圆点 + 大号等宽数字）
+→ 带搜索框的表格面板 → 概览。本站 /admin 原先是 feok 门户顺序（三数卡 → 九瓦片
+→ 状态卡 → 经典控制台），Z.72 在 `mountFeokAdminPortal` 里做**纯节点搬家**：
+
+- 新顺序：面包屑 → `.gl-admin-head`（eyebrow「管理」+ 原 h1/sub + 返回工作区药丸）
+  → 五张状态卡 → `#stats` 平台数据 → `.feok-admin-classic` 分隔条 → `.gl-admin-panel`
+  （搜索框 + 计数 + 11 tab 标签条 + 表格卡片）→ `.portal`（指标 + 模块瓦片）；
+- 面板头部新增搜索框 `#adminSearch`（客户端过滤 `#tbody`，与状态筛选 AND 叠加），
+  计数 `#adminCount` 显示「共 N / M 行」；`#tbody` 上挂了常驻 MutationObserver，
+  经典控制台异步重填后自动重放过滤；
+- 所有 id / class / 监听器 / legacy/admin.ts 选择器原样可用（没有新建业务节点，
+  只有页头 / 面板外壳 / 搜索框）；`data-gl-order` 标记保证幂等；
+- 样式全在 glisse 皮肤层（第 11 段），面板内 `.card` / `.tablewrap` 压平不再套玻璃，
+  标签条与表格左右留白 22px 对齐面板。
+
+**踩坑 1**：门户自身也带一个 `.admin-content`（包三数卡与瓦片），直接
+`querySelector('.admin-content')` 会把门户里那块搬走 —— 必须从 `.domain-filters`
+`closest('.admin-content')` 反查状态筛选段自己的容器。
+
+**验证**：`z72-admin-yunamo-regression.ts` 26 项（含 4 条反向对照）进 CI；
+jsdom 真跑 mount 17 项全绿（顺序 / 搜索 beta→1 行 / 计数 / 状态筛选→2 行 /
+叠加 / 异步重填后仍过滤）；Z.68 40 项、Z.69 26 项、liquid-glass 40 项不变。

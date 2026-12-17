@@ -37,7 +37,10 @@ function activateTab(tab: string) {
   const btn = document.querySelector<HTMLElement>(`.tabs .tab[data-tab="${tab}"]`);
   if (btn) btn.click();
   const classic = document.querySelector<HTMLElement>('.feok-admin-classic');
-  classic?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /* jsdom / 老 WebView 没有 scrollIntoView 时静默跳过 */
+  if (classic && typeof classic.scrollIntoView === 'function') {
+    classic.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 /** 表格行状态过滤：#tbody 由 legacy/admin.ts 异步填充，用 MutationObserver 兜住。 */
@@ -55,7 +58,10 @@ function filterRows(status: string) {
   applyRows(status);
 }
 
-function applyRows(status: string) {
+/** Z.72 · 搜索关键字：yunamo 后台表头的搜索框，客户端过滤 #tbody，与状态筛选叠加。 */
+let adminKeyword = '';
+
+function applyRows(status?: string) {
   const tbody = document.getElementById('tbody');
   if (!tbody) return;
   const wanted = tbody.getAttribute('data-admin-filter') || 'all';
@@ -63,11 +69,107 @@ function applyRows(status: string) {
     approved: '已开通', pending: '待审核', suspended: '已停用', rejected: '已驳回',
   };
   const text = labels[wanted] || '';
-  Array.from(tbody.querySelectorAll<HTMLTableRowElement>('tr')).forEach((tr) => {
-    if (!tr.querySelector('.badge') && wanted !== 'all') { tr.hidden = true; return; }
+  const kw = adminKeyword.trim().toLowerCase();
+  let shown = 0;
+  const rows = Array.from(tbody.querySelectorAll<HTMLTableRowElement>('tr'));
+  rows.forEach((tr) => {
     const badge = tr.querySelector('.badge');
-    tr.hidden = wanted !== 'all' && (!badge || badge.textContent?.trim() !== text);
+    const byStatus = wanted === 'all' ? true : !!badge && badge.textContent?.trim() === text;
+    const byKw = !kw || (tr.textContent || '').toLowerCase().includes(kw);
+    tr.hidden = !(byStatus && byKw);
+    if (!tr.hidden) shown += 1;
   });
+  const cnt = document.getElementById('adminCount');
+  if (cnt) cnt.textContent = rows.length ? `共 ${shown} / ${rows.length} 行` : '';
+}
+
+/**
+ * Z.72 · 按 yunamo 后台（zip: yunamo/console/admin-domains.html）重排 /admin：
+ *   面包屑 → 页头（eyebrow 管理 / 标题 / 说明 / 返回工作区）
+ *   → 五张状态筛选卡 → 平台数据 → 经典控制台标签条 → 带搜索框的表格面板 → 平台概览 / 模块瓦片。
+ * 纯节点搬家：不新建业务节点（除页头 / 面板外壳 / 搜索框），所有 id、class、
+ * 监听器与 legacy/admin.ts 的选择器原样可用；搬完打 data-gl-order 保证幂等。
+ */
+function reorderForYunamo(root: HTMLElement) {
+  const wrap = root.querySelector<HTMLElement>('.wrap') || root;
+  const stage = wrap.querySelector<HTMLElement>('.feok-admin-stage');
+  if (!stage || stage.hasAttribute('data-gl-order')) return;
+
+  const pick = (sel: string): HTMLElement | null => wrap.querySelector<HTMLElement>(`:scope > ${sel}`);
+  const crumb = stage.querySelector<HTMLElement>('.feok-admin-crumb');
+  /* 门户自身也有一个 .admin-content（包着三数卡与模块瓦片），不能直接
+     querySelector('.admin-content')；状态筛选段用 .domain-filters 反查它自己的容器。 */
+  const filterBtn = stage.querySelector<HTMLElement>('.domain-filters');
+  const filters = filterBtn?.closest<HTMLElement>('.admin-content') || filterBtn?.closest<HTMLElement>('.y-page') || null;
+  const portal = stage.querySelector<HTMLElement>('.portal');
+  const classic = stage.querySelector<HTMLElement>('.feok-admin-classic');
+  const h1 = pick('h1');
+  const sub = pick('.sub');
+  const tabs = pick('.tabs');
+  const card = pick('.card');
+  const stats = pick('#stats');
+
+  /* 页头 */
+  const head = document.createElement('header');
+  head.className = 'gl-admin-head';
+  const txt = document.createElement('div');
+  txt.className = 'gl-admin-head-txt';
+  const eyebrow = document.createElement('p');
+  eyebrow.className = 'gl-eyebrow';
+  eyebrow.textContent = '管理';
+  txt.appendChild(eyebrow);
+  if (h1) txt.appendChild(h1);
+  if (sub) txt.appendChild(sub);
+  head.appendChild(txt);
+  const back = document.createElement('a');
+  back.className = 'gl-admin-ghost';
+  back.href = '/dashboard';
+  back.textContent = '返回工作区 ↗';
+  head.appendChild(back);
+
+  /* 表格面板：搜索框 + 标签条 + 表格 */
+  const panel = document.createElement('section');
+  panel.className = 'gl-admin-panel';
+  const phead = document.createElement('div');
+  phead.className = 'gl-admin-panel-head';
+  const label = document.createElement('label');
+  label.className = 'gl-admin-search';
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('fill', 'none');
+  icon.setAttribute('stroke', 'currentColor');
+  icon.setAttribute('stroke-width', '1.5');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = '<circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>';
+  const input = document.createElement('input');
+  input.id = 'adminSearch';
+  input.type = 'search';
+  input.placeholder = '搜索域名、用户或邮箱…';
+  input.setAttribute('autocomplete', 'off');
+  label.appendChild(icon);
+  label.appendChild(input);
+  phead.appendChild(label);
+  const count = document.createElement('span');
+  count.className = 'gl-admin-count';
+  count.id = 'adminCount';
+  phead.appendChild(count);
+  panel.appendChild(phead);
+
+  const seq: Element[] = [];
+  if (crumb) seq.push(crumb);
+  seq.push(head);
+  if (filters) seq.push(filters);
+  if (stats) seq.push(stats);
+  if (classic) seq.push(classic);
+  seq.push(panel);
+  if (portal) seq.push(portal);
+  /* 顺序 appendChild：每次把节点挪到末尾，最终顺序 = seq */
+  for (const el of seq) stage.appendChild(el);
+  if (tabs) panel.appendChild(tabs);
+  if (card) panel.appendChild(card);
+
+  stage.setAttribute('data-gl-order', '1');
+  applyRows();
 }
 
 export function mountFeokAdminPortal(root: HTMLElement | null): () => void {
@@ -80,6 +182,23 @@ export function mountFeokAdminPortal(root: HTMLElement | null): () => void {
     el.addEventListener(type, fn);
     off.push(() => el.removeEventListener(type, fn));
   };
+
+  reorderForYunamo(root);
+
+  /* Z.72 · 搜索框 + 常驻观察器：#tbody 被经典控制台异步重填后重新套用过滤。 */
+  const searchInput = root.querySelector<HTMLInputElement>('#adminSearch');
+  if (searchInput) {
+    on(searchInput, 'input', (() => {
+      adminKeyword = searchInput.value || '';
+      applyRows();
+    }) as EventListener);
+  }
+  const tbodyEl = root.querySelector<HTMLElement>('#tbody');
+  if (tbodyEl) {
+    const watch = new MutationObserver(() => applyRows());
+    watch.observe(tbodyEl, { childList: true });
+    off.push(() => watch.disconnect());
+  }
 
   /* 1. 真实统计：三张大数卡 + 五张状态卡，各一条既有 GET，零新增后端接口。 */
   void (async () => {

@@ -478,4 +478,160 @@ html body .tablewrap #list td.right .btn:hover {
   background: rgba(168, 199, 250, .10) !important;
   color: #d6e5ff !important;
 }
+
+/* ───────── 11 · /admin 按 yunamo admin-domains 重排（Z.72） ─────────
+   mountFeokAdminPortal 把节点搬成 yunamo 的顺序：面包屑 → 页头 → 五张状态卡
+   → 平台数据 → 经典标签条 → 搜索+表格面板 → 平台概览 / 模块瓦片。
+   这里只给新外壳（页头 / 面板 / 搜索框）与搬进面板里的块上材质。 */
+html body .feok-admin-stage[data-gl-order] { display: block !important; }
+
+html body .feok-admin-stage .gl-admin-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 6px 0 22px;
+}
+html body .feok-admin-stage .gl-admin-head-txt { min-width: 0; }
+html body .feok-admin-stage .gl-admin-head .gl-eyebrow {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--zx-blue, #a8c7fa);
+}
+html body .feok-admin-stage .gl-admin-head h1 {
+  margin: 0 0 8px !important;
+  font-family: -apple-system, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif !important;
+  font-size: clamp(26px, 2.6vw, 34px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -.03em !important;
+  line-height: 1.15 !important;
+  color: #f2f6ff !important;
+}
+html body .feok-admin-stage .gl-admin-head .sub {
+  margin: 0 !important;
+  font-size: 14.5px !important;
+  color: rgba(198, 212, 238, .62) !important;
+}
+html body .feok-admin-stage .gl-admin-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none !important;
+  color: #eef4ff;
+  background-color: rgba(255, 255, 255, .05);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .02) 60%, rgba(255, 255, 255, 0));
+  border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 10px 22px -16px rgba(0, 0, 0, .8);
+  transition: background-color .18s ease, border-color .18s ease;
+}
+html body .feok-admin-stage .gl-admin-ghost:hover {
+  background-color: rgba(255, 255, 255, .10);
+  border-color: rgba(255, 255, 255, .28);
+  color: #fff;
+}
+html body .feok-admin-stage #stats { margin: 0 0 22px !important; }
+
+/* 搜索 + 标签 + 表格 的大面板（yunamo 的 .y-panel） */
+html body .feok-admin-stage .gl-admin-panel {
+  margin: 0 0 28px;
+  border-radius: 24px;
+  background-color: rgba(34, 39, 52, .44);
+  background-image:
+    linear-gradient(118deg, rgba(255, 255, 255, 0) 26%, rgba(255, 255, 255, .08) 45%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(158deg, rgba(170, 180, 200, .20) 0%, rgba(82, 90, 108, .26) 42%, rgba(30, 34, 46, .42) 100%);
+  border: 1px solid rgba(255, 255, 255, .15);
+  box-shadow: var(--gl-rim), var(--gl-sh);
+  overflow: hidden;
+}
+html body .feok-admin-stage .gl-admin-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+html body .feok-admin-stage .gl-admin-search {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  max-width: 420px;
+  margin: 0;
+}
+html body .feok-admin-stage .gl-admin-search svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: rgba(196, 212, 240, .55);
+  pointer-events: none;
+}
+html body .feok-admin-stage .gl-admin-search input {
+  display: block;
+  width: 100% !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  padding: 0 14px 0 38px !important;
+  border-radius: 14px !important;
+  background-color: rgba(255, 255, 255, .045) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  color: #eef4ff !important;
+  font-size: 14px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .38) !important;
+}
+html body .feok-admin-stage .gl-admin-search input:focus {
+  border-color: rgba(150, 190, 255, .60) !important;
+  box-shadow: 0 0 0 4px rgba(110, 160, 255, .16), inset 0 1px 2px rgba(0, 0, 0, .38) !important;
+  outline: none !important;
+}
+html body .feok-admin-stage .gl-admin-count {
+  font-size: 12px;
+  color: rgba(196, 212, 240, .6);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html body .feok-admin-stage .gl-admin-panel .tabs {
+  margin: 0 !important;
+  padding: 14px 20px 12px !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, .06) !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+html body .feok-admin-stage .gl-admin-panel > .card {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html body .feok-admin-stage .gl-admin-panel .tablewrap {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html body .feok-admin-stage .gl-admin-panel .tablewrap th:first-child,
+html body .feok-admin-stage .gl-admin-panel .tablewrap td:first-child { padding-left: 22px !important; }
+html body .feok-admin-stage .gl-admin-panel .tablewrap th:last-child,
+html body .feok-admin-stage .gl-admin-panel .tablewrap td:last-child { padding-right: 22px !important; }
+html body .feok-admin-stage .portal { margin-top: 6px; }
 `;
