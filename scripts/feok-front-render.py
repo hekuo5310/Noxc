@@ -185,6 +185,10 @@ PROBE = r"""() => {
           bodyBg: getComputedStyle(document.body).backgroundColor,
           positive: stage && getComputedStyle(stage).getPropertyValue('--positive').trim(),
           previewBorder: (() => { const e=document.querySelector('.hero-visual button'); return e ? getComputedStyle(e).borderColor : ''; })(),
+          planetOpacity: (() => { const e=document.querySelector('.hero-visual img'); return e ? parseFloat(getComputedStyle(e).opacity) : 0; })(),
+          planetBackdrop: (() => { const e=document.querySelector('.hero-visual'); return e ? getComputedStyle(e).backdropFilter : ''; })(),
+          planetSrc: (document.querySelector('.hero-visual img') || {}).getAttribute
+            ? document.querySelector('.hero-visual img').getAttribute('src') : '',
           heroVisual: box('.hero-visual')};
 }"""
 
@@ -270,6 +274,11 @@ def main():
                   tag + '真源令牌 --bg #080b14 / --accent #83b5ff 生效，舞台透明让背景星空透出（%s / %s / %s）'
                   % (d['bgToken'], d['accent'], d['stageBg']))
             check(d['imgOk'], tag + '品牌星球图已加载')
+            check((d['planetOpacity'] or 0) >= .9
+                  and (d['planetBackdrop'] or '').strip() in ('', 'none')
+                  and 'planet-horizon-2880x1800.jpg' in (d['planetSrc'] or ''),
+                  tag + '蓝色星球图在预览卡里清晰可见（opacity=%s / backdrop=%s），不再是空蓝框'
+                  % (d['planetOpacity'], d['planetBackdrop']))
             check(d['orbitPaths'] >= 3 and d['orbitDots'] >= 3,
                   tag + '蓝色星轨已叠回 hero（%d 条轨道 / %d 个信号点）' % (d['orbitPaths'], d['orbitDots']))
             check('orbitHalo' in (d['orbitAnim'] or '') and 'orbitDrift' in (d['starAnim'] or ''),

@@ -5307,3 +5307,26 @@ Dashboard.tsx 真实 DOM 骨架与生产注入顺序，在 1440 桌面 / 1180 iP
 color-scheme dark / 底色 #080b14」，并新增公告页独立实拍
 （`workspace_announcements.png`），验证 kicker + 大标题、公告全文、
 工作台 22px 圆角卡与导航公告项指向本页。
+
+#### Z.66 · 蓝色星球图落地 + 预览卡不再是空框（2026-12-17）
+
+站长在 iPad 上长按首页预览卡「储存至相片」，存出来的是一张**青绿色**地平线
+星球图（色相 166°），而页面里那张预览卡又只是一个空的深蓝圆角框。两个根因：
+
+- `public/brand/` 与 `public/img/` 两份 `planet-horizon-2880x1800.jpg` 本来
+  就是青绿原图，CSS 再怎么覆盖颜色，长按保存系统拿到的仍是原文件；
+- 真源 `.hero-visual img` 只写了 `object-fit / object-position`，静态化后没有
+  `width / height`，浏览器按 2880×1800 原尺寸布局，框里只露出左上角黑星空，
+  弧光被裁掉、`figcaption` 还被挤出框外；Z.64 又叠了 `blur(6px)` 与
+  `opacity:.48`，于是彻底变成一个空蓝框。
+
+修复：两份图直接做色相旋转（166° → 214°，S>25 的像素才偏移，白色星点保留），
+文件名与尺寸都不变，真源 fixture、首页常量、长按保存、yunamo 旧 hero 全部
+自动对齐到蓝版；`blueOrbitCss` 给预览 img 补 `position:absolute; inset:0;
+width:100%; height:100%` 让 cover 生效，撤掉 blur 与压暗，透明度提到 .95，
+卡只留极淡底与细边。整页星光仍固定在 `.feok-stage` 背景层（Z.64 口径不变）。
+
+验证：`z66-blue-planet-check.py` 逐像素断言主色相落在 200–235° 蓝区、
+亮部 B>G>R、两份图字节一致、img 尺寸规则与背景层都在；首页实拍新增
+computed style 断言「opacity≥.9 / backdrop=none / 文件名不变」，桌面与手机
+实拍里蓝色地平线弧光、域名预览、hello-world.noxc.uk 按钮都回到卡中。

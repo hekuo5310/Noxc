@@ -1,5 +1,5 @@
 /**
- * Z.63 / Z.64 · 蓝色动态星空 · 独立注入层（可整体回滚）
+ * Z.63 / Z.64 / Z.66 · 蓝色动态星空 · 独立注入层（可整体回滚）
  *
  * 站长实拍反馈：「你的那个星空去哪了？而且我要是蓝色的，不是绿色」，
  * 之后又补一句「至于首页 你的星光要放在背景啊」。Z.60 换 feok 真源后，
@@ -12,6 +12,12 @@
  *   · 首屏面板 / 数据带 / 特性卡改半透明，让背景星空透出来
  *   · 手机端把巨大竖长图框限高 200px，星空铺满首屏
  *   · 所有青绿残留（--positive / .hero-visual button）覆盖成蓝色令牌
+ *
+ * Z.66：站长长按预览卡「储存至相片」存出来仍是青绿星球图，且预览框在 iPad
+ * 上被压成一个空深蓝框。这轮把 public/brand + public/img 两份
+ * planet-horizon-2880x1800.jpg 直接转成蓝色（色相 166° → 214°，白色星点保留），
+ * 并撤掉预览卡的 blur / .48 透明度，让蓝色地平线弧光真正露出来。
+ * 文件名不变，长按保存、真源 fixture、两份引用全部自动对齐。
  *
  * 只作用于 .feok-stage（首页真源舞台），不碰导航层、内页工作区与本站
  * 5 层 CSS 顺序。删掉 main.tsx 的注入段即可回到静态首页。
@@ -120,13 +126,28 @@ html body .feok-stage {
 .feok-stage .capabilities { background: rgba(8, 11, 20, .55) !important; }
 .feok-stage .home-features .panel,
 .feok-stage .noxc-extras .noxc-results .feedback { background: rgba(14, 20, 35, .72) !important; }
+/* Z.66：预览卡里的蓝色星球图必须看得见。之前叠了深蓝底 + blur + .48 透明度，
+   在 iPad 上就成了「一个空的深蓝圆角框」；长按存下来的还是青绿原图。
+   现在图本身已换成蓝色（见 public/brand/planet-horizon-2880x1800.jpg），
+   卡只留一层极淡底与细边，星球弧光直接露出来；整页星光仍在 .feok-stage 背景层。 */
 .feok-stage .hero-visual {
-  background: rgba(10, 23, 48, .68) !important;
+  background: rgba(10, 23, 48, .18) !important;
   border-color: #2e4d80 !important;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.feok-stage .hero-visual img { opacity: .48 !important; }
+/* 真源给 img 只写了 object-fit / object-position，静态化后没有 width/height，
+   浏览器会按 2880x1800 原尺寸布局：框里只露出左上角黑星空，弧光被裁掉、
+   figcaption 还被 1800px 高的 img 挤出框外 —— 这就是 iPad 上那个「空蓝框」。
+   这里补上尺寸让 cover 真正生效，蓝色地平线弧光与预览按钮一起回到卡里。 */
+.feok-stage .hero-visual img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: .95 !important;
+}
 .feok-stage .hero-visual figcaption { color: #c8d8f0 !important; }
 .feok-stage .site-footer { background: rgba(8, 11, 20, .45) !important; }
 
@@ -154,7 +175,7 @@ html body .feok-stage {
   .feok-stage .home-hero .hero-visual img {
     object-fit: cover !important;
     object-position: 58% 75% !important;
-    opacity: .82 !important;
+    opacity: .95 !important;
   }
   .feok-stage .home-hero .hero-visual figcaption { padding-top: 18px !important; }
 }
