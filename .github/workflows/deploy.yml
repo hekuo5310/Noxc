@@ -296,6 +296,19 @@ jobs:
       # Z.62：390x844 真跑 Chromium，出 4 张工作区实拍（无则静默跳过）
       - name: 正确手机适配示范实拍
         run: python3 scripts/mobile-workspace-render.py
+      # Z.63：抽屉自动收起 / 蓝色动态星空 / 域名操作聚合（静态断言必跑）
+      - name: Z.63 抽屉蓝色星空与域名聚合回归
+        run: npx tsx scripts/z63-front-regression.ts
+      - name: 域名管理按钮聚合回归
+        run: npx tsx scripts/domain-manage-regression.ts
+      - name: 域名管理按钮浏览器实拍
+        run: python3 scripts/domain-manage-render.py
+      # Z.63：域名操作聚成一个「管理」按钮，进去改 DNS / 释放域名
+      - name: 域名管理按钮聚合回归
+        run: npx tsx scripts/domain-manage-regression.ts
+      # Z.63：释放二次确认 + DELETE 真跑（390x844 实拍，有 Chromium 才跑）
+      - name: 域名管理释放链路实拍
+        run: python3 scripts/domain-manage-render.py
       # NodeLoc 能量兑换：真跑 Hono + node:sqlite（同样需要 Node 24）
       - name: NodeLoc 能量兑换回归
         run: npx tsx scripts/energy-regression.ts

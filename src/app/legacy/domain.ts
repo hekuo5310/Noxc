@@ -75,12 +75,62 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
     renderStatusAlert();
     renderOverview();
     updatePreview();
+    mountDomainAdmin();
     await loadDelegation();
     // 从顶部切换器进来时保留当前标签页（默认停在 DNS 解析）
     const wantTab = params.get('tab');
     if (wantTab) switchTab(wantTab);
   }
   
+  /* Z.63 · 域名管理卡片：列表里「DNS 记录 / 释放 / 合作方控制台」收成一个
+     「管理」按钮进本页后，改记录走上方标签，删除与外链集中在这里。
+     确认要手输完整 fqdn，避免手机端误触把域名释放掉。 */
+  function mountDomainAdmin() {
+    const cur: any = myDomains.find((x: any) => String(x.id) === String(subId));
+    const link = document.getElementById('partnerConsoleLink') as HTMLAnchorElement | null;
+    if (link) {
+      const url = cur?.partner_console_url || '';
+      link.hidden = !(cur?.partnerManaged && url);
+      if (!link.hidden) link.href = url;
+    }
+    const btn = document.getElementById('btnReleaseDomain') as HTMLButtonElement | null;
+    if (!btn) return;
+    btn.onclick = () => {
+      openModal('释放域名', `
+        <div class="alert warn" style="margin-bottom:12px">
+          <b class="mono">${esc(sub.fqdn)}</b> 及其全部 DNS 记录会被删除，不可恢复。
+          ${cur?.partnerManaged ? '合作方域名会同步删除。' : ''}
+        </div>
+        <div class="field">
+          <label>请输入完整域名以确认</label>
+          <input id="releaseFqdn" autocomplete="off" placeholder="${esc(sub.fqdn)}">
+        </div>
+        <div class="row end">
+          <button class="btn" onclick="closeModal()">取消</button>
+          <button class="btn danger" id="releaseConfirm" disabled>确认释放</button>
+        </div>`);
+      const input = document.getElementById('releaseFqdn') as HTMLInputElement | null;
+      const confirm = document.getElementById('releaseConfirm') as HTMLButtonElement | null;
+      if (!input || !confirm) return;
+      input.oninput = () => {
+        confirm.disabled = input.value.trim().toLowerCase() !== String(sub.fqdn).toLowerCase();
+      };
+      confirm.onclick = async () => {
+        confirm.disabled = true;
+        confirm.textContent = '释放中…';
+        try {
+          await api.del('/api/subdomains/' + subId);
+          toast('已释放');
+          location.href = '/dashboard';
+        } catch (e) {
+          toast((e as Error).message, 'err');
+          confirm.disabled = false;
+          confirm.textContent = '确认释放';
+        }
+      };
+    };
+  }
+
   /* ---------------- NS 委派（域名托管） ---------------- */
   let providers = [];
   let deleg = null;

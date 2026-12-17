@@ -117,7 +117,7 @@ def dashboard_body(nav):
         % (cls, d, sid, val, lbl) for cls, sid, val, lbl, d in stats)
     rows = ''.join(
         '<tr><td class="mono fqdn">%s</td><td><span class="badge ok">正常</span></td><td>noxc.uk</td>'
-        '<td>4</td><td>2026/12/16</td><td>2126/12/16</td><td class="right"><a class="btn sm ghost" href="/domain">管理</a></td></tr>'
+        '<td>4</td><td>2026/12/16</td><td>2126/12/16</td><td class="right"><a class="btn sm ghost" href="/domain?id=1&tab=dns" data-manage="1">管理</a></td></tr>'
         % d for d in ('noxc.loc.cc', 'jf1.vvpp.cc'))
     return ('<body><div class="feok-nav-stage"><div class="feok-nav-layer">' + nav + '</div>'
             '<div class="feok-nav-content" data-workspace="1"><div class="page-root" data-ready="1">'
@@ -179,6 +179,10 @@ PROBE = '''() => {
     theadClip: cs('.tablewrap thead', 'position'),
     trDisplay: cs('.tablewrap tbody tr', 'display'),
     tdLabel: pseud('.tablewrap tbody td', 'content'),
+    opButtons: [...document.querySelectorAll('.tablewrap tbody tr')].map(tr =>
+      [...tr.querySelectorAll('button, a.btn')].map(a => a.textContent.trim())),
+    manageHref: (document.querySelector('[data-manage]') || {}).getAttribute
+      ? document.querySelector('[data-manage]').getAttribute('href') : '',
     minTouch: [...document.querySelectorAll('.feok-nav-content :is(button, .btn, input, a.btn)')]
       .map(e => e.getBoundingClientRect().height).filter(h => h > 0 && h < 43.5).length,
     oldTopbar: cs('.feok-nav-content .topbar', 'display'),
@@ -239,6 +243,10 @@ def main():
         check(d['minTouch'] == 0, tag + '所有按钮 / 输入框触控 >= 44px（不达标 %d 个）' % d['minTouch'])
         check(d['oldTopbar'] == 'none' and d['oldSidebar'] == 'none' and d['crumb'] == 'none',
               tag + '旧 topbar / sidebar / 面包屑收掉')
+        check(len(d['opButtons']) == 2 and all(x == ['管理'] for x in d['opButtons']),
+              tag + '域名行只有一个操作按钮「管理」（%s）' % d['opButtons'])
+        check('tab=dns' in (d['manageHref'] or ''),
+              tag + '管理按钮进 /domain 并直接落在 DNS 解析（%s）' % d['manageHref'])
         check(d['deadLinks'] == 0, tag + '导航零死链')
         for href in ['/dashboard', '/register', '/whois', '/profile', '/rewards', '/energy', '/docs']:
             check(href in d['workspace'], tag + '抽屉工作区入口 ' + href)

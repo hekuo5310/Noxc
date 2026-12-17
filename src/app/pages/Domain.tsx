@@ -243,6 +243,21 @@ export default function DomainPage() {
                 <button className="op-btn" data-act="renew"><span>↻</span>续期</button>
               </div>
             </div>
+            {/* Z.63：列表的「管理」按钮进来后，改 DNS / 改 NS / 续期在上方各标签，
+                释放域名与对方控制台集中在这一张卡片，不再散落在列表操作列。 */}
+            <div className="card domain-admin-card" id="domainAdminCard">
+              <h3>域名管理</h3>
+              <div className="hint" style={{marginBottom: "12px"}}>
+                在「DNS 解析」「DNS 服务器」标签里改记录与委派；续期在右侧「快捷操作」。
+              </div>
+              <a className="op-btn" id="partnerConsoleLink" href="/" target="_blank" rel="noopener" hidden>
+                <span>↗</span>合作方控制台
+              </a>
+              <button className="btn danger sm" id="btnReleaseDomain">释放域名</button>
+              <div className="hint" style={{marginTop: "8px"}}>
+                释放后该域名及其全部 DNS 记录会一并删除，名称可被他人重新申请，不可恢复。
+              </div>
+            </div>
             <ShowcaseSettings />
             <div className="card flat">
               <h3>小提示</h3>

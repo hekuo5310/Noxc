@@ -247,12 +247,9 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
         <td class="nowrap" style="color:var(--muted)">${fmtTime(s.created_at)}</td>
         <td class="nowrap">${expiryHtml}</td>
         <td class="right nowrap">
-          ${canRenew ? `<button class="btn sm primary" data-renew="${s.id}">续期</button>` : ''}
-          ${rejected ? '' : `<button class="btn sm" onclick="location.href='/domain?id=${s.id}'">DNS 记录</button>`}
-          ${rejected ? '' : (s.partnerManaged
-            ? `<a class="btn sm ghost" href="${esc(s.partner_console_url || '/')}" target="_blank" rel="noopener">合作方控制台</a>`
-            : '')}
-          <button class="btn sm ${rejected ? '' : 'danger'}" data-del="${s.id}">${rejected ? '移除' : '释放'}</button>
+          ${rejected
+            ? `<button class="btn sm danger" data-del="${s.id}">移除</button>`
+            : `<button class="btn sm" data-manage="${s.id}">管理</button>`}
         </td>
       </tr>`;
     }).join('');
@@ -264,16 +261,11 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
     if (prev) prev.disabled = curPage <= 1;
     if (next) next.disabled = curPage >= totalPage;
 
-    // 续期 / 释放按钮（分页后重新绑定）
-    tb.querySelectorAll('[data-renew]').forEach((b) => {
-      (b as HTMLButtonElement).onclick = async () => {
-        const btn = b as HTMLButtonElement;
-        btn.disabled = true;
-        try {
-          const r = await api.post('/api/subdomains/' + btn.dataset.renew + '/renew', {});
-          toast(`已续期，新到期 ${fmtDate(r.expiresAt)}`);
-          reload();
-        } catch (e) { toast((e as Error).message, 'err'); btn.disabled = false; }
+    /* Z.63：DNS 记录 / 续期 / NS 委派 / 合作方控制台 / 释放全部收进「管理」页，
+       列表每行只留一个入口；默认落在「DNS 解析」标签，点进去就能改记录。 */
+    tb.querySelectorAll('[data-manage]').forEach((b) => {
+      (b as HTMLButtonElement).onclick = () => {
+        location.href = '/domain?id=' + (b as HTMLButtonElement).dataset.manage + '&tab=dns';
       };
     });
     tb.querySelectorAll('[data-del]').forEach((b) => {
