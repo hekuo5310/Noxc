@@ -314,7 +314,7 @@ jobs:
         run: npx tsx scripts/z64-workspace-regression.ts
       # Z.65：公告页落地 + 强制黑夜（静态断言必跑）
       - name: Z.65 公告页与强制黑夜回归
-        run: npx tsx scripts/z65-dark-announcements-regression.ts
+        run: node --experimental-strip-types scripts/z65-dark-announcements-regression.ts
       # 1440 桌面 / 1180 iPad 横屏 / 390 手机三视口实拍，有 Chromium 才跑
       - name: 电脑 / iPad / 手机工作区实拍
         run: python3 scripts/desktop-workspace-render.py

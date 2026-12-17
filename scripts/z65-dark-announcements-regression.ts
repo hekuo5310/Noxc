@@ -67,9 +67,11 @@ function run() {
   check(patch.includes('<button class="icon-button theme-button"')
     && patch.includes('白天模式删了'),
     'B2 · 删除是 FEOK_FRONT_PATCH 里显式可查的一条，fixture 原文不动');
-  check(!mountFeokNav.toString().includes('onTheme')
-    && !mountFeokNav.toString().includes("'light'")
-    && mountFeokNav.toString().includes("setAttribute('data-theme', 'dark')"),
+  // 断言读源码文件而非 toString()：CI 用 tsx（esbuild）转换后字符串引号可能
+  // 被改写，node --experimental-strip-types 与 tsx 两种跑法结论必须一致。
+  check(!navTs.includes('const onTheme') && !navTs.includes("'light'")
+    && navTs.includes("setAttribute('data-theme', 'dark')")
+    && typeof mountFeokNav === 'function',
     'B3 · mountFeokNav 不再切 light，每次挂载把舞台锁成 dark');
   check(!gen.includes('const onTheme = () =>'), 'B4 · 生成脚本模板里的主题切换逻辑已移除');
 
