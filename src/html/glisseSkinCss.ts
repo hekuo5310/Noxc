@@ -23,50 +23,46 @@
  */
 export const glisseSkinCss = String.raw`
 /* ───────────────────────── 0 · 极光底（给玻璃可折的东西） ───────────────────────── */
+/* 性能口径（实测：4 个 70px blur 大圆 + will-change 会把 WebView 的 GPU 进程
+   打到黑屏/卡死）：极光只用软衰减径向渐变，零 filter、零 will-change、
+   负 z-index 垫在内容之下；默认动效关闭时完全静止（零持续合成）。 */
 #gl-aurora {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  contain: strict;
-  opacity: .9;
 }
 #gl-aurora > i {
   position: absolute;
   display: block;
   border-radius: 50%;
-  filter: blur(70px);
-  will-change: transform;
 }
 #gl-aurora > i:nth-child(1) {
-  left: -12vw; top: -18vh; width: 62vw; height: 62vh;
-  background: radial-gradient(closest-side, rgba(64, 118, 255, .42), rgba(64, 118, 255, 0) 72%);
-  animation: gl-fl-a 34s ease-in-out infinite alternate;
+  left: -14vw; top: -22vh; width: 64vw; height: 64vh;
+  background: radial-gradient(closest-side, rgba(64, 118, 255, .44) 0%, rgba(64, 118, 255, .22) 38%, rgba(64, 118, 255, 0) 74%);
 }
 #gl-aurora > i:nth-child(2) {
-  right: -16vw; top: -12vh; width: 56vw; height: 56vh;
-  background: radial-gradient(closest-side, rgba(146, 88, 255, .34), rgba(146, 88, 255, 0) 72%);
-  animation: gl-fl-b 42s ease-in-out infinite alternate;
+  right: -18vw; top: -16vh; width: 58vw; height: 58vh;
+  background: radial-gradient(closest-side, rgba(146, 88, 255, .36) 0%, rgba(146, 88, 255, .18) 38%, rgba(146, 88, 255, 0) 74%);
 }
 #gl-aurora > i:nth-child(3) {
-  right: -10vw; bottom: -22vh; width: 58vw; height: 58vh;
-  background: radial-gradient(closest-side, rgba(0, 168, 224, .28), rgba(0, 168, 224, 0) 72%);
-  animation: gl-fl-c 38s ease-in-out infinite alternate;
+  right: -12vw; bottom: -26vh; width: 60vw; height: 60vh;
+  background: radial-gradient(closest-side, rgba(0, 168, 224, .30) 0%, rgba(0, 168, 224, .14) 38%, rgba(0, 168, 224, 0) 74%);
 }
 #gl-aurora > i:nth-child(4) {
-  left: -14vw; bottom: -20vh; width: 52vw; height: 52vh;
-  background: radial-gradient(closest-side, rgba(255, 92, 162, .20), rgba(255, 92, 162, 0) 72%);
-  animation: gl-fl-d 46s ease-in-out infinite alternate;
+  left: -16vw; bottom: -24vh; width: 54vw; height: 54vh;
+  background: radial-gradient(closest-side, rgba(255, 92, 162, .22) 0%, rgba(255, 92, 162, .10) 38%, rgba(255, 92, 162, 0) 74%);
 }
-@keyframes gl-fl-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(6vw, 4vh, 0) scale(1.12); } }
-@keyframes gl-fl-b { from { transform: translate3d(0, 0, 0) scale(1.05); } to { transform: translate3d(-5vw, 6vh, 0) scale(.94); } }
-@keyframes gl-fl-c { from { transform: translate3d(0, 0, 0) scale(.96); } to { transform: translate3d(-6vw, -5vh, 0) scale(1.1); } }
-@keyframes gl-fl-d { from { transform: translate3d(0, 0, 0) scale(1.04); } to { transform: translate3d(5vw, -4vh, 0) scale(.95); } }
-html[data-motion="paused"] #gl-aurora > i { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  #gl-aurora > i { animation: none !important; }
-}
+/* 只有用户显式恢复动效时才漂；默认 paused / 系统减动效：完全静止 */
+html:not([data-motion="paused"]) #gl-aurora > i:nth-child(1) { animation: gl-fl-a 34s ease-in-out infinite alternate; }
+html:not([data-motion="paused"]) #gl-aurora > i:nth-child(2) { animation: gl-fl-b 42s ease-in-out infinite alternate; }
+html:not([data-motion="paused"]) #gl-aurora > i:nth-child(3) { animation: gl-fl-c 38s ease-in-out infinite alternate; }
+html:not([data-motion="paused"]) #gl-aurora > i:nth-child(4) { animation: gl-fl-d 46s ease-in-out infinite alternate; }
+@keyframes gl-fl-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(5vw, 4vh, 0) scale(1.10); } }
+@keyframes gl-fl-b { from { transform: translate3d(0, 0, 0) scale(1.04); } to { transform: translate3d(-4vw, 5vh, 0) scale(.95); } }
+@keyframes gl-fl-c { from { transform: translate3d(0, 0, 0) scale(.97); } to { transform: translate3d(-5vw, -4vh, 0) scale(1.08); } }
+@keyframes gl-fl-d { from { transform: translate3d(0, 0, 0) scale(1.03); } to { transform: translate3d(4vw, -3vh, 0) scale(.95); } }
 
 /* ───────────────────────── 1 · Glisse 令牌（暗色锁定口径） ───────────────────────── */
 html[data-theme="dark"] body,
@@ -408,5 +404,78 @@ html body .feok-nav-content[data-workspace] .tablewrap thead th {
   background-image: none !important;
   color: rgba(212, 226, 250, .72) !important;
   border-bottom: 1px solid rgba(255, 255, 255, .08) !important;
+}
+
+/* ───────── 10 · 对齐 yunamo 控制台：提示条 / 状态圆点 / 域名行 ─────────
+   参考 zip 里 yunamo console/domains.html 与 domains-register.html：
+   提示条是半透明着色片而不是亮蓝实底（旧样式白字压浅蓝，读不清）；
+   表格里状态是「圆点 + 文字」而不是胶囊；域名用品牌色等宽；操作是文字链接。 */
+html body .reg-notice {
+  border-radius: 18px !important;
+  padding: 13px 20px !important;
+  font-weight: 600 !important;
+  text-align: left !important;
+}
+html body .reg-notice.blue {
+  background: rgba(96, 148, 255, .13) !important;
+  border: 1px solid rgba(120, 170, 255, .32) !important;
+  color: #dbe8ff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10) !important;
+}
+html body .reg-notice.gray {
+  background: rgba(255, 255, 255, .045) !important;
+  border: 1px solid rgba(255, 255, 255, .10) !important;
+  color: #bccbe6 !important;
+  box-shadow: none !important;
+}
+html body .reg-notice.blue b { border-color: currentColor !important; color: inherit !important; }
+
+/* 状态 → 圆点 + 文字（只作用于表格，卡片 / 详情页的徽标不动） */
+html body .tablewrap .badge {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600 !important;
+  letter-spacing: .01em;
+  font-size: 13.5px !important;
+}
+html body .tablewrap .badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+  flex: none;
+}
+/* 域名：品牌色等宽（yunamo 的 mint mono 槽位） */
+html body .tablewrap .fqdn,
+html body .tablewrap td .fqdn {
+  color: var(--zx-blue) !important;
+  font-weight: 600 !important;
+  letter-spacing: -.01em;
+}
+/* 域名列表最后一列：「管理 ›」文字链接 */
+html body .tablewrap #list td.right .btn {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--zx-blue) !important;
+  padding: 0 4px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  width: auto !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+}
+html body .tablewrap #list td.right .btn::after { content: " ›"; }
+html body .tablewrap #list td.right .btn:hover {
+  background: rgba(168, 199, 250, .10) !important;
+  color: #d6e5ff !important;
 }
 `;
