@@ -16,7 +16,7 @@ import { api, refreshRuntime, cleanupPage } from '../lib/runtime';
  * 电脑 / iPad 由 desktopWorkspaceCss 排成宽幅工作台，手机由 Z.62 层自动
  * 变成固定顶栏 + 单列大卡 + 行卡，不需要第二套页面。
  */
-function Frame({ crumb, kicker, title, sub, action, children }: {
+export function Frame({ crumb, kicker, title, sub, action, children }: {
   crumb: string; kicker: string; title: string; sub: string; action?: ReactNode; children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
