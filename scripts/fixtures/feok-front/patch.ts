@@ -12,6 +12,11 @@ const WORKSPACE_LINKS = [
   ['/profile', '个人资料', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM6.5 20a6 6 0 0 1 11 0'],
   ['/rewards', '奖励', 'M20 7h-2.2A3 3 0 0 0 12 3.2 3 3 0 0 0 6.2 7H4a1 1 0 0 0-1 1v3h8V8h2v3h8V8a1 1 0 0 1-1-1ZM4 13v7a1 1 0 0 0 1 1h6v-8H4Zm9 8h6a1 1 0 0 0 1-1v-7h-7v8Z'],
   ['/energy', '能量支付', 'M13 2 4 14h6l-1 8 9-12h-6l1-8Z'],
+  /* Z.64：工作区四页，电脑 / iPad 界面按 yunamo 实机截图补齐 */
+  ['/orders', '订单', 'M6 2h12v20l-3-2-3 2-3-2-3 2V2ZM9 7h6M9 11h6'],
+  ['/balance', '余额', 'M3 6h18v12H3zM3 10h18M7 15h3'],
+  ['/coupons', '优惠券', 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8ZM12 6v12'],
+  ['/invite', '邀请', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M22 11h-6'],
 ];
 const workspaceHtml = '<h2 class="sheet-heading">工作区</h2>' + WORKSPACE_LINKS.map(([href, label, d]) =>
   `<a href="${href}" class="sheet-link" title="${label}">` +

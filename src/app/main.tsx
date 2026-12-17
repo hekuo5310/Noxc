@@ -21,6 +21,7 @@ import { liquidGlassCss } from '../html/liquidGlassCss';
 import { frontendMotionCss } from '../html/frontendMotionCss';
 import { feokScopedCss, feokNavScopedCss, mobileWorkspaceCss } from '../html/feokFrontCss';
 import { blueOrbitCss } from '../html/blueOrbitCss';
+import { desktopWorkspaceCss } from '../html/desktopWorkspaceCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -73,6 +74,16 @@ try {
   mobileStyle.textContent = mobileWorkspaceCss;
   document.head.appendChild(mobileStyle);
 } catch { /* 注入失败时保持既有手机布局，功能不受影响 */ }
+
+/* Z.64 · 电脑 / iPad 工作区界面（>= 1024px），照 yunamo 工作区实机截图：
+   宽幅内容区、面包屑条、四列统计大卡、三件套筛选器、紧凑表格、快捷卡。
+   与手机层零重叠，删掉这段即可回到上一版桌面内页。 */
+try {
+  const desktopStyle = document.createElement('style');
+  desktopStyle.id = 'noxc-desktop-workspace';
+  desktopStyle.textContent = desktopWorkspaceCss;
+  document.head.appendChild(desktopStyle);
+} catch { /* 注入失败时桌面保持既有布局，功能不受影响 */ }
 
 /* Z.63 · 蓝色动态星空（星轨 / 光晕 / 星点错峰呼吸）叠回首页真源舞台。
    用户要蓝色不要绿色，这一层同时把青绿状态色与预览按钮覆盖成蓝。

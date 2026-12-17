@@ -194,18 +194,41 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
   }
 
   /* ---------- 列表 / 搜索 / 分页 ---------- */
+  /* Z.64：电脑 / iPad 工作区筛选器 —— 搜索 + 全部来源 + 全部状态。
+     来源口径：合作方镜像看 partnerManaged；其余按根域名是否属于本站
+     /api/config 的 rootDomains 区分「平台分发」与「外部接入」。
+     手机端这两个 select 被手机适配层隐藏，值恒为空，filtered 行为与之前一致。 */
   function filtered() {
     const kw = ((document.getElementById('kw') as HTMLInputElement | null)?.value || '').trim().toLowerCase();
-    if (!kw) return allItems;
-    return allItems.filter((s) =>
+    const src = (document.getElementById('filterSource') as HTMLSelectElement | null)?.value || '';
+    const st = (document.getElementById('filterStatus') as HTMLSelectElement | null)?.value || '';
+    const cfg: any = (lastSnap && lastSnap.cfg) || {};
+    const roots: string[] = Array.isArray(cfg.rootDomains)
+      ? cfg.rootDomains.map((x: any) => String(x?.name || x?.root || x || '').replace(/^\./, ''))
+      : [];
+    let out = allItems;
+    if (kw) out = out.filter((s) =>
       String(s.fqdn || '').toLowerCase().includes(kw) ||
       String(s.note || '').toLowerCase().includes(kw));
+    if (st) out = out.filter((s) => String(s.status || '') === st);
+    if (src === 'partner') out = out.filter((s) => !!s.partnerManaged);
+    else if (src === 'platform' || src === 'external') {
+      out = out.filter((s) => {
+        if (s.partnerManaged) return false;
+        const root = String(s.root_domain || String(s.fqdn || '').replace(/^[^.]+\./, ''));
+        const mine = roots.some((r) => r && (root === r || root.endsWith('.' + r)));
+        return src === 'platform' ? mine : !mine;
+      });
+    }
+    return out;
   }
 
   function renderPage() {
     const tb = document.getElementById('list');
     if (!tb) return;
     const items = filtered();
+    const cnt = document.getElementById('tdCount');
+    if (cnt) cnt.textContent = `共 ${items.length} 个域名`;
     const totalPage = Math.max(Math.ceil(items.length / PAGE_SIZE), 1);
     if (curPage > totalPage) curPage = totalPage;
     const start = (curPage - 1) * PAGE_SIZE;
@@ -297,6 +320,10 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
   if (btnSearch) btnSearch.onclick = () => { curPage = 1; renderPage(); };
   const kw = document.getElementById('kw');
   if (kw) kw.addEventListener('input', () => { curPage = 1; renderPage(); });
+  ['filterSource', 'filterStatus'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => { curPage = 1; renderPage(); });
+  });
   const btnPrev = document.getElementById('btnPrev');
   if (btnPrev) btnPrev.onclick = () => { if (curPage > 1) { curPage--; renderPage(); } };
   const btnNext = document.getElementById('btnNext');

@@ -147,6 +147,7 @@ PROBE = r"""() => {
   return {scroll: document.documentElement.scrollWidth, inner: innerWidth,
           bodyScroll: document.body.scrollWidth,
           stageBg: stage && getComputedStyle(stage).backgroundColor,
+          bgToken: stage && getComputedStyle(stage).getPropertyValue('--bg').trim(),
           accent: stage && getComputedStyle(stage).getPropertyValue('--accent').trim(),
           hero: box('.home-hero'), submit: box('.search-frame button.button'),
           chips, chipsBox: box('.examples'), input: box('#qName'), select: box('#qRoot'),
@@ -170,8 +171,11 @@ PROBE = r"""() => {
             /^\/(status|sponsor|domain-health|announcements|pages\/)/.test(a.getAttribute('href') || '')).length,
           orbitPaths: document.querySelectorAll('.noxc-orbit-track path').length,
           orbitDots: document.querySelectorAll('.noxc-orbit-track circle').length,
-          orbitAnim: (() => { const e=document.querySelector('.home-hero'); return e ? getComputedStyle(e,'::before').animationName : ''; })(),
-          starAnim: (() => { const e=document.querySelector('.home-hero'); return e ? getComputedStyle(e,'::after').animationName : ''; })(),
+          orbitAnim: (() => { const e=document.querySelector('.feok-stage'); return e ? getComputedStyle(e,'::before').animationName : ''; })(),
+          starAnim: (() => { const e=document.querySelector('.feok-stage'); return e ? getComputedStyle(e,'::after').animationName : ''; })(),
+          orbitFixed: (() => { const e=document.querySelector('.noxc-orbit-track'); return e ? getComputedStyle(e).position : ''; })(),
+          orbitZ: (() => { const e=document.querySelector('.feok-stage'); return e ? getComputedStyle(e,'::before').zIndex : ''; })(),
+          heroBg: (() => { const e=document.querySelector('.home-hero'); return e ? getComputedStyle(e).backgroundColor : ''; })(),
           positive: stage && getComputedStyle(stage).getPropertyValue('--positive').trim(),
           previewBorder: (() => { const e=document.querySelector('.hero-visual button'); return e ? getComputedStyle(e).borderColor : ''; })(),
           heroVisual: box('.hero-visual')};
@@ -254,13 +258,19 @@ def main():
                   tag + '#qName 输入框可见（%s）' % ((d['input'] or {}).get('w')))
             check(d['select'] and d['select']['w'] > 40,
                   tag + '#qRoot 后缀选择可见（%s）' % ((d['select'] or {}).get('w')))
-            check(d['stageBg'] == 'rgb(8, 11, 20)' and d['accent'] == '#83b5ff',
-                  tag + '真源令牌生效：--bg #080b14 / --accent #83b5ff（%s / %s）' % (d['stageBg'], d['accent']))
+            check(d['bgToken'] == '#080b14' and d['accent'] == '#83b5ff'
+                  and d['stageBg'] in ('rgba(0, 0, 0, 0)', 'transparent'),
+                  tag + '真源令牌 --bg #080b14 / --accent #83b5ff 生效，舞台透明让背景星空透出（%s / %s / %s）'
+                  % (d['bgToken'], d['accent'], d['stageBg']))
             check(d['imgOk'], tag + '品牌星球图已加载')
             check(d['orbitPaths'] >= 3 and d['orbitDots'] >= 3,
                   tag + '蓝色星轨已叠回 hero（%d 条轨道 / %d 个信号点）' % (d['orbitPaths'], d['orbitDots']))
             check('orbitHalo' in (d['orbitAnim'] or '') and 'orbitDrift' in (d['starAnim'] or ''),
                   tag + '光晕呼吸 / 星点漂浮动效生效（%s / %s）' % (d['orbitAnim'], d['starAnim']))
+            check(d['orbitFixed'] == 'fixed' and d['orbitZ'] == '-1',
+                  tag + '星光在背景层（星轨 fixed / 舞台伪元素 z-index=%s）' % (d['orbitZ']))
+            check(d['heroBg'] in ('rgba(0, 0, 0, 0)', 'transparent'),
+                  tag + '首屏 hero 背景透明，背景星空能透出来（%s）' % d['heroBg'])
             check(d['positive'] in ('#83b5ff', '#7ab8ff') and '168, 199, 250' not in str(d['positive']),
                   tag + '状态色是蓝不是青绿（%s）' % d['positive'])
             check(d['previewBorder'] and ('74, 110, 168' in d['previewBorder'] or '#4a6ea8' in d['previewBorder']),

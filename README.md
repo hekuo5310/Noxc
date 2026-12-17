@@ -5233,3 +5233,49 @@ hero 注入蓝色星轨 SVG（3 条贝塞尔轨道 + 3 个信号点）；CSS 叠
 与抽屉自动收起，`domain-manage-render.py` 用仓库里的 `mountDomainAdmin` 真源码
 实拍聚合后的操作列与删除链路；`mobile-workspace-render.py` 同步成单个「管理」
 按钮。本地 56 个回归脚本零显式失败。
+
+#### Z.64 · 电脑 / iPad 工作区界面、四页补齐、首页星光下沉背景（2026-12-17）
+
+站长给了 yunamo.com 工作区在 iPad 横屏下的整套实机截图（控制台 / 域名管理 /
+订单 / 余额 / 优惠券 / 邀请），要求「做成电脑和 ipad 的界面 手机则按之前那样
+至于首页 你的星光要放在背景啊」。上一轮 Z.63 把蓝色星空叠在 `.home-hero`
+内部，像一层贴在内容上的贴纸；桌面内页也还是旧 dashboard 形状。
+
+**电脑 / iPad**：新增独立层 `src/html/desktopWorkspaceCss.ts`
+（`noxc-desktop-workspace` 注入），**只在 >= 1024px** 作用于
+`.feok-nav-content[data-workspace]`，与 Z.62 手机层（< 1024px）零重叠：
+左侧栏右边的宽幅内容区、sticky 面包屑条、kicker + 大标题 + 灰说明、
+页头右上双按钮（接入外部域名 / ＋注册域名）、四列统计大卡、22px 圆角细边卡、
+搜索 + 全部来源 + 全部状态三件套筛选器 + 计数、紧凑真表格（操作列只有
+「管理 ›」）、四列 88px 图标快捷卡。登录态桌面侧栏底部补用户卡，走同一份
+`mountFeokNav` 登录态与 `/api/auth/logout`。配色仍是本站蓝，不换对方青绿。
+
+**手机按之前那样**：Z.62 层一字未改；只在 `wiring-mobile.css` 显式把桌面
+专用元素（动作条 / 两个筛选 select / 计数）在 <1024 隐藏，并加一条注释说明
+口径。`filtered()` 读不到这两个 select 时值恒为空，行为与之前完全一致。
+
+**筛选器真接线**：`filtered()` 读 `#filterSource` / `#filterStatus`；来源按
+`partnerManaged` 与 `lastSnap.cfg.rootDomains` 判定合作方镜像 / 平台分发 /
+外部接入，状态按 `status` 精确匹配；两个 select 的 `change` 回到第一页重渲染；
+`#tdCount` 取过滤后的真实条数。
+
+**四页补齐**：`/orders`（GET `/api/energy/orders`）、`/balance`
+（`/api/energy/debt` + 订单流水）、`/coupons`（`/api/redeem/mine`）、
+`/invite`（无邀请接口 → 只给真实注册链接，明确写「本站暂未开启邀请奖励」，
+不编造邀请数与 NL 奖励）。四页 DOM 复用 `.welcome / .stat-row / .card /
+.tablewrap`，桌面层与手机层自动各就各位；ROUTES、SPA 回落清单、
+导航工作区分组三处同源。
+
+**首页星光放背景**：`blueOrbitCss` 把两层伪元素从 `.home-hero` 提到
+`.feok-stage`，`position: fixed; inset: 0; z-index: -1`，舞台本身透明；
+蓝色地平线弧光 + 光晕呼吸 + 星点阵漂浮闪烁铺满视口；星轨 SVG 同样固定
+铺满、`100vh`，不再被 hero-visual 裁切；首屏面板 / 数据带 / 特性卡改半透明
+让背景透出来，内容靠 `.site-content { z-index: 1 }` 浮在星空上。真源 7 份
+CSS 与 fixture 一字未改。
+
+验证：`z64-workspace-regression.ts` 41 项（含反向对照：拆掉状态筛选、
+把星空改回 hero 内部都会真挂）进 CI；`desktop-workspace-render.py` 复用
+Dashboard.tsx 真实 DOM 骨架与生产注入顺序，在 1440 桌面 / 1180 iPad 横屏 /
+390 手机三视口真跑 Chromium，桌面断言四列卡 / 22px 圆角 / sticky 面包屑 /
+筛选器 / 紧凑表格 / 登录态用户卡，手机断言桌面专用元素全隐藏、仍是 Z.62
+那套；`feok-front-render.py` 用 computed style 验证背景层级。

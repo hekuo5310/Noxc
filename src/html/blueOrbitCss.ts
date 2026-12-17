@@ -1,11 +1,15 @@
 /**
- * Z.63 · 蓝色动态星空（独立注入层，可整体回滚）
+ * Z.63 / Z.64 · 蓝色动态星空 · 独立注入层（可整体回滚）
  *
- * 站长实拍反馈：「你的那个星空去哪了？而且我要是蓝色的，不是绿色」。
- * Z.60 换 feok 真源后，首页首屏只剩一张静态 planet-horizon 大图，之前
- * yunamo 那套星轨 / 光晕 / 错峰呼吸的动效层被撤掉了；且真源预览按钮与
- * positive 状态色偏青绿。这一层把星空以「蓝色」版本叠回 .feok-stage：
- *   · 蓝色径向光晕 + 星点阵 + 贝塞尔星轨 + 信号点，四层错峰呼吸 / 漂浮
+ * 站长实拍反馈：「你的那个星空去哪了？而且我要是蓝色的，不是绿色」，
+ * 之后又补一句「至于首页 你的星光要放在背景啊」。Z.60 换 feok 真源后，
+ * 首页首屏只剩一张静态 planet-horizon 大图，之前 yunamo 那套星轨 / 光晕 /
+ * 错峰呼吸的动效层被撤掉了；Z.63 曾把它叠在 .home-hero 内部，结果像一层
+ * 贴在内容上的贴纸，而不是背景。这轮把星空**下沉到整页背景**：
+ *   · .feok-stage::before / ::after 固定铺满视口，蓝色光晕 + 星点阵 +
+ *     地平线弧光，四层错峰呼吸 / 漂浮，永远在所有内容之下
+ *   · 星轨 SVG 同样固定铺满视口，不再被 hero-visual 裁切
+ *   · 首屏面板 / 数据带 / 特性卡改半透明，让背景星空透出来
  *   · 手机端把巨大竖长图框限高 200px，星空铺满首屏
  *   · 所有青绿残留（--positive / .hero-visual button）覆盖成蓝色令牌
  *
@@ -31,26 +35,32 @@ html body .feok-stage .hero-visual button em { color: var(--orbit-blue) !importa
 html body .feok-stage .capabilities .positive,
 html body .feok-stage .status.positive { color: var(--orbit-blue) !important; }
 
-/* ── 星空舞台：真源 hero 本身不变，只叠背景动画 ─────────────────────── */
-.feok-stage .home-hero { position: relative; isolation: isolate; }
-.feok-stage .home-hero::before,
-.feok-stage .home-hero::after {
+/* ── 星空是背景：舞台本身透明，两层伪元素固定铺满视口且沉到内容之下 ── */
+html body .feok-stage {
+  position: relative;
+  z-index: 0;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+.feok-stage::before,
+.feok-stage::after {
   content: '';
-  position: absolute;
-  inset: -10% -6%;
+  position: fixed;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
 }
-/* 光晕层：蓝色地平线呼吸 */
-.feok-stage .home-hero::before {
+/* 光晕层：蓝色地平线弧光 + 呼吸 */
+.feok-stage::before {
   background:
-    radial-gradient(ellipse 68% 46% at 78% 92%, rgba(122, 184, 255, .26), transparent 68%),
-    radial-gradient(ellipse 54% 40% at 18% 8%, rgba(131, 181, 255, .13), transparent 72%),
-    radial-gradient(circle at 50% 120%, rgba(58, 110, 200, .22), transparent 60%);
+    radial-gradient(ellipse 120% 3px at 52% 88%, rgba(122, 184, 255, .75), transparent 72%),
+    radial-gradient(ellipse 105% 40% at 52% 106%, rgba(90, 150, 245, .30), transparent 70%),
+    radial-gradient(ellipse 68% 46% at 78% 92%, rgba(122, 184, 255, .20), transparent 68%),
+    radial-gradient(ellipse 54% 40% at 18% 8%, rgba(131, 181, 255, .10), transparent 72%);
   animation: orbitHalo 9s ease-in-out infinite alternate;
 }
-/* 星点 + 星轨层：缓慢漂浮，信号点错峰闪烁 */
-.feok-stage .home-hero::after {
+/* 星点层：闪烁 + 缓慢漂浮 */
+.feok-stage::after {
   background-image:
     radial-gradient(1.5px 1.5px at 12% 22%, rgba(190, 220, 255, .95), transparent 100%),
     radial-gradient(1.5px 1.5px at 27% 61%, rgba(122, 184, 255, .8), transparent 100%),
@@ -77,36 +87,51 @@ html body .feok-stage .status.positive { color: var(--orbit-blue) !important; }
   0%, 100% { opacity: .62; }
   50%      { opacity: 1; }
 }
-/* 星轨信号点：一条蓝色贝塞尔轨道，沿轨道缓慢推移 */
-.feok-stage .home-hero .noxc-orbit-track {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
+/* 星轨信号点：固定铺满视口，与光晕 / 星点同属背景层 */
+.feok-stage .noxc-orbit-track {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  width: 100vw !important;
+  height: 100vh !important;
   pointer-events: none;
   overflow: visible;
   animation: orbitDrift 28s linear infinite alternate-reverse;
 }
-.feok-stage .home-hero .noxc-orbit-track path {
+.feok-stage .noxc-orbit-track path {
   fill: none;
   stroke: rgba(122, 184, 255, .42);
   stroke-width: 1.1;
 }
-.feok-stage .home-hero .noxc-orbit-track circle {
+.feok-stage .noxc-orbit-track circle {
   fill: #cfe4ff;
   filter: drop-shadow(0 0 5px rgba(122, 184, 255, .9));
   animation: orbitPulse 3.2s ease-in-out infinite;
 }
-.feok-stage .home-hero .noxc-orbit-track circle:nth-of-type(2) { animation-delay: -1.1s; }
-.feok-stage .home-hero .noxc-orbit-track circle:nth-of-type(3) { animation-delay: -2.2s; }
+.feok-stage .noxc-orbit-track circle:nth-of-type(2) { animation-delay: -1.1s; }
+.feok-stage .noxc-orbit-track circle:nth-of-type(3) { animation-delay: -2.2s; }
 @keyframes orbitPulse {
   0%, 100% { opacity: .35; r: 1.6; }
   50%      { opacity: 1; r: 2.4; }
 }
 
-/* 首屏内容错峰入场（与星空一起回来） */
-.feok-stage .home-hero > * { position: relative; z-index: 1; }
+/* ── 内容浮在背景上：首屏面板半透明，星空能透出来 ─────────────────── */
+.feok-stage .home-hero { background: transparent !important; }
+.feok-stage .capabilities { background: rgba(8, 11, 20, .55) !important; }
+.feok-stage .home-features .panel,
+.feok-stage .noxc-extras .noxc-results .feedback { background: rgba(14, 20, 35, .72) !important; }
+.feok-stage .hero-visual {
+  background: rgba(10, 23, 48, .68) !important;
+  border-color: #2e4d80 !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.feok-stage .hero-visual img { opacity: .48 !important; }
+.feok-stage .hero-visual figcaption { color: #c8d8f0 !important; }
+.feok-stage .site-footer { background: rgba(8, 11, 20, .45) !important; }
+
+/* 首屏内容错峰入场 */
+.feok-stage .site-content { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .feok-stage .home-hero .hero-copy,
   .feok-stage .home-hero .hero-visual {
@@ -134,10 +159,10 @@ html body .feok-stage .status.positive { color: var(--orbit-blue) !important; }
   .feok-stage .home-hero .hero-visual figcaption { padding-top: 18px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .feok-stage .home-hero::before,
-  .feok-stage .home-hero::after,
-  .feok-stage .home-hero .noxc-orbit-track,
-  .feok-stage .home-hero .noxc-orbit-track circle,
+  .feok-stage::before,
+  .feok-stage::after,
+  .feok-stage .noxc-orbit-track,
+  .feok-stage .noxc-orbit-track circle,
   .feok-stage .home-hero .hero-copy,
   .feok-stage .home-hero .hero-visual { animation: none !important; }
 }

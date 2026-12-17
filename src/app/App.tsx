@@ -23,6 +23,7 @@ import ExternalDomainsPage from './pages/ExternalDomains';
 import EnergyPage from './pages/Energy';
 import ApiConsolePage from './pages/ApiConsole';
 import RewardsPage from './pages/Rewards';
+import { OrdersPage, BalancePage, CouponsPage, InvitePage } from './pages/WorkspacePages';
 
 /* 保留旧 URL，书签 / 站内链接 / Worker 重定向全部继续可用 */
 const ROUTES: Record<string, () => JSX.Element> = {
@@ -71,6 +72,15 @@ const ROUTES: Record<string, () => JSX.Element> = {
   /* API 控制台：管理员逐用户授权，独立直达页（和 /docs 一样可刷新 / 外链） */
   '/api-console': ApiConsolePage,
   '/api-console.html': ApiConsolePage,
+  /* Z.64：电脑 / iPad 工作区四页（订单 / 余额 / 优惠券 / 邀请） */
+  '/orders': OrdersPage,
+  '/orders.html': OrdersPage,
+  '/balance': BalancePage,
+  '/balance.html': BalancePage,
+  '/coupons': CouponsPage,
+  '/coupons.html': CouponsPage,
+  '/invite': InvitePage,
+  '/invite.html': InvitePage,
 };
 
 function keyOf(pathname: string): string {

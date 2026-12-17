@@ -209,6 +209,25 @@ export function mountFeokNav(root: HTMLElement | null, user: { username?: string
       const btn = card.querySelector<HTMLElement>('.sheet-logout');
       on(btn, 'click', (() => { void fetch('/api/auth/logout', { method: 'POST' }).finally(() => { location.href = '/login'; }); }) as EventListener);
     }
+    /* Z.64：电脑 / iPad 侧栏底部用户卡，照 yunamo 工作区实机截图。
+       与抽屉共用同一份登录态数据，退出走同一条 /api/auth/logout。 */
+    const sb = root.querySelector<HTMLElement>('.desktop-sidebar .sidebar-bottom');
+    if (sb && !sb.querySelector('.sidebar-user')) {
+      const card = document.createElement('div');
+      card.className = 'sidebar-user';
+      card.innerHTML = '<img class="sheet-avatar" src="/img/avatar/miku-headset.webp" alt="" />'
+        + '<span class="sheet-who"><strong></strong><small></small></span>'
+        + '<button class="sheet-logout" type="button" title="退出登录" aria-label="退出登录">'
+        + '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></button>';
+      const strong = card.querySelector('strong'), small = card.querySelector('small');
+      if (strong) strong.textContent = user?.username || '我的账户';
+      if (small) small.textContent = user?.email || '';
+      const signin = sb.querySelector<HTMLElement>('.sidebar-signin');
+      if (signin) signin.hidden = true;
+      sb.appendChild(card);
+      const logout = card.querySelector<HTMLElement>('.sheet-logout');
+      on(logout, 'click', (() => { void fetch('/api/auth/logout', { method: 'POST' }).finally(() => { location.href = '/login'; }); }) as EventListener);
+    }
   }
   return () => { for (const fn of off) fn(); };
 }

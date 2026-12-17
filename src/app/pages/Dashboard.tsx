@@ -28,6 +28,11 @@ export default function DashboardPage() {
           <div className="td-crumb">控制台 <span>/</span> <b>域名管理</b></div>
           <div className="td-crumb-meta"><span>DNS ZONES</span><span>·</span><span>实时状态</span></div>
         </div>
+        {/* Z.64：电脑 / iPad 工作区页头右侧动作条（手机端由手机适配层隐藏） */}
+        <div className="ws-page-actions">
+          <a className="ws-ghost" href="/external-domains">接入外部域名</a>
+          <a className="ws-primary" href="/register">＋ 注册域名</a>
+        </div>
           <div className="welcome td-pagehead" id="welcome">
           <img className="w-av" id="wAv" src="/img/avatar/miku-headset.webp" alt="" />
           <div className="w-txt">
@@ -101,7 +106,21 @@ export default function DashboardPage() {
               <label>搜索域名</label>
               <input id="kw" placeholder="域名关键字" autocomplete="off" />
             </div>
+            <select id="filterSource" className="td-filter-select" aria-label="全部来源" data-en="All sources">
+              <option value="">全部来源</option>
+              <option value="platform">平台分发</option>
+              <option value="partner">合作方镜像</option>
+              <option value="external">外部接入</option>
+            </select>
+            <select id="filterStatus" className="td-filter-select" aria-label="全部状态" data-en="All statuses">
+              <option value="">全部状态</option>
+              <option value="approved">正常</option>
+              <option value="pending">审核中</option>
+              <option value="suspended">已停用</option>
+              <option value="rejected">已驳回</option>
+            </select>
             <button className="btn sm" id="btnSearch">搜索</button>
+            <span className="td-count" id="tdCount">共 — 个域名</span>
             <a className="btn sm ghost" href="/register">＋ 注册域名</a>
           </div>
           <div className="tablewrap">

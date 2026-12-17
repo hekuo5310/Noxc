@@ -5701,5 +5701,11 @@ export const mobileWorkspaceCss = String.raw`/* ── Z.62 · 正确手机适�
     transform: translateX(-50%) !important;
     max-width: calc(100vw - 32px) !important;
   }
+
+  /* Z.64：桌面 / iPad 工作区专用元素在手机上一律不显示，
+     手机端保持 Z.62 那套（固定顶栏 + 大标题 + 单列大卡 + 行卡）。 */
+  html body .feok-nav-content[data-workspace] .ws-page-actions,
+  html body .feok-nav-content[data-workspace] .td-filter-select,
+  html body .feok-nav-content[data-workspace] .td-count { display: none !important; }
 }
 `;
