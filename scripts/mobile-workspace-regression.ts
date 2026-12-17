@@ -55,8 +55,8 @@ function run() {
     && feokNav.includes("/api/auth/logout"),
     'B3 · 抽屉底部用户卡（头像 / 用户名 / 邮箱 / 退出）按登录态注入');
   check(feokNav.includes('function mountFeokNav')
-    && feokNav.includes('user: { username?: string; email?: string }'),
-    'B4 · 用户卡数据由全站壳传入，导航模块保持纯 DOM');
+    && /user: \{ username\?: string; email\?: string; role\?: string \}/.test(feokNav),
+    'B4 · 用户卡 / 角色数据由全站壳传入，导航模块保持纯 DOM（Z.69 增 role 显隐）');
 
   /* ── C. 内容区形状语言 ───────────────────────────────────────────── */
   check(css.includes("content: '概览'") && css.includes('clamp(32px, 9vw, 44px)'),

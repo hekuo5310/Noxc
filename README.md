@@ -5422,3 +5422,27 @@ reduced-motion 块用更高特异性，避免「paused + 系统减少动效」�
 1180 iPad / 390 手机三视口真跑 Chromium 33 项，把 `adminPortal.ts` 真源码
 经 `stripTypeScriptTypes` 注入，mock 两条既有 API 后真点瓦片与状态卡，断言
 tab 激活与表格行过滤。全量 60 套回归、7 组实拍脚本零失败。
+
+#### Z.69 · 后台入口可达性（2026-12-17）
+
+站长实机（iPad 横屏、工作区「控制台 / 域名管理」）反馈「我甚至找不到后台」，
+而我给的 Z.68 实拍图确实和他看到的页面不是一回事。查下来是**测试假绿**：
+
+- `buildFeokNav()` 用 `if (/^\/admin/.test(location.pathname))` 才注入「管理后台」
+  分组 —— 等于把入口藏在后台页自己里面。工作区 / 首页侧栏只有「工作区 / 站点」
+  两组，站长永远点不到 `/admin`。
+- `admin-portal-render.py` 先 `globalThis.location={pathname:'/admin'}` 再调
+  `buildFeokNav()`，只验证了后台页内部的门户；99 步全绿但覆盖不到真实入口链路。
+
+**修复**：分组在**所有路径**都注入（桌面侧栏「站点」前、手机抽屉「返回首页」后
+各一份），初始带 `hidden` + inline `display:none`；`mountFeokNav` 按全站壳传入的
+`user.role === 'admin'` 解开 / 拉回隐藏，普通用户与未登录绝不可见。`/admin` 页
+仍展开镜像的 16 项三层导航，其它页只留一个「管理后台」入口，避免侧栏爆炸。
+真源 CSS、Z.68 门户、经典控制台 11 个 tab、后端接口一概未动。
+
+**验证口径换成真链路**：新增 `admin-entry-render.py`，用 `buildFeokNav()` 在
+`/dashboard` 的真实产物 + `mountFeokNav` 真源码（类型剥离后注入），在 1180×820
+iPad 视口真跑未登录 / 普通用户 / 管理员三态，真点侧栏入口核对 `href=/admin`，
+再加载 `/admin` 产物核对 20 个 tab 链接展开；两张实拍出图。
+`z69-admin-entry-regression.ts` 21 项（含 3 条反向对照：去掉默认隐藏、去掉
+role 判定、所有页都展开 16 项都会真挂）与实拍一起进 CI，以后入口再被藏起来会挂。

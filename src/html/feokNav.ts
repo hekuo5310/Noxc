@@ -13,18 +13,22 @@ import { FEOK_FRONT_PATCH, ADMIN_NAV_LINKS } from './feokFrontHtml.ts';
 export function buildFeokNav(): string {
   let html = feokNavHtml;
   for (const p of FEOK_FRONT_PATCH) html = html.replace(p.from, p.to);
-  /* Z.68：管理后台三层导航。镜像 feok.uk/console/admin.html 的 desktop-sidebar
-     在「管理后台」分组下列出 16 项；这里只在 /admin 路径注入同一结构，
-     每项都指向本站真实功能，纯路由链接走 SPA，带 tab 的由 mountFeokNav 接线。 */
-  if (typeof location !== 'undefined' && /^\/admin(\.html)?\/?$/.test(location.pathname)) {
-    const group = '<h2 class="sheet-heading">管理后台</h2>' + ADMIN_NAV_LINKS.map(([href, label, d, tab]) =>
+  /* Z.69：管理后台分组在**所有页面**都注入，只是默认隐藏，由 mountFeokNav
+     按 user.role 显隐。之前只在 /admin 路径注入，等于把入口藏在后台页自己
+     里面，站长在工作区/首页根本点不到后台（CI 实拍伪造 location=/admin 才绿）。
+     /admin 页展开成镜像的 16 项三层导航，其它页只留一个「管理后台」入口。 */
+  const onAdminPage = typeof location !== 'undefined' && /^\/admin(\.html)?\/?$/.test(location.pathname);
+  const navLinks: Array<[string, string, string, string]> = onAdminPage
+    ? ADMIN_NAV_LINKS
+    : [['/admin', '管理后台', ADMIN_NAV_LINKS[0][2], '']];
+  const group = '<div data-admin-nav hidden style="display:none">'
+    + '<h2 class="sheet-heading">管理后台</h2>' + navLinks.map(([href, label, d, tab]) =>
       `<a href="${href}" class="sheet-link" title="${label}"` + (tab ? ` data-admin-tab="${tab}"` : '') + '>' +
       `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>` +
-      `<span>${label}</span></a>`).join('');
-    html = html.replace('<h2 class="sheet-heading">站点</h2>', group + '<h2 class="sheet-heading">站点</h2>');
-    /* 手机抽屉没有「站点」标题，接在「返回首页」之后，与工作区分组同源。 */
-    html = html.replace(/(<a[^>]*title="返回首页"[^>]*>[\s\S]*?<\/a>)/, '$1' + group);
-  }
+      `<span>${label}</span></a>`).join('') + '</div>';
+  html = html.replace('<h2 class="sheet-heading">站点</h2>', group + '<h2 class="sheet-heading">站点</h2>');
+  /* 手机抽屉没有「站点」标题，接在「返回首页」之后，与工作区分组同源。 */
+  html = html.replace(/(<a[^>]*title="返回首页"[^>]*>[\s\S]*?<\/a>)/, '$1' + group);
   return html;
 }
 
@@ -32,10 +36,17 @@ export function buildFeokNav(): string {
  * feok 前端交互接线（纯 DOM，首页与内页共用）：
  * 抽屉 / 语言 / 主题 / 侧栏收起 / 登录态入口。不引入框架、不新增请求。
  */
-export function mountFeokNav(root: HTMLElement | null, user: { username?: string; email?: string } | null = null): () => void {
+export function mountFeokNav(root: HTMLElement | null, user: { username?: string; email?: string; role?: string } | null = null): () => void {
   const signedIn = !!user;
   if (!root) return () => {};
   const off: Array<() => void> = [];
+  /* Z.69：管理后台分组只在管理员登录态显示。初始 HTML 带 hidden + inline
+     display:none，authProbe 回来后这里解开；普通用户与未登录绝不可见。 */
+  const isAdmin = user?.role === 'admin';
+  root.querySelectorAll<HTMLElement>('[data-admin-nav]').forEach((el) => {
+    if (isAdmin) { el.removeAttribute('hidden'); el.style.display = ''; }
+    else { el.setAttribute('hidden', ''); el.style.display = 'none'; }
+  });
   const on = (el: Element | null, type: string, fn: EventListener) => {
     if (!el) return;
     el.addEventListener(type, fn);
