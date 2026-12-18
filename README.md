@@ -5548,3 +5548,37 @@ Z.72 重排后平台数据（#stats）夹在状态筛选卡与标签条之间，
 
 回归：z72 34 项（A10–A17 新增，含 2 条反向对照）、Z.68 40、Z.69 26、
 liquid-glass 40、nodeloc-skin 56、tech-visual 79 全绿；CI（三视口 Chromium 实拍）success。
+
+#### Z.76 · NL 余额充值 / 余额支付 / 开通中 + 自助补发 / domain_taken 自动退款（2026-12-18）
+
+站长：「可充值 nl 余额（yunamo 那样）」「有时候付款后可能不成功开通域名，所以我的域名那里
+会显示一个开通中，在这个状态管理按钮会变成自助补发；如果 domain_taken 了 就自动退款 并告诉用户」。
+
+**后端（src/routes/energy.ts）**
+- 新表 `nl_wallet(user_id PK, balance)` + `nl_wallet_ledger`（ensureTable marker 升 v3）；
+  `walletAdd()` 加钱 upsert、扣钱条件 `UPDATE ... WHERE balance + delta >= 0`（并发不扣负）。
+- `GET /api/energy/wallet`：余额 + 最近 30 条流水。
+- `POST /api/energy/topup {amount}`：建 kind='topup' 的 NodeLoc 收银台订单（与原流程同口径，
+  服务端查单确认才入账）；回调分流 `topup → /balance`。
+- `settle()` 接受 `topup`；`protocol='wallet'` 的单跳过查单（钱已在余额里扣过）。
+- `POST /api/energy/reserved/redeem` 带 `useBalance: true`：余额够 → 扣余额 → 订单
+  `protocol='wallet'` → 直接走发货链路；余额不足 400。不发 NodeLoc 请求。
+- `POST /api/energy/reserved/retry`（仅本人、幂等）：把 failed/completed/redeeming 的兑换单
+  重新置 pending 再 settle；若 `taken`（`DOMAIN_TAKEN` / `DOMAIN_RESERVED` / 本地 UNIQUE 冲突）
+  → 自动退款（余额单退余额、收银台单走官方原路退），订单 `refunded [refund:done]`，
+  返回可读消息。共用 `refundReservedOrder()`（冲突退款也改走它）。
+- `listMineData`：把「已付款、未开通、未退款」的兑换单派生成 `status='provisioning'` 的行
+  （`provisionOrderId` / `provisionAmount`），不占配额、不伪造 subdomains 行。
+
+**前端**
+- `/dashboard` 我的域名：开通中行 → 徽标「开通中」+ 说明 + 操作按钮变「自助补发」
+  (`data-retry`)，点击调 retry；成功/退款后 reload 并按后端消息 toast；状态筛选加「开通中」。
+- `/balance` 重做为 NL 钱包：真实余额卡、充值表单（快捷 10/20/50/100 → POST topup → 跳收银台）、
+  余额流水表。
+- 注册页：余额 ≥ 价格时 NL 卡片多一颗「用余额 X NL 立即开通」按钮（useBalance）。
+
+**验证**：新增 `z76-nl-wallet-regression.ts` 52 项（真跑 Hono + node:sqlite + mock NodeLoc：
+钱包空态、充值查单到账、余额直付、余额不足不扣、失败→开通中行、补发遇占用自动退款、
+补发成功、别人订单不能补发、静态断言 + 3 条反向对照），挂进 CI 的 Node 24 段；
+energy 354 / stuck 22 / nl-flat 45 / points-retired 42 / energy-pay 44 / domain-manage 28 /
+health-check 1177 / d1-read-phase3 28 全绿，CI success。
