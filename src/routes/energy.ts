@@ -51,7 +51,7 @@ const admin = new Hono();
  *  旧版 ensureTable 没有任何守卫，而 /api/energy/debt 是**每次整页加载**都打
  *  的接口（前端全屏遮挡层），于是每个请求固定 3 条 CREATE + 1 条 PRAGMA +
  *  最多 6 条 ALTER —— 是昨晚 D1 读取被打满最隐蔽的一处放大器。 */
-const ENERGY_SCHEMA_MARKER = 'nodeloc_energy_schema_v2';
+const ENERGY_SCHEMA_MARKER = 'nodeloc_energy_schema_v3';   /* v3: NL 钱包（余额充值 + 余额支付） */
 const energyTableReady = new WeakSet<object>();
 
 /** 幂等建表：与 abuse / appAuth 同口径，不依赖部署脚本先跑 migration。 */
@@ -93,6 +93,28 @@ async function ensureTable(env: any) {
        paid_at INTEGER
      )`
   ).run();
+  /* v3 · NL 钱包：余额存 nl_wallet（每人一行），每一笔增减进 nl_wallet_ledger。
+     充值是 kind='topup' 的订单（走 NodeLoc 收银台），付款确认后入余额；
+     域名订单可用余额直接扣款（protocol='wallet'，不走收银台）。 */
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS nl_wallet (
+       user_id INTEGER PRIMARY KEY,
+       balance INTEGER NOT NULL DEFAULT 0,
+       updated_at INTEGER NOT NULL
+     )`
+  ).run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS nl_wallet_ledger (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       user_id INTEGER NOT NULL,
+       delta INTEGER NOT NULL,
+       balance_after INTEGER NOT NULL,
+       reason TEXT,
+       order_id TEXT,
+       created_at INTEGER NOT NULL
+     )`
+  ).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_nlw_ledger_user ON nl_wallet_ledger(user_id, created_at)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_nle_user ON nodeloc_energy_orders(user_id, created_at)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_nle_status ON nodeloc_energy_orders(status)').run();
   /* 老库没有 money / protocol 两列时补上：不依赖部署脚本先跑 migration。 */
@@ -186,8 +208,60 @@ async function finishReserved(env: any, id: string, okFlag: boolean, text: strin
   ).bind(okFlag ? 'completed' : 'failed', text, now(), id).run();
 }
 
+/* ── NL 钱包（余额） ─────────────────────────────────────────────────
+   金额单位是 NL 整数（与收银台一致）。加钱用 upsert，扣钱用条件 UPDATE
+   （balance + delta >= 0）保证并发下不会扣成负数。每次变动都写一条流水。 */
+const NL_TOPUP_MAX = 100000;
+
+async function walletBalance(env: any, uid: number): Promise<number> {
+  const r: any = await env.DB.prepare('SELECT balance FROM nl_wallet WHERE user_id = ?')
+    .bind(uid).first().catch(() => null);
+  return Number(r?.balance || 0);
+}
+
+async function walletAdd(env: any, uid: number, delta: number, reason: string, orderId = ''):
+  Promise<{ ok: boolean; balance: number }> {
+  const ts = now();
+  if (delta >= 0) {
+    await env.DB.prepare(
+      `INSERT INTO nl_wallet (user_id, balance, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET balance = balance + excluded.balance, updated_at = excluded.updated_at`
+    ).bind(uid, delta, ts).run();
+  } else {
+    const upd = await env.DB.prepare(
+      'UPDATE nl_wallet SET balance = balance + ?, updated_at = ? WHERE user_id = ? AND balance + ? >= 0'
+    ).bind(delta, ts, uid, delta).run();
+    if (Number(upd.meta?.changes ?? 1) === 0) {
+      return { ok: false, balance: await walletBalance(env, uid) };
+    }
+  }
+  const balance = await walletBalance(env, uid);
+  await env.DB.prepare(
+    'INSERT INTO nl_wallet_ledger (user_id, delta, balance_after, reason, order_id, created_at) VALUES (?,?,?,?,?,?)'
+  ).bind(uid, delta, balance, String(reason || '').slice(0, 200), orderId, ts).run().catch(() => {});
+  return { ok: true, balance };
+}
+
+/** 给「已付款但未开通」的兑换单退款：余额支付 → 退余额；收银台支付 → 官方原路退款。
+    返回 { ok, message }；调用方负责写 markRefundDone / 状态更新。 */
+async function refundReservedOrder(c: any, o: any, why: string): Promise<{ ok: boolean; message: string; toBalance?: boolean }> {
+  const env = c.env;
+  const amt = Number(o.amount);
+  if (String(o.protocol || '') === 'wallet') {
+    const w = await walletAdd(env, Number(o.user_id), amt, `${why}：退回余额 ${amt} NL`, String(o.order_id));
+    return { ok: w.ok, message: `已退回余额 ${amt} NL（余额 ${w.balance} NL）`, toBalance: true };
+  }
+  const cfg = await nlPayConfig(env, c.req.url);
+  const epay = (o.protocol || cfg.protocol) === 'epay';
+  const rf = epay
+    ? await refundEpayOrder(cfg, String(o.transaction_id || o.order_id),
+        String(o.money || (amt / cfg.energyPerMoney).toFixed(2)), !!o.transaction_id)
+    : await refundOrder(cfg, String(o.transaction_id || ''), amt);
+  return { ok: !!rf.ok, message: String(rf.message || '') };
+}
+
 /** 查单确认后幂等入账：重复回调 / 重复点「检查支付」只加一次积分。 */
-async function settle(c: any, id: string): Promise<{ ok: boolean; duplicate?: boolean; message: string; order?: any }> {
+async function settle(c: any, id: string): Promise<{ ok: boolean; duplicate?: boolean; message: string; order?: any; taken?: boolean }> {
   const env = c.env;
   await ensureTable(env);
   const o: any = await env.DB.prepare('SELECT * FROM nodeloc_energy_orders WHERE order_id = ?').bind(id).first();
@@ -195,39 +269,46 @@ async function settle(c: any, id: string): Promise<{ ok: boolean; duplicate?: bo
   // kind='in' 是能量→积分；kind='refund' 是用户把能量付回应用以撤销一笔转出，
   // 两者都必须由服务端主动查单确认后才动积分。
   const kind = String(o.kind);
-  if (kind !== 'in' && kind !== 'refund' && kind !== 'reserved') {
+  if (kind !== 'in' && kind !== 'refund' && kind !== 'reserved' && kind !== 'topup') {
     return { ok: false, message: '该订单不是入账订单' };
   }
   if (o.status === 'completed') return { ok: true, duplicate: true, message: '订单已入账', order: o };
   if (o.status !== 'pending') return { ok: false, message: '订单不是待支付状态' };
 
-  const cfg = await nlPayConfig(env, c.req.url);
-  // 订单创建时就锁定协议：之后站长切协议也不会让旧订单查错接口
-  const epay = (o.protocol || cfg.protocol) === 'epay';
-  // 官方 /pay/create 成功只保证 code:0 + pay_info，不保证返回 trade_no；
-  // 易支付查单用 out_trade_no 即可，原生必须靠 transaction_id。
-  if (!epay && !o.transaction_id) return { ok: false, message: '订单缺少平台交易号' };
-  const q = epay
-    ? await queryEpayOrder(cfg, o.order_id, String(o.transaction_id || ''))
-    : await queryOrder(cfg, String(o.transaction_id));
-  if (!q.ok) return { ok: false, message: q.message };
-  const qd = q.data?.transaction || q.data?.data || q.data || {};
-  // 原生 /payment/query/{id} 会返回 expired；已过期订单别无限挂在 pending
-  if (!epay && (qd.expired === true || qd.expired === 1 || String(qd.expired) === 'true')) {
-    await env.DB.prepare(
-      "UPDATE nodeloc_energy_orders SET status = 'expired', detail = ?, updated_at = ? WHERE order_id = ? AND status = 'pending'"
-    ).bind('NodeLoc 订单已过期（通常创建后 30 分钟）', now(), id).run();
-    return { ok: false, message: '订单已过期，请重新下单' };
+  /* 余额直付的单（protocol='wallet'）：钱在 /reserved/redeem 里已经从钱包扣过，
+     不存在 NodeLoc 交易，跳过查单；后面的发货 / 入账逻辑完全共用。 */
+  const walletPaid = String(o.protocol || '') === 'wallet';
+  let epay = false;
+  let d: any = {};
+  if (!walletPaid) {
+    const cfg = await nlPayConfig(env, c.req.url);
+    // 订单创建时就锁定协议：之后站长切协议也不会让旧订单查错接口
+    epay = (o.protocol || cfg.protocol) === 'epay';
+    // 官方 /pay/create 成功只保证 code:0 + pay_info，不保证返回 trade_no；
+    // 易支付查单用 out_trade_no 即可，原生必须靠 transaction_id。
+    if (!epay && !o.transaction_id) return { ok: false, message: '订单缺少平台交易号' };
+    const q = epay
+      ? await queryEpayOrder(cfg, o.order_id, String(o.transaction_id || ''))
+      : await queryOrder(cfg, String(o.transaction_id));
+    if (!q.ok) return { ok: false, message: q.message };
+    const qd = q.data?.transaction || q.data?.data || q.data || {};
+    // 原生 /payment/query/{id} 会返回 expired；已过期订单别无限挂在 pending
+    if (!epay && (qd.expired === true || qd.expired === 1 || String(qd.expired) === 'true')) {
+      await env.DB.prepare(
+        "UPDATE nodeloc_energy_orders SET status = 'expired', detail = ?, updated_at = ? WHERE order_id = ? AND status = 'pending'"
+      ).bind('NodeLoc 订单已过期（通常创建后 30 分钟）', now(), id).run();
+      return { ok: false, message: '订单已过期，请重新下单' };
+    }
+    // 金额用下单时锁定的 money，绝不按当前汇率重算：站长改汇率不影响历史订单
+    const lockedMoney = Number(o.money || (Number(o.amount) / cfg.energyPerMoney).toFixed(2));
+    const matched = epay
+      ? epayPaidMatches(q.data, o.order_id, lockedMoney)
+      : paidMatches(q.data, o.order_id, Number(o.amount));
+    if (!matched) {
+      return { ok: false, message: 'NodeLoc 订单未完成，或订单号 / 金额与本站不一致，暂不入账' };
+    }
+    d = q.data?.transaction || q.data?.data || q.data || {};
   }
-  // 金额用下单时锁定的 money，绝不按当前汇率重算：站长改汇率不影响历史订单
-  const lockedMoney = Number(o.money || (Number(o.amount) / cfg.energyPerMoney).toFixed(2));
-  const matched = epay
-    ? epayPaidMatches(q.data, o.order_id, lockedMoney)
-    : paidMatches(q.data, o.order_id, Number(o.amount));
-  if (!matched) {
-    return { ok: false, message: 'NodeLoc 订单未完成，或订单号 / 金额与本站不一致，暂不入账' };
-  }
-  const d = q.data?.transaction || q.data?.data || q.data || {};
   /* ★ 域名兑换单（kind=reserved）：付款确认只把状态推到 redeeming 作原子
      占位锁，**发货成功后才 completed**。旧实现先置 completed 再发货，
      对方注册失败时只写一句「请联系站长退款」就返回，用户再点检查支付
@@ -304,12 +385,7 @@ async function settle(c: any, id: string): Promise<{ ok: boolean; duplicate?: bo
       let rf: any = { ok: false, message: '该订单此前已退回 NL，不重复退款' };
       const alreadyRefunded = hasRefundGuard(o);
       if (!alreadyRefunded) {
-        const cfg2 = await nlPayConfig(env, c.req.url);
-        const epay2 = (o.protocol || cfg2.protocol) === 'epay';
-        rf = epay2
-          ? await refundEpayOrder(cfg2, String(o.transaction_id || o.order_id),
-              String(o.money || (Number(o.amount) / cfg2.energyPerMoney).toFixed(2)), !!o.transaction_id)
-          : await refundOrder(cfg2, String(o.transaction_id || ''), Number(o.amount));
+        rf = await refundReservedOrder(c, o, `冲突全额退款 ${conflict}`);
         if (rf.ok) await markRefundDone(env, id, `冲突全额退款成功 ${Number(o.amount)} NL`);
       }
       const detailText = alreadyRefunded
@@ -341,9 +417,13 @@ async function settle(c: any, id: string): Promise<{ ok: boolean; duplicate?: bo
         if (!resp || resp.status >= 400) {
           const body: any = await resp.json().catch(() => ({}));
           const why = String(body?.message || body?.error || `HTTP ${resp?.status}`);
+          /* 对方明确回了「已被占用」（DOMAIN_TAKEN / DOMAIN_RESERVED）时打 taken 标记，
+             让「自助补发」据此自动退款，而不是让用户一直卡在开通中。 */
+          const code = String(body?.partnerCode || body?.code || '');
+          const taken = body?.partnerTaken === true || code === 'DOMAIN_TAKEN' || code === 'DOMAIN_RESERVED';
           await finishReserved(env, id, false, `合作方注册未完成：${why}；订单待补发，未自动退款`);
           await audit(c, uid, 'energy.reserved.partner_failed', id, `${fqdn}：${why}`);
-          return { ok: false, message: `合作方注册未完成：${why}（订单已标记待补发，请联系站长）`, order: o };
+          return { ok: false, taken, message: `合作方注册未完成：${why}（订单已标记待补发，请联系站长）`, order: o };
         }
       } catch (e: any) {
         await finishReserved(env, id, false,
@@ -374,10 +454,12 @@ async function settle(c: any, id: string): Promise<{ ok: boolean; duplicate?: bo
         `NodeLoc 能量兑换域名（${id}，${Number(o.amount)} NL）`,
         expiresAt, ts, ts).run();
     } catch (e: any) {
+      const msg = String(e?.message || e);
+      const taken = /UNIQUE/i.test(msg);
       await finishReserved(env, id, false,
-        `${fqdn} 写入冲突：${String(e?.message || e).slice(0, 160)}；订单待补发，未自动退款`);
+        `${fqdn} 写入冲突：${msg.slice(0, 160)}；订单待补发，未自动退款`);
       await audit(c, uid, 'energy.reserved.insert_failed', id, `${fqdn} 写入异常，需人工处理`);
-      return { ok: false, message: '域名开通失败，订单已标记待补发，请联系站长处理', order: o };
+      return { ok: false, taken, message: '域名开通失败，订单已标记待补发，请联系站长处理', order: o };
     }
     if (Number(ins.meta?.changes ?? 1) === 0) {
       await finishReserved(env, id, false, `${fqdn} 写入失败，订单待补发，未自动退款`);
@@ -389,6 +471,14 @@ async function settle(c: any, id: string): Promise<{ ok: boolean; duplicate?: bo
     await audit(c, uid, 'energy.reserved.redeem', id,
       `${Number(o.amount)} NL 兑换域名 ${fqdn} 已开通`);
     return { ok: true, message: `兑换成功，域名 ${fqdn} 已开通`, order: o };
+  }
+  if (kind === 'topup') {
+    /* 余额充值到账：钱由服务端查单确认后才入钱包。 */
+    const amt = Number(o.amount);
+    const w = await walletAdd(env, Number(o.user_id), amt, `余额充值到账 +${amt} NL（${id}）`, id);
+    await audit(c, Number(o.user_id), 'energy.topup', id,
+      `${amt} NL 充值到账（余额 ${w.balance} NL）`);
+    return { ok: true, message: `充值成功：+${amt} NL 已存入余额`, order: o };
   }
   const g = await applyPointsDelta(env.DB, Number(o.user_id), Number(o.points),
     'nodeloc_energy', `NodeLoc 能量兑换 ${Number(o.amount)} 能量 → +${Number(o.points)} 积分（${id}）`);
@@ -486,6 +576,8 @@ app.get('/callback', async (c) => {
     if (o && String(o.kind) === 'reserved') {
       returnPath = '/dashboard';
       returnFqdn = String(o.target_fqdn || '');
+    } else if (o && String(o.kind) === 'topup') {
+      returnPath = '/balance';
     }
   }
   const url = new URL(returnPath, c.req.url);
@@ -805,8 +897,11 @@ app.post('/reserved/redeem', async (c) => {
       ? '该域名未开放 NL 兑换（可在后台「指定域名 NL 定价」里添加）'
       : '站点尚未启用 NL 兑换域名');
   }
+  /* Z.76 · 余额直付：用钱包余额（/api/energy/topup 充进来的 NL）直接买域名，
+     不走 NodeLoc 收银台，也就不受「收银台未启用」限制。 */
+  const useBalance = b.useBalance === true;
   const cfg = await nlPayConfig(c.env, c.req.url);
-  if (!payReady(cfg)) return fail(c, 'NodeLoc 能量收银台尚未启用，请等待站长配置支付应用', 400);
+  if (!useBalance && !payReady(cfg)) return fail(c, 'NodeLoc 能量收银台尚未启用，请等待站长配置支付应用', 400);
 
   const gate = await applyGate(c.env);
   if (isRootApplyPaused(gate, root) && u.role !== 'admin') {
@@ -833,6 +928,38 @@ app.post('/reserved/redeem', async (c) => {
     if (regCount >= rootLimit) {
       return fail(c, `该后缀每人最多注册 ${rootLimit} 次，你已注册 ${regCount} 次`, 403);
     }
+  }
+
+  if (useBalance) {
+    const amount = offer.price;
+    const bal0 = await walletBalance(c.env, u.id);
+    if (bal0 < amount) {
+      return fail(c, `余额不足：需要 ${amount} NL，当前余额 ${bal0} NL，请先到「余额」页充值`, 400, {
+        balance: bal0, need: amount,
+      });
+    }
+    const id = orderId('NLWB');
+    const ts = now();
+    await c.env.DB.prepare(
+      `INSERT INTO nodeloc_energy_orders
+       (order_id, user_id, kind, amount, points, status, protocol, money,
+        target_fqdn, target_label, target_root, detail, created_at, updated_at)
+       VALUES (?,?,?,?,?,'pending','wallet','',?,?,?,?,?,?)`
+    ).bind(id, u.id, 'reserved', amount, 0, fqdn, label, root, '余额支付，待开通', ts, ts).run();
+    const deduct = await walletAdd(c.env, u.id, -amount, `余额支付域名 ${fqdn}（${id}）`, id);
+    if (!deduct.ok) {
+      await c.env.DB.prepare(
+        "UPDATE nodeloc_energy_orders SET status = 'failed', detail = ?, updated_at = ? WHERE order_id = ?"
+      ).bind('余额不足，扣款失败', now(), id).run();
+      return fail(c, '余额不足，请先充值', 400);
+    }
+    const r = await settle(c, id);
+    await audit(c, u.id, 'energy.reserved.balance_order', id,
+      `${fqdn} 余额支付 ${amount} NL（余额 ${deduct.balance} NL）；${r.ok ? '已开通' : r.message}`);
+    return ok(c, {
+      orderId: id, fqdn, amount, paidWith: 'balance', balance: deduct.balance,
+      provisioned: !!r.ok, message: r.message || '',
+    });
   }
 
   /* 幂等复用只保留几分钟（工单 #10）：以前只要 status='pending' 就永远
@@ -894,6 +1021,144 @@ app.post('/reserved/redeem', async (c) => {
     pointsPerEnergy: offer.pointsPerEnergy, priceSource: offer.source,
     expiresIn: 1800, resume: false,
   });
+});
+
+/* ---------------- NL 余额（钱包） ----------------
+   站长 2026-12-18：「可充值 nl 余额（yunamo 那样）」。
+     · 充值：POST /topup 下单 → NodeLoc 收银台 → 回调 / 通知 / 查单确认 → 入余额；
+     · 消费：/reserved/redeem 带 useBalance:true → 扣余额直接开通，不走收银台；
+     · 查询：GET /wallet 返回余额 + 最近 30 条流水。 */
+
+app.get('/wallet', async (c) => {
+  const u = userOf(c);
+  if (!u) return loginFirst(c);
+  await ensureTable(c.env);
+  const balance = await walletBalance(c.env, u.id);
+  const { results } = await c.env.DB.prepare(
+    'SELECT id, delta, balance_after, reason, order_id, created_at FROM nl_wallet_ledger WHERE user_id = ? ORDER BY id DESC LIMIT 30'
+  ).bind(u.id).all();
+  return ok(c, {
+    balance,
+    items: (results || []).map((r: any) => ({
+      id: Number(r.id), delta: Number(r.delta), balanceAfter: Number(r.balance_after),
+      reason: String(r.reason || ''), orderId: String(r.order_id || ''), createdAt: Number(r.created_at),
+    })),
+  });
+});
+
+/** 余额充值下单：走 NodeLoc 收银台；入账只认服务端查单（与其它订单同一口径）。 */
+app.post('/topup', async (c) => {
+  const u = userOf(c);
+  if (!u) return loginFirst(c);
+  const b: any = await c.req.json().catch(() => ({}));
+  const amount = Number(b?.amount);
+  if (!Number.isInteger(amount) || amount < 1 || amount > NL_TOPUP_MAX) {
+    return fail(c, `充值数量必须是 1–${NL_TOPUP_MAX} 的整数 NL`);
+  }
+  const cfg = await nlPayConfig(c.env, c.req.url);
+  if (!payReady(cfg)) return notReady(c);
+  await ensureTable(c.env);
+  const pending: any = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM nodeloc_energy_orders WHERE user_id = ? AND kind = 'topup' AND status = 'pending'"
+  ).bind(u.id).first();
+  if (Number(pending?.n || 0) >= 5) return fail(c, '待支付充值单过多，请先完成或等待过期');
+  const id = orderId('NLT');
+  const t = now();
+  const money = cfg.protocol === 'epay' ? (amount / cfg.energyPerMoney).toFixed(2) : '';
+  await c.env.DB.prepare(
+    `INSERT INTO nodeloc_energy_orders
+     (order_id, user_id, kind, amount, points, status, protocol, money, detail, created_at, updated_at)
+     VALUES (?,?,?,?,?,'pending',?,?,?,?,?)`
+  ).bind(id, u.id, 'topup', amount, 0, cfg.protocol, money, '余额充值单', t, t).run();
+  const desc = `Noxc 余额充值 · ${amount} NL`;
+  const r = cfg.protocol === 'epay'
+    ? await createEpayOrder(cfg, amount, id, desc)
+    : await createOrder(cfg, amount, id, desc);
+  const hasUrl = !!r.data?.payment_url;
+  const hasTxn = cfg.protocol === 'epay' || !!r.data?.transaction_id;
+  if (!r.ok || !hasUrl || !hasTxn) {
+    await c.env.DB.prepare(
+      "UPDATE nodeloc_energy_orders SET status = 'failed', detail = ?, updated_at = ? WHERE order_id = ?"
+    ).bind((r.message || '下单失败').slice(0, 300), now(), id).run();
+    return fail(c, r.message || 'NodeLoc 下单失败，请稍后重试', 502);
+  }
+  await c.env.DB.prepare(
+    'UPDATE nodeloc_energy_orders SET transaction_id = ?, payment_url = ?, updated_at = ? WHERE order_id = ?'
+  ).bind(String(r.data.transaction_id || ''), String(r.data.payment_url), now(), id).run();
+  await audit(c, u.id, 'energy.topup.order', id, `余额充值 ${amount} NL（待支付，协议=${cfg.protocol}）`);
+  return ok(c, { orderId: id, paymentUrl: String(r.data.payment_url), amount, expiresIn: 1800 });
+});
+
+/** 自助补发：用户对「已付款但没开通」的域名兑换单自己重试发货。
+    若对方明确回 domain_taken（DOMAIN_TAKEN / DOMAIN_RESERVED / 本地 UNIQUE 冲突），
+    自动退款（余额单退余额，收银台单原路退）并告诉用户。只动自己的单。 */
+app.post('/reserved/retry', async (c) => {
+  const u = userOf(c);
+  if (!u) return loginFirst(c);
+  const b: any = await c.req.json().catch(() => ({}));
+  const orderIdRaw = String(b.orderId || '').trim();
+  const fqdnRaw = String(b.fqdn || '').trim().toLowerCase();
+  await ensureTable(c.env);
+  let o: any = null;
+  if (orderIdRaw) {
+    o = await c.env.DB.prepare(
+      'SELECT * FROM nodeloc_energy_orders WHERE order_id = ? AND user_id = ?'
+    ).bind(orderIdRaw, u.id).first();
+  } else if (fqdnRaw) {
+    o = await c.env.DB.prepare(
+      "SELECT * FROM nodeloc_energy_orders WHERE kind = 'reserved' AND user_id = ? AND lower(target_fqdn) = ? ORDER BY created_at DESC LIMIT 1"
+    ).bind(u.id, fqdnRaw).first();
+  }
+  if (!o) return fail(c, '没有找到这笔域名订单', 404);
+  if (String(o.kind) !== 'reserved') return fail(c, '只有域名兑换订单可以补发');
+  if (hasRefundGuard(o)) return fail(c, '这笔订单此前已退回 NL，不能再补发');
+  if (await reservedDelivered(c.env, o)) {
+    return ok(c, { ok: true, already: true, orderId: o.order_id,
+      fqdn: o.target_fqdn, status: 'approved', message: '域名已经开通，无需补发' });
+  }
+  if (!['failed', 'completed', 'redeeming'].includes(String(o.status))) {
+    return fail(c, '这笔订单当前状态不能补发（可能还没付款）', 409);
+  }
+  const upd = await c.env.DB.prepare(
+    "UPDATE nodeloc_energy_orders SET status = 'pending', detail = ?, updated_at = ? WHERE order_id = ? AND status IN ('failed','completed','redeeming')"
+  ).bind(`用户自助补发（原状态 ${o.status}，金额 ${Number(o.amount)} NL 未变）`, now(), o.order_id).run();
+  if (Number(upd.meta?.changes ?? 1) === 0) return fail(c, '订单状态刚变化，请刷新后再试', 409);
+  let r: any;
+  try { r = await settle(c, o.order_id); }
+  catch (e: any) {
+    await c.env.DB.prepare(
+      "UPDATE nodeloc_energy_orders SET status = 'failed', detail = ?, updated_at = ? WHERE order_id = ?"
+    ).bind(`自助补发异常：${String(e?.message || e).slice(0, 180)}`, now(), o.order_id).run();
+    return ok(c, { ok: false, orderId: o.order_id, fqdn: o.target_fqdn, message: '补发失败，请稍后再试' });
+  }
+  const fresh: any = await c.env.DB.prepare('SELECT * FROM nodeloc_energy_orders WHERE order_id = ?').bind(o.order_id).first();
+  if (String(fresh?.status) === 'pending') {
+    await c.env.DB.prepare(
+      "UPDATE nodeloc_energy_orders SET status = 'failed', detail = ?, updated_at = ? WHERE order_id = ?"
+    ).bind('补发时查单未完成，订单恢复为待补发', now(), o.order_id).run();
+  }
+  if (r.ok) {
+    await audit(c, u.id, 'energy.reserved.self_retry', o.order_id, `${o.target_fqdn} 自助补发成功`);
+    return ok(c, { ok: true, orderId: o.order_id, fqdn: o.target_fqdn, status: 'approved',
+      message: r.message || '补发成功，域名已开通' });
+  }
+  if (r.taken) {
+    const amount = Number(o.amount);
+    const rf = await refundReservedOrder(c, fresh || o, '域名已被占用，自动退款');
+    await c.env.DB.prepare(
+      "UPDATE nodeloc_energy_orders SET status = 'refunded', detail = ?, updated_at = ? WHERE order_id = ?"
+    ).bind(`${o.target_fqdn} 已被占用；${rf.ok ? `已自动退款 ${amount} NL` : '自动退款失败，请联系站长'} [refund:done]`, now(), o.order_id).run();
+    await audit(c, u.id, 'energy.reserved.self_retry_taken', o.order_id,
+      `${o.target_fqdn} 已被占用；自动退款 ${rf.ok ? '成功' : '失败'} ${amount} NL`);
+    return ok(c, {
+      ok: false, taken: true, refunded: !!rf.ok, orderId: o.order_id, fqdn: o.target_fqdn,
+      balance: await walletBalance(c.env, u.id),
+      message: rf.ok
+        ? `${o.target_fqdn} 已被占用，无法开通；已自动退还 ${amount} NL（${rf.message}）`
+        : `${o.target_fqdn} 已被占用，无法开通；自动退款失败，请联系站长处理`,
+    });
+  }
+  return ok(c, { ok: false, orderId: o.order_id, fqdn: o.target_fqdn, message: r.message || '补发未成功，请稍后重试' });
 });
 
 /* ---------------- 欠能量闸门：用户唯一的「恢复使用」通道 ----------------

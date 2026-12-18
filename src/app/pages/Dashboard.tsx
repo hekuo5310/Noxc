@@ -115,6 +115,7 @@ export default function DashboardPage() {
             <select id="filterStatus" className="td-filter-select" aria-label="全部状态" data-en="All statuses">
               <option value="">全部状态</option>
               <option value="approved">正常</option>
+              <option value="provisioning">开通中</option>
               <option value="pending">审核中</option>
               <option value="suspended">已停用</option>
               <option value="rejected">已驳回</option>

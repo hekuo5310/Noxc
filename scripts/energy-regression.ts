@@ -1638,9 +1638,12 @@ let firstOrder = '';
     && /已在「我的域名」中/.test(read('src/app/legacy/dashboard.ts'))
     && /history\.replaceState/.test(read('src/app/legacy/dashboard.ts')),
     '我的域名页对付款回来给 toast 并清 query，刷新不重复提示');
+  /* Z.76：冲突退款与钱包支付共用 refundReservedOrder()（内部仍走官方 refundOrder /
+     refundEpayOrder；余额支付的单退回余额），断言随之改为检查辅助函数存在且两路都在。 */
   check(/kind === 'reserved'/.test(routeO) && /target_fqdn/.test(routeO) &&
-        /refundOrder\(cfg2/.test(routeO) && /INSERT INTO subdomains/.test(routeO),
-    '查单确认后自动开通；冲突走官方全额退款，绝不白吞能量');
+        /refundReservedOrder\(c, o,/.test(routeO) && /async function refundReservedOrder/.test(routeO) &&
+        /refundOrder\(cfg,/.test(routeO) && /INSERT INTO subdomains/.test(routeO),
+    '查单确认后自动开通；冲突走官方全额退款（余额单退回余额），绝不白吞能量');
   check(/保留域名.*NL|NL 兑换保留域名/.test(read('docs-src/energy.md')) &&
         /Reserved names.*NodeLoc energy/i.test(read('docs-src/en/energy.md')) &&
         /NL 兑换保留域名/.test(read('README.md')),

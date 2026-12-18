@@ -272,15 +272,65 @@ export async function listMineData(c) {
     .bind(u.id)
     .first();
 
+  /* Z.76 · 「开通中」：用 NL 付款确认了、但域名还没真正开通的兑换单
+     （合作方注册失败 / 写入冲突等）在「我的域名」里显示成一行 status='provisioning'，
+     前端把操作按钮换成「自助补发」。数据直接从 nodeloc_energy_orders 派生，
+     不新增表、也不伪造 subdomains 行；已退款 / 已开通的不算。 */
+  const have = new Set(results.map((s: any) => String(s.fqdn || '').toLowerCase()));
+  const provisioning: any[] = [];
+  try {
+    const ord: any = await c.env.DB.prepare(
+      `SELECT order_id, target_fqdn, target_label, target_root, amount, status, detail, created_at, updated_at
+       FROM nodeloc_energy_orders
+       WHERE user_id = ? AND kind = 'reserved' AND target_fqdn IS NOT NULL AND target_fqdn <> ''
+         AND status IN ('failed', 'redeeming', 'completed')
+       ORDER BY created_at DESC LIMIT 20`
+    ).bind(u.id).all();
+    for (const o of ord.results || []) {
+      const fq = String((o as any).target_fqdn || '').toLowerCase();
+      if (!fq || have.has(fq)) continue;
+      const detail = String((o as any).detail || '');
+      if (/refund:(manual|done)/.test(detail)) continue;     // 已退回 NL 的不再显示
+      have.add(fq);
+      const row = {
+        id: 0,
+        label: (o as any).target_label || fq.split('.')[0],
+        root_domain: (o as any).target_root || '',
+        fqdn: (o as any).target_fqdn,
+        user_id: u.id,
+        status: 'provisioning',
+        note: '', reason: '',
+        expires_at: null, renewed_at: null, perpetual: 0,
+        created_at: Number((o as any).created_at || 0),
+        updated_at: Number((o as any).updated_at || 0),
+        reviewed_at: null, reviewed_by: null,
+        record_count: 0, partner_fqdn: null, partner_console_url: null, partner_name: '',
+        partnerManaged: false,
+        countsTowardQuota: false,
+        expiry: {},
+        provisionOrderId: String((o as any).order_id || ''),
+        provisionAmount: Number((o as any).amount || 0),
+        provisionState: String((o as any).status || 'failed'),
+      };
+      provisioning.unshift({
+        ...row,
+        ...dnsPauseFields(row.root_domain || row.fqdn, pauseCfg),
+      });
+    }
+  } catch { /* 订单表还没建：老库没有兑换单，直接跳过 */ }
+
   return {
-    items: results.map((s) => ({
-      ...s,
-      partnerManaged: !!s.partner_fqdn,
-      /* 暂停解析只是展示状态，status 仍是 approved：统计/续期/配额不受影响 */
-      ...dnsPauseFields(s.root_domain || s.fqdn, pauseCfg),
-      countsTowardQuota: s.status !== 'rejected',
-      expiry: expiryState(s, { renewWindowDays: rules.renewWindowDays }),
-    })),
+    items: [
+      ...provisioning,
+      ...results.map((s) => ({
+        ...s,
+        partnerManaged: !!s.partner_fqdn,
+        /* 暂停解析只是展示状态，status 仍是 approved：统计/续期/配额不受影响 */
+        ...dnsPauseFields(s.root_domain || s.fqdn, pauseCfg),
+        countsTowardQuota: s.status !== 'rejected',
+        expiry: expiryState(s, { renewWindowDays: rules.renewWindowDays }),
+      })),
+    ],
     migrationNotice: pauseCfg.roots.length ? pauseCfg.notice : '',
     dnsPausedRoots: pauseCfg.roots,
     quota: u.quota,

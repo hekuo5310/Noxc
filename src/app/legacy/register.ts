@@ -33,6 +33,8 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
      现在：600ms 防抖 + 同值 15 秒结果缓存 + 过期响应序号丢弃。 */
   var checkSeq = 0;
   var checkCache = Object.create(null);
+  /* Z.76 · 余额（nl_wallet）缓存：够付时在 NL 卡片里多给一颗「用余额支付」 */
+  var WALLET_BALANCE = -1;
 
   /* 当前后缀的规则提示：AI 自动审核 / DNS 记录不限 */
   function updateRootTip(d){
@@ -78,7 +80,12 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
     return (compact ? '' : '<div class="alert a-info" style="margin-top:14px">')
       + head
       + '<div style="margin-top:10px"><button type="button" class="btn primary" id="btnNlReserveRedeem">'
-      + '用 ' + p + ' NL 兑换 →</button></div>'
+      + '用 ' + p + ' NL 兑换 →</button>'
+      + (WALLET_BALANCE >= p
+        ? ' <button type="button" class="btn" id="btnNlBalancePay" style="margin-left:8px">'
+          + '用余额 ' + p + ' NL 立即开通（余额 ' + WALLET_BALANCE + ' NL）</button>'
+        : '')
+      + '</div>'
       + (compact ? '' : '</div>');
   }
 
@@ -100,6 +107,28 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
         toast(e?.message || '兑换下单失败', 'err');
       } finally { nlBtn.removeAttribute('disabled'); }
     };
+    /* Z.76 · 用余额直接付：后端扣余额后立刻开通；开通失败则我的域名里出现「开通中」 */
+    var balBtn = document.getElementById('btnNlBalancePay');
+    if (balBtn) {
+      balBtn.onclick = async function(){
+        balBtn.setAttribute('disabled', '');
+        try {
+          var d2: any = await api.post('/api/energy/reserved/redeem', {
+            label: v, root: currentRoot() || '', useBalance: true,
+          });
+          if (d2 && d2.provisioned) {
+            toast((d2.message || '已用余额支付，域名已开通') + ' · 正在前往「我的域名」');
+            location.href = '/dashboard';
+            return;
+          }
+          /* 已扣余额但没开通：订单进「开通中」，可在我的域名里自助补发/自动退款 */
+          toast(d2 && d2.message ? String(d2.message) : '已扣余额，但域名未开通，正在前往「我的域名」处理');
+          location.href = '/dashboard';
+        } catch (e: any) {
+          toast(e?.message || '余额支付失败', 'err');
+        } finally { balBtn.removeAttribute('disabled'); }
+      };
+    }
   }
 
   /* 「提交注册」硬锁的唯一判定：全局暂停 ∪ 当前后缀单独暂停。
@@ -253,6 +282,9 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
   async function setupRoots(){
     try {
       var cfg = await api.get('/api/config');
+      api.get('/api/energy/wallet').then(function(w: any){
+        WALLET_BALANCE = Number(w && w.balance || 0);
+      }).catch(function(){ WALLET_BALANCE = 0; });
       if (typeof cfg.captchaEnabled === 'boolean') CAPTCHA_ENABLED = cfg.captchaEnabled;
       /* 全站 NL 统一价：把「10 NL/个」直接摆在注册页顶部，
          并说明 zerexa 合作域名按合作方价另计，避免用户以为没生效。 */

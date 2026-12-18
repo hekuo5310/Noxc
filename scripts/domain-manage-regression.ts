@@ -29,8 +29,9 @@ function run() {
   /* ── A. 列表只留一个入口 ─────────────────────────────────────────── */
   const colStart = dash.indexOf('<td class="right nowrap">');
   const col = dash.slice(colStart, dash.indexOf('</tr>`', colStart));
-  check((col.match(/<button/g) || []).length === 2 && (col.match(/<a /g) || []).length === 0,
-    'A1 · 操作列模板只有一个按钮（正常域名「管理」/ 驳回「移除」二选一）');
+  /* Z.76：操作列多了第三态——开通中（provisioning）显示「自助补发」，仍是一行一个按钮 */
+  check((col.match(/<button/g) || []).length === 3 && (col.match(/<a /g) || []).length === 0,
+    'A1 · 操作列模板只有一个按钮（正常「管理」/ 开通中「自助补发」/ 驳回「移除」三选一）');
   check(col.includes('data-manage="${s.id}"') && col.includes('>管理</button>'),
     'A2 · 正常域名是「管理」按钮');
   check(!col.includes('data-renew') && !col.includes('DNS 记录</button>')

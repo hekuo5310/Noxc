@@ -1343,4 +1343,20 @@ export const EXTRA_DICT: Record<string, string> = {
   '；授权 scope 需要': '; the authorization scope needs',
   'GitHub 绑定信息写入失败，请稍后重试；若一直失败请联系站长检查数据库': 'Failed to save the GitHub link. Retry later; if it keeps failing ask the admin to check the database',
   '尚未显示可注册 · 待完成：': 'Not shown as available yet · pending: ',
+  /* Z.76 · NL 钱包 / 开通中 / 自助补发 */
+  '开通中': 'Provisioning',
+  '自助补发': 'Re-issue',
+  '已付款，域名正在开通。长时间没开通可点右侧「自助补发」；若域名已被占用会自动退款。':
+    'Paid — the domain is being provisioned. If it takes long, use Re-issue; a taken name is refunded automatically.',
+  '充值 NL 余额': 'Top up NL balance',
+  '可用余额': 'Available balance',
+  '最近流水': 'Recent entries',
+  '余额流水': 'Balance ledger',
+  '充值数量（NL）': 'Top-up amount (NL)',
+  '去付款 →': 'Go to payment →',
+  '正在创建充值单…': 'Creating top-up order…',
+  '用余额支付': 'Pay with balance',
+  '输入要充值的 NL 数量，跳转 NodeLoc 官方收银台付款；服务端确认到账后自动存入余额（1 NL = 1 余额）。':
+    'Enter the NL amount; you will be sent to the NodeLoc checkout. The balance is credited once the server confirms payment (1 NL = 1 balance).',
+  '充值 NL 到本站余额，域名下单时可直接用余额支付。': 'Top up NL into your site balance and pay for domains directly from it.',
 };

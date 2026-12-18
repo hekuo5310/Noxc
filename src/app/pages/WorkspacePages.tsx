@@ -107,52 +107,91 @@ export function OrdersPage() {
   </Frame>;
 }
 
-/** 余额：本站不持有 NodeLoc 能量余额，只展示真实充值 / 收支流水 */
+/** 余额：NL 钱包（充值 + 消费 + 流水）。
+    Z.76：站长要求「可充值 NL 余额（yunamo 那样）」。
+     · GET  /api/energy/wallet  → 余额 + 最近 30 条流水
+     · POST /api/energy/topup   → 建 NodeLoc 充值单，跳收银台；到账后入余额
+     · 域名下单时可选「用余额支付」，直接扣余额开通（受域名表「我的域名」侧接口支持） */
 export function BalancePage() {
-  const [orders, setOrders] = useState<any[]>([]);
+  const [wallet, setWallet] = useState<{ balance: number; items: any[] } | null>(null);
   const [debt, setDebt] = useState<any>(null);
+  const [amount, setAmount] = useState('20');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
   useEffect(() => {
     let alive = true;
     Promise.all([
-      api.get('/api/energy/orders').catch(() => ({ items: [] })),
+      api.get('/api/energy/wallet').catch(() => ({ balance: 0, items: [] })),
       api.get('/api/energy/debt').catch(() => null),
-    ]).then(([o, d]: any[]) => {
+    ]).then(([w, d]: any[]) => {
       if (!alive) return;
-      setOrders(Array.isArray(o?.items) ? o.items : []);
+      setWallet({ balance: Number(w?.balance || 0), items: Array.isArray(w?.items) ? w.items : [] });
       setDebt(d);
     });
     return () => { alive = false; };
   }, []);
   const blocked = !!(debt && debt.blocked);
+  const balance = wallet ? wallet.balance : null;
+  async function topup() {
+    const n = Number(amount);
+    if (!Number.isInteger(n) || n < 1) { setMsg('充值数量必须是正整数 NL'); return; }
+    setBusy(true); setMsg('');
+    try {
+      const d: any = await api.post('/api/energy/topup', { amount: n });
+      if (d?.paymentUrl) { window.location.href = d.paymentUrl; return; }
+      setMsg(d?.message || '未拿到收银台地址，请稍后再试');
+    } catch (e: any) {
+      setMsg(e?.message || '创建充值单失败');
+    }
+    setBusy(false);
+  }
   return <Frame crumb="余额" kicker="账单" title="余额"
-    sub="用 NodeLoc 能量支付域名订单；本站不代管能量余额。"
-    action={<><a className="ws-ghost" href="/orders">订单</a><a className="ws-primary" href="/energy">前往 NodeLoc 充值</a></>}>
+    sub="充值 NL 到本站余额，域名下单时可直接用余额支付。"
+    action={<><a className="ws-ghost" href="/orders">订单</a><a className="ws-primary" href="/register">注册域名</a></>}>
     <div className="stat-row td-stats">
       <div className="stat-card sc-indigo"><span className="sc-ico"><svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.6 3.8 10.7 9 12 5.2-1.3 9-6.4 9-12V5l-9-4Z" /></svg></span>
-        <div><div className="sc-num">0 NL</div><div className="sc-lbl">可用余额</div></div></div>
+        <div><div className="sc-num">{balance === null ? '—' : `${balance} NL`}</div><div className="sc-lbl">可用余额</div></div></div>
       <div className="stat-card sc-blue"><span className="sc-ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v5H4zM4 11h16v9H4z" /></svg></span>
-        <div><div className="sc-num">{orders.length}</div><div className="sc-lbl">最近订单</div></div></div>
+        <div><div className="sc-num">{wallet ? wallet.items.length : '—'}</div><div className="sc-lbl">最近流水</div></div></div>
       <div className="stat-card sc-amber"><span className="sc-ico"><svg viewBox="0 0 24 24"><path d="M12 2v20M5 7h14M5 17h14" /></svg></span>
         <div><div className="sc-num">{blocked ? '有' : '无'}</div><div className="sc-lbl">待补付欠单</div></div></div>
       <div className="stat-card sc-pink"><span className="sc-ico"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" /></svg></span>
         <div><div className="sc-num">NL</div><div className="sc-lbl">结算币种</div></div></div>
     </div>
     <div className="card">
-      <div className="td-cardhead"><h2>NodeLoc 充值</h2><span className="td-cardhint">TOP UP</span></div>
-      <div className="hint">在能量支付页输入 NL 数量，跳到 NodeLoc 收银台付款；成功后订单会自动发货。本站不预存能量，充值按 1:1 结算。</div>
-      <div className="row end" style={{ marginTop: 14 }}><a className="btn primary sm" href="/energy">前往 NodeLoc 支付 →</a></div>
+      <div className="td-cardhead"><h2>充值 NL 余额</h2><span className="td-cardhint">TOP UP</span></div>
+      <div className="hint" style={{ marginBottom: 14 }}>输入要充值的 NL 数量，跳转 NodeLoc 官方收银台付款；服务端确认到账后自动存入余额（1 NL = 1 余额）。</div>
+      <div className="row" style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input
+          type="number" min={1} step={1} inputMode="numeric" value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          aria-label="充值数量（NL）" style={{ width: 140 }} className="mono"
+        />
+        <span className="dim">NL</span>
+        <div className="row" style={{ gap: 8 }}>
+          {[10, 20, 50, 100].map((v) => (
+            <button key={v} type="button" className="btn sm" onClick={() => setAmount(String(v))}>{v}</button>
+          ))}
+        </div>
+        <button type="button" className="btn primary sm" disabled={busy} onClick={topup}>
+          {busy ? '正在创建充值单…' : '去付款 →'}
+        </button>
+      </div>
+      {msg && <div className="hint" style={{ marginTop: 10, color: 'var(--danger)' }}>{msg}</div>}
     </div>
     <div className="card">
-      <div className="td-cardhead"><h2>最近收支</h2><span className="td-cardhint">LEDGER</span></div>
+      <div className="td-cardhead"><h2>余额流水</h2><span className="td-cardhint">LEDGER</span></div>
       <div className="tablewrap"><table>
-        <thead><tr><th>项目</th><th>订单号</th><th>时间</th><th className="right">金额</th></tr></thead>
-        <tbody>{orders.length === 0 ? emptyRow(4, '暂无收支记录') : orders.slice(0, 20).map((o: any) => (
-          <tr key={String(o.orderId)}>
-            <td>{KIND_TEXT[o.kind] || '订单支付'}</td>
-            <td className="mono">{o.orderId || '—'}</td>
-            <td>{when(o.paidAt || o.createdAt)}</td>
-            <td className="right mono">{o.status === 'refunded' ? '+' : '-'}{nl(o.amount)}</td>
-          </tr>))}</tbody>
+        <thead><tr><th>时间</th><th>说明</th><th>订单号</th><th className="right">变动</th><th className="right">变动后余额</th></tr></thead>
+        <tbody>{wallet === null ? emptyRow(5, '加载中…') : wallet.items.length === 0
+          ? emptyRow(5, '还没有余额流水') : wallet.items.map((r: any) => (
+            <tr key={String(r.id)}>
+              <td>{when(r.createdAt)}</td>
+              <td>{r.reason || '—'}</td>
+              <td className="mono">{r.orderId || '—'}</td>
+              <td className="right mono">{Number(r.delta) >= 0 ? '+' : ''}{Number(r.delta)} NL</td>
+              <td className="right mono">{Number(r.balanceAfter)} NL</td>
+            </tr>))}</tbody>
       </table></div>
     </div>
   </Frame>;

@@ -242,11 +242,16 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
     }
     tb.innerHTML = slice.map((s) => {
       const rejected = s.status === 'rejected';
+      /* Z.76 · 已付款但还没开通的兑换单（后端以 status='provisioning' 派生成一行）：
+         操作按钮换成「自助补发」，补发时如果域名已被占用会自动退款并提示。 */
+      const provision = s.status === 'provisioning';
       const note = rejected
         ? `<div class="alert danger" style="margin:6px 0 0;padding:6px 9px;font-size:12px">
              驳回原因：${esc(s.reason || '未说明')}<br>
              <span style="opacity:.85">该域名不占用配额。修正后可释放它再重新申请。</span>
            </div>`
+        : provision
+          ? `<div class="hint" style="margin-top:4px">已付款，域名正在开通。长时间没开通可点右侧「自助补发」；若域名已被占用会自动退款。</div>`
         : s.reason && s.status === 'suspended'
           ? `<div class="hint" style="color:var(--danger)">停用原因：${esc(s.reason)}</div>`
           : s.reason ? `<div class="hint">${esc(s.reason)}</div>` : '';
@@ -260,19 +265,21 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
       }
       const canRenew = s.status === 'approved' && ex.canRenew;
       return `
-      <tr class="${rejected ? 'rejected' : ''}">
+      <tr class="${rejected ? 'rejected' : ''}${provision ? ' provisioning' : ''}">
         <td><span class="fqdn"${rejected ? ' style="opacity:.75;text-decoration:line-through"' : ''}>${esc(s.fqdn)}</span>${s.partnerManaged ? '<div class="hint">合作方镜像 · DNS 经 Noxc API 直连 Zerexa</div>' : ''}${note}</td>
         <td>${statusBadge(s.status, s)}${rejected ? '<div class="hint">不占配额</div>' : ''}</td>
         <td class="nowrap" style="color:var(--muted)">.${esc(
           s.root_domain || String(s.fqdn || '').replace(/^[^.]+\./, '') || rootDomain
         )}</td>
-        <td>${s.record_count}</td>
+        <td>${provision ? '—' : s.record_count}</td>
         <td class="nowrap" style="color:var(--muted)">${fmtTime(s.created_at)}</td>
         <td class="nowrap">${expiryHtml}</td>
         <td class="right nowrap">
           ${rejected
             ? `<button class="btn sm danger" data-del="${s.id}">移除</button>`
-            : `<button class="btn sm" data-manage="${s.id}">管理</button>`}
+            : provision
+              ? `<button class="btn sm primary" data-retry="${esc(s.provisionOrderId || '')}" data-fqdn="${esc(s.fqdn)}">自助补发</button>`
+              : `<button class="btn sm" data-manage="${s.id}">管理</button>`}
         </td>
       </tr>`;
     }).join('');
@@ -289,6 +296,29 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
     tb.querySelectorAll('[data-manage]').forEach((b) => {
       (b as HTMLButtonElement).onclick = () => {
         location.href = '/domain?id=' + (b as HTMLButtonElement).dataset.manage + '&tab=dns';
+      };
+    });
+    /* Z.76 · 自助补发：调用 /api/energy/reserved/retry。
+       成功 → 重新加载列表；域名已被占用 → 后端已自动退款，把提示原样 show 给用户。 */
+    tb.querySelectorAll('[data-retry]').forEach((b) => {
+      const btn = b as HTMLButtonElement;
+      btn.onclick = async () => {
+        if (btn.disabled) return;
+        const orderId = btn.dataset.retry || '';
+        const fqdn = btn.dataset.fqdn || '';
+        const old = btn.textContent || '自助补发';
+        btn.disabled = true;
+        btn.textContent = '补发中…';
+        try {
+          const d: any = await api.post('/api/energy/reserved/retry', orderId ? { orderId } : { fqdn });
+          const msg = String(d?.message || (d?.ok ? '补发成功，域名已开通' : '补发未成功，请稍后再试'));
+          toast(msg, d?.ok || d?.refunded ? undefined : 'err');
+          if (d?.ok || d?.refunded || d?.already) { await reload(); return; }
+        } catch (e: any) {
+          toast(e?.message || '补发失败，请稍后再试', 'err');
+        }
+        btn.disabled = false;
+        btn.textContent = old;
       };
     });
     tb.querySelectorAll('[data-del]').forEach((b) => {

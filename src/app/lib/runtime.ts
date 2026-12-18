@@ -751,6 +751,9 @@ export const STATUS_MAP = {
   approved: { cls: 'ok', text: '已开通' },
   rejected: { cls: 'danger', text: '已驳回' },
   suspended: { cls: 'danger', text: '已停用' },
+  /* Z.76 · 已付款但域名还没开通（合作方注册失败 / 写入冲突等）：
+     我的域名里显示「开通中」，操作按钮换成「自助补发」。 */
+  provisioning: { cls: 'warn', text: '开通中' },
 };
 
 export function statusBadge(s, row?: any) {
