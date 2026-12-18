@@ -5491,3 +5491,25 @@ role 判定、所有页都展开 16 项都会真挂）与实拍一起进 CI，�
 **验证**：`z72-admin-yunamo-regression.ts` 26 项（含 4 条反向对照）进 CI；
 jsdom 真跑 mount 17 项全绿（顺序 / 搜索 beta→1 行 / 计数 / 状态筛选→2 行 /
 叠加 / 异步重填后仍过滤）；Z.68 40 项、Z.69 26 项、liquid-glass 40 项不变。
+
+#### Z.73 · 皮肤改为 FurryDNS / yunamo 的实色深色语言 + 修重复页脚（2026-12-18）
+
+站长反馈「很多人说平台界面很差，还差过 hidns」，并给了 furrydns 镜像。
+它的 `style.css` 头部写明参考 yunamo 的设计语言：深黑实色底 + 实色卡片分层、
+1px 极细描边、单一强调色、等宽字体只用于域名与数值、圆角 8/16/20、主按钮
+反色白胶囊。Z.71 那套「液态玻璃」（半透明 + 高光 + 极光）方向错了，已整层重写：
+
+- 底 `#0a0b0d`，面 `#111316` / `#1a1d21` / `#22262b`，线 `#22262b` / `#2a2e35`；
+- 卡片 / 面板 / 侧栏 / 顶栏 / 表格全部实色 + 1px 线，**删掉所有 backdrop-filter、
+  渐变光带、玻璃内阴影**（极光层只剩顶部一团 7% 品牌蓝光晕，不再漂移）；
+- 次按钮透明底 1px 线、主按钮反色白胶囊（`#ededed` 底深字）；输入框底色 `#0a0b0d`；
+- 表头等宽大写 11px / .08em，行线 1px，状态「发光圆点 + 文字」；
+- 工作区 `.feok-nav-content[data-workspace]` 同前缀覆盖；/admin 外壳（Z.72）保留、换材质。
+
+顺手修的界面 bug（站长截图）：
+- **两层页脚**：`mountSiteFooter()` 在已有 `.main-foot` 时不再注入 `.site-foot`，
+  `main-foot` 补「服务文档」链接；CSS 再兜 `body:has(.main-foot) .site-foot{display:none}`；
+- 侧栏「管理后台」分组里唯一条目改名「后台总览」，不再与分组标题重名（z69 回归同步）。
+
+验证：z72 26、liquid-glass 40、nodeloc-skin 56、tech-visual 79 全绿；CI 全绿（含三视口
+Chromium 实拍）；实测 /dashboard 已是实色深色 + 白胶囊主按钮，/admin 页只剩一条页脚。
