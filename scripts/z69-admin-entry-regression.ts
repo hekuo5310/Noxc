@@ -37,8 +37,9 @@ check(nav.includes("html.replace('<h2 class=\"sheet-heading\">站点</h2>', grou
   'A4 桌面侧栏在「站点」分组前插一份');
 check(/html\.replace\(\/\(\<a\[\^>\]\*title="返回首页"/.test(nav),
   'A5 手机抽屉在「返回首页」之后插一份，与工作区分组同源');
-check(nav.includes("['/admin', '管理后台', ADMIN_NAV_LINKS[0][2], '']"),
-  'A6 非后台页只给一个「管理后台」入口，复用真源概览图标');
+/* Z.73：分组标题已叫「管理后台」，唯一条目改名「后台总览」不再与标题重名 */
+check(nav.includes("['/admin', '后台总览', ADMIN_NAV_LINKS[0][2], '']"),
+  'A6 非后台页只给一个「后台总览」入口（分组标题已是管理后台），复用真源概览图标');
 
 /* ───────────────── B. role 显隐 ───────────────── */
 check(/user: \{ username\?: string; email\?: string; role\?: string \}/.test(nav),
@@ -67,9 +68,9 @@ const brokenRole = nav.replace("user?.role === 'admin'", 'true');
 check(!brokenRole.includes("const isAdmin = user?.role === 'admin';"),
   'D2 去掉 role 判定，B2 会真的失败（普通用户也能进）');
 const brokenAlways = nav.replace(
-  "const navLinks: Array<[string, string, string, string]> = onAdminPage\n    ? ADMIN_NAV_LINKS\n    : [['/admin', '管理后台', ADMIN_NAV_LINKS[0][2], '']];",
+  "const navLinks: Array<[string, string, string, string]> = onAdminPage\n    ? ADMIN_NAV_LINKS\n    : [['/admin', '后台总览', ADMIN_NAV_LINKS[0][2], '']];",
   'const navLinks = ADMIN_NAV_LINKS;');
-check(!brokenAlways.includes("['/admin', '管理后台', ADMIN_NAV_LINKS[0][2], '']"),
+check(!brokenAlways.includes("['/admin', '后台总览', ADMIN_NAV_LINKS[0][2], '']"),
   'D3 所有页都展开 16 项，A6 / 工作区 tab 断言会真的失败');
 
 /* ───────────────── E. 实拍与 CI ───────────────── */
