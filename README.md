@@ -5533,3 +5533,18 @@ glisseSkinCss.ts 第 13 段（`html body .feok-nav-layer …` 前缀，后加载
 compact 折叠态（76px）宽度不受影响。回归：liquid-glass 40、nodeloc-skin 56、
 tech-visual 79、z72 26、mobile 32、mobile-workspace 34、frontend-architecture 22 全绿；
 CI（含三视口实拍）success。
+
+#### Z.75 · /admin 页面结构整理（2026-12-18）
+
+Z.72 重排后平台数据（#stats）夹在状态筛选卡与标签条之间，举报入口还留在 .wrap 底部，
+门户自带的「平台概览」说明与页头重复。这次在 `reorderForYunamo()` 里调整：
+
+- 顺序：面包屑 → 页头 → 五张状态筛选卡 → 「经典控制台」标签条 → 搜索/标签/表格面板
+  → **平台数据**（小标题 + #stats）→ **平台概览**（指标 + 管理模块）；
+- 举报处理入口从 .wrap 底部搬进页头动作组（`举报处理 →` / `返回工作区 ↗`）；
+- 状态筛选段去掉自带的「域名状态」标题（yunamo 的筛选卡直接排在页头下）；
+- 平台概览区隐藏重复的说明文字，标题改等宽小字；经典控制台标签条同款小字 + 细线；
+- #stats 重做成一排实色小卡（等宽 22px 数字 + 等宽 11px 大写标签）。
+
+回归：z72 34 项（A10–A17 新增，含 2 条反向对照）、Z.68 40、Z.69 26、
+liquid-glass 40、nodeloc-skin 56、tech-visual 79 全绿；CI（三视口 Chromium 实拍）success。
