@@ -128,7 +128,9 @@ try {
   document.head.appendChild(adminCss);
 } catch { /* 注入失败时保持既有后台外观，功能不受影响 */ }
 
-/* Z.71 · Glisse 液态玻璃皮肤：站长指定 https://glisse.kelvinzhang.com/ 为目标观感。
+/* Z.73 · 皮肤层：按 furrydns（参考 yunamo）的实色深色设计语言重写 —— 深黑底 + 实色面 + 1px 线，
+   删掉 Z.71 的玻璃渐变 / 高光 / 极光漂移。导出名与 id 保留，删掉本段即可整体回滚。 */
+/* Z.71 · （已并入 Z.73）
    中性灰玻璃 / 大圆角药丸 / 无衬线粗标题 + 四团极光底。整层以覆盖 --lgs-* 令牌
    与少量形状规则实现，最后加载；删掉本段与 #gl-aurora 即可整体回滚。 */
 try {

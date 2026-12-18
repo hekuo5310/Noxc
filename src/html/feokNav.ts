@@ -20,7 +20,7 @@ export function buildFeokNav(): string {
   const onAdminPage = typeof location !== 'undefined' && /^\/admin(\.html)?\/?$/.test(location.pathname);
   const navLinks: Array<[string, string, string, string]> = onAdminPage
     ? ADMIN_NAV_LINKS
-    : [['/admin', '管理后台', ADMIN_NAV_LINKS[0][2], '']];
+    : [['/admin', '后台总览', ADMIN_NAV_LINKS[0][2], '']];   /* Z.73：分组标题已叫「管理后台」，条目不再重名 */
   const group = '<div data-admin-nav hidden style="display:none">'
     + '<h2 class="sheet-heading">管理后台</h2>' + navLinks.map(([href, label, d, tab]) =>
       `<a href="${href}" class="sheet-link" title="${label}"` + (tab ? ` data-admin-tab="${tab}"` : '') + '>' +

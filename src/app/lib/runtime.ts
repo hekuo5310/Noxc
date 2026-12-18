@@ -945,6 +945,9 @@ export function mountSiteFooter() {
          底部署名整段吞掉了 —— 这正是新版里圈着的那条消失的原因。
          只对自己去重：别的 footer 再多，也照样补上这条。 */
       if (document.querySelector('.site-foot')) return;
+      /* Z.73：控制台页已有 .main-foot（mountShell 追加、备案号 / 联系方式都挂在
+         那条上）。再注一条 .site-foot 就是站长截图里的「两层页脚」。 */
+      if (document.querySelector('#shellFoot, .main-foot')) return;
       var f = document.createElement('footer');
       f.className = 'site-foot';
       f.innerHTML =
@@ -1974,7 +1977,7 @@ export async function mountShell(active, opt: {
       const f = document.createElement('footer');
       f.id = 'shellFoot';
       f.className = 'main-foot';
-      f.innerHTML = '<b>Noxc</b> · 二级域名分发与 DNS 管理 · <a href="https://github.com/wcvjk8tnz8-create/MeoyDomain" target="_blank" rel="noopener noreferrer" style="color:inherit">GitHub</a>';
+      f.innerHTML = '<b>Noxc</b> · 二级域名分发与 DNS 管理 · <a href="/docs" style="color:inherit">服务文档</a> · <a href="https://github.com/wcvjk8tnz8-create/MeoyDomain" target="_blank" rel="noopener noreferrer" style="color:inherit">GitHub</a>';
       main.appendChild(f);
     }
   } catch {}
