@@ -270,6 +270,9 @@ jobs:
       # Z.47：域名永久化券（V 码）入口恢复，且不复活积分（node:sqlite 需 24）
       - name: 域名永久化券回归
         run: npx tsx scripts/perpetual-code-regression.ts
+      # Z.76：NL 钱包充值 / 余额支付 / 开通中 + 自助补发 / domain_taken 自动退款（node:sqlite 需 24）
+      - name: NL 钱包与开通中回归
+        run: npx tsx scripts/z76-nl-wallet-regression.ts
       - name: /rewards 券数量交互实拍
         run: python3 scripts/rewards-quantity-render.py
       # Z.53：参考 feok-sub web-next 的前端架构地基（共存式，不换栈）
@@ -376,9 +379,6 @@ jobs:
       # Z.72：/admin 按 yunamo 后台顺序重排 + 面板搜索框
       - name: 后台 yunamo 重排回归
         run: npx tsx scripts/z72-admin-yunamo-regression.ts
-      # Z.76：NL 钱包充值 / 余额支付 / 开通中 + 自助补发 / domain_taken 自动退款
-      - name: NL 钱包与开通中回归
-        run: node --import tsx scripts/z76-nl-wallet-regression.ts
 
       # 构建 React 前端（产物 dist/client，由 wrangler [assets] 托管）
       # 日志端点有时被网络策略挡住，失败时把关键行同时发成 annotation 方便排查
