@@ -5513,3 +5513,23 @@ jsdom 真跑 mount 17 项全绿（顺序 / 搜索 beta→1 行 / 计数 / 状态
 
 验证：z72 26、liquid-glass 40、nodeloc-skin 56、tech-visual 79 全绿；CI 全绿（含三视口
 Chromium 实拍）；实测 /dashboard 已是实色深色 + 白胶囊主按钮，/admin 页只剩一条页脚。
+
+#### Z.74 · 侧栏彻底对齐 yunamo（2026-12-18）
+
+照 zip 里 `yunamo/console/dashboard.html` 的 `.drawer-side` 逐项对照，覆盖层写在
+glisseSkinCss.ts 第 13 段（`html body .feok-nav-layer …` 前缀，后加载压过 feok 导航层）：
+
+| 项 | 之前（feok 导航层） | 现在（yunamo） |
+|---|---|---|
+| 宽 / 底 / 线 | 222–248 自适应、`var(--surface)` | **256px、`#111316`、右 1px `#22262b`** |
+| 品牌栏 | 72px | **56px + 底线**，logo 26px 圆角 7 |
+| 分组标题 | 大号粗体 | **等宽 11px 大写 `.08em` 淡字 `#6b7179`**，组间距 24px |
+| 条目 | 15px/14px、圆角 10 | **14px `#9aa0a8`、圆角 6、行高 20、间距 4px**；图标 16px·1.5 |
+| 悬停 / 选中 | 蓝色高亮块 + 左侧 3px 蓝条 | **都是 `#1a1d21` 底 + `#ededed` 字**；选中只把图标点亮为 `#a8c7fa`，去掉左条与蓝块 |
+| 底部 | 42px 头像、粗体名 | **32px 圆头像 + 1px 线、14px/500 名、12px 淡邮箱、32px 退出小按钮** |
+| 语言按钮 | 13px | 等宽 12px 小字、圆角 6 |
+| 手机抽屉 | — | `.mobile-sheet` 内 .sheet-heading / .sheet-link 同一口径（42px 触控） |
+
+compact 折叠态（76px）宽度不受影响。回归：liquid-glass 40、nodeloc-skin 56、
+tech-visual 79、z72 26、mobile 32、mobile-workspace 34、frontend-architecture 22 全绿；
+CI（含三视口实拍）success。
