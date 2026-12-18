@@ -2694,8 +2694,10 @@ check(/admin\.nl-flat-price/.test(read('src/routes/admin.ts')) &&
       /id="sNlFlatPrice"/.test(read('src/app/legacy/admin.ts')) &&
       !/sReservedNlDefault/.test(read('src/app/legacy/admin.ts')),
   '积分制度下线：站点设置只有「域名价格（NL/个）」可改');
+/* Z.76：冲突退款与余额单退款共用 refundReservedOrder（内部 refundOrder / refundEpayOrder） */
 check(/reserved\/redeem/.test(energyRoute) && /kind === 'reserved'/.test(energyRoute) &&
-      /target_fqdn/.test(energyRoute) && /refundOrder\(cfg2/.test(energyRoute),
+      /target_fqdn/.test(energyRoute) && /refundReservedOrder\(c, o,/.test(energyRoute)
+      && /refundOrder\(cfg,/.test(energyRoute),
   '下单 → 查单确认自动开通；抢注冲突走官方全额退款');
 check(/btnNlReserveRedeem/.test(read('src/app/legacy/register.ts')) &&
       /NL 兑换保留域名/.test(read('docs-src/energy.md')) &&
