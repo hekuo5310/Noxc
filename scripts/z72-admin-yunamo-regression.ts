@@ -35,13 +35,14 @@ const orderBlock = mount.slice(mount.indexOf('const seq: Element[] = []'), mount
 const iCrumb = orderBlock.indexOf('crumb');
 const iHead = orderBlock.indexOf('head');
 const iFilters = orderBlock.indexOf('filters');
-const iStats = orderBlock.indexOf('stats');
 const iClassic = orderBlock.indexOf('classic');
 const iPanel = orderBlock.indexOf('panel');
+const iStats = orderBlock.indexOf('statsSection');
 const iPortal = orderBlock.indexOf('portal');
-check(iCrumb >= 0 && iCrumb < iHead && iHead < iFilters && iFilters < iStats && iStats < iClassic
-  && iClassic < iPanel && iPanel < iPortal,
-  'A5 顺序 = 面包屑 → 页头 → 状态卡 → 平台数据 → 经典标签条 → 表格面板 → 门户(概览/瓦片)');
+/* Z.75：平台数据（#stats）从「筛选卡与标签条之间」挪到表格面板之后，紧挨平台概览 */
+check(iCrumb >= 0 && iCrumb < iHead && iHead < iFilters && iFilters < iClassic
+  && iClassic < iPanel && iPanel < iStats && iStats < iPortal,
+  'A5 顺序 = 面包屑 → 页头 → 状态卡 → 经典标签条 → 表格面板 → 平台数据 → 门户(概览/瓦片)');
 check(orderBlock.includes('stage.appendChild(el)') && orderBlock.includes('panel.appendChild(tabs)') && orderBlock.includes('panel.appendChild(card)'),
   'A6 用顺序 appendChild 搬家；标签条与表格卡片进面板');
 check(mount.includes("className = 'gl-admin-head'") && mount.includes("textContent = '管理'") && mount.includes("className = 'gl-eyebrow'"),
@@ -50,6 +51,25 @@ check(mount.includes("className = 'gl-admin-panel'") && mount.includes("classNam
   'A8 表格面板外壳三件套');
 check(mount.includes("input.id = 'adminSearch'") && mount.includes("count.id = 'adminCount'"),
   'A9 搜索框 #adminSearch + 计数 #adminCount');
+
+/* ── A2. Z.75 结构整理 ── */
+check(mount.includes("className = 'gl-admin-head-actions'") && mount.includes("reportA.textContent = '举报处理 →'"),
+  'A10 举报处理入口从 .wrap 底部搬进页头动作组');
+check(mount.includes("filters?.querySelector<HTMLElement>('h2.y-label')") && mount.includes('filterTitle.remove()'),
+  'A11 状态筛选段去掉自带的「域名状态」标题（yunamo 筛选卡无标题）');
+check(mount.includes("statsTitle.textContent = '平台数据'") && mount.includes("statsSection.className = 'gl-admin-section'"),
+  'A12 平台数据单列成一区（小标题 + #stats）');
+check(mount.includes("if (stats) seq.push(statsSection)") && !/seq\.push\(stats\)/.test(mount),
+  'A13 顺序表里只有 statsSection，不再直接塞 #stats');
+check(skin.includes('.feok-admin-stage .gl-admin-head-actions') && skin.includes('.feok-admin-stage .gl-admin-section')
+  && skin.includes('.feok-admin-stage .gl-section-title') && skin.includes('.feok-admin-stage #stats .stat .v'),
+  'A14 新结构样式在 glisse 层（动作组 / 数据区 / 小标题 / 数据卡）');
+check(skin.includes('.feok-admin-stage .portal .view-heading .view-description') && skin.includes('.feok-admin-stage .portal .view-heading h1'),
+  'A15 平台概览区只留小标题，说明文字不重复');
+const noReportMove = mount.replace("actions.appendChild(reportA);", '');
+check(!noReportMove.includes('actions.appendChild(reportA);'), 'A16 反向：撤掉举报入口搬家会被 A10 抓到');
+const noStatsSection = mount.replace("if (stats) seq.push(statsSection);", "if (stats) seq.push(stats);");
+check(!/seq\.push\(statsSection\)/.test(noStatsSection), 'A17 反向：退回直接塞 #stats 会被 A13 抓到');
 
 /* ── B. 搜索 + 状态叠加过滤 ── */
 check(mount.includes("let adminKeyword = ''") && mount.includes("adminKeyword = searchInput.value || ''"),

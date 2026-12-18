@@ -857,4 +857,100 @@ html body .feok-nav-layer .mobile-sheet .sheet-link[aria-current] {
 html body .feok-nav-layer .mobile-sheet .sheet-link[aria-current] svg {
   color: #a8c7fa !important;
 }
+
+/* ───────── 14 · 后台结构整理（Z.75） ─────────
+   页头动作组 / 平台数据区 / 平台概览区 / 经典控制台标签条。 */
+html body .feok-admin-stage .gl-admin-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html body .feok-admin-stage .gl-admin-section {
+  margin: 0 0 28px;
+}
+html body .feok-admin-stage .gl-section-title {
+  margin: 0 0 12px;
+  font-family: var(--fur-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--fur-faint);
+  line-height: 16px;
+}
+html body .feok-admin-stage .feok-admin-classic {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 12px !important;
+  font-family: var(--fur-mono) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: var(--fur-faint) !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+html body .feok-admin-stage .feok-admin-classic::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--fur-line);
+}
+/* 平台数据（#stats）→ 一排实色小卡，与门户三数卡同一材质 */
+html body .feok-admin-stage #stats {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)) !important;
+  gap: 12px !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html body .feok-admin-stage #stats .stat {
+  border: 1px solid var(--fur-line) !important;
+  border-radius: var(--fur-r) !important;
+  background: var(--fur-surface) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  padding: 14px 16px !important;
+  overflow: hidden;
+}
+html body .feok-admin-stage #stats .stat::after { display: none !important; }
+html body .feok-admin-stage #stats .stat .v {
+  display: block;
+  font-family: var(--fur-mono) !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  color: var(--fur-text) !important;
+  overflow-wrap: anywhere;
+}
+html body .feok-admin-stage #stats .stat .l {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--fur-mono) !important;
+  font-size: 11px !important;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--fur-faint) !important;
+}
+/* 平台概览区：只留一个「平台概览」小标题，说明文字不要（页头已有说明） */
+html body .feok-admin-stage .portal .view-heading {
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+  display: block !important;
+}
+html body .feok-admin-stage .portal .view-heading .view-description { display: none !important; }
+html body .feok-admin-stage .portal .view-heading h1 {
+  margin: 0 !important;
+  font-family: var(--fur-mono) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: var(--fur-faint) !important;
+}
 `;

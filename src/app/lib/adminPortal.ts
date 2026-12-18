@@ -121,11 +121,36 @@ function reorderForYunamo(root: HTMLElement) {
   if (h1) txt.appendChild(h1);
   if (sub) txt.appendChild(sub);
   head.appendChild(txt);
+  /* Z.75 · 页头右侧动作组：举报处理 + 返回工作区（举报入口从 .wrap 底部搬上来） */
+  const actions = document.createElement('div');
+  actions.className = 'gl-admin-head-actions';
+  const reportA = wrap.querySelector<HTMLElement>(':scope > div > a[href="/report"]');
+  if (reportA) {
+    const holder = reportA.parentElement;
+    reportA.className = 'gl-admin-ghost';
+    reportA.textContent = '举报处理 →';
+    actions.appendChild(reportA);
+    if (holder && holder !== wrap && holder !== head && !holder.childElementCount) holder.remove();
+  }
   const back = document.createElement('a');
   back.className = 'gl-admin-ghost';
   back.href = '/dashboard';
   back.textContent = '返回工作区 ↗';
-  head.appendChild(back);
+  actions.appendChild(back);
+  head.appendChild(actions);
+
+  /* Z.75 · 状态筛选段去掉自带的「域名状态」标题（yunamo 的筛选卡直接排在页头下） */
+  const filterTitle = filters?.querySelector<HTMLElement>('h2.y-label');
+  if (filterTitle) filterTitle.remove();
+
+  /* Z.75 · 平台数据（#stats）单列成区：小标题 + 数据卡，排在表格面板之后 */
+  const statsSection = document.createElement('section');
+  statsSection.className = 'gl-admin-section';
+  const statsTitle = document.createElement('h2');
+  statsTitle.className = 'gl-section-title';
+  statsTitle.textContent = '平台数据';
+  statsSection.appendChild(statsTitle);
+  if (stats) statsSection.appendChild(stats);
 
   /* 表格面板：搜索框 + 标签条 + 表格 */
   const panel = document.createElement('section');
@@ -155,13 +180,15 @@ function reorderForYunamo(root: HTMLElement) {
   phead.appendChild(count);
   panel.appendChild(phead);
 
+  /* Z.75 · 顺序：面包屑 → 页头 → 状态筛选卡 → 经典控制台标签条 → 搜索/标签/表格面板
+     → 平台数据 → 平台概览（指标 + 管理模块）。平台数据不再夹在筛选卡与标签条之间。 */
   const seq: Element[] = [];
   if (crumb) seq.push(crumb);
   seq.push(head);
   if (filters) seq.push(filters);
-  if (stats) seq.push(stats);
   if (classic) seq.push(classic);
   seq.push(panel);
+  if (stats) seq.push(statsSection);
   if (portal) seq.push(portal);
   /* 顺序 appendChild：每次把节点挪到末尾，最终顺序 = seq */
   for (const el of seq) stage.appendChild(el);
