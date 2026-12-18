@@ -212,7 +212,8 @@ async function main() {
     const ddl2 = c.filter((q) => /^(CREATE|ALTER|PRAGMA) /.test(q)).length;
     check(ddl1 >= 4, `首次升级确实跑了建表兜底（${ddl1} 条 DDL，反向对照用）`);
     check(ddl2 === 0, `同一 isolate 第二次 /debt 零 DDL（实测 ${ddl2}）`);
-    check(s.get('nodeloc_energy_schema_v2') === '1', 'schema marker 已写入 settings，跨 isolate 共享');
+    /* Z.76：marker 升到 v3（新增 NL 钱包两张表） */
+    check(s.get('nodeloc_energy_schema_v3') === '1', 'schema marker 已写入 settings，跨 isolate 共享');
   }
 
   /* ── D. 迁移 marker 冷启动：1 次全表，零 PRAGMA ─────────────────────── */
