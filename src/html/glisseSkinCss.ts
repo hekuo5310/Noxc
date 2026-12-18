@@ -650,4 +650,211 @@ html body .main-foot a:hover,
 html body .site-foot a:hover,
 html body .nk-foot a:hover { color: var(--fur-text) !important; }
 body:has(.main-foot) .site-foot { display: none !important; }
+
+/* ───────── 13 · 侧栏彻底对齐 yunamo（Z.74） ─────────
+   参照 zip 里 yunamo/console/dashboard.html 的 .drawer-side：
+     · 256px 宽、#111316 底、右侧 1px 线；56px 品牌栏下压 1px 线
+     · 分组标题是「等宽 11px 大写 .08em」的淡字 #6b7179（不是大号粗体）
+     · 条目 14px #9aa0a8、圆角 6、悬停 / 选中都是 #1a1d21 底 + #ededed 字；
+       选中只把图标点亮成强调色 —— 没有左侧蓝条、没有蓝色高亮块
+     · 底部用户区 border-top + 32px 圆头像 + 14px 名 + 12px 淡邮箱 + 退出小按钮 */
+html body .feok-nav-layer .desktop-sidebar:not([data-compact="true"]) {
+  width: 256px !important;
+}
+html body .feok-nav-layer .desktop-sidebar {
+  background: #111316 !important;
+  border-right: 1px solid #22262b !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body .feok-nav-layer .sidebar-top {
+  min-height: 56px !important;
+  padding: 0 10px 0 20px !important;
+  border-bottom: 1px solid #22262b !important;
+  background: transparent !important;
+}
+html body .feok-nav-layer .sidebar-top .brand {
+  font-size: 17px !important;
+  letter-spacing: -.02em !important;
+  gap: 10px !important;
+  color: #ededed !important;
+}
+html body .feok-nav-layer .sidebar-top .brand img {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 7px !important;
+  object-fit: cover;
+}
+html body .feok-nav-layer .sidebar-top .icon-button {
+  min-width: 32px !important;
+  min-height: 32px !important;
+  color: #6b7179 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+}
+html body .feok-nav-layer .sidebar-top .icon-button:hover {
+  background: #1a1d21 !important;
+  color: #ededed !important;
+}
+
+html body .feok-nav-layer .sidebar-menu {
+  padding: 20px 12px 18px !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-heading {
+  margin: 0 0 4px !important;
+  padding: 0 12px !important;
+  font-family: var(--fur-mono) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: #6b7179 !important;
+  line-height: 16px !important;
+}
+/* 组与组之间 24px（yunamo 的 space-y-6）；首个分组标题不压上留白 */
+html body .feok-nav-layer .sidebar-menu > .sheet-heading:not(:first-child) {
+  margin-top: 24px !important;
+}
+html body .feok-nav-layer .sidebar-menu > [data-admin-nav] {
+  margin-top: 24px !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link {
+  min-height: 38px !important;
+  padding: 8px 12px !important;
+  gap: 12px !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #9aa0a8 !important;
+  font-family: var(--fur-sans) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+  margin: 0 !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link + .sheet-link {
+  margin-top: 4px !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link svg {
+  width: 16px !important;
+  height: 16px !important;
+  color: #6b7179 !important;
+  stroke-width: 1.5 !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link:hover {
+  background: #1a1d21 !important;
+  color: #ededed !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link:hover svg {
+  color: #9aa0a8 !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current] {
+  background: #1a1d21 !important;
+  color: #ededed !important;
+  font-weight: 500 !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current] svg {
+  color: #a8c7fa !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current]::before {
+  display: none !important;
+  content: none !important;
+}
+
+html body .feok-nav-layer .sidebar-bottom {
+  padding: 12px !important;
+  border-top: 1px solid #22262b !important;
+  background: transparent !important;
+}
+html body .feok-nav-layer .sidebar-tools {
+  padding: 0 !important;
+}
+html body .feok-nav-layer .sidebar-tools .language-button {
+  min-height: 34px !important;
+  padding-inline: 8px !important;
+  gap: 8px !important;
+  border-radius: 6px !important;
+  color: #9aa0a8 !important;
+  font-family: var(--fur-mono) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  background: transparent !important;
+}
+html body .feok-nav-layer .sidebar-tools .language-button:hover {
+  background: #1a1d21 !important;
+  color: #ededed !important;
+}
+html body .feok-nav-layer .sidebar-user {
+  margin-top: 6px !important;
+  padding: 6px 6px !important;
+  gap: 12px !important;
+  border-radius: 6px !important;
+  align-items: center !important;
+  transition: background-color .15s ease;
+}
+html body .feok-nav-layer .sidebar-user:hover {
+  background: #1a1d21 !important;
+}
+html body .feok-nav-layer .sidebar-user .sheet-avatar {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  border: 1px solid #22262b !important;
+  background: #1a1d21 !important;
+  flex: none !important;
+  object-fit: cover;
+}
+html body .feok-nav-layer .sidebar-user .sheet-who strong {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: #ededed !important;
+  line-height: 18px !important;
+}
+html body .feok-nav-layer .sidebar-user .sheet-who small {
+  font-size: 12px !important;
+  color: #6b7179 !important;
+  line-height: 16px !important;
+}
+html body .feok-nav-layer .sidebar-user .sheet-logout {
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #6b7179 !important;
+  flex: none !important;
+}
+html body .feok-nav-layer .sidebar-user .sheet-logout:hover {
+  background: #22262b !important;
+  color: #ff5a52 !important;
+}
+html body .feok-nav-layer .sidebar-user .sheet-logout svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+/* 手机抽屉同一套口径（.mobile-sheet 里的 sheet-heading / sheet-link） */
+html body .feok-nav-layer .mobile-sheet .sheet-heading {
+  margin: 20px 12px 6px !important;
+  font-family: var(--fur-mono) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: #6b7179 !important;
+}
+html body .feok-nav-layer .mobile-sheet .sheet-link {
+  min-height: 42px !important;
+  border-radius: 6px !important;
+  color: #9aa0a8 !important;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+}
+html body .feok-nav-layer .mobile-sheet .sheet-link:hover,
+html body .feok-nav-layer .mobile-sheet .sheet-link[aria-current] {
+  background: #1a1d21 !important;
+  color: #ededed !important;
+}
+html body .feok-nav-layer .mobile-sheet .sheet-link[aria-current] svg {
+  color: #a8c7fa !important;
+}
 `;
