@@ -1211,13 +1211,14 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             <div class="field">
               <label>第三方登录 · Google（Clerk）</label>
               <div><label class="check" style="margin-top:2px"><input type="checkbox" id="sClerkEnabled" ${String(s.clerk_enabled ?? '0') === '1' ? 'checked' : ''}> 登录页显示「使用 Google 登录」</label></div>
+              <div><label class="check" style="margin-top:2px"><input type="checkbox" id="sClerkAppleEnabled" ${String(s.clerk_apple_enabled ?? '0') === '1' ? 'checked' : ''}> 登录页显示「使用 Apple 登录」（同为 Clerk）</label></div>
               <div class="grid2" style="margin-top:8px">
                 <div><span class="dim">Clerk Publishable Key</span><input id="sClerkPublishableKey" type="text" autocomplete="off" placeholder="pk_live_… / pk_test_…" value="${esc(s.clerk_publishable_key || '')}"></div>
                 <div><span class="dim">Clerk Frontend API</span><input id="sClerkFrontendApi" type="text" autocomplete="off" placeholder="xxx.clerk.accounts.dev" value="${esc(s.clerk_frontend_api || '')}"></div>
                 <div><span class="dim">Clerk Application ID</span><input id="sClerkApplicationId" type="text" autocomplete="off" placeholder="app_3Ng3peHkC9bgRvQ7wBKWnFrpjZP" value="${esc(s.clerk_application_id || '')}"></div>
                 <div><span class="dim">Clerk Secret Key（可选）</span><input id="sClerkSecretKey" type="password" autocomplete="new-password" placeholder="${s.clerk_secret_key_set ? '已配置（留空不修改）' : 'sk_live_… / sk_test_…（JWT 无 email 时查用户用）'}"></div>
               </div>
-              <div class="hint">在 Clerk 控制台 → API Keys 复制上两项；Configure → Social connections 打开 Google。Application ID 在 Dashboard 选定的应用里复制（<span class="mono">app_…</span>），个人资料 → 绑定 Google 必须配齐它。可选：Configure → Sessions → Customize session token 加入 <span class="mono">"email": "{{user.primary_email_address}}"</span> 则不必配 Secret Key。</div>
+              <div class="hint">在 Clerk 控制台 → API Keys 复制上两项；Configure → Social connections 打开 Google / Apple（Apple 需在 Clerk 侧配 Services ID / Key / Team ID / 私钥）。Application ID 在 Dashboard 选定的应用里复制（<span class="mono">app_…</span>），个人资料 → 绑定 Google 必须配齐它。可选：Configure → Sessions → Customize session token 加入 <span class="mono">"email": "{{user.primary_email_address}}"</span> 则不必配 Secret Key。</div>
             </div>
             <div class="field">
               <label>第三方登录 · NodeLoc</label>
@@ -1516,6 +1517,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             captchaEnabled: (document.getElementById('sCaptchaEnabled') as HTMLInputElement).checked,
             captchaImages: (document.getElementById('sCaptchaImages') as HTMLInputElement).value,
             clerkEnabled: (document.getElementById('sClerkEnabled') as HTMLInputElement).checked,
+            clerkAppleEnabled: (document.getElementById('sClerkAppleEnabled') as HTMLInputElement).checked,
             clerkPublishableKey: (document.getElementById('sClerkPublishableKey') as HTMLInputElement).value,
             clerkFrontendApi: (document.getElementById('sClerkFrontendApi') as HTMLInputElement).value,
             clerkApplicationId: (document.getElementById('sClerkApplicationId') as HTMLInputElement).value,

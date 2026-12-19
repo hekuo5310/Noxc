@@ -48,6 +48,13 @@ import { ensureOauthTables } from '../lib/oauthStore.js';
  *  线上库 settings 里没写时用它兜底，后台可覆盖；非敏感标识，可公开到 /config。 */
 const CLERK_DEFAULT_APPLICATION_ID = 'app_3Ng3peHkC9bgRvQ7wBKWnFrpjZP';
 const CLERK_GOOGLE_PROVIDER = 'google';
+const CLERK_APPLE_PROVIDER = 'apple';
+/** Z.91：绑定端点按 provider 区分 Google / Apple；不传默认 Google，非法值回落 Google，
+ *  绝不开放任意 provider 写入 oauth_bindings。 */
+function clerkBindProvider(c: any, body?: any): string {
+  const raw = String(c.req.query('provider') || body?.provider || '').trim().toLowerCase();
+  return raw === 'apple' ? CLERK_APPLE_PROVIDER : CLERK_GOOGLE_PROVIDER;
+}
 
 const app = new Hono();
 
@@ -70,12 +77,13 @@ export function frontendApiFromKey(pk: string): string {
 }
 
 export async function clerkConfig(env: any) {
-  const [enabledRaw, pk, apiRaw, sk, appRaw] = await Promise.all([
+  const [enabledRaw, pk, apiRaw, sk, appRaw, appleRaw] = await Promise.all([
     setting(env, 'clerk_enabled'),
     setting(env, 'clerk_publishable_key'),
     setting(env, 'clerk_frontend_api'),
     setting(env, 'clerk_secret_key'),
     setting(env, 'clerk_application_id'),
+    setting(env, 'clerk_apple_enabled'),
   ]);
   const fromKey = frontendApiFromKey(pk);
   const frontendApi = apiRaw.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
@@ -91,6 +99,9 @@ export async function clerkConfig(env: any) {
     frontendApiFromKey: usable ? fromKey : '',
     applicationId: applicationReady ? applicationId : '',
     applicationReady,
+    /* Z.91 · Apple 登录（同样由 Clerk 承载）：Clerk 控制台开启 oauth_apple 后，
+       后台「站点设置」勾选才显示登录按钮；凭据在 Clerk 侧，本站只存开关。 */
+    appleEnabled: usable && appleRaw === '1',
     secretKey: sk,
     secretReady: !!sk,
   };
@@ -194,6 +205,7 @@ app.get('/config', async (c) => {
     /* Z.89：非敏感，个人资料页据此显示 / 禁用「绑定 Google」 */
     applicationId: cfg.applicationId,
     bindEnabled: cfg.enabled && cfg.applicationReady,
+    appleEnabled: cfg.appleEnabled,
   });
 });
 
@@ -245,7 +257,7 @@ app.post('/session', async (c) => {
   await db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now(), user.id).run().catch(() => {});
   const { token: sess, maxAge } = await createSession(c, user.id, true);
   setSessionCookie(c, sess, maxAge);
-  await audit(c, user.id, 'user.clerk_login', email, `Google（Clerk） sub=${sub}${name ? ` name=${name.slice(0, 40)}` : ''}`);
+  await audit(c, user.id, 'user.clerk_login', email, `Clerk 第三方登录 sub=${sub}${name ? ` name=${name.slice(0, 40)}` : ''}`);
   if (ip) {
     try { c.executionCtx?.waitUntil?.(notifyLoginIp(env, user.id, email, ip)); } catch { /* 忽略 */ }
   }
@@ -262,10 +274,12 @@ app.get('/status', async (c) => {
   if (!u) return fail(c, '请先登录', 401, { needLogin: true });
   const cfg = await clerkConfig(c.env);
   await ensureOauthTables(c.env);
+  const provider = clerkBindProvider(c);
   const row: any = await c.env.DB.prepare(
     'SELECT username, created_at FROM oauth_bindings WHERE provider = ? AND user_id = ?'
-  ).bind(CLERK_GOOGLE_PROVIDER, u.id).first().catch(() => null);
+  ).bind(provider, u.id).first().catch(() => null);
   return ok(c, {
+    provider,
     enabled: cfg.enabled,
     applicationReady: cfg.applicationReady,
     applicationId: cfg.applicationId,
@@ -287,6 +301,7 @@ app.post('/bind', async (c) => {
   const body: any = await c.req.json().catch(() => ({}));
   const token = String(body?.token || '').trim();
   if (!token) return fail(c, '缺少登录令牌');
+  const provider = clerkBindProvider(c, body);
 
   /* 与 /session、与前端加载脚本统一到同一个 host（pk 派生优先） */
   const v = await verifyClerkJwt(token, cfg.frontendApiFromKey || cfg.frontendApi);
@@ -300,13 +315,13 @@ app.post('/bind', async (c) => {
   const db = c.env.DB;
   const existing: any = await db.prepare(
     'SELECT user_id FROM oauth_bindings WHERE provider = ? AND sub = ?'
-  ).bind(CLERK_GOOGLE_PROVIDER, ident.sub).first().catch(() => null);
+  ).bind(provider, ident.sub).first().catch(() => null);
   if (existing && Number(existing.user_id) !== Number(u.id)) {
     return fail(c, '该 Google 账号已绑定其它账号', 409);
   }
   const mine: any = await db.prepare(
     'SELECT sub FROM oauth_bindings WHERE provider = ? AND user_id = ?'
-  ).bind(CLERK_GOOGLE_PROVIDER, u.id).first().catch(() => null);
+  ).bind(provider, u.id).first().catch(() => null);
   if (mine && String(mine.sub) !== ident.sub) {
     return fail(c, '当前账号已绑定其它 Google 账号，请先解除绑定', 409);
   }
@@ -314,9 +329,9 @@ app.post('/bind', async (c) => {
     try {
       await db.prepare(
         'INSERT INTO oauth_bindings (provider, sub, user_id, username, created_at) VALUES (?,?,?,?,?)'
-      ).bind(CLERK_GOOGLE_PROVIDER, ident.sub, u.id, ident.email, now()).run();
+      ).bind(provider, ident.sub, u.id, ident.email, now()).run();
       await audit(c, u.id, 'user.clerk_bind', ident.email,
-        `Google（Clerk） sub=${ident.sub} app=${cfg.applicationId}`);
+        `Clerk ${provider} sub=${ident.sub} app=${cfg.applicationId}`);
     } catch (e: any) {
       const conflict = /UNIQUE|constraint/i.test(String(e?.message || ''));
       return fail(c, conflict ? '该 Google 账号已绑定其它账号' : 'Google 绑定信息写入失败，请稍后重试', conflict ? 409 : 500);
@@ -329,9 +344,10 @@ app.post('/bind', async (c) => {
 app.post('/unbind', async (c) => {
   const u = c.get('user');
   if (!u) return fail(c, '请先登录', 401, { needLogin: true });
+  const provider = clerkBindProvider(c);
   await c.env.DB.prepare('DELETE FROM oauth_bindings WHERE provider = ? AND user_id = ?')
-    .bind(CLERK_GOOGLE_PROVIDER, u.id).run();
-  await audit(c, u.id, 'user.clerk_unbind', '', 'Google（Clerk）');
+    .bind(provider, u.id).run();
+  await audit(c, u.id, 'user.clerk_unbind', '', `Clerk ${provider}`);
   return ok(c, {});
 });
 

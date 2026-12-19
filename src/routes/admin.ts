@@ -914,6 +914,7 @@ app.post('/settings', async (c) => {
   /* Z.78 · Google 登录（Clerk）：开关 + 三项 Clerk 凭据；secret 留空不覆盖
      Z.89 · 追加 Application ID（Dashboard 选定应用，个人资料绑定 Google 需要） */
   if (body.clerkEnabled !== undefined) await set('clerk_enabled', body.clerkEnabled ? '1' : '0');
+  if (body.clerkAppleEnabled !== undefined) await set('clerk_apple_enabled', body.clerkAppleEnabled ? '1' : '0');
   if (body.clerkPublishableKey !== undefined) await set('clerk_publishable_key', String(body.clerkPublishableKey).trim().slice(0, 200));
   if (body.clerkFrontendApi !== undefined) await set('clerk_frontend_api', String(body.clerkFrontendApi).trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').slice(0, 200));
   if (body.clerkApplicationId !== undefined) await set('clerk_application_id', String(body.clerkApplicationId).trim().slice(0, 200));

@@ -168,6 +168,11 @@ export default function ProfilePage() {
                 <div><div className="sec-t">Google 账号</div><div className="sec-d" id="googleState">未绑定</div></div>
                 <button className="btn sm td-oauth-btn" id="btnGoogleBind" type="button">绑定</button>
               </div>
+              {/* Z.91 · Apple 绑定（同为 Clerk，后台开启 Apple 登录后才显示） */}
+              <div className="sec-row td-oauth-row" id="appleRow" hidden>
+                <div><div className="sec-t">Apple 账号</div><div className="sec-d" id="appleState">未绑定</div></div>
+                <button className="btn sm td-oauth-btn" id="btnAppleBind" type="button">绑定</button>
+              </div>
               {/* 站点启用 GitHub OAuth 后才显示：绑定 + 领取 Star 配额奖励 */}
               <div className="sec-row td-oauth-row" id="githubRow" hidden>
                 <div><div className="sec-t">GitHub 账号</div><div className="sec-d" id="githubState">未绑定</div></div>

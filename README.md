@@ -5887,3 +5887,49 @@ mock（只要有 session 就抛 already signed in），在真实 Chromium 跑 6 
 竞态二次清理重试、回跳不 signOut 且 JWT 正常交 /session、
 非 already-signed-in 错误不被重试吞掉、手机 390 实拍，全过零 JS 错误。
 Z.88 / Z.89 既有回归同步复跑无回退。
+
+#### Z.91 · 修「Google 登录完跳回登录页」+ Apple 登录 + 全站 UI 巡检（2026-12-19）
+
+**① 误清 session（站长猜对了）**
+Z.90 在每次发起 OAuth 前 `signOut({redirectUrl})` 清「退出本站账号后残留的 Clerk
+会话」，但 Core 3 的 signOut 会连带导航 / 清 FAPI Cookie，正常登录回跳时把刚
+拿到的 session 一起清掉 → 登录完又落回 `/login`。
+- 改为**已有 Clerk 会话就复用它换本站会话**：`clerkResumeOrAuthenticate()` 先
+  `clerkSessionToken()`，有 token 直接 `POST /api/auth/clerk/session` → `/dashboard`，
+  根本不调 `authenticateWithRedirect`。既不会 "You're already signed in"，也不
+  误清 session，还少一次跳转。
+- 只有显式点「使用其他账号」才 `clerkSignOutForSwitch()`，且分两段式
+  （`signOut` → `/login?clerk=reauth` → 干净实例重新发起），避免同页竞态。
+- 回跳 `finishClerkCallback` 绝不 signOut；极端竞态报 already signed in 时
+  复用迟到会话，不重试导航。
+- 登录页 / 个人资料绑定 / 共享加载器三处同步；`clerkErr` 把英文报错归一化成
+  「请点使用其他账号重新授权」的中文可操作提示。
+
+**② Apple 登录（同为 Clerk）**
+- 登录页新增「使用 Apple 登录」→ `oauth_apple`，与 Google 共用 Core 3 加载器、
+  同一个 `/login?clerk=callback` 回跳与 `/session` 验签；Apple 凭据在 Clerk 侧
+  配置（Services ID / Key / Team ID / 私钥），本站只存开关。
+- 后台「站点设置 → 第三方登录 · Google（Clerk）」新增 Apple 复选框，
+  保存 `clerk_apple_enabled`；`clerkConfig()` 读它，`/config` 下发 `appleEnabled`，
+  未开时按钮不显示。
+- 个人资料新增「Apple 账号」绑定行；`/status /bind /unbind` 按 `provider`
+  参数化（默认 Google，非法值回落 Google，绝不开放任意 provider 写
+  `oauth_bindings`），身份落 `oauth_bindings(provider='apple')`。
+- 新增「使用其他账号 →」次级入口，样式与 `[hidden]` 兜底补在 `oauth.css`
+  （`a.td-oauth-btn` 的 `display:inline-flex` 会压过 UA 的 `[hidden]`，后台关掉
+  Apple 时按钮必须真隐藏）。
+- 登录审计不再写死 Google，写「Clerk 第三方登录」；绑定审计带 provider 与
+  Application ID。
+
+**③ 全站 UI 巡检**
+`z91-full-ui-audit-render.py`：20 个真源页面夹具 × 4 视口（390 / 768 / 1024 /
+1440）真跑 Chromium，复用 Z.87 的 PROBE 查文字（undefined / NaN / 截断 / <10px）、
+按钮（高 <28 / 文字被裁 / pointer-events）、外框（越界 / 粗边框 / 渐变 / 投影）、
+横向溢出与零 JS 错误，报告落 `_preview/z91_ui_audit.json`。
+当前线上层（z87 三页 + 登录/绑定/会话链路夹具）**0 问题**；报告里 35 项差异
+全部来自 feok / yunamo / 旧 nodeloc 历史参考夹具（真源小字号、旧皮肤投影），
+不是线上页面，故不为了「0 问题」去改真源码。
+
+**验证**：Z.91 静态回归 40 项（含 5 条反向对照）、Z.88 31 项、Z.89 45 项、
+app-api 139、health-check 1177 等全绿；三套 Chromium 实拍（登录 21 项、
+绑定 22 项、会话复用/Apple 17 项）零 JS 错误。

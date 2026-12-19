@@ -73,7 +73,7 @@ btnSendLogin btnSendReg btnSendReset cCode cCodeHint cEmail clerkWrap emailReqLi
 erCancel erCheck erMask erStatus erSubmit fCode fCodeHint fEmail fPass forgotLink
 githubWrap ipRule lEmail lPass lRemember mailHint navLogo navReg nodelocWrap
 paneCode paneLogin paneReg paneReset rAgree rCode rCodeField rCodeHint rEmail
-rPass tabLogin tabReg toCodeLogin toPassLogin""".split()
+rPass tabLogin tabReg toCodeLogin toPassLogin btnApple btnClerkSwitch""".split()
 
 RUNTIME = r"""
 window.__toasts = [];
@@ -111,10 +111,16 @@ window.__mockClerk = {
     if (window.__oauthThrow) throw window.__oauthThrow;
     window.__oauthOpts = opts;
   } },
-  client: { signIn: null, session: null },
-  session: { async getToken() { return 'mock.session.jwt'; } },
+  client: { signIn: null, session: null, sessions: [] },
+  session: null,
   async handleRedirectCallback() {},
 };
+/* Z.91：默认无残留会话（模拟首次登录）；回跳场景才预设 session */
+if (window.__presetSession) {
+  window.__mockClerk.session = {async getToken(){return 'mock.session.jwt';}};
+  window.__mockClerk.client.session = window.__mockClerk.session;
+  window.__mockClerk.client.sessions = [window.__mockClerk.session];
+}
 /* 拦截 script 注入：记录 URL / key，并按官方 script mode 设置全局 */
 const _append = document.head.appendChild.bind(document.head);
 document.head.appendChild = function (el) {
@@ -132,17 +138,18 @@ document.head.appendChild = function (el) {
 """
 
 
-def page_html(ctrl, query='', preset=False, version='6.42.3', throw=False, cfg_bad=False):
+def page_html(ctrl, query='', preset=False, version='6.42.3', throw=False, cfg_bad=False, apple=False):
     pk = 'pk_test_' + __import__('base64').b64encode(b'clerk.example.test$').decode()
     cfg = {'enabled': True, 'publishableKey': pk,
            'frontendApi': 'wrong-host.example.test' if cfg_bad else 'clerk.example.test',
-           'frontendApiFromKey': 'clerk.example.test'}
+           'frontendApiFromKey': 'clerk.example.test', 'appleEnabled': apple}
     dom = '<div hidden>' + ''.join('<div id="%s"></div>' % i for i in DOM_IDS) + '</div>'
     # 让按钮看起来像登录页真实控件
     dom += ('<div class="card" style="max-width:420px;margin:40px auto;padding:24px">'
             '<h2>账户登录</h2><button class="btn primary block" id="__go">使用 Google 登录</button>'
-            '<p id="__toast" style="margin-top:14px;font-size:13px"></p></div>')
-    init = MOCK
+            + ('<button class="btn primary block" id="__goApple">使用 Apple 登录</button>' if apple else '')
+            + '<p id="__toast" style="margin-top:14px;font-size:13px"></p></div>')
+    init = ('window.__presetSession = true;\n' if preset else '') + MOCK
     init += 'window.__clerkCfg = ' + json.dumps(cfg) + ';\n'
     if preset:
         init += 'window.Clerk = window.__mockClerk; window.__internal_ClerkUICtor = function(){};\n'
@@ -158,6 +165,8 @@ def page_html(ctrl, query='', preset=False, version='6.42.3', throw=False, cfg_b
             + 'window.__mountLogin().then(()=>{window.__mounted=true});'
             + 'document.getElementById("__go").addEventListener("click",()=>{'
             + 'document.getElementById("btnGoogle").click();});'
+            + 'document.getElementById("__goApple")?.addEventListener("click",()=>{'
+            + 'document.getElementById("btnApple").click();});'
             + '</script>')
     return (Z87.css_head().replace('<html ', '<html data-theme="dark" ')
             .replace('</head>', '</head><body>' + dom + boot + '</body></html>'))
@@ -176,6 +185,7 @@ def main():
         'old': page_html(ctrl, version='5.99.0'),
         'blocked': page_html(ctrl, throw=True),
         'badhost': page_html(ctrl, cfg_bad=True),
+        'apple': page_html(ctrl, apple=True),
     }
     for name, html in docs.items():
         (PREVIEW / ('z88_%s.html' % name)).write_text(html, encoding='utf-8')
@@ -250,7 +260,7 @@ def main():
         # 3) 旧版本诊断
         open_doc('old')
         pg.click('#__go')
-        pg.wait_for_function('() => window.__toasts.length > 1', timeout=8000)
+        pg.wait_for_function('() => window.__toasts.length >= 1', timeout=8000)
         o = pg.evaluate('''() => ({toasts: window.__toasts, oauth: window.__oauthOpts})''')
         msg = o['toasts'][-1]['msg']
         check('版本过旧' in msg and 'Protections' in msg,
@@ -260,7 +270,7 @@ def main():
         # 4) FAPI 版本保护拦截（Core 3 errors 数组）
         open_doc('blocked')
         pg.click('#__go')
-        pg.wait_for_function('() => window.__toasts.length > 1', timeout=8000)
+        pg.wait_for_function('() => window.__toasts.length >= 1', timeout=8000)
         b = pg.evaluate('''() => window.__toasts[window.__toasts.length-1]''')
         check('版本保护拦截' in b['msg'] and 'Protections' in b['msg'] and 'Core 3' in b['msg'],
               '拦截·繁中英文错误卡转成中文可操作提示（%s）' % b['msg'][:70])
@@ -276,6 +286,15 @@ def main():
         bh = pg.evaluate('() => window.__scriptSrcs.map(s=>s.src)')
         check(all('clerk.example.test' in s and 'wrong-host' not in s for s in bh),
               '错配·后台 Frontend API 填错仍按 pk 派生 host 加载')
+
+        # Apple 登录（Z.91）：同一套加载器，strategy=oauth_apple
+        open_doc('apple')
+        pg.click('#__goApple')
+        pg.wait_for_function('() => window.__oauthOpts !== null || window.__errToasts?.().length', timeout=8000)
+        ap = pg.evaluate("() => ({oauth: window.__oauthOpts, srcs: window.__scriptSrcs.map(s=>s.src)})")
+        check(ap['oauth'] and ap['oauth']['strategy'] == 'oauth_apple',
+              'Apple·发起 oauth_apple（同为 Clerk Core 3 加载器）')
+        check(any('@clerk/clerk-js@6/' in x for x in ap['srcs']), 'Apple·复用 @6 脚本')
 
         # 手机视口实拍
         pg2 = browser.new_page(viewport={'width': 390, 'height': 844})

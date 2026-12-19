@@ -74,8 +74,10 @@ def controller_js():
     ctrl = re.sub(r"^import .* from '.*';\s*$", '', ctrl, flags=re.M)
     ctrl = ctrl.replace('export async function mountProfile', 'async function mountProfile')
     # file:// 下不真导航，夹具只记录跳转目标
-    ctrl = ctrl.replace("location.href = '/profile?oauth=google-bound';",
-                        "window.__redirects.push('/profile?oauth=google-bound');")
+    ctrl = ctrl.replace("location.href = '/profile?oauth=' + bound;",
+                        "window.__redirects.push('/profile?oauth=' + bound);")
+    ctrl = ctrl.replace("location.href = '/profile?oauth=' + (isApple ? 'apple-bound' : 'google-bound');",
+                        "window.__redirects.push('/profile?oauth=' + (isApple ? 'apple-bound' : 'google-bound'));")
     return client + '\n' + ctrl + '\nwindow.__mountProfile = mountProfile;\n'
 
 
@@ -126,8 +128,8 @@ window.__mockClerk = {
   version: '6.42.3', loaded: false,
   async load(opts) { window.__loadOpts = opts; this.loaded = true; },
   signIn: { async authenticateWithRedirect(opts) { window.__oauthOpts = opts; } },
-  client: { signIn: null, session: null },
-  session: { async getToken() { return 'mock.session.jwt'; } },
+  client: { signIn: null, session: null, sessions: [] },
+  session: null,
   async handleRedirectCallback() {},
 };
 const _append = document.head.appendChild.bind(document.head);
@@ -146,7 +148,7 @@ document.head.appendChild = function (el) {
 """
 
 
-def page_html(ctrl, query='', status=None, cfg=None):
+def page_html(ctrl, query='', status=None, cfg=None, preset=False):
     import base64
     pk = 'pk_test_' + base64.b64encode(b'clerk.example.test$').decode()
     cfg = cfg or {'enabled': True, 'publishableKey': pk, 'frontendApi': 'clerk.example.test',
@@ -165,7 +167,10 @@ def page_html(ctrl, query='', status=None, cfg=None):
             '<div class="sec-d" id="googleState">未绑定</div></div>'
             '<button class="btn sm td-oauth-btn" id="btnGoogleBind" type="button">绑定</button></div>'
             '<p id="__toast" style="margin-top:18px;font-size:13px"></p></div>')
-    init = MOCK + 'window.__clerkCfg = ' + json.dumps(cfg) + ';\n'
+    preset_js = ("if (window.__presetSession) { window.__mockClerk.session = {async getToken(){return 'mock.session.jwt';}}; "
+                 "window.__mockClerk.client.session = window.__mockClerk.session; "
+                 "window.__mockClerk.client.sessions = [window.__mockClerk.session]; }\n")
+    init = ('window.__presetSession = true;\n' if preset else '') + MOCK + preset_js + 'window.__clerkCfg = ' + json.dumps(cfg) + ';\n'
     init += 'window.__clerkStatus = ' + json.dumps(status) + ';\n'
     boot = ('<script>' + RUNTIME + init + '</script><script>\n' + ctrl + '\n</script>'
             + '<script>window.__mountProfile().then(()=>{window.__mounted=true})'
@@ -190,7 +195,7 @@ def main():
         'flow': page_html(ctrl),
         'bound': page_html(ctrl, query='?oauth=bound&bonus=5'),
         'gherr': page_html(ctrl, query='?oauth=gh_host_mismatch'),
-        'bind': page_html(ctrl, query='?clerk=bind'),
+        'bind': page_html(ctrl, query='?clerk=bind', preset=True),
         'linked': page_html(ctrl, status=linked),
         'unready': page_html(ctrl, status=unready),
     }

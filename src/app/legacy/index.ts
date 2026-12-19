@@ -3,7 +3,7 @@
  * 外部符号由 runtime 提供；DOM 查询作用于当前挂载的页面。
  */
 import { api, toast, loadBranding, applyBranding, authProbe } from '../lib/runtime';
-import { clerkSignOutIfSignedIn, clerkIsAlreadySignedInError } from '../lib/clerkClient';
+import { clerkSessionToken, clerkIsAlreadySignedInError, clerkSignOutForSwitch } from '../lib/clerkClient';
 
 import type { LegacyCtx } from '../lib/types';
 
@@ -296,13 +296,28 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     })().catch((e) => { clerkLoad = null; throw e; });
     return clerkLoad;
   }
-  async function startClerkGoogle() {
+  /* Z.91 · 把 Clerk 会话 JWT 换成本站会话。登录发起复用、OAuth 回跳两条
+     路径共用；这里绝不调用 signOut，否则刚拿到的 session 会被自己清掉。 */
+  async function clerkSessionToSite(token: string) {
+    await api.post('/api/auth/clerk/session', { token });
+    toast('Google 登录成功');
+    setTimeout(() => location.href = '/dashboard', 300);
+  }
+  function clerkStrategy(provider: string) {
+    return provider === 'apple' ? 'oauth_apple' : 'oauth_google';
+  }
+  async function startClerk(provider: string) {
     if (!clerkCfg?.enabled) return;
     try {
-      toast('正在跳转 Google 登录…');
       const C = await ensureClerk();
+      /* Z.91 · 退出本站账号后 Clerk 会话还在：直接复用它换本站会话，
+         不调 authenticateWithRedirect → 既不会 "You're already signed in"，
+         也不会像 Z.90 那样因 signOut 导航 / 清 Cookie 打断 OAuth 回跳。 */
+      const existing = await clerkSessionToken(C);
+      if (existing) { await clerkSessionToSite(existing); return; }
+      toast('正在跳转 Google 登录…');
       const opts = {
-        strategy: 'oauth_google',
+        strategy: clerkStrategy(provider),
         redirectUrl: location.origin + '/login?clerk=callback',
         redirectUrlComplete: location.origin + '/dashboard',
       };
@@ -310,19 +325,28 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
       const fn = (signIn && typeof signIn.authenticateWithRedirect === 'function' && signIn.authenticateWithRedirect.bind(signIn))
         || (typeof C.authenticateWithRedirect === 'function' && C.authenticateWithRedirect.bind(C));
       if (!fn) throw new Error('当前 Clerk SDK 不提供 OAuth 跳转，请确认 Clerk 控制台已开启 Google 登录');
-      /* Z.90 · 退出本站账号后 Clerk 会话仍在 → "You're already signed in"。
-         只在**发起**时清残留会话，回跳 finishClerkCallback 绝不调用它。 */
-      await clerkSignOutIfSignedIn(C);
       try {
         await fn(opts);
       } catch (e) {
-        if (!clerkIsAlreadySignedInError(e)) throw e;
-        await clerkSignOutIfSignedIn(C);
-        await fn(opts);
+        /* 极端竞态：load 之后会话才落地 → 复用它，不重试导航、不 signOut */
+        if (clerkIsAlreadySignedInError(e)) {
+          const late = await clerkSessionToken(C);
+          if (late) { await clerkSessionToSite(late); return; }
+        }
+        throw e;
       }
     } catch (e: any) {
       toast(clerkErr(e), 'err');
     }
+  }
+  /* 显式「使用其他账号」：清残留 Clerk 会话后两段式重新发起，
+     避免在 OAuth 进行中的同一页面上 signOut 打断回跳。 */
+  async function switchClerkAccount() {
+    try {
+      const C = await ensureClerk();
+      await clerkSignOutForSwitch(C);
+      location.href = '/login?clerk=reauth';
+    } catch (e: any) { toast(clerkErr(e), 'err'); }
   }
   async function finishClerkCallback() {
     if (!clerkCfg?.enabled) return;
@@ -333,15 +357,12 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
       if (!C.session && typeof C.handleRedirectCallback === 'function') {
         try { await C.handleRedirectCallback({ redirectUrl: location.origin + '/dashboard' }); } catch { /* 已处理过 */ }
       }
-      const sess = C.session || (C.client && C.client.session);
-      const token = sess && typeof sess.getToken === 'function' ? await sess.getToken() : '';
+      const token = await clerkSessionToken(C);
       if (!token) {
         const st = new URLSearchParams(location.search).get('__clerk_status') || '';
         throw new Error('Google 登录未完成' + (st ? `（Clerk 返回：${st}）` : '，请重试'));
       }
-      await api.post('/api/auth/clerk/session', { token });
-      toast('Google 登录成功');
-      setTimeout(() => location.href = '/dashboard', 300);
+      await clerkSessionToSite(token);
     } catch (e: any) {
       toast(clerkErr(e) || 'Google 登录校验失败', 'err');
     }
@@ -352,8 +373,18 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
       const w = document.getElementById('clerkWrap');
       if (w) w.hidden = false;
       const b = document.getElementById('btnGoogle');
-      if (b) b.onclick = (e) => { e.preventDefault(); void startClerkGoogle(); };
-      if (/[?&]clerk=callback/.test(location.search)) void finishClerkCallback();
+      if (b) b.onclick = (e) => { e.preventDefault(); void startClerk('google'); };
+      const a = document.getElementById('btnApple');
+      if (a) {
+        a.hidden = !c.appleEnabled;
+        a.onclick = (e) => { e.preventDefault(); void startClerk('apple'); };
+      }
+      const sw = document.getElementById('btnClerkSwitch');
+      if (sw) sw.onclick = (e) => { e.preventDefault(); void switchClerkAccount(); };
+      /* Apple 与 Google 共用同一个回跳处理（JWT 验签不区分 strategy） */
+      if (/[?&]clerk=(callback|apple-callback)/.test(location.search)) void finishClerkCallback();
+      /* 切换账号：signOut 已完成且页面是干净的新实例，这里才重新发起 OAuth */
+      if (/[?&]clerk=reauth/.test(location.search)) void startClerk('google');
     }
   }).catch(() => {});
 

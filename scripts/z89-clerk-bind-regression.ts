@@ -80,13 +80,13 @@ check(ctrl.includes("api.get('/api/auth/clerk/status')") && ctrl.includes('funct
 check(ctrl.includes('btn.disabled = !ready && !linked')
   && ctrl.includes('未配置 Clerk Application ID，请联系站长'),
   'C4 没配 Application ID 时按钮禁用 + 中文原因，不静默隐藏');
-check(ctrl.includes('await clerkAuthenticateWithRedirect(clerkCfg, {')
-  && ctrl.includes("strategy: 'oauth_google'")
-  && ctrl.includes("'/profile?clerk=bind'")
-  && ctrl.includes("'/profile?oauth=google-bound'"),
-  'C5 绑定发起走 Clerk Core 3 oauth_google，回调 /profile?clerk=bind');
-check(ctrl.includes("api.post('/api/auth/clerk/bind', { token })"),
-  'C6 回跳把 session JWT 交给 /bind（不建号、不改本地会话）');
+check(ctrl.includes('await clerkResumeOrAuthenticate(clerkCfg, {')
+  && ctrl.includes("strategy: isApple ? 'oauth_apple' : 'oauth_google'")
+  && ctrl.includes("'/profile?' + cb")
+  && ctrl.includes("'/profile?oauth=' + bound"),
+  'C5 绑定发起走共享的复用/发起入口，Google / Apple 回调分开');
+check(ctrl.includes("api.post('/api/auth/clerk/bind' + (isApple ? '?provider=apple' : ''), { token })"),
+  'C6 回跳把 session JWT 交给 /bind（不建号、不改本地会话，Apple 带 provider）');
 check(ctrl.includes("api.post('/api/auth/clerk/unbind', {})")
   && ctrl.includes('确定要解除 Google 账号绑定吗'),
   'C7 已绑定时二次确认后解绑，邮箱密码登录不受影响');
@@ -99,8 +99,10 @@ check(ctrl.includes('GOOGLE_BIND_MSG') && ctrl.includes('clerk_already_bound'),
 check(route.includes("app.get('/status'") && route.includes("app.post('/bind'") && route.includes("app.post('/unbind'"),
   'D1 新增 /status /bind /unbind 三个登录态端点');
 check(route.includes("const CLERK_GOOGLE_PROVIDER = 'google'")
-  && route.includes(".bind(CLERK_GOOGLE_PROVIDER, ident.sub)"),
-  'D2 身份落 oauth_bindings(provider=google)，与 NodeLoc / GitHub 同表');
+  && route.includes("const CLERK_APPLE_PROVIDER = 'apple'")
+  && route.includes('.bind(provider, ident.sub)')
+  && route.includes('function clerkBindProvider('),
+  'D2 身份落 oauth_bindings（Google / Apple 按 provider 区分），与 NodeLoc / GitHub 同表');
 check(route.includes("'SELECT user_id FROM oauth_bindings WHERE provider = ? AND sub = ?'")
   && route.includes('该 Google 账号已绑定其它账号'),
   'D3 复用 UNIQUE(provider,sub) 语义，禁止一个 Google 绑两个本地账号');

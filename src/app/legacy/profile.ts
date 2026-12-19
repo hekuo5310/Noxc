@@ -5,7 +5,7 @@
 import { api, esc, fmtTime, toast, openModal, closeModal, loadBranding, applyBranding, mountShell, MeoyRenderAvatars, refreshRuntime } from '../lib/runtime';
 import { nodelocStartUrl, githubStartUrl } from '../lib/oauthUrl';
 import { openPasswordChangeModal } from '../lib/passwordChange';
-import { ensureClerk, clerkAuthenticateWithRedirect, clerkErr } from '../lib/clerkClient';
+import { ensureClerk, clerkResumeOrAuthenticate, clerkSessionToken, clerkErr } from '../lib/clerkClient';
 
 import type { LegacyCtx } from '../lib/types';
 
@@ -220,7 +220,11 @@ export async function mountProfile(_root: HTMLElement | null): Promise<void> {
       const row = document.getElementById('googleRow');
       if (row) row.hidden = false;
       refreshGoogleState();
-      if (oauthQ.get('clerk') === 'bind') void finishClerkBind();
+      const appleRow = document.getElementById('appleRow');
+      if (appleRow) appleRow.hidden = !cfg.appleEnabled;
+      if (cfg.appleEnabled) refreshAppleState();
+      if (oauthQ.get('clerk') === 'bind') void finishClerkBind('google');
+      if (oauthQ.get('clerk') === 'apple-bind') void finishClerkBind('apple');
     }
   }).catch(() => {});
 
@@ -234,38 +238,47 @@ export async function mountProfile(_root: HTMLElement | null): Promise<void> {
         toast('已解除 Google 绑定');
         refreshGoogleState();
       } else {
-        await startClerkBind();
+        await startClerkBind('google');
       }
     } catch (e: any) { toast(clerkErr(e), 'err'); }
   };
 
-  async function startClerkBind() {
+  /** Z.91 · 统一发起：已有 Clerk 会话就复用它交 /bind，否则才跳 provider。
+   *  不再在发起前 signOut，避免把 OAuth 回跳刚拿到的 session 误清掉。 */
+  async function startClerkBind(provider: 'google' | 'apple' = 'google') {
     if (!clerkCfg?.enabled) return;
+    const isApple = provider === 'apple';
+    const bound = isApple ? 'apple-bound' : 'google-bound';
+    const cb = isApple ? 'clerk=apple-bind' : 'clerk=bind';
     try {
       toast('正在跳转 Google 登录…');
-      await clerkAuthenticateWithRedirect(clerkCfg, {
-        strategy: 'oauth_google',
-        redirectUrl: location.origin + '/profile?clerk=bind',
-        redirectUrlComplete: location.origin + '/profile?oauth=google-bound',
+      const r = await clerkResumeOrAuthenticate(clerkCfg, {
+        strategy: isApple ? 'oauth_apple' : 'oauth_google',
+        redirectUrl: location.origin + '/profile?' + cb,
+        redirectUrlComplete: location.origin + '/profile?oauth=' + bound,
       });
+      if (r.reused) {
+        await api.post('/api/auth/clerk/bind' + (isApple ? '?provider=apple' : ''), { token: r.token });
+        location.href = '/profile?oauth=' + bound;
+      }
     } catch (e: any) { toast(clerkErr(e), 'err'); }
   }
 
-  async function finishClerkBind() {
+  async function finishClerkBind(provider: 'google' | 'apple' = 'google') {
+    const isApple = provider === 'apple';
     try {
       const C = await ensureClerk(clerkCfg);
       /* no-op router 已让 SDK 不自己导航，这里能稳稳拿到 session */
       if (!C.session && typeof C.handleRedirectCallback === 'function') {
         try { await C.handleRedirectCallback({ redirectUrl: location.origin + '/profile?oauth=google-bound' }); } catch { /* 已处理过 */ }
       }
-      const sess = C.session || (C.client && C.client.session);
-      const token = sess && typeof sess.getToken === 'function' ? await sess.getToken() : '';
+      const token = await clerkSessionToken(C);
       if (!token) {
         const st = new URLSearchParams(location.search).get('__clerk_status') || '';
         throw new Error('Google 绑定未完成' + (st ? `（Clerk 返回：${st}）` : '，请重试'));
       }
-      await api.post('/api/auth/clerk/bind', { token });
-      location.href = '/profile?oauth=google-bound';
+      await api.post('/api/auth/clerk/bind' + (isApple ? '?provider=apple' : ''), { token });
+      location.href = '/profile?oauth=' + (isApple ? 'apple-bound' : 'google-bound');
     } catch (e: any) { toast(clerkErr(e), 'err'); }
   }
 
@@ -276,6 +289,46 @@ export async function mountProfile(_root: HTMLElement | null): Promise<void> {
   }
   if (oauthQ.get('oauth') === 'google-bound') {
     toast('Google 账号已绑定');
+    cleanOauthQuery();
+  }
+
+  /* ── Z.91 · 个人资料 → 绑定 Apple（同为 Clerk，provider=apple） ──────
+     与 Google 绑定共用 /status /bind /unbind，只多带一个 provider 参数；
+     身份落 oauth_bindings(provider='apple')，不新建表、不改 Google 链路。 */
+  function refreshAppleState() {
+    api.get('/api/auth/clerk/status?provider=apple').then((st: any) => {
+      const row = document.getElementById('appleRow');
+      if (row && st && st.enabled === false) { row.hidden = true; return; }
+      const state = document.getElementById('appleState');
+      const btn = document.getElementById('btnAppleBind') as HTMLButtonElement | null;
+      const linked = !!(st && st.linked);
+      const ready = !!(st && st.applicationReady);
+      if (state) state.textContent = linked
+        ? (st.email || '已绑定')
+        : (ready ? '未绑定' : '未配置 Clerk Application ID，请联系站长');
+      if (btn) {
+        btn.textContent = linked ? '解除绑定' : '绑定';
+        btn.disabled = !ready && !linked;
+        btn.title = !ready && !linked ? '需站长先在后台补 Clerk Application ID' : '';
+      }
+    }).catch(() => { /* 接口不可用保持「未绑定」，不打断页面 */ });
+  }
+  const appleBindBtn = document.getElementById('btnAppleBind');
+  if (appleBindBtn) appleBindBtn.onclick = async () => {
+    try {
+      const st = await api.get('/api/auth/clerk/status?provider=apple');
+      if (st && st.linked) {
+        if (!window.confirm('确定要解除 Apple 账号绑定吗？解除后仍可用邮箱密码登录。')) return;
+        await api.post('/api/auth/clerk/unbind?provider=apple', {});
+        toast('已解除 Apple 绑定');
+        refreshAppleState();
+      } else {
+        await startClerkBind('apple');
+      }
+    } catch (e: any) { toast(clerkErr(e), 'err'); }
+  };
+  if (oauthQ.get('oauth') === 'apple-bound') {
+    toast('Apple 账号已绑定');
     cleanOauthQuery();
   }
 

@@ -54,8 +54,9 @@ check(ctrl.includes('const signIn = C.signIn || (C.client && C.client.signIn)'),
 check(ctrl.includes('typeof signIn.authenticateWithRedirect === \'function\'')
   && ctrl.includes('C.authenticateWithRedirect.bind(C)'),
   'C2 兼容 client.signIn 与旧顶层入口两级降级');
-check(ctrl.includes("strategy: 'oauth_google'") && ctrl.includes("'/login?clerk=callback'")
-  && ctrl.includes("'/dashboard'"), 'C3 redirectUrl / redirectUrlComplete 保持既有回调契约');
+check(ctrl.includes("strategy: clerkStrategy(provider)") && ctrl.includes("return provider === 'apple' ? 'oauth_apple' : 'oauth_google'")
+  && ctrl.includes("'/login?clerk=callback'") && ctrl.includes("'/dashboard'"),
+  'C3 redirectUrl / redirectUrlComplete 保持既有回调契约（Z.91 起 strategy 按 provider 取）');
 check(ctrl.includes("await C.handleRedirectCallback({ redirectUrl: location.origin + '/dashboard' })"),
   'C4 手动回跳兜底改成 Core 3 的 options 签名（不再传两个回调）');
 check(ctrl.includes("api.post('/api/auth/clerk/session', { token })"),

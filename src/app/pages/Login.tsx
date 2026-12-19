@@ -118,6 +118,19 @@ export default function LoginPage() {
                 </span>
                 <span>使用 Google 登录</span>
               </a>
+              {/* Z.91 · Apple 登录同样走 Clerk（Clerk 控制台开启 oauth_apple 后，
+                  后台「站点设置」勾上 Apple 才由控制器显示） */}
+              <a className="td-oauth-btn" id="btnApple" href="#" hidden>
+                <span className="td-oauth-mark">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
+                    <path d="M17.05 12.54c-.02-2.3 1.88-3.41 1.97-3.46-1.08-1.58-2.76-1.8-3.35-1.82-1.43-.15-2.78.83-3.5.83-.72 0-1.84-.81-3.03-.79-1.56.02-3 .91-3.8 2.3-1.62 2.81-.41 6.97 1.16 9.25.77 1.12 1.69 2.38 2.9 2.33 1.16-.05 1.6-.75 3-.75s1.8.75 3.03.73c1.25-.02 2.05-1.14 2.82-2.27.88-1.3 1.24-2.56 1.26-2.63-.03-.01-2.41-.93-2.44-3.72ZM14.9 5.64c.64-.78 1.07-1.86.95-2.94-.92.04-2.04.62-2.7 1.39-.59.69-1.11 1.79-.97 2.85 1.03.08 2.08-.52 2.72-1.3Z"/>
+                  </svg>
+                </span>
+                <span>使用 Apple 登录</span>
+              </a>
+              <div className="td-oauth-alt">
+                <a href="#" id="btnClerkSwitch">使用其他账号 →</a>
+              </div>
             </div>
             {/* 第三方登录：后端开启且凭据齐备时才由控制器去掉 hidden，
                 用 <a> 整页跳转，保证无 JS 也能发起授权、且能触发跳页过渡。
