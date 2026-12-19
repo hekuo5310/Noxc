@@ -63,8 +63,9 @@ check(idx.indexOf("app.route('/api/auth/clerk'") < idx.indexOf("app.route('/api/
   'C4 Clerk 路由先于 /api/auth 注册，不会被吞成 404');
 check(loginTsx.includes('id="clerkWrap"') && loginTsx.includes('id="btnGoogle"'), 'C5 登录页有 Google 登录按钮（默认 hidden）');
 check(loginCtl.includes("api.get('/api/auth/clerk/config')") && loginCtl.includes('authenticateWithRedirect')
-  && loginCtl.includes("strategy: 'oauth_google'") && loginCtl.includes("api.post('/api/auth/clerk/session'"),
-  'C6 控制器：读配置 → 加载 Clerk JS → oauth_google 跳转 → 回跳把会话 JWT 交服务端验签');
+  && loginCtl.includes("strategy: clerkStrategy(provider)") && loginCtl.includes("'oauth_google'")
+  && loginCtl.includes("api.post('/api/auth/clerk/session'"),
+  'C6 控制器：读配置 → 加载 Clerk JS → oauth_google/oauth_apple 跳转 → 回跳把会话 JWT 交服务端验签');
 check(adminLegacy.includes('id="sClerkEnabled"') && adminLegacy.includes('id="sClerkPublishableKey"')
   && adminLegacy.includes('id="sClerkFrontendApi"') && adminLegacy.includes('id="sClerkSecretKey"'),
   'C7 后台站点设置里有 Clerk 配置表单');
