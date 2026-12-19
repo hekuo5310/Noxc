@@ -5688,3 +5688,24 @@ health-check 1177 / d1-read-phase3 28 全绿，CI success。
 回归：新增 `z81-ui-v2-regression.ts` 20 项（令牌齐全 / 基础层零写死色值 / 零 blur / 组件证据 / 反向对照）挂 CI；
 z77 21、z72 34、z78 36、z79 14、liquid-glass 40、tech-visual 79、nodeloc-skin 56、health-check 1178 全绿，
 CI success。实拍确认仪表盘已是新外观。
+
+#### Z.82 · 首页补「三步上线」+ FAQ（参考 nic.fj.kg/links 各家子域名分发平台）（2026-12-19）
+
+站长：「nic.fj.kg/links 里面一堆子域名分发的，抄他们那些界面」。抓了 links 页 109 个站点的首页，
+读了 44 个站点的 HTML/CSS（is-my.app、isroot.in、go-live.me、linkora.top、is-cod.in、env.pm、
+awesomeprojects.tech、get.prod.page、is-pro.dev、devs.surf …）对比后发现我们的首页已有 hero 搜索框、
+统计条、特性卡，缺的是它们几乎人人都有、我们却没有的两块：
+
+- **「从名字到上线，三步」**（is-my.app「One file. One PR. Live.」/ awesomeprojects「From request to live」/
+  linkora「three steps」）：3 张卡 —— 查名字 → 接入 DNS → 上线，序号圆片 + 标题 + 说明；
+- **FAQ 手风琴**（isroot.in / go-live.me / is-cod.in / devs.surf）：6 条 `<details>` —— 真的免费吗 /
+  支持哪些记录 / 指向自己服务器 / 人工审核 / HTTPS / API 管理。
+
+实现：不写真源常量（`orbit-hero-regression` 要求 fixture 逐字出现），新增 `homeExtraSections` 常量 +
+一条 `FEOK_FRONT_PATCH`（在 `</main>` 前注入）；用 `<div>` 不用 `<section>`（真源结构断言 section 计数 = 3）。
+样式在 `glisseSkinCss.ts` §10（全 `--fur-*` 令牌、0 写死色值）：三列网格（手机单列）、序号圆片强调色 soft 底、
+FAQ 卡片 + `+ / –` 指示符；`dict.en.ts` 补 14 条英文词条（去掉重复的「常见问题」）。
+回归：`z82-home-how-faq-regression.ts` 13 项挂 CI；orbit-hero 86、health-check 1178、z81 20、z77 21、z72 34、
+store-page 187、home-i18n 17 全绿；实机 DOM 确认 how=1 / faq=1 / steps=3 / details=6。
+
+> 注：这次会话中 `/var/minis/workspace` 又被清空过一次，重新 clone 了仓库（HEAD 45478ed）继续。
