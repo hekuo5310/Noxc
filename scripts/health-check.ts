@@ -334,7 +334,7 @@ const appSrc = read('src/app/App.tsx');
 check(/SHARED_TTL/.test(gate) && /sharedGet/.test(gate) && /pageFetchStart/.test(gate), '同路径在飞 GET 合并成一次，首屏请求纳入在途计数');
 check(/sharedGet\.get\(p\)/.test(gate) && /takePrefetched\(p\)/.test(gate), 'api.get 先复用共享 / 预取结果，未命中才发真实请求');
 check(/method !== 'GET'[\s\S]{0,80}clearSharedGet\(\)/.test(gate), '写操作立刻清共享缓存，签到 / 释放域名不读旧值');
-check(/whenPageFetchesIdle/.test(gate) && /setTimeout\(r, 800\)/.test(gate), '就绪门控收紧到 800ms 硬兜底，慢接口不让整页干等');
+check(/whenPageFetchesIdle/.test(gate) && /setTimeout\(r, 320\)/.test(gate), '就绪门控收紧到 320ms 硬兜底，慢接口不让整页干等');
 check(/page-root\[data-ready="0"\]/.test(gate) && /dataset\.ready = '1'/.test(gate) && /td:page-ready/.test(gate), '全部首屏 GET 结算后放出页面并宣告就绪（过渡层已不监听）');
 check(/opt\.deferAvatar/.test(gate), '骨架支持由页面快照一次性提供头像，不再先默认后替换');
 check(/bumpPageGeneration/.test(gate) && /gen !== pageGeneration/.test(gate) && /bumpPageGeneration\(\)/.test(appSrc), '切页世代：上一页未结算完的就绪回调不会放出新页面骨架');
@@ -347,7 +347,7 @@ check(!/async function fillWelcome/.test(dash) && !/api\.get\('\/api\/points\/me
 check(/await Promise\.all\(\[\s*snapshot\(\),\s*mountShell\('domains', \{ deferAvatar: true \}\)/.test(dash), 'mountDashboard 真的 await 完整首屏，就绪信号不会提前派发');
 check(/renderAvatars\(/.test(dash), '顶栏头像与欢迎卡头像同一帧落地');
 check(/data-ready="0"/.test(dashPage) && /id="stDomains">—/.test(dashPage) && /id="wHi">&nbsp;/.test(dashPage), '骨架不放假的 0 / 欢迎回来，数据未到齐前不露脸');
-check(/dataset\.ready = '0'/.test(appSrc) && /1200\)/.test(appSrc) && /clearTimeout\(failsafe\)/.test(appSrc), '每个页面挂载先隐藏内容区，放出兜底从 3s 收紧到 1.2s');
+check(/dataset\.ready = '0'/.test(appSrc) && /520\)/.test(appSrc) && /clearTimeout\(failsafe\)/.test(appSrc), '每个页面挂载先隐藏内容区，放出兜底 3s → 1.2s → 520ms');
 const pageFiles = fs.readdirSync(path.join(root, 'src/app/pages')).filter((f) => f.endsWith('.tsx'));
 for (const f of pageFiles) {
   check(/refreshRuntime\(\)/.test(read('src/app/pages/' + f)), `${f} 会触发就绪门控`);

@@ -24,7 +24,7 @@ const profile = read('src/app/pages/Profile.tsx');
 /* A. 五套风格都在样式层里，各有完整变量 */
 for (const [id, name] of [['soft', '柔和'], ['deep', '深邃'], ['graphite', '石墨'], ['nord', '极地'], ['mocha', '摩卡']] as const) {
   if (id === 'soft') {
-    check(/--fur-bg: #15171c/.test(skin) && !/--fur-bg: #0a0b0d/.test(skin), 'A1 默认（柔和）底色比旧近黑亮一档');
+    check(/--fur-bg: #101216/.test(skin) && !/--fur-bg: #0a0b0d/.test(skin), 'A1 默认（柔和）底色 = M3 dark surface #101216（比旧近黑亮一档）');
   } else {
     const block = skin.slice(skin.indexOf(`html[data-theme-style="${id}"]`), skin.indexOf(`html[data-theme-style="${id}"]`) + 700);
     check(block.includes('--fur-bg:') && block.includes('--fur-surface:') && block.includes('--fur-text:')
@@ -39,8 +39,11 @@ check((skin.match(/data-theme-style=/g) || []).length >= 10, 'A4 五套风格 + 
 /* B. 令牌化：正文不再是写死的蓝色近黑（仍保留少量主题定义） */
 const bodyAfterTokens = skin.slice(skin.indexOf('/* ───────────────────────── 2 ·'));
 check(!/#0a0b0d|#111316|#1a1d21|#9aa0a8/.test(bodyAfterTokens), 'B1 第 2 段之后不再有写死的旧色值（全部走变量）');
-check(/var\(--fur-surface\)/.test(bodyAfterTokens) && /var\(--fur-line\)/.test(bodyAfterTokens)
-  && /var\(--fur-text\)/.test(bodyAfterTokens), 'B2 卡片 / 线 / 文字都引用主题变量');
+/* Z.83：基础层改用 M3 语义别名（--m3-surface-container / --m3-on-surface / --m3-outline-variant），
+   别名在 §1 里再接回 --fur-*，所以五套风格照旧只改 --fur-* 即可。 */
+check(/var\(--m3-surface-container\)/.test(bodyAfterTokens) && /var\(--m3-on-surface\)/.test(bodyAfterTokens)
+  && /var\(--m3-outline-variant\)/.test(bodyAfterTokens) && /--m3-surface-container: var\(--fur-surface\)/.test(skin),
+  'B2 卡片 / 线 / 文字引用 M3 语义令牌（回调到 --fur-* 主题变量）');
 
 /* C. 入口 + 个人资料页 */
 check(main.includes("localStorage.getItem('noxc-ui-style')") && main.includes('dataset.themeStyle =') && main.includes("'soft'"),

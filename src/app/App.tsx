@@ -160,11 +160,27 @@ export default function App() {
       void prefetchRoute(href);
       navigate(href);
     };
+    /* Z.83 · 悬停 / 按下即预取目标页首屏数据（不是等点击那一刻才发）：
+       指针进入站内链接或手指按下时 prefetchRoute，点击时数据往往已经在手，
+       配合就绪门控收紧到 320ms，切页基本瞬时。prefetch 自带 6s TTL 与去重。 */
+    const onWarm = (e: Event) => {
+      const t = e.target as HTMLElement | null;
+      const a = t?.closest?.('a') as HTMLAnchorElement | null;
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      if (isInternal(href) && a.target !== '_blank' && !a.hasAttribute('download')) void prefetchRoute(href);
+    };
     window.addEventListener('popstate', onPop);
     document.addEventListener('click', onClick);
+    document.addEventListener('pointerover', onWarm, { passive: true });
+    document.addEventListener('pointerdown', onWarm, { passive: true });
+    document.addEventListener('touchstart', onWarm, { passive: true });
     return () => {
       window.removeEventListener('popstate', onPop);
       document.removeEventListener('click', onClick);
+      document.removeEventListener('pointerover', onWarm);
+      document.removeEventListener('pointerdown', onWarm);
+      document.removeEventListener('touchstart', onWarm);
     };
   }, []);
 
@@ -184,7 +200,7 @@ export default function App() {
       document.querySelectorAll('.page-root[data-ready="0"]').forEach((el) => {
         (el as HTMLElement).dataset.ready = '1';
       });
-    }, 1200);
+    }, 520);
 
     // 语言切换器与翻译在每次切页后补挂（内部幂等）。
     // 用 layout effect 而非 effect：绘制前就完成首次翻译，英文模式不会先闪一帧中文。

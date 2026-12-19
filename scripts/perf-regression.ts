@@ -123,10 +123,11 @@ async function main() {
     '就绪后立即显示，不再补 420ms 淡入');
 
   /* 就绪门控收紧 */
-  check(/setTimeout\(r, 800\)/.test(runtime) && !/setTimeout\(r, 2500\)/.test(runtime),
-    '整屏隐藏硬兜底从 2500ms 收紧到 800ms');
-  check(/}, 1200\);/.test(appSrc) && !/}, 3000\);/.test(appSrc),
-    '页面挂载放出兜底从 3000ms 收紧到 1200ms');
+  /* Z.83：切页提速 —— 800 → 320ms、1200 → 520ms */
+  check(/setTimeout\(r, 320\)/.test(runtime) && !/setTimeout\(r, 2500\)/.test(runtime),
+    '整屏隐藏硬兜底从 2500ms 收紧到 320ms');
+  check(/}, 520\);/.test(appSrc) && !/}, 3000\);/.test(appSrc),
+    '页面挂载放出兜底从 3000ms 收紧到 520ms');
 
   /* 数据层：预取复用 + /api/config 并发 */
   check(/waitPrefetched\(p\)/.test(runtime) && /if \(data && data\.success\) return data/.test(runtime),

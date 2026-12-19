@@ -69,11 +69,11 @@ function pageFetchEnd() {
 }
 function whenPageFetchesIdle(): Promise<void> {
   if (pageFetches === 0) return Promise.resolve();
-  // 某个接口挂死也不能把整页藏住：800ms 后照常放出，页面自带的失败兜底会显示占位。
-  // 过渡层移除后这里从 2500ms 收紧，避免慢接口让用户对着空白页干等。
+  // 某个接口挂死也不能把整页藏住：320ms 后照常放出（Z.83：800 → 320，切页更快），
+  // 页面自带的失败兜底会显示占位；预取的页面数据命中时 0ms 就放行。
   return Promise.race([
     new Promise<void>((r) => pageIdleWaiters.push(r)),
-    new Promise<void>((r) => window.setTimeout(r, 800)),
+    new Promise<void>((r) => window.setTimeout(r, 320)),
   ]);
 }
 export function clearSharedGet() { sharedGet.clear(); }

@@ -1,80 +1,95 @@
 /**
- * Z.81 · Noxc UI v2 —— 皮肤层整体重构（写作参考：HiDNS / yunamo / FurryDNS）
+ * Z.83 · Material 3 皮肤层 —— 基础组件层（§0–§10）
  *
- * 站长：「立即重构前端样式 模仿 hidns yunamo furrydns 那些 …… 舍弃以前的垃圾架构」
- * 旧版 §0–§10 是在原 shell.css 上打的三轮补丁（玻璃 → 实色 → 主题变量），
- * 规则互相覆盖、很多选择器 4~5 层 !important 叠着凑对比度。这一版把
- * 「基础视觉层」（底色 / 令牌 / 卡片 / 按钮 / 输入 / 表格 / 徽标 / 排版）
- * 整段重写；后台外壳（§11 起，Z.72~Z.78 的结构改动）原样保留在文末。
+ * 站长：「界面全面改成 material3 design 动画像 feok.uk 那样 切换页面要快」。
+ * 这一版把基础视觉层（底色 / 令牌 / 卡片 / 按钮 / 输入 / 表格 / 徽标 / 排版）
+ * 换成 Material 3 的暗色配色 + 形状 + 状态层：
+ *   · 色彩：M3 角色令牌（primary / on-primary / primary-container / surface /
+ *     surface-container(-low/lowest/high/highest) / on-surface / on-surface-variant /
+ *     outline / outline-variant）；由 --fur-* 别名派生，五套风格只改 --fur-* 即可。
+ *   · 形状：M3 shape scale（4 / 8 / 12 / 16 / 28），按钮为 stadium（全圆角），
+ *     卡片 filled（surface-container，无描边无投影），弹窗 28px。
+ *   · 状态层：hover 8% / press 12% 的 tonal overlay（color-mix），focus 2px primary 描边。
+ *   · 组件：filled 按钮（primary）、outlined 按钮（primary 文字 + outline 描边）、
+ *     tonal 按钮、outlined 文本框（聚焦 2px primary）、primary tabs（底部 3px 指示条）、
+ *     filled card / 圆形图标容器、M3 chips、tonal 提示条。
+ *   · 后台外壳（§11 起）保留原样；§19 侧栏改为 M3 navigation drawer 口径；
+ *     §20 给页面切换加 M3 emphasized easing 动效（feok.uk 的 page-arrive 同款）。
  *
- * 参考三家的共同设计语言：
- *   · HiDNS   ：扁平实色面 + 1px 描边 + 柔和投影、圆角 10/16、单一强调色主按钮、
- *               语义色（成功/警告/危险）各配 soft 底、Inter 西文；
- *   · yunamo  ：深色底 #111316 面 + 极细线、等宽小字标签、条目悬浮 #1a1d21；
- *   · FurryDNS：内边距 20~24、分组间距 24、页面标题紧字距、图标方块统一 36px。
- *
- * 设计原则（也方便回归）：
- *   1. 颜色只允许来自 --fur-* 令牌，五套风格（soft/deep/graphite/nord/mocha）只改令牌；
- *   2. 没有 backdrop-filter、没有渐变光带、没有玻璃内阴影（性能红线）；
- *   3. 基础组件只保留 1 层选择器（html body .x），不使用多层 !important 叠罗汉；
- *   4. 结构层（shell.css 等 5 层）一字未动；本层在其后加载，删掉即回滚。
+ * 颜色只允许来自令牌；基础层组件规则 0 处写死色值、0 处 backdrop-filter。
+ * 结构层（shell.css 等 5 层）一字未动；删掉 main.tsx 的注入即可整体回滚。
  */
 export const glisseSkinCss = String.raw`
-/* ───────────────────────── 0 · 底色 ───────────────────────── */
+/* ───────────────────────── 0 · 底色（M3 surface） ───────────────────────── */
 html[data-theme="dark"],
 html body { background-color: var(--fur-bg) !important; }
+/* M3 是纯平面：去掉上一版的顶部光晕层 */
+#gl-aurora { display: none !important; }
 
-/* 顶部的品牌色光晕：只留一团极淡的，不做漂移（动效默认暂停口径） */
-#gl-aurora { opacity: 1 !important; pointer-events: none; }
-#gl-aurora > i { animation: none !important; }
-#gl-aurora > i:nth-child(1) {
-  left: 50%; top: -38vh; width: 130vw; height: 70vh; margin-left: -65vw;
-  background: radial-gradient(closest-side, var(--fur-glow) 0%, transparent 74%);
-}
-#gl-aurora > i:nth-child(2),
-#gl-aurora > i:nth-child(3),
-#gl-aurora > i:nth-child(4) { display: none !important; }
-
-/* ───────────────────────── 1 · 令牌（默认 = 柔和 soft） ───────────────────────── */
+/* ───────────────────────── 1 · 令牌（Material 3 dark，默认 = 柔和 soft） ───────────────────────── */
 html[data-theme="dark"],
 html[data-theme="dark"] body,
 html body {
-  /* 底色 / 面 */
-  --fur-bg: #15171c;
-  --fur-bg-2: #1a1d24;
-  --fur-glow: rgba(156, 192, 255, .075);
-  --fur-surface: #1f232b;
-  --fur-surface-2: #282d37;
-  --fur-surface-3: #323845;
-  --fur-line: #2c323c;
-  --fur-line-strong: #3d4553;
-  /* 文字 */
-  --fur-text: #eef0f5;
-  --fur-muted: #a9b1bf;
-  --fur-faint: #828a99;
-  /* 强调与语义 */
-  --fur-accent: #9cc0ff;
-  --fur-accent-soft: rgba(156, 192, 255, .14);
-  --fur-accent-line: rgba(156, 192, 255, .38);
-  --fur-on-accent: #0a1730;
-  --fur-ok: #46d9a8;
-  --fur-ok-soft: rgba(70, 217, 168, .13);
-  --fur-warn: #f0bd4a;
-  --fur-warn-soft: rgba(240, 189, 74, .14);
-  --fur-danger: #ff6a62;
-  --fur-danger-soft: rgba(255, 106, 98, .14);
-  /* 形状 */
-  --fur-r-xs: 6px;
+  /* M3 色彩角色（暗色，蓝色种子） */
+  --fur-bg: #101216;               /* surface */
+  --fur-bg-2: #0b0d11;             /* surface-container-lowest */
+  --fur-glow: rgba(168, 199, 250, 0);
+  --fur-surface: #1a1d23;          /* surface-container */
+  --fur-surface-2: #24272f;        /* surface-container-high */
+  --fur-surface-3: #2f333d;        /* surface-container-highest */
+  --fur-line: #343841;             /* outline-variant（分隔线） */
+  --fur-line-strong: #4b505c;      /* outline */
+  --fur-text: #e4e6ee;             /* on-surface */
+  --fur-muted: #b4b8c6;            /* on-surface-variant */
+  --fur-faint: #8a8f9e;            /* on-surface-variant（低） */
+  --fur-accent: #a8c7fa;           /* primary */
+  --fur-accent-soft: rgba(168, 199, 250, .16);   /* primary 8~12% 状态层 */
+  --fur-accent-line: rgba(168, 199, 250, .50);
+  --fur-on-accent: #0a2b55;        /* on-primary */
+  --fur-ok: #5ad6a6;
+  --fur-ok-soft: rgba(90, 214, 166, .16);
+  --fur-warn: #f0c05a;
+  --fur-warn-soft: rgba(240, 192, 90, .16);
+  --fur-danger: #ffb4ab;           /* M3 error */
+  --fur-danger-soft: rgba(255, 180, 171, .16);
+  /* M3 shape scale */
+  --fur-r-xs: 4px;
   --fur-r-sm: 8px;
-  --fur-r-ctl: 10px;
+  --fur-r-ctl: 12px;
   --fur-r: 16px;
-  --fur-r-lg: 20px;
+  --fur-r-lg: 28px;
   --fur-r-pill: 9999px;
-  --fur-sh: 0 1px 2px rgba(0, 0, 0, .24);
-  --fur-sh-lg: 0 18px 48px -16px rgba(0, 0, 0, .55);
-  /* 字体 */
+  --fur-sh: none;                  /* M3 用 tonal elevation，不用投影 */
+  --fur-sh-lg: 0 10px 32px rgba(0, 0, 0, .5);
+  /* 字体（Z.78：西文 Inter，中文 Noto Sans） */
   --fur-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
   --fur-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+
+  /* M3 语义别名 —— 组件规则优先用这些 */
+  --m3-primary: var(--fur-accent);
+  --m3-on-primary: var(--fur-on-accent);
+  --m3-primary-container: color-mix(in srgb, var(--fur-accent) 24%, var(--fur-surface));
+  --m3-on-primary-container: var(--fur-text);
+  --m3-surface: var(--fur-bg);
+  --m3-surface-container-lowest: var(--fur-bg-2);
+  --m3-surface-container-low: var(--fur-surface);
+  --m3-surface-container: var(--fur-surface);
+  --m3-surface-container-high: var(--fur-surface-2);
+  --m3-surface-container-highest: var(--fur-surface-3);
+  --m3-on-surface: var(--fur-text);
+  --m3-on-surface-variant: var(--fur-muted);
+  --m3-outline: var(--fur-line-strong);
+  --m3-outline-variant: var(--fur-line);
+  --m3-state-hover: rgba(255, 255, 255, .08);
+  --m3-state-press: rgba(255, 255, 255, .12);
+  /* M3 motion（emphasized / standard 曲线） */
+  --m3-ease-emph: cubic-bezier(.2, 0, 0, 1);
+  --m3-ease-emph-decel: cubic-bezier(.05, .7, .1, 1);
+  --m3-ease-emph-accel: cubic-bezier(.3, 0, .8, .15);
+  --m3-ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --m3-dur-short: 200ms;
+  --m3-dur-medium: 300ms;
+  --m3-dur-long: 450ms;
 
   /* 旧令牌层跟随主题 */
   --zx-paper: var(--fur-surface);
@@ -126,23 +141,23 @@ html body .feok-stage {
   --accent: var(--fur-accent);
 }
 
-/* ───────────────────────── 2 · 基础排版 ───────────────────────── */
+/* ───────────────────────── 2 · 基础排版（M3 type scale） ───────────────────────── */
 html body h1, html body h2, html body h3, html body h4 {
-  color: var(--fur-text);
-  letter-spacing: -.015em;
+  color: var(--m3-on-surface);
+  letter-spacing: 0;
 }
-html body h1 { font-size: 26px; font-weight: 700; line-height: 1.25; }
-html body h2 { font-size: 18px; font-weight: 650; line-height: 1.35; }
-html body h3 { font-size: 15px; font-weight: 600; }
-html body a { color: var(--fur-accent); }
+html body h1 { font-size: 28px; font-weight: 500; line-height: 1.3; }
+html body h2 { font-size: 22px; font-weight: 500; line-height: 1.35; }
+html body h3 { font-size: 16px; font-weight: 600; line-height: 1.4; }
+html body a { color: var(--m3-primary); }
 html body a:hover { color: var(--fur-text); }
 html body ::selection { background: var(--fur-accent-soft); color: var(--fur-text); }
-html body :focus-visible { outline: 2px solid var(--fur-accent); outline-offset: 2px; }
+html body :focus-visible { outline: 2px solid var(--m3-primary); outline-offset: 2px; }
 html body ::-webkit-scrollbar { width: 10px; height: 10px; }
 html body ::-webkit-scrollbar-thumb { background: var(--fur-surface-3); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 html body ::-webkit-scrollbar-track { background: transparent; }
 
-/* ───────────────────────── 3 · 卡片 / 面板 / 统计卡 ───────────────────────── */
+/* ───────────────────────── 3 · 卡片 / 面板 / 统计卡（M3 filled card） ───────────────────────── */
 html body .card,
 html body .pane,
 html body .tile,
@@ -161,58 +176,60 @@ html body .yn-panel,
 html body .yn-step,
 html body .zx-fact,
 html body .ws-card {
-  background: var(--fur-surface);
+  background: var(--m3-surface-container);
   background-image: none;
-  border: 1px solid var(--fur-line);
+  border: 0;
   border-radius: var(--fur-r);
-  box-shadow: var(--fur-sh);
+  box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  transition: background-color var(--m3-dur-short) linear;
 }
+html body .card:hover { background: var(--m3-surface-container-high); }
 
-/* 统计卡：标签上、数字下（HiDNS 口径），图标独立小方块 */
+/* 统计卡：圆形图标容器（primary-container）+ 数字 + 标签 */
 html body .stat-card,
 html body .stat {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
-  background: var(--fur-surface);
-  border: 1px solid var(--fur-line);
+  gap: 16px;
+  padding: 20px;
+  background: var(--m3-surface-container);
+  border: 0;
   border-radius: var(--fur-r);
-  box-shadow: var(--fur-sh);
-  transition: border-color .15s ease, transform .15s ease;
+  box-shadow: none;
+  transition: background-color var(--m3-dur-short) linear;
 }
-html body .stat-card:hover { border-color: var(--fur-line-strong); transform: translateY(-1px); }
+html body .stat-card:hover { background: var(--m3-surface-container-high); transform: none; }
 html body .stat-card .sc-ico {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
-  border-radius: var(--fur-r-ctl);
-  background: var(--fur-surface-2);
-  color: var(--fur-accent);
-  border: 1px solid var(--fur-line);
+  border-radius: 50%;
+  background: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
+  border: 0;
 }
-html body .stat-card .sc-ico svg { width: 20px; height: 20px; }
+html body .stat-card .sc-ico svg { width: 22px; height: 22px; }
 html body .stat-card .sc-num,
 html body .stat-card b {
-  font-family: var(--fur-mono);
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -.02em;
-  line-height: 1.15;
-  color: var(--fur-text);
+  font-family: var(--fur-sans);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.2;
+  color: var(--m3-on-surface);
 }
 html body .stat-card .sc-lbl,
 html body .stat-card small {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
-  color: var(--fur-faint);
-  letter-spacing: .02em;
+  font-size: 12.5px;
+  color: var(--m3-on-surface-variant);
+  letter-spacing: .01em;
 }
 html body .stat-card::after { display: none !important; }
 
@@ -220,30 +237,30 @@ html body .stat-card::after { display: none !important; }
 html body .quick {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   padding: 16px 18px;
-  background: var(--fur-surface);
-  border: 1px solid var(--fur-line);
+  background: var(--m3-surface-container);
+  border: 0;
   border-radius: var(--fur-r);
   text-decoration: none;
-  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  transition: background-color var(--m3-dur-short) linear;
 }
-html body .quick:hover { border-color: var(--fur-line-strong); background: var(--fur-surface-2); transform: translateY(-1px); }
+html body .quick:hover { background: var(--m3-surface-container-high); transform: none; }
 html body .quick .q-ico {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   flex: none;
-  border-radius: var(--fur-r-ctl);
-  background: var(--fur-accent-soft);
-  color: var(--fur-accent);
+  border-radius: 50%;
+  background: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
 }
-html body .quick .q-ico svg { width: 18px; height: 18px; }
-html body .quick .q-txt { font-size: 14px; font-weight: 600; color: var(--fur-text); }
+html body .quick .q-ico svg { width: 20px; height: 20px; }
+html body .quick .q-txt { font-size: 14px; font-weight: 500; color: var(--m3-on-surface); }
 html body .quick::after { display: none; }
 
-/* ───────────────────────── 4 · 顶栏 / 侧栏 / 弹窗 / 菜单 ───────────────────────── */
+/* ───────────────────────── 4 · 顶栏 / 侧栏 / 弹窗 / 菜单（M3 top app bar & menu） ───────────────────────── */
 html body .topbar,
 html body .topbar-in,
 html body .home-top,
@@ -251,8 +268,8 @@ html body .site-nav,
 html body .rv-head,
 html body .rv-head-in,
 html body .st-nav {
-  background: var(--fur-bg);
-  border-bottom: 1px solid var(--fur-line);
+  background: var(--m3-surface);
+  border-bottom: 0;
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -263,31 +280,31 @@ html body .user-menu,
 html body .notif-panel,
 html body .dropdown-content,
 html body .root-picker-menu {
-  background: var(--fur-surface);
-  border: 1px solid var(--fur-line-strong);
-  border-radius: var(--fur-r);
+  background: var(--m3-surface-container-high);
+  border: 0;
+  border-radius: var(--fur-r-lg);
   box-shadow: var(--fur-sh-lg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-html body .modal { background: rgba(5, 7, 11, .68) !important; }
-html body .mask { background: rgba(5, 7, 11, .68) !important; }
+html body .modal { background: rgba(0, 0, 0, .55) !important; }
+html body .mask { background: rgba(0, 0, 0, .55) !important; }
 
 html body .sidebar .side-item,
 html body .side-dock .side-item {
-  border-radius: var(--fur-r-sm);
-  color: var(--fur-muted);
+  border-radius: var(--fur-r-pill);
+  color: var(--m3-on-surface-variant);
   background: transparent;
 }
 html body .sidebar .side-item:hover,
-html body .side-dock .side-item:hover { background: var(--fur-surface-2); color: var(--fur-text); }
+html body .side-dock .side-item:hover { background: var(--fur-surface-2); color: var(--m3-on-surface); }
 html body .sidebar .side-item.on,
 html body .side-dock .side-item.on,
-html body .sidebar .side-item[aria-current="page"] { background: var(--fur-surface-2); color: var(--fur-text); }
+html body .sidebar .side-item[aria-current="page"] { background: var(--m3-surface-container-highest); color: var(--m3-on-surface); }
 html body .sidebar .side-item.on .side-ico,
-html body .sidebar .side-item[aria-current="page"] .side-ico { color: var(--fur-accent); }
+html body .sidebar .side-item[aria-current="page"] .side-ico { color: var(--m3-primary); }
 
-/* ───────────────────────── 5 · 按钮 ───────────────────────── */
+/* ───────────────────────── 5 · 按钮（M3 filled / outlined / tonal） ───────────────────────── */
 html body .btn,
 html body .ws-ghost,
 html body .ws-primary,
@@ -296,30 +313,31 @@ html body a.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--fur-r-ctl);
-  border: 1px solid var(--fur-line-strong);
-  background: var(--fur-surface-2);
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 24px;
+  border-radius: var(--fur-r-pill);
+  border: 1px solid var(--m3-outline);
+  background: transparent;
   background-image: none;
-  color: var(--fur-text);
+  color: var(--m3-primary);
   font-family: var(--fur-sans);
-  font-size: 13.5px;
-  font-weight: 550;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .01em;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
   box-shadow: none;
   cursor: pointer;
-  transition: background .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+  transition: background-color var(--m3-dur-short) linear, border-color var(--m3-dur-short) linear, transform 120ms var(--m3-ease-emph);
 }
 html body .btn:hover,
-html body .ws-ghost:hover { background: var(--fur-surface-3); border-color: var(--fur-line-strong); color: var(--fur-text); }
+html body .ws-ghost:hover { background-color: var(--fur-accent-soft); border-color: var(--m3-primary); color: var(--m3-primary); }
 html body .btn:active,
-html body .ws-primary:active { transform: translateY(1px); }
-html body .btn.sm { min-height: 30px; padding: 0 10px; font-size: 12.5px; border-radius: var(--fur-r-sm); }
-html body .btn.lg { min-height: 44px; padding: 0 20px; font-size: 15px; border-radius: var(--fur-r-ctl); }
+html body .ws-primary:active { transform: scale(.97); }
+html body .btn.sm { min-height: 32px; padding: 0 14px; font-size: 13px; border-radius: var(--fur-r-sm); }
+html body .btn.lg { min-height: 56px; padding: 0 32px; font-size: 16px; border-radius: 28px; }
 
 html body .btn.primary,
 html body .ws-primary,
@@ -330,21 +348,24 @@ html body .zx-search-btn,
 html body .checker button.check,
 html body .switch.on,
 html body .step.active i {
-  background: var(--fur-accent);
+  background-color: var(--m3-primary);
   background-image: none;
-  color: var(--fur-on-accent);
+  color: var(--m3-on-primary);
   border: 1px solid transparent;
-  font-weight: 650;
+  font-weight: 500;
   box-shadow: none;
 }
 html body .btn.primary:hover,
-html body .ws-primary:hover { background: var(--fur-text); color: var(--fur-on-accent); border-color: transparent; }
+html body .ws-primary:hover { background-color: color-mix(in srgb, var(--m3-primary) 88%, white); color: var(--m3-on-primary); border-color: transparent; }
 html body .btn.primary:disabled,
-html body .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
-html body .btn.danger { color: var(--fur-danger); border-color: rgba(255, 106, 98, .35); }
-html body .btn.danger:hover { background: var(--fur-danger-soft); }
+html body .btn:disabled { opacity: .38; cursor: not-allowed; transform: none; }
+html body .btn.danger { color: var(--fur-danger); border-color: var(--fur-danger); }
+html body .btn.danger:hover { background-color: var(--fur-danger-soft); }
+/* M3 tonal button：secondary-container 填充 */
+html body .btn.tonal { background-color: var(--m3-primary-container); color: var(--m3-on-primary-container); border-color: transparent; }
+html body .btn.tonal:hover { background-color: color-mix(in srgb, var(--m3-primary-container) 84%, white); color: var(--m3-on-primary-container); }
 
-/* ───────────────────────── 6 · 输入框 / 选择器 / 标签条 ───────────────────────── */
+/* ───────────────────────── 6 · 输入框 / 选择器 / 标签条（M3 outlined field & primary tabs） ───────────────────────── */
 html body .field input,
 html body .field select,
 html body .field textarea,
@@ -358,14 +379,14 @@ html body input[type="search"],
 html body input[type="url"],
 html body select,
 html body textarea {
-  background: var(--fur-bg-2);
-  border: 1px solid var(--fur-line);
-  border-radius: var(--fur-r-ctl);
-  color: var(--fur-text);
+  background: transparent;
+  border: 1px solid var(--m3-outline);
+  border-radius: var(--fur-r-sm);
+  color: var(--m3-on-surface);
   font-family: var(--fur-sans);
   font-size: 14px;
   box-shadow: none;
-  transition: border-color .15s ease, box-shadow .15s ease;
+  transition: border-color var(--m3-dur-short) linear, padding var(--m3-dur-short) linear;
 }
 html body .field input:focus,
 html body .field select:focus,
@@ -376,124 +397,137 @@ html body textarea:focus,
 html body input[type="text"]:focus,
 html body input[type="email"]:focus,
 html body input[type="password"]:focus,
-html body input[type="number"]:focus {
-  border-color: var(--fur-accent);
-  box-shadow: 0 0 0 3px var(--fur-accent-soft);
+html body input[type="number"]:focus,
+html body input[type="search"]:focus {
+  border: 2px solid var(--m3-primary);
+  padding-left: 13px;
   outline: none;
 }
 html body ::placeholder { color: var(--fur-faint); opacity: 1; }
 
-/* 标签条：透明底，选中 = 表面色 + 亮字，不再有蓝块 */
+/* primary tabs：选中 = primary 文字 + 底部 3px 指示条 */
 html body .tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   background: transparent;
-  border-bottom: 1px solid var(--fur-line);
+  border-bottom: 1px solid var(--m3-outline-variant);
   border-radius: 0;
   padding: 0;
 }
 html body .tab {
+  position: relative;
   background: transparent;
   border: 0;
-  border-radius: var(--fur-r-sm);
-  color: var(--fur-muted);
-  font-size: 13.5px;
+  border-radius: var(--fur-r-sm) var(--fur-r-sm) 0 0;
+  color: var(--m3-on-surface-variant);
+  font-size: 14px;
   font-weight: 500;
-  padding: 8px 14px;
+  padding: 10px 16px;
+  transition: background-color var(--m3-dur-short) linear, color var(--m3-dur-short) linear;
 }
-html body .tab:hover { color: var(--fur-text); background: var(--fur-surface-2); }
+html body .tab:hover { color: var(--m3-on-surface); background: var(--m3-state-hover); }
 html body .tab.active, html body .tab.on {
-  background: var(--fur-surface-2);
-  color: var(--fur-text);
+  background: transparent;
+  color: var(--m3-primary);
   font-weight: 600;
   box-shadow: none;
 }
-html body .tab.active::after, html body .tab.on::after { display: none !important; }
+html body .tab.active::after, html body .tab.on::after {
+  content: "";
+  display: block !important;
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--m3-primary);
+}
 
-/* ───────────────────────── 7 · 表格 ───────────────────────── */
+/* ───────────────────────── 7 · 表格（M3 data table / list） ───────────────────────── */
 html body .tablewrap {
-  background: var(--fur-surface);
-  border: 1px solid var(--fur-line);
+  background: var(--m3-surface-container);
+  border: 0;
   border-radius: var(--fur-r);
   overflow-x: auto;
-  box-shadow: var(--fur-sh);
+  box-shadow: none;
 }
 html body .tablewrap thead th,
 html body table thead th {
   background: transparent;
-  border-bottom: 1px solid var(--fur-line);
-  color: var(--fur-faint);
-  font-family: var(--fur-mono);
-  font-size: 11px;
+  border-bottom: 1px solid var(--m3-outline-variant);
+  color: var(--m3-on-surface-variant);
+  font-family: var(--fur-sans);
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  padding: 12px 16px;
+  letter-spacing: .02em;
+  text-transform: none;
+  padding: 14px 16px;
   white-space: nowrap;
 }
 html body .tablewrap tbody td,
 html body table tbody td {
-  border-bottom: 1px solid var(--fur-line);
+  border-bottom: 1px solid var(--m3-outline-variant);
   padding: 14px 16px;
   font-size: 14px;
-  color: var(--fur-text);
+  color: var(--m3-on-surface);
   vertical-align: middle;
 }
 html body .tablewrap tbody tr:last-child td { border-bottom: 0; }
-html body .tablewrap tbody tr:hover td { background: var(--fur-surface-2); }
+html body .tablewrap tbody tr:hover td { background: var(--m3-surface-container-high); }
 html body .fqdn {
   font-family: var(--fur-mono);
   font-size: 13.5px;
   font-weight: 500;
-  color: var(--fur-text);
-  letter-spacing: -.01em;
+  color: var(--m3-on-surface);
+  letter-spacing: 0;
 }
-html body .mono { font-family: var(--fur-mono); letter-spacing: -.01em; }
-html body .tablewrap .fqdn, html body .tablewrap td .fqdn { color: var(--fur-text); }
-/* 列表行尾「管理」做成文字链接（yunamo 口径） */
-html body .tablewrap #list td.right .btn { background: transparent; border-color: transparent; padding: 0 4px; min-height: 0; color: var(--fur-accent); font-weight: 550; }
-html body .tablewrap #list td.right .btn:hover { color: var(--fur-text); background: transparent; }
+html body .mono { font-family: var(--fur-mono); letter-spacing: 0; }
+html body .tablewrap .fqdn, html body .tablewrap td .fqdn { color: var(--m3-on-surface); }
+/* 列表行尾「管理」做成文字按钮 */
+html body .tablewrap #list td.right .btn { background: transparent; border-color: transparent; padding: 0 6px; min-height: 0; color: var(--m3-primary); font-weight: 500; }
+html body .tablewrap #list td.right .btn:hover { color: var(--m3-primary); background: var(--fur-accent-soft); }
 html body .tablewrap #list td.right .btn::after { content: " ›"; opacity: .7; }
 
-/* ───────────────────────── 8 · 状态徽标 / 提示条 ───────────────────────── */
+/* ───────────────────────── 8 · 状态徽标 / 提示条（M3 chips & tonal banners） ───────────────────────── */
 html body .badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
-  padding: 0 9px;
-  border-radius: var(--fur-r-pill);
-  border: 1px solid var(--fur-line);
-  background: var(--fur-surface-2);
-  color: var(--fur-muted);
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--fur-r-sm);
+  border: 1px solid var(--m3-outline-variant);
+  background: transparent;
+  color: var(--m3-on-surface-variant);
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
 }
-html body .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .9; }
+html body .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .95; }
 html body .badge.ok, html body .tag.ok { background: var(--fur-ok-soft); color: var(--fur-ok); border-color: transparent; }
 html body .badge.warn, html body .tag.warn { background: var(--fur-warn-soft); color: var(--fur-warn); border-color: transparent; }
 html body .badge.danger, html body .tag.danger, html body .badge.bad { background: var(--fur-danger-soft); color: var(--fur-danger); border-color: transparent; }
-html body .badge.inf, html body .tag.inf { background: var(--fur-accent-soft); color: var(--fur-accent); border-color: transparent; }
-html body .badge.type, html body .badge.lock { background: var(--fur-surface-3); color: var(--fur-text); border-color: transparent; }
+html body .badge.inf, html body .tag.inf { background: var(--m3-primary-container); color: var(--m3-on-primary-container); border-color: transparent; }
+html body .badge.type, html body .badge.lock { background: var(--m3-surface-container-highest); color: var(--m3-on-surface); border-color: transparent; }
 
 html body .alert,
 html body .notice {
   border-radius: var(--fur-r-ctl);
-  border: 1px solid var(--fur-line);
-  background: var(--fur-surface-2);
-  color: var(--fur-text);
-  padding: 12px 14px;
+  border: 0;
+  background: var(--m3-surface-container-high);
+  color: var(--m3-on-surface);
+  padding: 12px 16px;
   font-size: 13.5px;
   line-height: 1.6;
   box-shadow: none;
 }
 html body .alert.info, html body .a-info, html body .alert.a-info,
-html body .notice.a-info, html body .notice.a-blue { background: var(--fur-accent-soft); border-color: var(--fur-accent-line); color: var(--fur-text); }
-html body .alert.warn, html body .a-warn { background: var(--fur-warn-soft); border-color: rgba(240, 189, 74, .35); color: var(--fur-text); }
-html body .alert.danger, html body .alert.err, html body .a-red { background: var(--fur-danger-soft); border-color: rgba(255, 106, 98, .35); color: var(--fur-text); }
+html body .notice.a-info, html body .notice.a-blue { background: var(--m3-primary-container); color: var(--m3-on-primary-container); }
+html body .alert.warn, html body .a-warn { background: var(--fur-warn-soft); color: var(--fur-text); }
+html body .alert.danger, html body .alert.err, html body .a-red { background: var(--fur-danger-soft); color: var(--fur-text); }
 
 /* ───────────────────────── 9 · 工作区（电脑 / iPad）专项 ───────────────────────── */
 html body .feok-nav-content[data-workspace] .td-crumbbar {
@@ -508,23 +542,23 @@ html body .feok-nav-content[data-workspace] .td-crumbbar {
   backdrop-filter: none !important;
 }
 html body .feok-nav-content[data-workspace] .td-crumb {
-  font-family: var(--fur-mono);
-  font-size: 11px;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--fur-faint);
+  font-family: var(--fur-sans);
+  font-size: 12px;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: var(--m3-on-surface-variant);
 }
 html body .feok-nav-content[data-workspace] .welcome .w-hi {
   font-family: var(--fur-sans);
   font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -.03em;
-  line-height: 1.2;
-  color: var(--fur-text);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.25;
+  color: var(--m3-on-surface);
 }
 html body .feok-nav-content[data-workspace] .welcome .w-sub,
 html body .w-sub, html body .td-cardhint {
-  color: var(--fur-faint);
+  color: var(--m3-on-surface-variant);
   font-size: 13px;
 }
 html body .feok-nav-content[data-workspace] .ws-page-actions { gap: 10px; }
@@ -544,99 +578,96 @@ html body .reg-notice {
   font-weight: 500;
   text-align: left;
 }
-html body .reg-notice.blue { background: var(--fur-accent-soft); border: 1px solid var(--fur-accent-line); color: var(--fur-text); }
-html body .reg-notice.gray { background: var(--fur-surface-2); border: 1px solid var(--fur-line); color: var(--fur-muted); }
-html body .reg-notice.blue b { color: var(--fur-accent); }
+html body .reg-notice.blue { background: var(--m3-primary-container); border: 0; color: var(--m3-on-primary-container); }
+html body .reg-notice.gray { background: var(--m3-surface-container-high); border: 0; color: var(--m3-on-surface-variant); }
+html body .reg-notice.blue b { color: var(--m3-primary); }
 
-
-/* 桌面 / iPad 工作区层（desktopWorkspaceCss，Z.64 的「大圆角 + 20% 蓝」旧外观）
-   选择器优先级比通用规则高，这里用同一前缀逐项改回 v2 语言。 */
+/* 桌面 / iPad 工作区层（desktopWorkspaceCss 的旧外观）用同前缀覆盖到 M3 */
 html body .feok-nav-content[data-workspace] .stat-card {
   align-items: center !important;
-  gap: 14px !important;
+  gap: 16px !important;
   min-height: 0 !important;
-  padding: 18px 20px !important;
-  border: 1px solid var(--fur-line) !important;
+  padding: 20px !important;
+  border: 0 !important;
   border-radius: var(--fur-r) !important;
-  background: var(--fur-surface) !important;
-  box-shadow: var(--fur-sh) !important;
+  background: var(--m3-surface-container) !important;
+  box-shadow: none !important;
 }
-html body .feok-nav-content[data-workspace] .stat-card:hover { border-color: var(--fur-line-strong) !important; }
+html body .feok-nav-content[data-workspace] .stat-card:hover { background: var(--m3-surface-container-high) !important; }
 html body .feok-nav-content[data-workspace] .stat-card .sc-ico {
-  width: 40px !important; height: 40px !important;
-  border-radius: var(--fur-r-ctl) !important;
-  background: var(--fur-surface-2) !important;
-  border: 1px solid var(--fur-line);
-  color: var(--fur-accent);
+  width: 44px !important; height: 44px !important;
+  border-radius: 50% !important;
+  background: var(--m3-primary-container) !important;
+  border: 0 !important;
+  color: var(--m3-on-primary-container) !important;
 }
-html body .feok-nav-content[data-workspace] .stat-card .sc-ico svg { width: 20px !important; height: 20px !important; }
+html body .feok-nav-content[data-workspace] .stat-card .sc-ico svg { width: 22px !important; height: 22px !important; }
 html body .feok-nav-content[data-workspace] .stat-card .sc-num {
-  font-family: var(--fur-mono) !important;
-  font-size: 26px !important;
-  font-weight: 600 !important;
-  letter-spacing: -.02em;
-  color: var(--fur-text) !important;
+  font-family: var(--fur-sans) !important;
+  font-size: 28px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0;
+  color: var(--m3-on-surface) !important;
 }
-html body .feok-nav-content[data-workspace] .stat-card .sc-lbl { margin-top: 2px !important; font-size: 12px !important; color: var(--fur-faint) !important; }
+html body .feok-nav-content[data-workspace] .stat-card .sc-lbl { margin-top: 2px !important; font-size: 12.5px !important; color: var(--m3-on-surface-variant) !important; }
 
 html body .feok-nav-content[data-workspace] .card {
-  border: 1px solid var(--fur-line) !important;
+  border: 0 !important;
   border-radius: var(--fur-r) !important;
-  background: var(--fur-surface) !important;
+  background: var(--m3-surface-container) !important;
   padding: 22px 24px !important;
   margin-bottom: 20px !important;
-  box-shadow: var(--fur-sh) !important;
+  box-shadow: none !important;
 }
+html body .feok-nav-content[data-workspace] .card:hover { background: var(--m3-surface-container-high) !important; }
 html body .feok-nav-content[data-workspace] .card h2,
-html body .feok-nav-content[data-workspace] .card h3 { font-size: 18px !important; font-weight: 650 !important; color: var(--fur-text) !important; }
+html body .feok-nav-content[data-workspace] .card h3 { font-size: 20px !important; font-weight: 500 !important; color: var(--m3-on-surface) !important; }
 html body .feok-nav-content[data-workspace] .card .hint,
-html body .feok-nav-content[data-workspace] .card .sub { color: var(--fur-faint) !important; }
-html body .feok-nav-content[data-workspace] .td-cardhint { color: var(--fur-faint) !important; }
+html body .feok-nav-content[data-workspace] .card .sub { color: var(--m3-on-surface-variant) !important; }
+html body .feok-nav-content[data-workspace] .td-cardhint { color: var(--m3-on-surface-variant) !important; }
 
-/* 快捷操作：4 列紧凑瓦片（不再是 210px 高的大方块） */
+/* 快捷操作：4 列紧凑瓦片 */
 html body .feok-nav-content[data-workspace] .quick-row { gap: 12px !important; margin: 18px 0 !important; }
 html body .feok-nav-content[data-workspace] .quick {
   flex-direction: row !important;
   align-items: center !important;
-  gap: 12px !important;
+  gap: 14px !important;
   min-height: 0 !important;
   padding: 16px 18px !important;
-  border: 1px solid var(--fur-line) !important;
+  border: 0 !important;
   border-radius: var(--fur-r) !important;
-  background: var(--fur-surface) !important;
-  box-shadow: var(--fur-sh) !important;
+  background: var(--m3-surface-container) !important;
+  box-shadow: none !important;
 }
-html body .feok-nav-content[data-workspace] .quick:hover { border-color: var(--fur-line-strong) !important; background: var(--fur-surface-2) !important; }
+html body .feok-nav-content[data-workspace] .quick:hover { background: var(--m3-surface-container-high) !important; }
 html body .feok-nav-content[data-workspace] .quick::after { content: none !important; display: none !important; }
 html body .feok-nav-content[data-workspace] .quick .q-ico {
-  width: 36px !important; height: 36px !important;
-  border-radius: var(--fur-r-ctl) !important;
+  width: 40px !important; height: 40px !important;
+  border-radius: 50% !important;
   border: 0 !important;
-  background: var(--fur-accent-soft) !important;
-  color: var(--fur-accent) !important;
+  background: var(--m3-primary-container) !important;
+  color: var(--m3-on-primary-container) !important;
 }
-html body .feok-nav-content[data-workspace] .quick .q-ico svg { width: 18px !important; height: 18px !important; }
-html body .feok-nav-content[data-workspace] .quick .q-txt { font-size: 14px !important; font-weight: 600 !important; color: var(--fur-text) !important; }
+html body .feok-nav-content[data-workspace] .quick .q-ico svg { width: 20px !important; height: 20px !important; }
+html body .feok-nav-content[data-workspace] .quick .q-txt { font-size: 14px !important; font-weight: 500 !important; color: var(--m3-on-surface) !important; }
 
 html body .feok-nav-content[data-workspace] .td-toolbar .td-field {
-  border: 1px solid var(--fur-line) !important;
-  border-radius: var(--fur-r-ctl) !important;
-  background: var(--fur-bg-2) !important;
+  border: 0 !important;
+  border-radius: var(--fur-r-pill) !important;
+  background: var(--m3-surface-container-high) !important;
 }
 html body .feok-nav-content[data-workspace] .stat-row { gap: 12px !important; margin-bottom: 20px !important; }
 
-/* ───────────────────────── 10 · 首页：三步上线 / FAQ（Z.82） ─────────────────────────
-   模板来自 nic.fj.kg/links 里各家子域名分发平台（is-my.app「One file. One PR. Live.」、
-   awesomeprojects「From request to live」、linkora「three steps」、isroot.in / go-live.me / is-cod.in 的 FAQ 手风琴）。 */
+/* ───────────────────────── 10 · 首页：三步上线 / FAQ（Z.82） ───────────────────────── */
 html body .home-how,
 html body .home-faq { padding: 8px 0 8px; }
 html body .home-how h2,
 html body .home-faq h2 {
   margin: 0 0 20px;
   font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -.02em;
-  color: var(--fur-text);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--m3-on-surface);
 }
 html body .how-grid {
   list-style: none;
@@ -645,37 +676,36 @@ html body .how-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  counter-reset: none;
 }
 html body .how-step {
   position: relative;
-  padding: 20px 22px;
-  border: 1px solid var(--fur-line);
+  padding: 22px;
+  border: 0;
   border-radius: var(--fur-r);
-  background: var(--fur-surface);
-  box-shadow: var(--fur-sh);
+  background: var(--m3-surface-container);
+  box-shadow: none;
 }
 html body .how-step .how-n {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   margin-bottom: 14px;
   border-radius: 50%;
-  background: var(--fur-accent-soft);
-  color: var(--fur-accent);
-  font-family: var(--fur-mono);
-  font-size: 13px;
+  background: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
+  font-family: var(--fur-sans);
+  font-size: 14px;
   font-weight: 600;
 }
-html body .how-step h3 { margin: 0 0 6px; font-size: 16px; font-weight: 650; color: var(--fur-text); }
-html body .how-step p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--fur-muted); }
+html body .how-step h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; color: var(--m3-on-surface); }
+html body .how-step p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--m3-on-surface-variant); }
 
 html body .faq-list { display: grid; gap: 10px; margin-bottom: 56px; }
 html body .faq-item {
-  border: 1px solid var(--fur-line);
+  border: 0;
   border-radius: var(--fur-r-ctl);
-  background: var(--fur-surface);
+  background: var(--m3-surface-container);
   padding: 0;
   overflow: hidden;
 }
@@ -684,35 +714,36 @@ html body .faq-item summary {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 15px 18px;
+  padding: 16px 20px;
   cursor: pointer;
   list-style: none;
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--fur-text);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--m3-on-surface);
 }
 html body .faq-item summary::-webkit-details-marker { display: none; }
 html body .faq-item summary::after {
   content: "+";
   flex: none;
-  font-family: var(--fur-mono);
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--fur-faint);
-  transition: transform .15s ease;
+  font-family: var(--fur-sans);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--m3-on-surface-variant);
+  transition: transform var(--m3-dur-short) var(--m3-ease-emph);
 }
-html body .faq-item[open] summary::after { content: "–"; color: var(--fur-accent); }
-html body .faq-item[open] summary { border-bottom: 1px solid var(--fur-line); }
+html body .faq-item[open] summary::after { content: "–"; color: var(--m3-primary); }
+html body .faq-item[open] summary { border-bottom: 1px solid var(--m3-outline-variant); }
 html body .faq-item p {
   margin: 0;
-  padding: 13px 18px 16px;
+  padding: 13px 20px 18px;
   font-size: 13.5px;
   line-height: 1.7;
-  color: var(--fur-muted);
+  color: var(--m3-on-surface-variant);
 }
 @media (max-width: 760px) {
   html body .how-grid { grid-template-columns: 1fr; }
 }
+
 /* ───────────────────────── 11 · /admin 重排后的外壳（Z.72 结构不变，只换材质） ───────────────────────── */
 html body .feok-admin-stage[data-gl-order] { display: block !important; }
 
@@ -1364,11 +1395,163 @@ html body .feok-admin-stage .gl-admin-panel .tabs .tab:hover {
 }
 html body .feok-admin-stage .gl-admin-panel .tabs .tab.active,
 html body .feok-admin-stage .gl-admin-panel .tabs .tab.on {
-  color: var(--fur-text) !important;
-  background: var(--fur-surface-2) !important;
+  color: var(--m3-primary) !important;
+  background: transparent !important;
+  box-shadow: inset 0 -3px 0 var(--m3-primary) !important;
   font-weight: 600 !important;
 }
 /* 平台概览的 3 张数卡与「平台数据」重复：隐藏数卡及其标题，只留「管理模块」瓦片 */
 html body .feok-admin-stage .portal .admin-metrics { display: none !important; }
 html body .feok-admin-stage .portal .view-heading { display: none !important; }
+
+/* ───────────────────────── 19 · Material 3：侧栏 navigation drawer / 顶栏 / 菜单 ─────────────────────────
+   覆盖 §13（Z.74 yunamo 口径）：M3 navigation drawer 条目 = 56px 高、全圆角药丸、
+   选中态为 secondary-container 色调面（这里是 surface-container-highest）+ 图标 primary；
+   分组标题从「等宽大写」改成 M3 的 title-small（12.5px，常规大小写，on-surface-variant）。 */
+html body .feok-nav-layer .desktop-sidebar {
+  background: var(--m3-surface) !important;
+  border-right: 0 !important;
+}
+html body .feok-nav-layer .sidebar-top {
+  min-height: 64px !important;
+  border-bottom: 0 !important;
+  padding: 0 12px 0 20px !important;
+}
+html body .feok-nav-layer .sidebar-top .brand {
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  color: var(--m3-on-surface) !important;
+}
+html body .feok-nav-layer .sidebar-top .brand img { border-radius: 8px !important; }
+html body .feok-nav-layer .sidebar-top .icon-button { border-radius: 50% !important; min-width: 40px !important; min-height: 40px !important; }
+html body .feok-nav-layer .sidebar-menu { padding: 8px 12px 18px !important; }
+html body .feok-nav-layer .sidebar-menu .sheet-heading {
+  margin: 16px 0 4px !important;
+  padding: 0 16px !important;
+  font-family: var(--fur-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: .02em !important;
+  text-transform: none !important;
+  color: var(--m3-on-surface-variant) !important;
+  line-height: 18px !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link {
+  min-height: 56px !important;
+  padding: 0 16px !important;
+  gap: 12px !important;
+  border-radius: var(--fur-r-pill) !important;
+  background: transparent !important;
+  color: var(--m3-on-surface-variant) !important;
+  font-family: var(--fur-sans) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  letter-spacing: .01em !important;
+  margin: 0 0 4px !important;
+  transition: background-color var(--m3-dur-short) linear, color var(--m3-dur-short) linear !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link + .sheet-link { margin-top: 0 !important; }
+html body .feok-nav-layer .sidebar-menu .sheet-link svg { width: 18px !important; height: 18px !important; color: var(--m3-on-surface-variant) !important; stroke-width: 1.7 !important; }
+html body .feok-nav-layer .sidebar-menu .sheet-link:hover {
+  background: var(--m3-state-hover) !important;
+  color: var(--m3-on-surface) !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link:hover svg { color: var(--m3-on-surface) !important; }
+html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current] {
+  background: var(--m3-surface-container-highest) !important;
+  color: var(--m3-on-surface) !important;
+  font-weight: 600 !important;
+}
+html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current] svg { color: var(--m3-primary) !important; }
+html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current]::before { display: none !important; content: none !important; }
+html body .feok-nav-layer .sidebar-bottom { border-top: 1px solid var(--m3-outline-variant) !important; padding: 10px 12px !important; }
+html body .feok-nav-layer .sidebar-tools .language-button { border-radius: var(--fur-r-pill) !important; min-height: 36px !important; font-family: var(--fur-sans) !important; font-size: 12.5px !important; }
+html body .feok-nav-layer .sidebar-user { border-radius: var(--fur-r) !important; }
+html body .feok-nav-layer .sidebar-user .sheet-avatar { border: 0 !important; border-radius: 50% !important; }
+html body .feok-nav-layer .sidebar-user .sheet-logout { border-radius: 50% !important; }
+
+/* 手机抽屉同一口径（.mobile-sheet） */
+html body .feok-nav-layer .mobile-sheet .sheet-heading {
+  font-family: var(--fur-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: .02em !important;
+  text-transform: none !important;
+  color: var(--m3-on-surface-variant) !important;
+  margin: 16px 16px 4px !important;
+}
+html body .feok-nav-layer .mobile-sheet .sheet-link {
+  min-height: 56px !important;
+  border-radius: var(--fur-r-pill) !important;
+  padding: 0 16px !important;
+  color: var(--m3-on-surface-variant) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  margin: 0 0 2px !important;
+}
+html body .feok-nav-layer .mobile-sheet .sheet-link:hover { background: var(--m3-state-hover) !important; color: var(--m3-on-surface) !important; }
+html body .feok-nav-layer .mobile-sheet .sheet-link[aria-current] {
+  background: var(--m3-surface-container-highest) !important;
+  color: var(--m3-on-surface) !important;
+  font-weight: 600 !important;
+}
+html body .feok-nav-layer .mobile-sheet .sheet-link[aria-current] svg { color: var(--m3-primary) !important; }
+
+/* 顶栏按钮 / 通知 / 用户胶囊按 M3 icon button 口径 */
+html body .feok-nav-layer .icon-button,
+html body .feok-nav-layer .mobile-bar .icon-button {
+  border-radius: 50% !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  transition: background-color var(--m3-dur-short) linear !important;
+}
+html body .feok-nav-layer .icon-button:hover { background: var(--m3-state-hover) !important; }
+
+/* ───────────────────────── 20 · Material 3 动效（页面切换 280ms emphasized-decelerate） ─────────────────────────
+   「动画像 feok.uk 那样」：feok 的 page-arrive 285ms cubic-bezier(.16,1,.3,1) + 卡片 45/90ms 错峰；
+   这里换成 M3 的 emphasized-decelerate（.05,.7,.1,1）+ 轻微缩放（M3 fade-through 的 shared axis 味道），
+   时长 280ms，只在下一次导航提交（data-feok-arrive）时播一次；查询参数变化、表单编辑不触发。
+   prefers-reduced-motion 全量降级（见文末）。 */
+@keyframes m3-page-in {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes m3-item-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes m3-fab-in {
+  from { opacity: 0; transform: scale(.9); }
+  to { opacity: 1; transform: none; }
+}
+html[data-feok-arrive] .feok-nav-content .page-root .main {
+  animation: m3-page-in 280ms var(--m3-ease-emph-decel) both !important;
+}
+html[data-feok-arrive] .feok-nav-content .page-root :is(.card, .stat-card, .panel, .quick, .how-step, .faq-item, .pane) {
+  animation: m3-item-in 300ms var(--m3-ease-emph-decel) both !important;
+}
+html[data-feok-arrive] .feok-nav-content .page-root :is(.stat-row, .stat-grid, .quick-row, .cards, .how-grid) > :nth-child(1) { animation-delay: 0ms !important; }
+html[data-feok-arrive] .feok-nav-content .page-root :is(.stat-row, .stat-grid, .quick-row, .cards, .how-grid) > :nth-child(2) { animation-delay: 40ms !important; }
+html[data-feok-arrive] .feok-nav-content .page-root :is(.stat-row, .stat-grid, .quick-row, .cards, .how-grid) > :nth-child(3) { animation-delay: 80ms !important; }
+html[data-feok-arrive] .feok-nav-content .page-root :is(.stat-row, .stat-grid, .quick-row, .cards, .how-grid) > :nth-child(4) { animation-delay: 120ms !important; }
+html[data-feok-arrive] .feok-nav-content .page-root .card:nth-of-type(2) { animation-delay: 40ms !important; }
+html[data-feok-arrive] .feok-nav-content .page-root .card:nth-of-type(3) { animation-delay: 80ms !important; }
+
+/* 交互态：M3 状态层（hover 8% / press 12%）+ 按压缩放（feok 的 :active scale .965） */
+@media (hover: hover) {
+  html body .feok-nav-content .btn:hover,
+  html body .feok-nav-content .ws-primary:hover,
+  html body .feok-nav-content .ws-ghost:hover { translate: 0 -1px; }
+}
+html body .feok-nav-content :is(.btn, .ws-primary, .ws-ghost, .button):not(:disabled):active {
+  scale: .97;
+  transition-duration: 80ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-feok-arrive] .feok-nav-content .page-root .main,
+  html[data-feok-arrive] .feok-nav-content .page-root :is(.card, .stat-card, .panel, .quick, .how-step, .faq-item, .pane) { animation: none !important; }
+  html body .btn, html body .tab, html body .sheet-link, html body .card { transition: none !important; }
+}
 `;
