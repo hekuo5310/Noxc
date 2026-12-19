@@ -49,14 +49,18 @@ Z87 = load_module('z87', 'scripts/z87-pfs-portal-render.py')
 
 
 def controller_js():
+    """登录控制器 + Z.90 共享 clerkClient（去 import/export 后拼成浏览器可执行 JS）"""
     code = ("const fs=require('node:fs'),m=require('node:module');"
+            "let c=m.stripTypeScriptTypes(fs.readFileSync('src/app/lib/clerkClient.ts','utf8'),{mode:'strip'})"
+            ".replace(/^export /gm,'');"
             "let s=m.stripTypeScriptTypes(fs.readFileSync('src/app/legacy/index.ts','utf8'),{mode:'strip'});"
             "s=s.replace(/import \\{[^}]+\\} from '\\.\\.\\/lib\\/runtime';/,"
             "'const { api, toast, loadBranding, applyBranding, authProbe } = window.__runtime;');"
+            "s=s.replace(/^import .* from '\\.\\.\\/lib\\/clerkClient';\\s*$/m,'');"
             "s=s.replace(/import type \\{[^}]+\\} from '[^']+';/,'');"
             "s=s.replace('export async function mountLogin','async function mountLogin');"
             "s+='\\nwindow.__mountLogin = mountLogin;';"
-            "process.stdout.write(s)")
+            "process.stdout.write(c+'\\n'+s)")
     r = subprocess.run(['node', '-e', code], cwd=str(ROOT), capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         print(r.stderr[:600], file=sys.stderr)

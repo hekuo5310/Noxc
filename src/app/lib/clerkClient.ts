@@ -13,6 +13,12 @@
  *
  * no-op router 是必须的：Core 3 的 load() 内 handleRedirectCallback → setActive
  * 会自己导航，回跳页在 session 激活前就被卸载（"Sign-in did not finish"）。
+ *
+ * Z.90 · 「退出帐号再次使用 Google 登录 → You're already signed in」：
+ * 本站登出只清自己的 sh_session Cookie，Clerk Frontend API 的 session 还在。
+ * 再次点 Google 时 authenticateWithRedirect 会在已登录的 Clerk 实例上抛错。
+ * 所以每次**发起** OAuth 前先清掉残留 Clerk 会话；回跳 /finish 路径不调用，
+ * 否则刚拿到的 session 会被自己清掉。
  */
 export const CLERK_JS_VER = '6';
 export const CLERK_UI_VER = '1';
@@ -39,11 +45,46 @@ export function clerkErr(e: any): string {
   const first = Array.isArray(list) ? list[0] : null;
   const msg = String((first && (first.longMessage || first.message)) || e?.message || '');
   /* 本站自己的中文诊断（版本号具体、指引具体）原样保留，别被通用文案盖掉 */
-  if (/版本过旧|版本保护拦截|Application ID/.test(msg)) return msg;
+  if (/版本过旧|版本保护拦截|Application ID|Clerk 会话残留/.test(msg)) return msg;
+  /* Z.90：退出本站账号后 Clerk 会话仍在，SDK 抛 "You're already signed in" */
+  if (clerkIsAlreadySignedInError(e)) {
+    return 'Clerk 会话残留：已清除残留登录后重试，若仍出现请强清一次浏览器缓存与 Cookie';
+  }
   if (/outdated|core.?3|core-3|minimum clerkjs|minimum.*version|deprecated/i.test(msg)) {
     return 'Clerk 版本保护拦截了本次登录：本站已升级 Core 3（ClerkJS 6）。若仍出现，请在 Clerk 控制台 → Protections 把「Require a minimum ClerkJS version」降到站点实际版本或临时关闭，并强清 CDN 缓存';
   }
   return msg || 'Google 登录发起失败';
+}
+
+/** Core 3 的 "You're already signed in" 可能藏在不同形态里 */
+export function clerkIsAlreadySignedInError(e: any): boolean {
+  const list = e?.errors || (Array.isArray(e?.clerkError?.errors) ? e.clerkError.errors : null);
+  const first = Array.isArray(list) ? list[0] : null;
+  const msg = String((first && (first.longMessage || first.message)) || e?.message || '');
+  const code = String((first && first.code) || e?.code || '');
+  return /already.?signed.?in|already.?logged.?in|already.?authenticated/i.test(msg)
+    || /already_signed_in|already_signed|session_exists/i.test(code);
+}
+
+/** 当前 Clerk 实例是否还挂着登录态（本站登出不会清它） */
+export function clerkIsSignedIn(C: any): boolean {
+  if (!C) return false;
+  if (C.isSignedIn === true) return true;
+  const sess = C.session || (C.client && C.client.session);
+  if (sess) return true;
+  return Array.isArray(C.client?.sessions) && C.client.sessions.length > 0;
+}
+
+/** 发起 OAuth 前清掉残留的 Clerk 会话。
+ *  传 redirectUrl 让 SDK 不依赖默认 "/" 导航；本站 load() 已给 no-op router，
+ *  signOut 不会把当前页卸载。返回是否真的执行了 signOut。 */
+export async function clerkSignOutIfSignedIn(C: any): Promise<boolean> {
+  if (!clerkIsSignedIn(C)) return false;
+  try {
+    if (typeof C.signOut === 'function') await C.signOut({ redirectUrl: location.href });
+    else if (typeof C.client?.signOut === 'function') await C.client.signOut();
+  } catch { /* 某些版本 signOut 以导航中断收尾，忽略后由调用方复核 */ }
+  return !clerkIsSignedIn(C);
 }
 
 function injectScript(src: string, pk?: string): Promise<void> {
@@ -100,5 +141,13 @@ export async function clerkAuthenticateWithRedirect(cfg: any, opts: any): Promis
   const fn = (signIn && typeof signIn.authenticateWithRedirect === 'function' && signIn.authenticateWithRedirect.bind(signIn))
     || (typeof C.authenticateWithRedirect === 'function' && C.authenticateWithRedirect.bind(C));
   if (!fn) throw new Error('当前 Clerk SDK 不提供 OAuth 跳转，请确认 Clerk 控制台已开启 Google 登录');
-  await fn(opts);
+  /* Z.90：先清残留会话，再发起；若 SDK 仍报 already signed in，再清一次重试一次 */
+  await clerkSignOutIfSignedIn(C);
+  try {
+    await fn(opts);
+  } catch (e) {
+    if (!clerkIsAlreadySignedInError(e)) throw e;
+    await clerkSignOutIfSignedIn(C);
+    await fn(opts);
+  }
 }

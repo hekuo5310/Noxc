@@ -5860,3 +5860,30 @@ oauth 参数）、回跳完成（getToken → POST /session → toast → 安排
 `z89-clerk-bind-render.py` 把 `clerkClient.ts` + `profile.ts` 转成浏览器 JS，
 在真实 Chromium 里跑 7 类场景：正常挂载（零 TDZ）、成功码不误报、失败码中文原因、
 Core 3 双脚本发起、`?clerk=bind` 回跳交 JWT、已绑定解绑、AppID 未就绪禁用，全过零 JS 错误。
+
+#### Z.90 · 修「退出帐号再次使用 Google 登录 → You're already signed in」（2026-12-19）
+
+**根因**：本站登出只清自己的 `sh_session` Cookie，Clerk Frontend API 的 session
+仍在（两套会话独立）。再次点「使用 Google 登录」时，Core 3 的
+`signIn.authenticateWithRedirect` 发现 Clerk 实例已登录，直接抛
+"You're already signed in"，卡在「正在跳转 Google 登录…」。
+
+**修法**（`src/app/lib/clerkClient.ts` + 登录页 Z.88 段同步）
+- 新增 `clerkIsSignedIn()`（覆盖 `isSignedIn` / `session` / `client.sessions`）、
+  `clerkSignOutIfSignedIn()`（`signOut({ redirectUrl: location.href })`，
+  兼容 `client.signOut`，完成后复核是否真清干净）、
+  `clerkIsAlreadySignedInError()`（message 与 code 两种形态）。
+- 每次**发起** OAuth 前先清残留 Clerk 会话，再 `authenticateWithRedirect`；
+  若 SDK 仍报 already signed in，再清一次并**只重试一次**，其它错误原样抛。
+- 个人资料 → 绑定 Google 走同一个共享 `clerkAuthenticateWithRedirect`，自动覆盖。
+- **回跳 `finishClerkCallback` 绝不调用 signOut**，否则刚拿到的 session 会被自己清掉；
+  no-op router 保留，`signOut` 不会卸载当前页。
+- 两处 `clerkErr` 把英文报错归一化成中文可操作提示（含强清缓存 / Cookie 指引）。
+
+**验证**：`z90-clerk-session-residue-regression.ts` 25 项静态断言（含 4 条
+反向对照）；`z90-clerk-session-residue-render.py` 用严格复刻 Core 3 行为的
+mock（只要有 session 就抛 already signed in），在真实 Chromium 跑 6 类场景：
+首次登录（不多余 signOut）、退出后残留会话（先清再发起、零报错）、
+竞态二次清理重试、回跳不 signOut 且 JWT 正常交 /session、
+非 already-signed-in 错误不被重试吞掉、手机 390 实拍，全过零 JS 错误。
+Z.88 / Z.89 既有回归同步复跑无回退。

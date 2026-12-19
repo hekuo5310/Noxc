@@ -3,6 +3,7 @@
  * 外部符号由 runtime 提供；DOM 查询作用于当前挂载的页面。
  */
 import { api, toast, loadBranding, applyBranding, authProbe } from '../lib/runtime';
+import { clerkSignOutIfSignedIn, clerkIsAlreadySignedInError } from '../lib/clerkClient';
 
 import type { LegacyCtx } from '../lib/types';
 
@@ -243,7 +244,11 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     const first = Array.isArray(list) ? list[0] : null;
     const msg = String((first && (first.longMessage || first.message)) || e?.message || '');
     /* 本站自己的中文诊断（版本号具体、指引具体）原样保留，别被通用文案盖掉 */
-    if (/版本过旧|版本保护拦截/.test(msg)) return msg;
+    if (/版本过旧|版本保护拦截|Clerk 会话残留/.test(msg)) return msg;
+    /* Z.90：退出本站账号后 Clerk 会话仍在，SDK 抛 "You're already signed in" */
+    if (clerkIsAlreadySignedInError(e)) {
+      return 'Clerk 会话残留：已清除残留登录后重试，若仍出现请强清一次浏览器缓存与 Cookie';
+    }
     if (/outdated|core.?3|core-3|minimum clerkjs|minimum.*version|deprecated/i.test(msg)) {
       return 'Clerk 版本保护拦截了本次登录：本站已升级 Core 3（ClerkJS 6）。若仍出现，请在 Clerk 控制台 → Protections 把「Require a minimum ClerkJS version」降到站点实际版本或临时关闭，并强清 CDN 缓存';
     }
@@ -305,7 +310,16 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
       const fn = (signIn && typeof signIn.authenticateWithRedirect === 'function' && signIn.authenticateWithRedirect.bind(signIn))
         || (typeof C.authenticateWithRedirect === 'function' && C.authenticateWithRedirect.bind(C));
       if (!fn) throw new Error('当前 Clerk SDK 不提供 OAuth 跳转，请确认 Clerk 控制台已开启 Google 登录');
-      await fn(opts);
+      /* Z.90 · 退出本站账号后 Clerk 会话仍在 → "You're already signed in"。
+         只在**发起**时清残留会话，回跳 finishClerkCallback 绝不调用它。 */
+      await clerkSignOutIfSignedIn(C);
+      try {
+        await fn(opts);
+      } catch (e) {
+        if (!clerkIsAlreadySignedInError(e)) throw e;
+        await clerkSignOutIfSignedIn(C);
+        await fn(opts);
+      }
     } catch (e: any) {
       toast(clerkErr(e), 'err');
     }
