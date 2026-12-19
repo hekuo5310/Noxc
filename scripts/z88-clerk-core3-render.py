@@ -80,6 +80,7 @@ window.__runtime = {
     get: async (u) => {
       if (u === '/api/auth/clerk/config') return window.__clerkCfg;
       if (u === '/api/config') return {};
+      if (u === '/api/rules') return {maxAccountsPerIp: 2, emailRuleHint: '支持 Gmail / QQ 邮箱注册'};
       return {};
     },
     post: async (u, b) => { window.__posts.push({url: u, body: b}); return {success: true, user: {id: 1}}; }
@@ -132,7 +133,7 @@ def page_html(ctrl, query='', preset=False, version='6.42.3', throw=False, cfg_b
     cfg = {'enabled': True, 'publishableKey': pk,
            'frontendApi': 'wrong-host.example.test' if cfg_bad else 'clerk.example.test',
            'frontendApiFromKey': 'clerk.example.test'}
-    dom = ''.join('<div id="%s"></div>' % i for i in DOM_IDS)
+    dom = '<div hidden>' + ''.join('<div id="%s"></div>' % i for i in DOM_IDS) + '</div>'
     # 让按钮看起来像登录页真实控件
     dom += ('<div class="card" style="max-width:420px;margin:40px auto;padding:24px">'
             '<h2>账户登录</h2><button class="btn primary block" id="__go">使用 Google 登录</button>'
@@ -261,6 +262,8 @@ def main():
               '拦截·繁中英文错误卡转成中文可操作提示（%s）' % b['msg'][:70])
         check('outdated' not in b['msg'] and '[object Object]' not in b['msg'],
               '拦截·不再出现英文原文或 [object Object]')
+        pg.screenshot(path=str(PREVIEW / 'z88_blocked_zh.png'))
+        IMAGES.append(str(PREVIEW / 'z88_blocked_zh.png'))
 
         # 5) 后台填错 host 也按 pk 派生
         open_doc('badhost')
