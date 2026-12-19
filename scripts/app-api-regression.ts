@@ -460,10 +460,20 @@ check([...schemaEps].every((k) => eps[k]), `schema 引用的 ${schemaEps.size} �
    multipart 文件上传；这类端点只由网页自己 fetch，不进 App 契约。
    豁免必须带证据：路径真实存在 + 源码确实调用 c.req.formData()。
    清单刻意写死具体路径，不是「凡带 upload 就跳过」，避免变成恒真漏洞。 */
-const webOnlyWrites = new Set(['/api/tickets/upload']);
+/* Z.78：网页专属的两种登录接口 —— 原生 App 有自己的登录页（密码），
+   不消费这两个契约：
+     · /api/auth/clerk/session：要浏览器里的 Clerk JS 拿到会话 JWT 才能验签；
+     · /api/auth/login/code  ：网页登录页的「邮箱验证码登录」面板专用。 */
+const webOnlyWrites = new Set(['/api/tickets/upload', '/api/auth/clerk/session', '/api/auth/login/code']);
 for (const wp of webOnlyWrites) {
   check(!!realRoutes[wp], `Web 专属端点 ${wp} 确实存在（豁免不是写错路径）`);
 }
+const clerkSrcForExempt = read('src/routes/clerk.ts');
+const loginPageSrcForExempt = read('src/app/pages/Login.tsx');
+check(clerkSrcForExempt.includes('verifyClerkJwt') && read('src/app/legacy/index.ts').includes('clerk.browser.js'),
+  'Web 专属端点确为浏览器 Clerk JS 会话换取（App 无法承载）');
+check(loginPageSrcForExempt.includes('btnCodeLogin') && read('src/routes/auth.ts').includes("app.post('/login/code'"),
+  'Web 专属端点确为网页登录页的邮箱验证码登录面板');
 const ticketUploadSrc = read('src/routes/tickets.ts');
 check(/app\.post\('\/upload'/.test(ticketUploadSrc)
   && /c\.req\.formData\(\)/.test(ticketUploadSrc),
