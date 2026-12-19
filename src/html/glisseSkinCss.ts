@@ -625,6 +625,94 @@ html body .feok-nav-content[data-workspace] .td-toolbar .td-field {
 }
 html body .feok-nav-content[data-workspace] .stat-row { gap: 12px !important; margin-bottom: 20px !important; }
 
+/* ───────────────────────── 10 · 首页：三步上线 / FAQ（Z.82） ─────────────────────────
+   模板来自 nic.fj.kg/links 里各家子域名分发平台（is-my.app「One file. One PR. Live.」、
+   awesomeprojects「From request to live」、linkora「three steps」、isroot.in / go-live.me / is-cod.in 的 FAQ 手风琴）。 */
+html body .home-how,
+html body .home-faq { padding: 8px 0 8px; }
+html body .home-how h2,
+html body .home-faq h2 {
+  margin: 0 0 20px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--fur-text);
+}
+html body .how-grid {
+  list-style: none;
+  margin: 0 0 44px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  counter-reset: none;
+}
+html body .how-step {
+  position: relative;
+  padding: 20px 22px;
+  border: 1px solid var(--fur-line);
+  border-radius: var(--fur-r);
+  background: var(--fur-surface);
+  box-shadow: var(--fur-sh);
+}
+html body .how-step .how-n {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--fur-accent-soft);
+  color: var(--fur-accent);
+  font-family: var(--fur-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+html body .how-step h3 { margin: 0 0 6px; font-size: 16px; font-weight: 650; color: var(--fur-text); }
+html body .how-step p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--fur-muted); }
+
+html body .faq-list { display: grid; gap: 10px; margin-bottom: 56px; }
+html body .faq-item {
+  border: 1px solid var(--fur-line);
+  border-radius: var(--fur-r-ctl);
+  background: var(--fur-surface);
+  padding: 0;
+  overflow: hidden;
+}
+html body .faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--fur-text);
+}
+html body .faq-item summary::-webkit-details-marker { display: none; }
+html body .faq-item summary::after {
+  content: "+";
+  flex: none;
+  font-family: var(--fur-mono);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--fur-faint);
+  transition: transform .15s ease;
+}
+html body .faq-item[open] summary::after { content: "–"; color: var(--fur-accent); }
+html body .faq-item[open] summary { border-bottom: 1px solid var(--fur-line); }
+html body .faq-item p {
+  margin: 0;
+  padding: 13px 18px 16px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--fur-muted);
+}
+@media (max-width: 760px) {
+  html body .how-grid { grid-template-columns: 1fr; }
+}
 /* ───────────────────────── 11 · /admin 重排后的外壳（Z.72 结构不变，只换材质） ───────────────────────── */
 html body .feok-admin-stage[data-gl-order] { display: block !important; }
 

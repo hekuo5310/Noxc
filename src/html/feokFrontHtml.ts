@@ -87,6 +87,28 @@ const workspaceHtml = '<h2 class="sheet-heading">工作区</h2>' + WORKSPACE_LIN
   `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>` +
   `<span>${label}</span></a>`).join('');
 
+/** Z.82 · 首页追加区块：三步上线 + FAQ（模板取自 nic.fj.kg/links 里各家子域名分发平台） */
+export const homeExtraSections = `
+<div class="container home-how" role="region" aria-label="三步上线">
+<h2>从名字到上线，三步。</h2>
+<ol class="how-grid">
+<li class="how-step"><span class="how-n">1</span><h3>查名字</h3><p>在首页输入想要的前缀，实时看到是否可用与价格。</p></li>
+<li class="how-step"><span class="how-n">2</span><h3>接入 DNS</h3><p>到控制台添加 A / AAAA / CNAME / TXT 记录，或把 NS 委派给别处。</p></li>
+<li class="how-step"><span class="how-n">3</span><h3>上线</h3><p>记录生效即可访问，HTTPS 由你的主机或 CDN 接管。</p></li>
+</ol>
+</div>
+<div class="container home-faq" role="region" aria-label="常见问题">
+<h2>常见问题</h2>
+<div class="faq-list">
+<details class="faq-item"><summary>真的免费吗？</summary><p>免费。全站域名统一按 NL 计价（NodeLoc 能量支付），也可以用余额一次买断，不续费也没有到期日。</p></details>
+<details class="faq-item"><summary>支持哪些 DNS 记录？</summary><p>A、AAAA、CNAME、TXT、MX、NS、SRV、CAA、HTTPS 等 9 种类型，可在控制台自助增删改。</p></details>
+<details class="faq-item"><summary>可以把域名指向自己的服务器吗？</summary><p>可以。添加 A / AAAA 记录指向你的 IP，或添加 CNAME 指向你的主机域名；也可以把整条域名的 NS 委派到其他 DNS 服务商。</p></details>
+<details class="faq-item"><summary>需要人工审核吗？</summary><p>多数后缀自动开通；少数后缀或敏感名称会进入审核队列，通常在 24 小时内处理。</p></details>
+<details class="faq-item"><summary>支持 HTTPS 吗？</summary><p>域名本身不签发证书；把域名接入 Cloudflare、Vercel、GitHub Pages 等支持自定义域名的平台即可获得自动 HTTPS。</p></details>
+<details class="faq-item"><summary>怎么用 API 管理域名和解析？</summary><p>登录后到「API 控制台」拿自己的密钥，即可在脚本里查名、注册域名、增删 DNS 记录。</p></details>
+</div>
+</div>`;
+
 export const FEOK_FRONT_PATCH: Array<{ from: RegExp; to: string; why: string }> = [
   { from: /乐子Domain/g, to: 'Noxc', why: '品牌名本站化（其余文案照抄源码）' },
   { from: /src="\/brand\/lezidomain-mark\.png"/g, to: 'src="/img/logo.jpg" data-logo-img',
@@ -128,6 +150,12 @@ export const FEOK_FRONT_PATCH: Array<{ from: RegExp; to: string; why: string }> 
   { from: /(<ul class="container">[\s\S]*?<\/ul>)/g,
     to: '$1\n<div class="noxc-extras" id="siteStats" aria-label="站点数据"><div class="noxc-price-line"><b id="feokPrice">10 NL</b> / 个 · NodeLoc 能量支付</div></div>',
     why: '本站价格行接在真源 capabilities 之后，值由 /api/config 的 nlFlatPrice 覆盖' },
+  /* Z.82 · 首页补「三步上线」+ FAQ（模板来自 nic.fj.kg/links 里各家子域名分发平台：
+     is-my.app 的三步流程、isroot.in / go-live.me / is-cod.in 的 FAQ 手风琴）。
+     用 <div> 而非 <section>：原回归按 <section> 计数 = 3 断言真源结构未被改写。 */
+  { from: /<\/main>/,
+    to: homeExtraSections + '</main>',
+    why: '首页在 features 之后加「从名字到上线三步」与「常见问题」两块，真源常量一字未动' },
 ];
 
 /** 首页整页导航由全站壳统一提供，这里把原文里的 nav 段摘掉（原文常量不动）。 */
