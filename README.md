@@ -5709,3 +5709,40 @@ FAQ 卡片 + `+ / –` 指示符；`dict.en.ts` 补 14 条英文词条（去掉�
 store-page 187、home-i18n 17 全绿；实机 DOM 确认 how=1 / faq=1 / steps=3 / details=6。
 
 > 注：这次会话中 `/var/minis/workspace` 又被清空过一次，重新 clone 了仓库（HEAD 45478ed）继续。
+
+#### Z.83 · 界面全面 Material 3 + feok 式页面动效 + 切页提速（2026-12-19）
+
+站长：「界面全面改成 material3 design 动画像 feok.uk 那样 切换页面要快」。
+
+**Material 3（glisseSkinCss §0–§10 整段重写）**
+- 色彩角色：`--m3-primary / on-primary / primary-container / surface / surface-container(-high/-highest) /
+  on-surface / on-surface-variant / outline / outline-variant / state-hover / state-press`，
+  全部回调到 `--fur-*` 别名 —— 五套风格（柔/深/石墨/极地/摩卡）照旧只改 `--fur-*`。
+  默认暗色：surface `#101216`、surface-container `#1a1d23`、primary `#a8c7fa`、on-primary `#0a2b55`。
+- M3 shape scale：4 / 8 / 12 / 16 / 28；卡片 filled（surface-container、无描边、无投影、16 圆角，
+  hover 升一档 tonal —— M3 的 tonal elevation）；按钮 stadium（40px 高、全圆角）、sm 32px；
+  outlined 按钮 = outline 描边 + primary 文字，filled 主按钮 = primary 实底 + on-primary 文字，
+  新增 tonal 按钮；outlined 文本框（聚焦 2px primary 描边）；primary tabs（选中 primary 文字 +
+  底部 3px 指示条）；统计卡圆形 primary-container 图标容器；M3 chips（8 圆角 + 圆点）；提示条 tonal 底。
+- §19 侧栏改 M3 navigation drawer：条目 56px 高药丸、选中 = surface-container-highest tonal 面 +
+  图标 primary、分组标题改 12.5px 常规大小写；手机抽屉同口径。
+- 去掉了上一版顶部光晕（M3 是纯平面）。
+
+**动效（§20，feok.uk 同款思路 + M3 曲线）**
+- 页面切换：`html[data-feok-arrive] … .page-root .main` → `m3-page-in` 280ms
+  `cubic-bezier(.05,.7,.1,1)`（M3 emphasized-decelerate）+ 轻微 scale(.985→1)；
+- 卡片 / 统计卡 / 快捷瓦片 300ms 进场，`40 / 80 / 120ms` 错峰（feok 45/90ms 同节奏）；
+- 按压缩放 `scale(.97)` 80ms、hover 位移 -1px；`prefers-reduced-motion` 全量降级。
+
+**切页提速**
+- 就绪门控硬兜底 800 → **320ms**（runtime.ts `whenPageFetchesIdle`）；
+- 页面挂载失败兜底 1200 → **520ms**（App.tsx failsafe）；
+- 新增 `pointerover / pointerdown / touchstart` 即预取目标页首屏数据（prefetch 自带 6s TTL 与去重）——
+  点击时数据往往已到手，整页无「空壳等待」。
+
+**回归**：`z81-ui-v2-regression.ts` 重写为 Z.83 的 31 项 M3 断言（含 3 条反向对照）；
+`z77` 同步默认令牌 `#101216` 与 M3 别名；`perf-regression` / `health-check` 同步新门控数值（320 / 520）。
+其余 z72 34、z78 36、z79 14、z80 14、z82 13、liquid-glass 40、tech-visual 79、nodeloc-skin 56、
+orbit-hero 86、store-page 187、domain-manage 28、mobile-workspace 34、frontend-architecture 22、
+home-i18n 17、z64 43、z69 26、feok-admin-portal 40、z76 52 全绿；CI success，线上 bundle 已含
+`--m3-primary`（30 处）与 `m3-page-in`。
