@@ -5599,3 +5599,26 @@ health-check 1177 / d1-read-phase3 28 全绿，CI success。
   点击立即生效并记在本机。
 - 回归：`z77-ui-styles-regression.ts` 21 项（含 3 条反向对照）挂进 CI；z72 34、liquid-glass 40、
   nodeloc-skin 56、tech-visual 79、z76 52、home-i18n 17 全绿。
+
+#### Z.78 · 字体 Inter/Noto Sans + 验证码登录 + Google(Clerk) 登录 + 后台修复（2026-12-19）
+
+- **字体**：`spa.ts` / 根落地页字体链接加 `Inter` + `Noto Sans SC`（含 900）；glisseSkinCss 第 17 段
+  全局覆盖「西文 Inter / 中文 Noto Sans」，`.mono/.fqdn/code/pre/kbd` 仍保持等宽；`--fur-sans` 以
+  `"Inter", "Noto Sans SC"` 开头。
+- **验证码登录**：`/api/auth/verify/send` 新增 `scene=login`（仅已注册邮箱）；新增
+  `POST /api/auth/login/code`（checkCode → createSession）。登录页加「验证码登录」面板：
+  邮箱 + 获取验证码 + 6 位码 + 登录，和密码登录互相切换；密码登录未动。
+- **Google 登录（Clerk）**：新 `src/routes/clerk.ts` 挂 `/api/auth/clerk`（在 `/api/auth` 之前）：
+  `GET /config` 下发 publishableKey/frontendApi；`POST /session` 用 Clerk JWKS（`/.well-known/jwks.json`）
+  + WebCrypto 做 RS256 验签，取 `sub` + `email`（JWT 无 email 且配了 secret key 时调 Clerk Backend API），
+  按 email 找/建本地用户 → 建本站会话。前端按配置动态加载 Clerk JS（`clerk.browser.js`）→
+  `authenticateWithRedirect({strategy:'oauth_google'})` → 回 `/login?clerk=callback` 后用
+  `session.getToken()` 换本站会话。后台「站点设置」加 Clerk 开关 + 三项凭据（secret 不回传明文）。
+  GitHub / NodeLoc / 密码登录全部保留。
+- **后台修复**（截图）：`/api/admin/stats` 增加 `byStatus`（全库 GROUP BY 准确计数），状态卡不再从
+  `/api/admin/subdomains`（`LIMIT 500`）现数——修掉「全部域名 500 / 已开通 495」与真实 811 不符；
+  经典控制台标签条文字改为高对比（原深蓝字压深底几乎看不见）；隐藏与「平台数据」重复的
+  「平台概览」三数卡与说明。
+- **回归**：新增 `z78-fonts-login-admin-regression.ts` 36 项（含本地 RSA 密钥对 + mock JWKS 真跑
+  `verifyClerkJwt`：合法 / 篡改 / 过期 / 签发方不符 / 换私钥 / JWKS 失败 六种情形）；app-api 回归
+  把两个网页专属登录接口加入豁免并给证据；health-check 同步验证码场景白名单；CI success。
