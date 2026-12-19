@@ -64,7 +64,12 @@ let adminKeyword = '';
 function applyRows(status?: string) {
   const tbody = document.getElementById('tbody');
   if (!tbody) return;
-  const wanted = tbody.getAttribute('data-admin-filter') || 'all';
+  /* Z.79 · 状态筛选只对域名列表（待审核 / 全部子域名）有意义：切到 站点设置 等
+     其它 tab 时，如果还沿用上次点的状态卡，没有 .badge 的行会被全藏掉
+     （截图里的「共 0 / 1 行」空白表格）。 */
+  const activeTab = document.querySelector<HTMLElement>('.tabs .tab.active')?.getAttribute('data-tab') || '';
+  const filterApplies = !activeTab || activeTab === 'subs' || activeTab === 'pending';
+  const wanted = filterApplies ? (tbody.getAttribute('data-admin-filter') || 'all') : 'all';
   const labels: Record<string, string> = {
     approved: '已开通', pending: '待审核', suspended: '已停用', rejected: '已驳回',
   };

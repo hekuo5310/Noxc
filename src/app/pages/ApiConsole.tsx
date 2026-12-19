@@ -62,6 +62,8 @@ export default function ApiConsolePage() {
     try {
       const d = await api.get('/api/api-keys');
       setCfg(d); setErr('');
+      /* Z.79：拿到 key 列表就说明会话有效 —— 不依赖 authProbe 单次结果 */
+      if (d && Array.isArray(d.keys)) setAuthed(true);
       /* 配额概况与申请状态：API 注册的域名占的就是这个账号的额度 */
       api.get('/api/quota-request/mine').then((q) => setQuota(q)).catch(() => setQuota(null));
     } catch (e: any) {

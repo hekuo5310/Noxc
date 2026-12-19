@@ -37,6 +37,29 @@ Every request carries `Authorization: Bearer <API_KEY>` (or `X-Noxc-Api-Key`).
 | GET | `/api/open/v1/check?label=&root=` | Availability, price, NL offer |
 | GET | `/api/open/v1/domains` | List this account's domains |
 | POST | `/api/open/v1/domains` | Register a subdomain |
+| GET | `/api/open/v1/subdomains/{id}/records` | List DNS records of a domain |
+| POST | `/api/open/v1/subdomains/{id}/records` | Create a DNS record |
+| PATCH | `/api/open/v1/records/{id}` | Update a DNS record |
+| DELETE | `/api/open/v1/records/{id}` | Delete a DNS record |
+
+### DNS records (A / AAAA / CNAME / TXT / MX / NS…)
+
+`{id}` is the domain `id` returned by `GET /api/open/v1/domains` (record operations use the record `id`).
+
+```bash
+curl -sS "https://nic.299282.xyz/api/open/v1/subdomains/123/records" \
+  -H "Authorization: Bearer <YOUR_API_KEY>"
+curl -sS -X POST "https://nic.299282.xyz/api/open/v1/subdomains/123/records" \
+  -H "Authorization: Bearer <YOUR_API_KEY>" -H "Content-Type: application/json" \
+  -d '{"type":"A","name":"@","content":"203.0.113.10","ttl":300,"proxied":false}'
+curl -sS -X PATCH "https://nic.299282.xyz/api/open/v1/records/456" \
+  -H "Authorization: Bearer <YOUR_API_KEY>" -H "Content-Type: application/json" \
+  -d '{"content":"203.0.113.20"}'
+curl -sS -X DELETE "https://nic.299282.xyz/api/open/v1/records/456" \
+  -H "Authorization: Bearer <YOUR_API_KEY>"
+```
+
+Validation, partner-managed DNS, Cloudflare sync and verify-lock behave exactly like the web DNS page.
 
 `POST /domains` body:
 

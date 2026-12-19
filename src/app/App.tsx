@@ -121,8 +121,17 @@ function FeokShell({ children, workspace }: { children: ReactNode; workspace: bo
   const [user, setUser] = useState<any>(() => readUserCache());
   useEffect(() => {
     let alive = true;
-    authProbe().then((u) => { if (alive && u) setUser(u); });
-    return () => { alive = false; };
+    const timer: any = { id: 0 };
+    const probe = (retry: number) => {
+      authProbe().then((u) => {
+        if (!alive) return;
+        if (u) { setUser(u); return; }
+        /* Z.79 · 首次探测失败（网络抖动）时重试一次，避免侧栏整页停在「登录」 */
+        if (retry < 2) timer.id = window.setTimeout(() => probe(retry + 1), 900);
+      });
+    };
+    probe(0);
+    return () => { alive = false; if (timer.id) window.clearTimeout(timer.id); };
   }, []);
   useEffect(() => mountFeokNav(ref.current, user), [user]);
   return <div className="feok-nav-stage">

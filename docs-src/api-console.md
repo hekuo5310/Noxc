@@ -37,6 +37,34 @@ API key，把它放到自己站点的**服务端**，访客不用跳来本站，
 | GET | `/api/open/v1/check?label=&root=` | 查询可用性、价格、NL 报价 |
 | GET | `/api/open/v1/domains` | 列出该账号名下域名 |
 | POST | `/api/open/v1/domains` | 注册本站子域名 |
+| GET | `/api/open/v1/subdomains/{id}/records` | 查看某个域名的 DNS 记录 |
+| POST | `/api/open/v1/subdomains/{id}/records` | 添加 DNS 记录 |
+| PATCH | `/api/open/v1/records/{id}` | 修改 DNS 记录 |
+| DELETE | `/api/open/v1/records/{id}` | 删除 DNS 记录 |
+
+### DNS 记录（A / AAAA / CNAME / TXT / MX / NS…）
+
+`{id}` 是 `GET /api/open/v1/domains` 返回的域名 `id`（记录级操作用记录 `id`）。
+
+```bash
+# 列出 example.noxc.uk 的解析记录
+curl -sS "https://nic.299282.xyz/api/open/v1/subdomains/123/records" \
+  -H "Authorization: Bearer <YOUR_API_KEY>"
+
+# 新增一条 A 记录
+curl -sS -X POST "https://nic.299282.xyz/api/open/v1/subdomains/123/records" \
+  -H "Authorization: Bearer <YOUR_API_KEY>" -H "Content-Type: application/json" \
+  -d '{"type":"A","name":"@","content":"203.0.113.10","ttl":300,"proxied":false}'
+
+# 修改 / 删除
+curl -sS -X PATCH "https://nic.299282.xyz/api/open/v1/records/456" \
+  -H "Authorization: Bearer <YOUR_API_KEY>" -H "Content-Type: application/json" \
+  -d '{"content":"203.0.113.20"}'
+curl -sS -X DELETE "https://nic.299282.xyz/api/open/v1/records/456" \
+  -H "Authorization: Bearer <YOUR_API_KEY>"
+```
+
+校验、合作方 DNS 托管、Cloudflare 同步、验证锁定与网页端「DNS 记录」页完全一致。
 
 `POST /domains` 的请求体：
 

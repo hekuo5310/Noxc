@@ -24,6 +24,7 @@ import {
 import { defaultRoot, listRoots } from '../lib/roots.js';
 import { partnerVisibleRoots } from '../lib/partnerApi.js';
 import { createDomainCore, checkLabelFor } from './subdomains.js';
+import recordsRoutes from './records.js';
 
 /* ───────────────── A. 所有登录用户自己的 API 控制台 ───────────────── */
 export const userKeyRoutes = new Hono();
@@ -45,6 +46,10 @@ userKeyRoutes.get('/', async (c) => {
       { method: 'GET', path: '/api/open/v1/check?label=&root=', desc: '查询可用性与价格' },
       { method: 'GET', path: '/api/open/v1/domains', desc: '列出该账号名下域名' },
       { method: 'POST', path: '/api/open/v1/domains', desc: '注册本站子域名' },
+      { method: 'GET', path: '/api/open/v1/subdomains/{id}/records', desc: '查看某个域名的 DNS 记录' },
+      { method: 'POST', path: '/api/open/v1/subdomains/{id}/records', desc: '添加 DNS 记录（A / AAAA / CNAME / TXT / MX / NS…）' },
+      { method: 'PATCH', path: '/api/open/v1/records/{id}', desc: '修改 DNS 记录' },
+      { method: 'DELETE', path: '/api/open/v1/records/{id}', desc: '删除 DNS 记录' },
     ],
   });
 });
@@ -165,3 +170,14 @@ openApiRoutes.post('/domains', async (c) => {
     keyPrefix: a.prefix,
   });
 });
+
+/* Z.79 · DNS 记录管理（站长转来的反馈：「更改域名DNS没有接口吗」）。
+   直接把网页端同一套记录路由挂在开放 API 下复用 —— 上面的 Bearer 中间件已注入
+   c.user，归属校验 / 合作方(DNS 托管) / Cloudflare 同步 / 审计与网页端逐字一致，
+   不另写一套旁路：
+     GET    /api/open/v1/subdomains/:id/records   列出记录
+     POST   /api/open/v1/subdomains/:id/records   新增记录
+     PATCH  /api/open/v1/records/:id              修改记录
+     DELETE /api/open/v1/records/:id              删除记录
+   域名 id 用 GET /api/open/v1/domains 返回的 id（或先按 fqdn 查）。 */
+openApiRoutes.route('/', recordsRoutes);

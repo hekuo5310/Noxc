@@ -1599,9 +1599,13 @@ export function authProbe(): Promise<any> {
       .then((j) => {
         const u = j && (j.user || j);
         if (u && u.id) { writeUserCache(u); return u; }
+        /* Z.79 · 不要把 null 永久缓存：首次请求网络抖动 / 被中断时，旧实现会把
+           「未登录」缓存整个页面会话 —— 侧栏显示「登录」、API 控制台显示
+           「请先登录」，而实际会话是有效的。下一次调用重新探测。 */
+        w.__tdAuthProbe = null;
         return null;
       })
-      .catch(() => null);
+      .catch(() => { w.__tdAuthProbe = null; return null; });
   }
   return w.__tdAuthProbe;
 }
