@@ -5622,3 +5622,23 @@ health-check 1177 / d1-read-phase3 28 全绿，CI success。
 - **回归**：新增 `z78-fonts-login-admin-regression.ts` 36 项（含本地 RSA 密钥对 + mock JWKS 真跑
   `verifyClerkJwt`：合法 / 篡改 / 过期 / 签发方不符 / 换私钥 / JWKS 失败 六种情形）；app-api 回归
   把两个网页专属登录接口加入豁免并给证据；health-check 同步验证码场景白名单；CI success。
+
+#### Z.79 · 侧栏 API 控制台入口 + 开放 API DNS 记录 + 修「显示未登录」（2026-12-19）
+
+- **API 控制台不在侧栏**：`feokFrontHtml.ts` 的 WORKSPACE_LINKS 加 `['/api-console', 'API 控制台', …]`，
+  桌面侧栏 / 手机抽屉同时生效（导航由 `buildFeokNav` 统一插入）。
+- **开放 API 增加 DNS 记录接口**（反馈：「更改域名 DNS 没有接口吗」）：`openApiRoutes` 在 Bearer
+  中间件之后直接 `route('/', recordsRoutes)` 复用网页端同一套路由 ——
+  `GET/POST /api/open/v1/subdomains/:id/records`、`PATCH/DELETE /api/open/v1/records/:id`；
+  归属校验 / 合作方 DNS / Cloudflare 同步 / 验证锁定完全一致。控制台端点清单与
+  `docs-src/api-console.md`（中/英）同步补充。
+- **一进去后台/API 控制台显示未登录**：实机复现 `/api/auth/me` 200 但页面 `__tdAuthProbe`
+  已缓存 `null` —— 首次请求抖动被 `.catch(() => null)` 缓存整页会话，导致侧栏变「登录」、
+  API 控制台显示「请先登录」。修：失败/无用户时清掉缓存（下次重新探测）；FeokShell 探测为 null
+  时最多重试 2 次；API 控制台拿到 key 列表即视为已登录。
+- **后台空白表格（共 0 / 1 行）**：状态卡筛选跨 tab 残留，切到「站点设置」等无 `.badge` 行被全藏；
+  `applyRows` 改为只在 `subs / pending` 两个 tab 套状态筛选。
+- 回归：新增 `z79-sidebar-api-auth-fix-regression.ts` 14 项（含反向对照）挂 CI；api-console 58、
+  health-check 1178、app-api 136、z72 34、z76 52、z77 21、z78 36 全绿。实机验证：侧栏出现
+  「API 控制台」、控制台无「请先登录」提示、用控制台 key 调 `/api/open/v1/domains` 与
+  `/api/open/v1/subdomains/:id/records` 均 success。
