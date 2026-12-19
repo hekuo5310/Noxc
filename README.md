@@ -5746,3 +5746,17 @@ store-page 187、home-i18n 17 全绿；实机 DOM 确认 how=1 / faq=1 / steps=3
 orbit-hero 86、store-page 187、domain-manage 28、mobile-workspace 34、frontend-architecture 22、
 home-i18n 17、z64 43、z69 26、feok-admin-portal 40、z76 52 全绿；CI success，线上 bundle 已含
 `--m3-primary`（30 处）与 `m3-page-in`。
+
+#### Z.86 · 回滚 Z.85：恢复 Material 3 皮肤层（2026-12-19）
+
+站长看过 feok.uk 版后：「还是material更好 然后这是最早50版的模样 去看一下 再重构」。
+
+- 回滚 Z.85（`git revert 09c7232`）：`main.tsx` 重新注入 `glisseSkinCss`（`#noxc-glisse-skin` + `#gl-aurora`），
+  `Profile.tsx` 的 `<ThemePicker />` 恢复无条件展示，`z72` D4 断言与 `deploy.yml` 的 z85 回归项一并还原，
+  Z.83 的 Material 3 皮肤 + M3 动效 + 切页提速因此复活。
+- 看过「最早 50 版博物馆」（git 历史 `a73b985` → `e4ebb77`，2026-10-31 ~ 11-02）：
+  第 1 版裸 HTML → 第 4 版「工具型控制台」（浅色紧凑）→ 第 7 版 Meoy 液态玻璃/二次元 →
+  第 16 版 CYBER/TERMINAL → 第 28 版 DNSHE 风格控制台 → 第 33 版樱花猫 →
+  第 35 版 DnsNeko 版式 → 第 44/49 版 DnsNeko 落地首页 → 第 50 版「浅 = DnsNeko / 深 = 雪岭」双主题。
+  各版均是 顶栏 topbar + 侧栏 sidebar + main 的结构；页面有 登录 / 控制台 / DNS 记录 / 个人资料 /
+  签到地 / 奖励中心 / 聊天地 / 服务条款 / WHOIS / 工单 / 域名转移 / 管理后台 / 落地首页。
