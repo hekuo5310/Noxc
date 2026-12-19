@@ -52,26 +52,9 @@ button.td-oauth-btn:focus-visible {
   outline-offset: 3px;}
 .td-oauth-btn[disabled] { opacity: .55; cursor: not-allowed; transform: none;}
 
-/* Z.91 · Google / Apple 两颗按钮并列时不能贴在一起；切换账号是次级入口。
-   hidden 属性必须压过 a.td-oauth-btn 的 display:inline-flex，否则后台关掉
-   Apple 时按钮仍会显示（历史上已吃过 [hidden] 被皮肤层覆盖的亏）。 */
-.td-oauth-wrap a.td-oauth-btn + a.td-oauth-btn { margin-top: 10px;}
-.td-oauth-btn[hidden],
-.td-oauth-alt[hidden] { display: none !important;}
-.td-oauth-alt {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 10px;}
-.td-oauth-alt a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 4px 8px;
-  color: var(--td-muted, var(--zx-blue));
-  font-size: 12.5px;
-  text-decoration: none;}
-.td-oauth-alt a:hover { color: var(--zx-blue); text-decoration: underline;}
+/* [hidden] 必须压过 a.td-oauth-btn 的 display:inline-flex，否则后台关掉
+   某登录方式时按钮仍会显示（历史上已吃过皮肤层覆盖的亏）。 */
+.td-oauth-btn[hidden] { display: none !important;}
 
 /* NodeLoc 官方 logo（绿四叶结 + 四颗橙点），透明底，不再用「NL」文字占位。
    品牌资产保持原色，不随主题反色；深色下只轻微提亮绿色线条。 */

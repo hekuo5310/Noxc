@@ -382,7 +382,7 @@ jobs:
       # Z.77：多套外观风格（个人资料页切换）+ 默认柔和
       - name: 多套外观风格回归
         run: npx tsx scripts/z77-ui-styles-regression.ts
-      # Z.78：字体（Inter/Noto Sans）+ 验证码/Google(Clerk) 登录 + 后台 bug 修复
+      # Z.78：字体（Inter/Noto Sans）+ 验证码登录 + 后台 bug 修复
       - name: 字体 · 登录方式 · 后台修复回归
         run: npx tsx scripts/z78-fonts-login-admin-regression.ts
       # Z.79：侧栏 API 控制台入口 + 开放 API DNS 记录 + 登录态缓存修复
@@ -402,21 +402,6 @@ jobs:
         run: npx tsx scripts/z87-pfs-portal-skin-regression.ts
       - name: PFS 门户文字按钮外框浏览器实拍
         run: python3 scripts/z87-pfs-portal-render.py
-      # Z.88：Google（Clerk）登录升 Core 3，修「Clerk 版本已过时」拦截
-      - name: Clerk Core 3 登录回归
-        run: npx tsx scripts/z88-clerk-core3-regression.ts
-      - name: Clerk 登录链路浏览器实拍
-        run: python3 scripts/z88-clerk-core3-render.py
-      # Z.89：个人资料绑定账号 bug + 绑定 Google + Clerk Application ID
-      - name: 个人资料绑定 Google 回归
-        run: npx tsx scripts/z89-clerk-bind-regression.ts
-      - name: 个人资料绑定链路浏览器实拍
-        run: python3 scripts/z89-clerk-bind-render.py
-      # Z.90：退出账号后再次 Google 登录的 "You're already signed in"
-      - name: Clerk 残留会话回归
-        run: npx tsx scripts/z90-clerk-session-residue-regression.ts
-      - name: Clerk 残留会话浏览器实拍
-        run: python3 scripts/z90-clerk-session-residue-render.py
       # Z.91：全站真源页面 × 4 视口，文字 / 按钮 / 外框通用巡检
       - name: 全站 UI 巡检（4 视口）
         run: python3 scripts/z91-full-ui-audit-render.py

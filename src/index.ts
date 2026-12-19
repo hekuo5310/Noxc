@@ -32,7 +32,6 @@ import authRoutes from './routes/auth.js';
 import externalDomainRoutes from './routes/externalDomains.js';
 import nodelocRoutes from './routes/nodeloc.js';
 import githubRoutes from './routes/github.js';
-import clerkRoutes from './routes/clerk.js';
 import termsRoutes from './routes/terms.js';
 import whoisRoutes from './routes/whois.js';
 import delegationRoutes from './routes/delegation.js';
@@ -444,8 +443,6 @@ app.route('/oauth/nodeloc', nodelocRoutes);
    回调地址在 GitHub OAuth App 里登记为 https://<域名>/oauth/github/callback。 */
 app.route('/api/auth/github', githubRoutes);
 app.route('/oauth/github', githubRoutes);
-/* Z.78 · Google 登录（Clerk 托管）：同样先于 /api/auth 挂载，否则会被子应用吞成 404。 */
-app.route('/api/auth/clerk', clerkRoutes);
 app.route('/api/auth', authRoutes);
 /* 第三方域名接入（外部域名）：独立表，不参与公开统计聚合 */
 app.route('/api/external-domains', externalDomainRoutes);

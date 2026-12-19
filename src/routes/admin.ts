@@ -474,7 +474,7 @@ app.get('/settings', async (c) => {
   const raw = Object.fromEntries(results.map((r) => [r.key, r.value]));
 
   // 敏感项：不回传明文，只回传「是否已配置 + 尾号」，前端显示为占位符
-  const SENSITIVE = ['dnshe_api_key', 'dnshe_api_secret', 'dns_api_key', 'dns_api_secret', 'mail_api_key', 'spaceship_api_key', 'spaceship_api_secret', 'ai_api_key', 'nodeloc_client_secret', 'github_client_secret', 'clerk_secret_key', 'anyns_api_token', 'seus_api_token', 'nl_pay_token', 'nl_pay_epay_key', 'nl_pay_platform_public_key'];
+  const SENSITIVE = ['dnshe_api_key', 'dnshe_api_secret', 'dns_api_key', 'dns_api_secret', 'mail_api_key', 'spaceship_api_key', 'spaceship_api_secret', 'ai_api_key', 'nodeloc_client_secret', 'github_client_secret', 'anyns_api_token', 'seus_api_token', 'nl_pay_token', 'nl_pay_epay_key', 'nl_pay_platform_public_key'];
   const items = { ...raw };
   for (const k of SENSITIVE) delete items[k];
   // 未配置过时把默认备案号回填到输入框，避免「页脚明明有、后台却是空的」
@@ -910,15 +910,6 @@ app.post('/settings', async (c) => {
   const logo = String(body.logoUrl ?? '').trim().slice(0, 500);
   const favicon = String(body.faviconUrl ?? '').trim().slice(0, 500);
   const anno = String(body.announcement ?? '').trim().slice(0, 300);
-
-  /* Z.78 · Google 登录（Clerk）：开关 + 三项 Clerk 凭据；secret 留空不覆盖
-     Z.89 · 追加 Application ID（Dashboard 选定应用，个人资料绑定 Google 需要） */
-  if (body.clerkEnabled !== undefined) await set('clerk_enabled', body.clerkEnabled ? '1' : '0');
-  if (body.clerkAppleEnabled !== undefined) await set('clerk_apple_enabled', body.clerkAppleEnabled ? '1' : '0');
-  if (body.clerkPublishableKey !== undefined) await set('clerk_publishable_key', String(body.clerkPublishableKey).trim().slice(0, 200));
-  if (body.clerkFrontendApi !== undefined) await set('clerk_frontend_api', String(body.clerkFrontendApi).trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').slice(0, 200));
-  if (body.clerkApplicationId !== undefined) await set('clerk_application_id', String(body.clerkApplicationId).trim().slice(0, 200));
-  if (body.clerkSecretKey) await set('clerk_secret_key', String(body.clerkSecretKey).trim().slice(0, 200));
 
   if (name) await set('site_name', name);
   // 只在本次请求确实提交了该字段时写入，避免只提交 AI 等单项设置时把 Logo 重置成默认

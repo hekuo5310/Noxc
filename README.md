@@ -5933,3 +5933,30 @@ Z.90 在每次发起 OAuth 前 `signOut({redirectUrl})` 清「退出本站账号
 **验证**：Z.91 静态回归 40 项（含 5 条反向对照）、Z.88 31 项、Z.89 45 项、
 app-api 139、health-check 1177 等全绿；三套 Chromium 实拍（登录 21 项、
 绑定 22 项、会话复用/Apple 17 项）零 JS 错误。
+
+#### Z.92 · 移除 Clerk 登录整套（2026-12-19）
+
+站长决定不再折腾 Clerk，整套撤掉，**邮箱密码 / 邮箱验证码 / NodeLoc / GitHub 登录全部保留**。
+
+**删掉的文件**（8 个）
+`src/routes/clerk.ts`、`src/app/lib/clerkClient.ts`，以及 Z.88 / Z.89 / Z.90 的
+4 份回归与 2 份浏览器实拍脚本。
+
+**删掉的接线**
+- 登录页：`clerkWrap` 整块（Google / Apple / 使用其他账号）；控制器里 Z.88 起的
+  Clerk 加载、OAuth 发起、回跳验签、会话复用与切换账号整段
+- 个人资料：Google / Apple 绑定行、绑定状态与解绑、回跳分发、相关错误码；
+  `cleanOauthQuery` 不再清 `clerk` 参数
+- 主入口：`/api/auth/clerk` 路由注册与 import
+- 后台「站点设置」：第三方登录 · Google（Clerk）整块表单、6 个提交字段与保存逻辑；
+  `SENSITIVE` 去掉 `clerk_secret_key`
+- CI：Z.88 / Z.89 / Z.90 共 6 个步骤；全站 UI 巡检白名单去掉这些夹具
+- `app-api` 回归的 Web 专属豁免清单与两条证据断言、`z78` 回归的 C 段与 RSA 真跑验签段
+
+**保留**：`oauth.css` 里 NodeLoc / GitHub 仍用的 `td-oauth-*` 样式与 `[hidden]` 兜底
+（`.td-oauth-alt` 切换账号专用样式删掉）；`oauth_bindings` 表与历史数据不动；
+历史 Z.78~Z.91 复盘留作记录，不追改。
+
+**验证**：z78 21、z87 38、前端架构 22、z72 34、z82 13、手机 32、app-api 134、
+health-check 1175 全绿；z87 四视口实拍与 z91 全站 UI 巡检零 JS 错误，
+源码 / 脚本 / CI 里已无任何 Clerk 引用（仅 z78 注释里的复盘说明）。

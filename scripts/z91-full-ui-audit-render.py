@@ -47,9 +47,6 @@ NAMES = [
     'z87_home.html', 'z87_workspace.html', 'z87_admin.html',
     'feok_front_fixture.html', 'feok_front_inner_fixture.html', '_admin_portal.html',
     'yunamo_hero_fixture.html', '_nodeloc_shell.html', '_nodeloc_shell_dark.html',
-    'z88_flow.html', 'z88_callback.html', 'z88_blocked.html', 'z88_badhost.html',
-    'z89_flow.html', 'z89_bind.html', 'z89_bound.html', 'z89_gherr.html',
-    'z90_residue.html', 'z90_first.html', 'z90_callback.html', 'z90_other_error.html',
 ]
 
 VIEWPORTS = [
