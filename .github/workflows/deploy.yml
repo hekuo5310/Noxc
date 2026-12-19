@@ -406,6 +406,12 @@ jobs:
       - name: 全站 UI 巡检（4 视口）
         run: python3 scripts/z91-full-ui-audit-render.py
 
+      # Z.93：设计素材落地 + 域名工作台（DNS / 续费 / NS / 备注 / 释放）
+      - name: 设计素材与域名工作台回归
+        run: npx tsx scripts/z93-design-and-ops-regression.ts
+      - name: 域名工作台真组件浏览器实拍
+        run: python3 scripts/z93-design-and-ops-render.py
+
       # 构建 React 前端（产物 dist/client，由 wrangler [assets] 托管）
       # 日志端点有时被网络策略挡住，失败时把关键行同时发成 annotation 方便排查
       - name: 构建前端（Vite）

@@ -808,12 +808,10 @@ app.patch('/:id', async (c) => {
   return ok(c, { showcaseReward });
 });
 
-/* ---------- 续期 ----------
-   仅在到期前 renewWindowDays 天内可续；每次续一个周期（默认 1 年）。
-   永久域名无需续期。 */
-app.post('/:id/renew', async (c) => {
-  const u = c.get('user');
-  const id = Number(c.req.param('id'));
+/** Z.93 · 续期核心：网页端与开放 API 共用同一段，不另写旁路。
+    仅在到期前 renewWindowDays 天内可续；每次续一个周期（默认 1 年）。
+    永久域名无需续期。 */
+export async function renewDomainCore(c, u, id) {
   const sub = await c.env.DB.prepare('SELECT * FROM subdomains WHERE id = ?').bind(id).first();
   if (!sub) return fail(c, '子域名不存在', 404);
   if (sub.user_id !== u.id && u.role !== 'admin') return fail(c, '无权操作', 403);
@@ -846,7 +844,9 @@ app.post('/:id/renew', async (c) => {
     expiresAt: r.expiresAt,
     expiry: expiryState(fresh, { renewWindowDays: rules.renewWindowDays }),
   });
-});
+}
+
+app.post('/:id/renew', async (c) => renewDomainCore(c, c.get('user'), Number(c.req.param('id'))));
 
 // 释放子域名（同时把其在 Cloudflare 上的记录全部删除）
 app.delete('/:id', async (c) => {

@@ -23,8 +23,9 @@ import {
 } from '../lib/apiKeys.js';
 import { defaultRoot, listRoots } from '../lib/roots.js';
 import { partnerVisibleRoots } from '../lib/partnerApi.js';
-import { createDomainCore, checkLabelFor } from './subdomains.js';
+import { createDomainCore, checkLabelFor, renewDomainCore, loadSubdomain } from './subdomains.js';
 import recordsRoutes from './records.js';
+import delegationRoutes from './delegation.js';
 
 /* ───────────────── A. 所有登录用户自己的 API 控制台 ───────────────── */
 export const userKeyRoutes = new Hono();
@@ -50,6 +51,13 @@ userKeyRoutes.get('/', async (c) => {
       { method: 'POST', path: '/api/open/v1/subdomains/{id}/records', desc: '添加 DNS 记录（A / AAAA / CNAME / TXT / MX / NS…）' },
       { method: 'PATCH', path: '/api/open/v1/records/{id}', desc: '修改 DNS 记录' },
       { method: 'DELETE', path: '/api/open/v1/records/{id}', desc: '删除 DNS 记录' },
+      { method: 'POST', path: '/api/open/v1/domains/{id}/renew', desc: '续期域名（与网页端同一套窗口判定）' },
+      { method: 'PATCH', path: '/api/open/v1/domains/{id}', desc: '修改域名备注' },
+      { method: 'GET', path: '/api/open/v1/providers', desc: 'NS 委派服务商列表' },
+      { method: 'GET', path: '/api/open/v1/{id}/delegation', desc: '查看当前 NS 委派' },
+      { method: 'POST', path: '/api/open/v1/{id}/delegation', desc: '设置 / 改 NS 委派' },
+      { method: 'DELETE', path: '/api/open/v1/{id}/delegation', desc: '撤销 NS 委派' },
+      { method: 'POST', path: '/api/open/v1/{id}/delegation/check', desc: '检查 NS 是否生效' },
     ],
   });
 });
@@ -180,4 +188,29 @@ openApiRoutes.post('/domains', async (c) => {
      PATCH  /api/open/v1/records/:id              修改记录
      DELETE /api/open/v1/records/:id              删除记录
    域名 id 用 GET /api/open/v1/domains 返回的 id（或先按 fqdn 查）。 */
+/* Z.93 · 开放 API 的域名写操作：续期 / 备注 / NS 委派。
+   续期直接复用网页端 renewDomainCore（同一套续期窗口 / 永久 / 过期判定）；
+   NS 委派与 Z.79 的 DNS 记录一样，整包挂网页端同一套 delegationRoutes，
+   Bearer 中间件已注入 c.user，归属校验 / 合作方镜像 / 审计逐字一致。
+   释放域名（DELETE /api/subdomains/:id）刻意不开放给 Bearer：该操作会同步
+   删合作方域名且不可恢复，只留给登录态控制台的二次确认流程。 */
+openApiRoutes.post('/domains/:id/renew', async (c) =>
+  renewDomainCore(c, c.get('user'), Number(c.req.param('id'))));
+
+openApiRoutes.patch('/domains/:id', async (c) => {
+  const u = c.get('user');
+  const id = Number(c.req.param('id'));
+  const { row, error } = await loadSubdomain(c, id);
+  if (error) return fail(c, error, 404);
+  const body: any = await c.req.json().catch(() => ({}));
+  if (body.note === undefined) return fail(c, '没有要修改的字段');
+  const note = String(body.note || '').slice(0, 300);
+  await c.env.DB.prepare('UPDATE subdomains SET note = ?, updated_at = ? WHERE id = ?')
+    .bind(note, Date.now(), id).run();
+  await audit(c, u.id, 'subdomain.note', String(row.fqdn || ''), '开放 API 修改备注');
+  return ok(c, { id, note });
+});
+
+openApiRoutes.route('/', delegationRoutes);
+
 openApiRoutes.route('/', recordsRoutes);

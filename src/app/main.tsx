@@ -27,6 +27,16 @@ import { feokMotionCss } from '../html/feokMotionCss';
 import { feokAdminScopedCss } from '../html/feokAdminCss';
 import { glisseSkinCss } from '../html/glisseSkinCss';
 import { pfsPortalSkinCss } from '../html/pfsPortalSkinCss';
+import { selfHostFontCss } from '../html/selfHostFontCss';
+/* Z.93 · 自托管等宽字体 + 纯几何点阵（Mona Sans Mono / pattern-craft 思路）。
+   注入而非 import：5 层样式契约与形态层顺序一字不动；删掉这段即可回滚。 */
+try {
+  const fontStyle = document.createElement('style');
+  fontStyle.id = 'noxc-selfhost-font';
+  fontStyle.textContent = selfHostFontCss;
+  document.head.appendChild(fontStyle);
+} catch { /* 注入失败时回落到系统等宽字体 */ }
+
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。

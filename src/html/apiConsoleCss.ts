@@ -297,4 +297,43 @@ html[data-page="api-console"] body .ak-table tbody tr {
   .ak-new .ak-btn { grid-column: auto; }
   .ak-keycell { min-width: 210px; }
 }
+
+/* ── Z.93 · 域名工作台（控制台内直接改 DNS / 续费 / NS / 备注 / 释放） ──
+   沿用工作台的方角细线语言，色值全走既有令牌，手机端单列不横向溢出。 */
+.ak-ops { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--zx-hair); }
+.ak-ops-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.ak-ops-toggle svg { flex: none; }
+.ak-ops-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.ak-ops-sel { min-width: 240px; max-width: 100%; }
+.ak-ops-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+.ak-ops-col { border: 1px solid var(--zx-hair); border-radius: 4px; padding: 12px; min-width: 0; }
+.ak-ops-h { font-family: var(--mono, monospace); font-size: 11px; letter-spacing: .06em;
+  color: var(--zx-muted); text-transform: uppercase; margin-bottom: 10px; }
+.ak-ops-form { display: grid; grid-template-columns: 92px 1fr 1.3fr 74px auto; gap: 6px; margin-bottom: 12px; }
+.ak-ops-form .ak-btn { white-space: nowrap; }
+.ak-ops-form .ak-ttl { min-width: 0; }
+.ak-ops-table { font-size: 11.5px; }
+.ak-ops-table .ak-ops-val { word-break: break-all; max-width: 220px; }
+.ak-ops-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
+.ak-ops-line .ak-input { flex: 1 1 160px; min-width: 0; }
+.ak-ops-line .ak-btn { flex: none; }
+.ak-ops-line .ak-hint { flex: 1 1 100%; }
+.ak-ops-danger { border-top: 1px dashed var(--zx-hair); padding-top: 10px; margin-top: 12px; }
+@media (max-width: 900px) {
+  .ak-ops-grid { grid-template-columns: 1fr; }
+  .ak-ops-form { grid-template-columns: 92px 1fr 1fr; }
+  .ak-ops-form .ak-btn { grid-column: 1 / -1; }
+}
+@media (max-width: 620px) {
+  .ak-ops-form { grid-template-columns: 1fr 1fr; }
+  .ak-ops-sel { width: 100%; }
+  .ak-ops-col { padding: 10px; }
+  /* Z.93 · 手机端外框收口：配额条换单列后，column 方向的 flex-grow 会把
+     申请理由输入框拉成 190px 高的空白块（真机实拍抓到）；同时把工作台
+     表单控件被全局皮肤压出的胶囊圆角收回工作台的方角语言。 */
+  .ak-quota-l, .ak-quota-r { flex: 1 1 100%; }
+  .ak-quota-f .ak-input { flex: none; width: 100%; height: 40px; }
+  html[data-page="api-console"] .ak-ops-form .ak-input,
+  html[data-page="api-console"] .ak-ops-form select { border-radius: 4px !important; }
+}
 `;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MorphIcon } from 'morphicons/react';
 import {
   api, refreshRuntime, cleanupPage, authProbe, readUserCache, toast,
 } from '../lib/runtime';
@@ -38,6 +39,9 @@ type Quota = {
 
 const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.3A9 9 0 0 1 9.7 3.3 9 9 0 1 0 20.7 14.3Z"/></svg>';
 const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m11.32 0 1.41 1.41M4.93 4.93l1.41 1.41M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>';
+const CHEVRON_DOWN = 'M6 9l6 6 6-6';
+const CHEVRON_UP = 'M6 15l6-6 6 6';
+
 const fmt = (t: number | null) => t ? new Date(t).toLocaleDateString('zh-CN') : '—';
 
 export default function ApiConsolePage() {
@@ -57,6 +61,65 @@ export default function ApiConsolePage() {
     try { return (window as any).MeoyTheme?.get?.() === 'dark' ? 'dark' : 'light'; }
     catch { return 'light'; }
   });
+
+  /* ── Z.93 · 域名工作台：控制台里直接改 DNS / 续费 / NS / 备注 / 释放 ──
+     全部走登录态 cookie 会话调网页端同一套接口，与 /domain、后台、开放 API
+     的归属校验 / 审计 / DNS 后端逐字一致；不另写一套写逻辑。 */
+  type Dom = { id: number; fqdn: string; status: string; note?: string; expiry?: any };
+  type Rec = { id: number; type: string; host: string; content: string; ttl: number; verify_lock?: boolean };
+  const [opsOpen, setOpsOpen] = useState(false);
+  const [domains, setDomains] = useState<Dom[]>([]);
+  const [selId, setSelId] = useState(0);
+  const [recs, setRecs] = useState<Rec[]>([]);
+  const [deleg, setDeleg] = useState<any>(null);
+  const [providers, setProviders] = useState<any[]>([]);
+  const [opsBusy, setOpsBusy] = useState(false);
+  const [opsMsg, setOpsMsg] = useState<{ text: string; err: boolean } | null>(null);
+  const [rType, setRType] = useState('A');
+  const [rHost, setRHost] = useState('@');
+  const [rContent, setRContent] = useState('');
+  const [rTtl, setRTtl] = useState('600');
+  const [editId, setEditId] = useState<number | null>(null);
+  const [nsProvider, setNsProvider] = useState('custom');
+  const [nsText, setNsText] = useState('');
+  const [noteText, setNoteText] = useState('');
+  const [releaseText, setReleaseText] = useState('');
+  const [reduce, setReduce] = useState(() => {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    catch { return false; }
+  });
+
+  const opsSay = (text: string, err = false) => setOpsMsg({ text, err });
+  const loadDomains = async () => {
+    try {
+      const d = await api.get('/api/subdomains/mine');
+      setDomains(d.items || []);
+      setSelId((cur) => cur || (d.items && d.items[0] ? d.items[0].id : 0));
+    } catch { setDomains([]); }
+  };
+  const loadDomainOps = async (id: number) => {
+    if (!id) return;
+    try { const r = await api.get(`/api/subdomains/${id}/records`); setRecs(r.records || []); }
+    catch { setRecs([]); }
+    try { const d = await api.get(`/api/delegation/${id}/delegation`); setDeleg(d); }
+    catch { setDeleg(null); }
+    const dom = domains.find((x) => x.id === id);
+    if (dom) setNoteText(dom.note || '');
+  };
+  const opsRun = async (fn: () => Promise<any>, okText: string) => {
+    setOpsBusy(true); setOpsMsg(null);
+    try {
+      await fn(); opsSay(okText);
+      await loadDomains(); await loadDomainOps(selId);
+      setEditId(null); setRContent(''); setRHost('@'); setRType('A');
+    } catch (e: any) { opsSay(e?.message || '操作失败', true); }
+    finally { setOpsBusy(false); }
+  };
+  const recBody = () => ({ type: rType, host: rHost, content: rContent, ttl: Number(rTtl) || 600 });
+  const editRec = (r: Rec) => {
+    setEditId(r.id); setRType(r.type); setRHost(r.host); setRContent(r.content);
+    setRTtl(String(r.ttl || 600));
+  };
 
   const load = async () => {
     try {
@@ -80,6 +143,8 @@ export default function ApiConsolePage() {
     let alive = true;
     (async () => {
       void load();
+      void loadDomains();
+      api.get('/api/delegation/providers').then((p) => setProviders(p.items || [])).catch(() => {});
       authProbe().then((u) => { if (alive) setAuthed(!!(u && u.id)); });
       if (alive) refreshRuntime();
     })();
@@ -89,6 +154,16 @@ export default function ApiConsolePage() {
       cleanupPage();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => { if (opsOpen && selId) void loadDomainOps(selId); }, [opsOpen, selId]);
+  useEffect(() => {
+    try {
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const fn = () => setReduce(mq.matches);
+      mq.addEventListener?.('change', fn);
+      return () => mq.removeEventListener?.('change', fn);
+    } catch { return undefined; }
   }, []);
 
   const create = async () => {
@@ -350,6 +425,145 @@ export default function ApiConsolePage() {
                 ))}</tbody>
               </table></div>
             )}
+
+            {/* Z.93 · 域名工作台：DNS 记录 / 续费 / NS 委派 / 备注 / 释放，
+                全部走登录态会话调网页端同一套接口，不复制写逻辑。 */}
+            <div className="ak-ops">
+              <div className="ak-sec-head">
+                <h2 data-en="DOMAIN OPS">域名工作台</h2>
+                <button type="button" className="ak-btn sm ak-ops-toggle"
+                  onClick={() => setOpsOpen(!opsOpen)} aria-expanded={opsOpen}>
+                  <MorphIcon icon={opsOpen ? CHEVRON_UP : CHEVRON_DOWN} size={16}
+                    reducedMotion={reduce} label={opsOpen ? '收起' : '展开'} />
+                  <span data-en="TOGGLE">{opsOpen ? '收起' : '展开'}</span>
+                </button>
+              </div>
+              {opsOpen && (
+                <>
+                  <div className="ak-ops-bar">
+                    <select className="ak-input ak-mono ak-ops-sel" value={selId}
+                      onChange={(e) => { setSelId(Number(e.target.value)); setOpsMsg(null); }}>
+                      {domains.length === 0 && <option value={0}>暂无域名</option>}
+                      {domains.map((d) => (
+                        <option key={d.id} value={d.id}>{d.fqdn} · {d.status}</option>
+                      ))}
+                    </select>
+                    <span className="ak-hint">选一个域名，下面所有改动都直接落到本站同一套接口，与 /domain 和开放 API 同源。</span>
+                  </div>
+                  {opsMsg && <div className={opsMsg.err ? 'ak-alert err' : 'ak-alert'}>{opsMsg.text}</div>}
+                  {selId > 0 ? (
+                    <div className="ak-ops-grid">
+                      <div className="ak-ops-col">
+                        <div className="ak-ops-h" data-en="DNS RECORDS">DNS 记录</div>
+                        <div className="ak-ops-form">
+                          <select className="ak-input ak-mono" value={rType} onChange={(e) => setRType(e.target.value)}>
+                            {['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CAA', 'PTR'].map((t) => (
+                              <option key={t} value={t}>{t}</option>
+                            ))}
+                          </select>
+                          <input className="ak-input ak-mono" value={rHost} onChange={(e) => setRHost(e.target.value)}
+                            placeholder="主机 @ / www" maxLength={120} />
+                          <input className="ak-input ak-mono" value={rContent} onChange={(e) => setRContent(e.target.value)}
+                            placeholder="记录值 1.2.3.4" maxLength={500} />
+                          <input className="ak-input ak-mono ak-ttl" value={rTtl} onChange={(e) => setRTtl(e.target.value)}
+                            placeholder="TTL" inputMode="numeric" maxLength={8} />
+                          <button type="button" className="ak-btn primary sm" disabled={opsBusy || !rContent}
+                            onClick={() => void opsRun(() => editId
+                              ? api.req('PATCH', `/api/records/${editId}`, recBody())
+                              : api.req('POST', `/api/subdomains/${selId}/records`, recBody()),
+                            editId ? 'DNS 记录已修改' : 'DNS 记录已添加')}>
+                            {editId ? '保存记录' : '+ 新增记录'}
+                          </button>
+                          {editId !== null && <button type="button" className="ak-btn sm"
+                            onClick={() => { setEditId(null); setRContent(''); setRHost('@'); setRType('A'); }}>取消编辑</button>}
+                        </div>
+                        <div className="ak-tablewrap"><table className="ak-table ak-ops-table">
+                          <thead><tr>
+                            <th data-en="TYPE">类型</th><th data-en="HOST">主机</th>
+                            <th data-en="VALUE">记录值</th><th>TTL</th><th></th>
+                          </tr></thead>
+                          <tbody>{recs.length === 0 ? (
+                            <tr><td colSpan={5} className="ak-hint">暂无记录，用上面一行添加</td></tr>
+                          ) : recs.map((r) => (
+                            <tr key={r.id}>
+                              <td className="ak-mono">{r.type}</td>
+                              <td className="ak-mono">{r.host}</td>
+                              <td className="ak-mono ak-ops-val">{r.content}</td>
+                              <td className="ak-num">{r.ttl}</td>
+                              <td><div className="ak-rowacts">
+                                <button type="button" className="ak-btn sm" disabled={!!r.verify_lock || opsBusy}
+                                  onClick={() => editRec(r)}>编辑</button>
+                                <button type="button" className="ak-btn sm danger" disabled={!!r.verify_lock || opsBusy}
+                                  onClick={() => { if (window.confirm(`删除 ${r.type} ${r.host} 这条记录？`))
+                                    void opsRun(() => api.req('DELETE', `/api/records/${r.id}`), 'DNS 记录已删除'); }}>删除</button>
+                              </div></td>
+                            </tr>
+                          ))}</tbody>
+                        </table></div>
+                      </div>
+
+                      <div className="ak-ops-col">
+                        <div className="ak-ops-h" data-en="DOMAIN ACTIONS">域名操作</div>
+                        <div className="ak-ops-line">
+                          <button type="button" className="ak-btn sm" disabled={opsBusy}
+                            onClick={() => void opsRun(() => api.req('POST', `/api/subdomains/${selId}/renew`, {}), '续期成功')}>
+                            续费 / 续期
+                          </button>
+                          <span className="ak-hint">仅到期前窗口内可续；永久域名无需续期。</span>
+                        </div>
+                        <div className="ak-ops-line">
+                          <input className="ak-input" value={noteText} onChange={(e) => setNoteText(e.target.value)}
+                            placeholder="域名备注" maxLength={300} />
+                          <button type="button" className="ak-btn sm" disabled={opsBusy}
+                            onClick={() => void opsRun(() => api.req('PATCH', `/api/subdomains/${selId}`, { note: noteText }), '备注已保存')}>
+                            保存备注
+                          </button>
+                        </div>
+                        <div className="ak-ops-line ak-ops-danger">
+                          <input className="ak-input ak-mono" value={releaseText}
+                            onChange={(e) => setReleaseText(e.target.value)}
+                            placeholder="手输完整域名以确认释放" maxLength={200} />
+                          <button type="button" className="ak-btn sm danger" disabled={opsBusy
+                            || releaseText !== (domains.find((d) => d.id === selId)?.fqdn || '___')}
+                            onClick={() => void opsRun(async () => {
+                              await api.req('DELETE', `/api/subdomains/${selId}`);
+                              setSelId(0); setReleaseText('');
+                            }, '域名已释放')}>释放域名</button>
+                          <span className="ak-hint">不可恢复，会同步删 DNS 与合作方镜像域名。</span>
+                        </div>
+
+                        <div className="ak-ops-h" data-en="NS DELEGATION" style={{ marginTop: 18 }}>NS 委派 / 改 NS</div>
+                        <div className="ak-ops-line">
+                          <select className="ak-input" value={nsProvider} onChange={(e) => setNsProvider(e.target.value)}>
+                            {providers.length === 0 && <option value="custom">自定义 NS</option>}
+                            {providers.map((p: any) => <option key={p.key} value={p.key}>{p.name}</option>)}
+                          </select>
+                        </div>
+                        <div className="ak-ops-line">
+                          <input className="ak-input ak-mono" value={nsText} onChange={(e) => setNsText(e.target.value)}
+                            placeholder="自定义 NS，逗号或空格分隔（至少 2 个）" maxLength={400} />
+                        </div>
+                        <div className="ak-ops-line">
+                          <button type="button" className="ak-btn sm" disabled={opsBusy}
+                            onClick={() => void opsRun(() => api.req('POST', `/api/delegation/${selId}/delegation`, {
+                              provider: nsProvider,
+                              customNs: nsText.split(/[\n,\s]+/).filter(Boolean),
+                            }), 'NS 委派已设置')}>设置 / 改 NS</button>
+                          <button type="button" className="ak-btn sm" disabled={opsBusy || !deleg?.delegated}
+                            onClick={() => void opsRun(() => api.req('DELETE', `/api/delegation/${selId}/delegation`), '已撤销 NS 委派')}>撤销委派</button>
+                          <button type="button" className="ak-btn sm" disabled={opsBusy || !deleg?.delegated}
+                            onClick={() => void opsRun(() => api.req('POST', `/api/delegation/${selId}/delegation/check`, {}), 'NS 检查已发起')}>检查生效</button>
+                        </div>
+                        <div className="ak-hint">
+                          当前 NS：{deleg?.delegated && deleg.delegation?.ns?.length
+                            ? deleg.delegation.ns.join(' / ') : '未委派（用本站默认解析）'}
+                        </div>
+                      </div>
+                    </div>
+                  ) : <div className="ak-empty">账号下还没有域名，先去注册一个再回来操作。</div>}
+                </>
+              )}
+            </div>
 
             {/* 两个内容面板：端点清单 + 反色终端（都不是左侧导航） */}
             <div className="ak-panels">

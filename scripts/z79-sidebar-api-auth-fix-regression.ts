@@ -62,7 +62,7 @@ check(portal.includes("const activeTab = document.querySelector<HTMLElement>('.t
 
 /* E. 反向对照 */
 const noRoute = apiKeys.replace("openApiRoutes.route('/', recordsRoutes)", '');
-check(!noRoute.includes('openApiRoutes.route'), 'E1 反向：去掉记录路由挂载，B1 会挂');
+check(!noRoute.includes("openApiRoutes.route('/', recordsRoutes)"), 'E1 反向：去掉记录路由挂载，B1 会挂');
 const noRetry = appTsx.replace('retry < 2', 'false');
 check(!noRetry.includes('retry < 2'), 'E2 反向：去掉重试，C3 会挂');
 

@@ -5960,3 +5960,41 @@ app-api 139、health-check 1177 等全绿；三套 Chromium 实拍（登录 21 �
 **验证**：z78 21、z87 38、前端架构 22、z72 34、z82 13、手机 32、app-api 134、
 health-check 1175 全绿；z87 四视口实拍与 z91 全站 UI 巡检零 JS 错误，
 源码 / 脚本 / CI 里已无任何 Clerk 引用（仅 z78 注释里的复盘说明）。
+
+#### Z.93 · 设计素材落地 + 域名工作台（2026-12-19）
+
+**一、把评估里「可以做的」做掉（零外链、零渐变、不推翻皮肤）**
+
+- `github/mona-sans` 的 **Mona Sans Mono VF**（OFL-1.1，可变等宽 woff2 39KB）
+  原样自托管到 `public/fonts/MonaSansMonoVF.woff2`；`selfHostFontCss.ts` 注入
+  `@font-face`（`font-display: swap`），只在控制台的数字 / 代码 / 终端位生效，
+  Inter + Noto Sans SC 主字体链与中文兜底不动。
+- `guillermolg00/morphicons`（MIT，零依赖）本地打包进 Vite，用于工作台展开/收起
+  图标形变；`prefers-reduced-motion` 时直接切状态、不播形变。
+- `megh-bari/pattern-craft`（MIT）的 grid/dot 几何图案思路：用内联 SVG 圆点重写
+  成终端面板的极淡点阵，**纯几何、零渐变、零玻璃、零投影**，颜色继承
+  `currentColor`；减少动效时连点阵一起去掉。
+- 三者都走**注入式**独立层（`noxc-selfhost-font`），main.tsx 仍是 5 层样式、
+  形态层最后加载；删掉注入段即可整体回滚。顺手修了控制台手机端一个真机
+  外框 bug：配额条换单列后输入框被 column 方向 `flex-grow` 拉成 190px 空白块。
+
+**二、API 控制台可以改的就改**
+
+- 控制台新增「域名工作台」（默认收起）：选域名后可直接 **增删查改 DNS 记录、
+  续费、改 NS 委派（设置/撤销/检查生效）、改备注、释放域名**；释放要手输完整
+  fqdn 才启用按钮。全部走登录态 cookie 会话调**网页端同一套接口**，与 /domain、
+  后台、开放 API 的归属校验 / 审计 / DNS 后端逐字一致，不另写写逻辑。
+- 开放 API 补齐写端点：`POST /api/open/v1/domains/{id}/renew`（抽出并与网页端
+  共用 `renewDomainCore`）、`PATCH /api/open/v1/domains/{id}`（备注）、整包挂
+  `delegationRoutes` 的 NS 委派端点（与 Z.79 挂 recordsRoutes 同口径）；端点清单
+  同步列出，不做文档空头支票。
+- **释放域名刻意不开放给 Bearer**：不可恢复且会同步删合作方镜像域名，
+  只留在登录态控制台的二次确认流程。
+
+**验证**：新增 `z93-design-and-ops-regression.ts`（27 项，真跑 Hono + node:sqlite
+验续期窗口 / 归属隔离 / NS 参数校验，加素材与工作台静态断言、4 条反向对照）
+与 `z93-design-and-ops-render.py`（esbuild 把**真 ApiConsole.tsx + 真 morphicons**
+打成 IIFE 在 Chromium 跑，390/768/1440 三视口共 30 项：文字、按钮 ≥28px、
+外框零越界、零 JS 错误、自托管字体命中、释放确认禁用、真点续费发请求）。
+两者进 CI；既有 api-console 58、health-check 1176、app-api 134、z87 38
+与 Vite 构建同步复跑无回退。
