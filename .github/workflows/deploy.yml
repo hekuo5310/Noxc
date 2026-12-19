@@ -397,6 +397,11 @@ jobs:
       # Z.82：首页 三步上线 + FAQ（参考 nic.fj.kg/links 各家平台）
       - name: 首页三步与FAQ回归
         run: npx tsx scripts/z82-home-how-faq-regression.ts
+      # Z.87：portal.ns.zone.cf 风格皮肤层（PFSRegistry / Vercel 主题）
+      - name: PFS 门户皮肤层回归
+        run: npx tsx scripts/z87-pfs-portal-skin-regression.ts
+      - name: PFS 门户文字按钮外框浏览器实拍
+        run: python3 scripts/z87-pfs-portal-render.py
 
       # 构建 React 前端（产物 dist/client，由 wrangler [assets] 托管）
       # 日志端点有时被网络策略挡住，失败时把关键行同时发成 annotation 方便排查

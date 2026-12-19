@@ -26,6 +26,7 @@ import { forceDarkCss } from '../html/forceDarkCss';
 import { feokMotionCss } from '../html/feokMotionCss';
 import { feokAdminScopedCss } from '../html/feokAdminCss';
 import { glisseSkinCss } from '../html/glisseSkinCss';
+import { pfsPortalSkinCss } from '../html/pfsPortalSkinCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -146,6 +147,17 @@ try {
     document.body.insertBefore(aurora, document.body.firstChild);
   }
 } catch { /* 注入失败时保持既有玻璃材质，功能不受影响 */ }
+
+/* Z.87 · portal.ns.zone.cf 风格（PublicFreeSuffix/PFSRegistry 的 Vercel 主题 + NarrowShell）。
+   最后加载：把历史皮肤层的令牌 / 形状 / 装饰逐条覆盖成 980px 窄容器、黑白细线、
+   32px 按钮、12px 卡片的极简口径；末段 BUG-GUARD 锁死文字 / 按钮 / 外框无溢出。
+   删掉这一整段即可整体回滚到 Material 3。 */
+try {
+  const portalStyle = document.createElement('style');
+  portalStyle.id = 'noxc-pfs-portal-skin';
+  portalStyle.textContent = pfsPortalSkinCss;
+  document.head.appendChild(portalStyle);
+} catch { /* 注入失败时保持既有皮肤，页面功能不受影响 */ }
 
 /* Z.77 · 外观风格（柔和 / 深邃 / 石墨 / 极地 / 摩卡）：在首屏渲染前就把上次选的
    风格写到 <html data-theme-style>，避免先黑一下再变；个人资料页可切换。 */

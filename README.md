@@ -5760,3 +5760,28 @@ home-i18n 17、z64 43、z69 26、feok-admin-portal 40、z76 52 全绿；CI succe
   第 35 版 DnsNeko 版式 → 第 44/49 版 DnsNeko 落地首页 → 第 50 版「浅 = DnsNeko / 深 = 雪岭」双主题。
   各版均是 顶栏 topbar + 侧栏 sidebar + main 的结构；页面有 登录 / 控制台 / DNS 记录 / 个人资料 /
   签到地 / 奖励中心 / 聊天地 / 服务条款 / WHOIS / 工单 / 域名转移 / 管理后台 / 落地首页。
+
+#### Z.87 · 整体风格改 portal.ns.zone.cf（PFSRegistry / Vercel 主题）+ 文字/按钮/外框零 bug（2026-12-19）
+
+站长：「拉去远端代码 我让其他 ai 改了一下 然后你在他的基础上 请你去 portal.ns.zone.cf 看首页看那些界面去做参考 然后整体页面风格改成 portal.ns.zone.cf 要确保没有任何文字 按钮 外框 bug」。
+
+- 远端 `ef18a028`（Z.86 回滚 Z.85、恢复 Material 3）为基线；`portal.ns.zone.cf` CNAME 到
+  `worker.publicfreesuffix.org`，与 `s.eus` / `publicfreesuffix.org` 同属 PublicFreeSuffix，
+  本环境出口被其 `main-policy` 统一 403（policy_default_denied），故改用**同源公开真源**
+  `PublicFreeSuffix/PFSRegistry` 逐字对照：`DEFAULT_THEME='vercel'`、`src/styles/themes/vercel.css`
+  （dark 段）、`narrow-shell.tsx`（980px 窄容器 / 56px sticky 顶栏 / 第二行导航条 / 四栏 footer）、
+  `ui/button.tsx`（h-8 / rounded-lg / 14px / 无渐变）、`ui/card.tsx`（rounded-xl / 1px ring）、
+  `home/domain-search-client.tsx` 与 `showcase-sections.tsx`。
+- 新增最终注入层 `src/html/pfsPortalSkinCss.ts`（`main.tsx` 在 glisse 之后注入，可整段删除回滚）：
+  `--pfs-*` 逐字按 vercel.dark（background 纯黑 / card #141414 / secondary #404040 /
+  border #424242 / primary 白 / radius 8px），把历史层读的 `--fur-*` / `--m3-*` 全部重映射；
+  逐条覆盖 M3 药丸 / 28px 大圆角 / 玻璃模糊 / 极光 / 星空装饰 / 彩色强调；
+  外壳 980px、顶栏 56px、按钮 32px、卡片 12px、四栏 footer 11px。强制黑夜不变。
+- **BUG-GUARD**（末段）三条硬约束：文字允许折行 + `min-width:0`（无截断）；
+  按钮 `width:auto` / `min-height:32px` / 可见可点 + `.btn.block` 全宽与操作行换行例外；
+  外框 `max-width:100%` / `overflow-x:hidden` / 1px 细线 / 统一圆角 / 零渐变零投影。
+- 验证：`z87-pfs-portal-skin-regression.ts` 静态 40+ 项（含反向对照）；
+  `z87-pfs-portal-render.py` 按生产顺序拼 5 层 CSS + 12 层注入，
+  用 `buildFeokFront()` / `buildFeokNav()` / `buildFeokAdminPortal()` 真实产物在
+  390 / 768 / 1024 / 1440 四视口真跑 Chromium，逐页检查文字（无 undefined/截断/<12px）、
+  按钮（尺寸/文字/可点/对比度）、外框（溢出/圆角/细线/渐变/投影）、零 JS 错误。
