@@ -1068,9 +1068,15 @@ html body .ui-style-grid {
   gap: 12px !important;
   margin-top: 14px !important;
 }
+html body .page-root .ui-style-grid button.ui-style-opt,
 html body button.ui-style-opt {
   position: relative !important;
-  display: block !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+  flex-wrap: nowrap !important;
   width: 100% !important;
   min-height: 0 !important;
   height: auto !important;
@@ -1090,6 +1096,9 @@ html body button.ui-style-opt {
 html body button.ui-style-opt:hover { border-color: var(--fur-line-strong) !important; background-color: var(--fur-surface-2) !important; }
 html body button.ui-style-opt.on { border-color: var(--fur-accent) !important; box-shadow: 0 0 0 1px var(--fur-accent) !important; background-color: var(--fur-surface) !important; }
 html body .ui-style-opt .us-preview {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  flex: none !important;
   display: block !important;
   border-radius: 10px !important;
   padding: 12px 10px !important;
