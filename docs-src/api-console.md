@@ -32,15 +32,68 @@ API key，把它放到自己站点的**服务端**，访客不用跳来本站，
 
 | 方法 | 路径 | 用途 |
 |---|---|---|
-| GET | `/api/open/v1/me` | 校验 key，返回账号配额与已用数 |
+| GET | `/api/open/v1/me` | 校验 key、查看账号额度 |
 | GET | `/api/open/v1/roots` | 可用的根域名后缀 |
-| GET | `/api/open/v1/check?label=&root=` | 查询可用性、价格、NL 报价 |
+| GET | `/api/open/v1/check?label=&root=` | 查询可用性与价格 |
 | GET | `/api/open/v1/domains` | 列出该账号名下域名 |
 | POST | `/api/open/v1/domains` | 注册本站子域名 |
+| PATCH | `/api/open/v1/domains/{id}` | 改备注 / 用户案例展示字段 |
+| DELETE | `/api/open/v1/domains/{id}` | 释放域名（须带 confirm=完整域名 二次确认，不可恢复） |
+| POST | `/api/open/v1/domains/{id}/renew` | 续期域名（与网页端同一套窗口判定） |
 | GET | `/api/open/v1/subdomains/{id}/records` | 查看某个域名的 DNS 记录 |
-| POST | `/api/open/v1/subdomains/{id}/records` | 添加 DNS 记录 |
+| POST | `/api/open/v1/subdomains/{id}/records` | 添加 DNS 记录（A / AAAA / CNAME / TXT / MX / NS…） |
 | PATCH | `/api/open/v1/records/{id}` | 修改 DNS 记录 |
 | DELETE | `/api/open/v1/records/{id}` | 删除 DNS 记录 |
+| POST | `/api/open/v1/subdomains/{id}/verify` | 根域名验证：创建锁定 TXT |
+| POST | `/api/open/v1/records/{id}/verify-confirm` | 确认认证完成，解除验证锁定 |
+| POST | `/api/open/v1/records/{id}/force-unlock` | 强制解除验证锁定 |
+| GET | `/api/open/v1/soa` | SOA 信息 |
+| GET | `/api/open/v1/providers` | NS 委派服务商列表 |
+| GET | `/api/open/v1/{id}/delegation` | 查看当前 NS 委派 |
+| POST | `/api/open/v1/{id}/delegation` | 设置 / 改 NS 委派（改 NS） |
+| DELETE | `/api/open/v1/{id}/delegation` | 撤销 NS 委派 |
+| POST | `/api/open/v1/{id}/delegation/check` | 检查 NS 是否生效 |
+| GET | `/api/open/v1/transfer/notice` | 域名转移须知 |
+| POST | `/api/open/v1/transfer/check` | 检查域名可否转移 |
+| POST | `/api/open/v1/transfer/preview` | 转移预览 |
+| POST | `/api/open/v1/transfer/commit` | 提交域名转移 |
+| GET | `/api/open/v1/transfer/mine` | 我的转移记录 |
+| GET | `/api/open/v1/external-domains` | 我的第三方接入域名 |
+| POST | `/api/open/v1/external-domains` | 提交第三方域名接入 |
+| POST | `/api/open/v1/external-domains/{id}/verify` | 验证 TXT 所有权 |
+| POST | `/api/open/v1/external-domains/{id}/connect` | 连接托管区域 |
+| POST | `/api/open/v1/external-domains/{id}/check-ns` | 检查外部域名 NS |
+| DELETE | `/api/open/v1/external-domains/{id}` | 移除第三方接入域名 |
+| GET | `/api/open/v1/notifications` | 我的通知 |
+| POST | `/api/open/v1/notifications/read` | 标记单条通知已读 |
+| POST | `/api/open/v1/notifications/read-all` | 全部标记已读 |
+| DELETE | `/api/open/v1/notifications/{id}` | 删除通知 |
+| GET | `/api/open/v1/tickets` | 我的工单 |
+| POST | `/api/open/v1/tickets` | 提交工单 |
+| POST | `/api/open/v1/tickets/{id}/reply` | 追加工单回复 |
+| POST | `/api/open/v1/tickets/{id}/close` | 关闭工单 |
+| POST | `/api/open/v1/tickets/upload` | 上传工单图片（需 R2 绑定） |
+| GET | `/api/open/v1/quota-request/mine` | 配额申请概况 |
+| POST | `/api/open/v1/quota-request` | 申请无限配额 |
+
+### 能改的都能改
+
+除了查和注册，**域名相关的写操作全部开放**，且与网页端 /domain 页、管理后台
+走同一套代码（归属校验、DNS 后端同步、合作方镜像、审计、续期窗口逐字一致）：
+
+- 改 DNS：记录增删查改、`/subdomains/{id}/verify` 创建验证 TXT、
+  `/records/{id}/verify-confirm` 解除锁定、`/records/{id}/force-unlock`
+- 改 NS：`/{id}/delegation` 设置 / 撤销 / 检查生效，服务商清单在 `/providers`
+- 域名本身：`PATCH /domains/{id}` 改备注与用户案例展示字段、
+  `POST /domains/{id}/renew` 续期、`DELETE /domains/{id}` 释放
+- 其它账号内操作：域名转移、第三方域名接入、通知已读/删除、工单、配额申请
+
+**释放域名要二次确认**：`DELETE /api/open/v1/domains/{id}` 必须带
+`{"confirm":"完整域名"}`（或 `?confirm=完整域名`），不匹配返回 400 +
+`confirmRequired: true` + `fqdn`。该操作不可恢复，还会同步删合作方镜像域名。
+
+刻意不开放：`/admin/*`、合作方服务接口、能量充值与 NL 支付、券派发、
+改密码 / 邮箱 / 头像 —— 涉及资金、管理员权限与账号凭据。
 
 ### DNS 记录（A / AAAA / CNAME / TXT / MX / NS…）
 

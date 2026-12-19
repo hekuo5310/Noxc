@@ -300,6 +300,8 @@ html[data-page="api-console"] body .ak-table tbody tr {
 
 /* ── Z.93 · 域名工作台（控制台内直接改 DNS / 续费 / NS / 备注 / 释放） ──
    沿用工作台的方角细线语言，色值全走既有令牌，手机端单列不横向溢出。 */
+.ak-panels .ak-panel-b { max-height: 420px; overflow-y: auto; }
+
 .ak-ops { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--zx-hair); }
 .ak-ops-toggle { display: inline-flex; align-items: center; gap: 6px; }
 .ak-ops-toggle svg { flex: none; }

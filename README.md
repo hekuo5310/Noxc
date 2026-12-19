@@ -5998,3 +5998,36 @@ health-check 1175 全绿；z87 四视口实拍与 z91 全站 UI 巡检零 JS 错
 外框零越界、零 JS 错误、自托管字体命中、释放确认禁用、真点续费发请求）。
 两者进 CI；既有 api-console 58、health-check 1176、app-api 134、z87 38
 与 Vite 构建同步复跑无回退。
+
+#### Z.94 · 开放 API「可以改的就改」（2026-12-20）
+
+站长澄清上一轮的意思不是前端工作台 / 设计素材，而是 **`/api/open/v1` 本身能做的事**：
+改 DNS 记录、续费、改 NS，「总之可以改的就改」。Z.93 顺手补了 renew / 备注 / NS 委派，
+但只开放了后端能力的一小部分，且不少 Z.79 起就存在的写端点从未列进接口清单。
+
+**本轮把开放 API 的能力面补齐到 43 条端点 / 29 条写端点**
+
+- 网页端 `subdomains.ts` 再抽出 `patchDomainCore`（备注 + 用户案例展示全套字段）
+  与 `deleteDomainCore`（含合作方镜像同步删），网页 handler 改为薄包装，
+  与 `renewDomainCore` 一样两端共用。开放 API 的 `PATCH /domains/{id}` 不再只改 note。
+- **释放域名开放给 Bearer**：`DELETE /api/open/v1/domains/{id}` 必须带
+  `{"confirm":"完整域名"}`（或 `?confirm=`），不匹配回 400 +
+  `confirmRequired: true` + `fqdn`；不可恢复 + 同步删合作方镜像，所以二次确认强制。
+- 7 组网页端路由整包挂到开放 API 下，归属校验 / 审计 / DNS 同步逐字一致、零旁路：
+  `recordsRoutes`（Z.79）、`delegationRoutes`（Z.93）、`transferRoutes`、
+  `externalDomainRoutes`、`notificationRoutes`、`ticketRoutes`、
+  `userQuotaRequestRoutes`（路径前缀 `/transfer`、`/external-domains`、
+  `/notifications`、`/tickets`、`/quota-request`）。
+- **清单与文档同源**：`/api/api-keys` 的 endpoints 清单从 9 条扩到 43 条，
+  逐条列出 DNS 记录增删查改、验证锁定 TXT / 解除锁定、SOA、NS 委派设置/撤销/检查、
+  续费、备注/展示、释放、转移、第三方域名接入、通知、工单、配额申请；
+  `docs-src/api-console.md` 与英文版表格按代码清单生成，控制台「接口清单」面板自动同源渲染。
+- 刻意不开放：`/admin/*`、合作方服务接口、能量充值与 NL 支付、券派发、
+  改密码 / 邮箱 / 头像（资金、管理员权限、账号凭据类）。
+
+**验证**：新增 `z94-open-api-capabilities-regression.ts`（29 项，真跑 Hono + node:sqlite：
+43 条端点逐条探测确实路由得到、释放三次确认态、备注/showcase 落库、NS 规则、
+转移/接入/通知/工单/配额各写操作、归属隔离、文档同源、不开放面、4 条反向对照），
+进 CI 的 Node 24 段；`z93` 回归 E4 同步到新口径，接口清单面板加 420px 限高滚动。
+既有 api-console 58、z93 27、health-check 1176、app-api 134、z79 14、z87 38、
+Vite 构建与三视口实拍同步复跑无回退。

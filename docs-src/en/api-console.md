@@ -32,15 +32,67 @@ Every request carries `Authorization: Bearer <API_KEY>` (or `X-Noxc-Api-Key`).
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/open/v1/me` | Validate key, show quota and usage |
-| GET | `/api/open/v1/roots` | Available suffixes |
-| GET | `/api/open/v1/check?label=&root=` | Availability, price, NL offer |
-| GET | `/api/open/v1/domains` | List this account's domains |
-| POST | `/api/open/v1/domains` | Register a subdomain |
-| GET | `/api/open/v1/subdomains/{id}/records` | List DNS records of a domain |
-| POST | `/api/open/v1/subdomains/{id}/records` | Create a DNS record |
-| PATCH | `/api/open/v1/records/{id}` | Update a DNS record |
-| DELETE | `/api/open/v1/records/{id}` | Delete a DNS record |
+| GET | `/api/open/v1/me` | 校验 key、查看账号额度 |
+| GET | `/api/open/v1/roots` | 可用的根域名后缀 |
+| GET | `/api/open/v1/check?label=&root=` | 查询可用性与价格 |
+| GET | `/api/open/v1/domains` | 列出该账号名下域名 |
+| POST | `/api/open/v1/domains` | 注册本站子域名 |
+| PATCH | `/api/open/v1/domains/{id}` | 改备注 / 用户案例展示字段 |
+| DELETE | `/api/open/v1/domains/{id}` | 释放域名（须带 confirm=完整域名 二次确认，不可恢复） |
+| POST | `/api/open/v1/domains/{id}/renew` | 续期域名（与网页端同一套窗口判定） |
+| GET | `/api/open/v1/subdomains/{id}/records` | 查看某个域名的 DNS 记录 |
+| POST | `/api/open/v1/subdomains/{id}/records` | 添加 DNS 记录（A / AAAA / CNAME / TXT / MX / NS…） |
+| PATCH | `/api/open/v1/records/{id}` | 修改 DNS 记录 |
+| DELETE | `/api/open/v1/records/{id}` | 删除 DNS 记录 |
+| POST | `/api/open/v1/subdomains/{id}/verify` | 根域名验证：创建锁定 TXT |
+| POST | `/api/open/v1/records/{id}/verify-confirm` | 确认认证完成，解除验证锁定 |
+| POST | `/api/open/v1/records/{id}/force-unlock` | 强制解除验证锁定 |
+| GET | `/api/open/v1/soa` | SOA 信息 |
+| GET | `/api/open/v1/providers` | NS 委派服务商列表 |
+| GET | `/api/open/v1/{id}/delegation` | 查看当前 NS 委派 |
+| POST | `/api/open/v1/{id}/delegation` | 设置 / 改 NS 委派（改 NS） |
+| DELETE | `/api/open/v1/{id}/delegation` | 撤销 NS 委派 |
+| POST | `/api/open/v1/{id}/delegation/check` | 检查 NS 是否生效 |
+| GET | `/api/open/v1/transfer/notice` | 域名转移须知 |
+| POST | `/api/open/v1/transfer/check` | 检查域名可否转移 |
+| POST | `/api/open/v1/transfer/preview` | 转移预览 |
+| POST | `/api/open/v1/transfer/commit` | 提交域名转移 |
+| GET | `/api/open/v1/transfer/mine` | 我的转移记录 |
+| GET | `/api/open/v1/external-domains` | 我的第三方接入域名 |
+| POST | `/api/open/v1/external-domains` | 提交第三方域名接入 |
+| POST | `/api/open/v1/external-domains/{id}/verify` | 验证 TXT 所有权 |
+| POST | `/api/open/v1/external-domains/{id}/connect` | 连接托管区域 |
+| POST | `/api/open/v1/external-domains/{id}/check-ns` | 检查外部域名 NS |
+| DELETE | `/api/open/v1/external-domains/{id}` | 移除第三方接入域名 |
+| GET | `/api/open/v1/notifications` | 我的通知 |
+| POST | `/api/open/v1/notifications/read` | 标记单条通知已读 |
+| POST | `/api/open/v1/notifications/read-all` | 全部标记已读 |
+| DELETE | `/api/open/v1/notifications/{id}` | 删除通知 |
+| GET | `/api/open/v1/tickets` | 我的工单 |
+| POST | `/api/open/v1/tickets` | 提交工单 |
+| POST | `/api/open/v1/tickets/{id}/reply` | 追加工单回复 |
+| POST | `/api/open/v1/tickets/{id}/close` | 关闭工单 |
+| POST | `/api/open/v1/tickets/upload` | 上传工单图片（需 R2 绑定） |
+| GET | `/api/open/v1/quota-request/mine` | 配额申请概况 |
+| POST | `/api/open/v1/quota-request` | 申请无限配额 |
+
+### Everything writable is writable
+
+Beyond lookup and registration, **all domain-related write operations are open**,
+sharing the exact same code as the web pages (ownership checks, DNS backend sync,
+partner mirrors, audit log, renewal window):
+
+- DNS: record CRUD, `/subdomains/{id}/verify`, `/records/{id}/verify-confirm`, `/records/{id}/force-unlock`
+- NS: `/{id}/delegation` set / revoke / check, providers at `/providers`
+- Domain: `PATCH /domains/{id}` (note + showcase), `POST /domains/{id}/renew`, `DELETE /domains/{id}`
+- Other account actions: transfers, external-domain onboarding, notifications, tickets, quota requests
+
+**Releasing a domain needs confirmation**: `DELETE /api/open/v1/domains/{id}` must carry
+`{"confirm":"full.fqdn"}` (or `?confirm=full.fqdn`); a mismatch returns 400 with
+`confirmRequired: true` and `fqdn`. It is irreversible and also deletes partner mirrors.
+
+Not exposed: `/admin/*`, partner service APIs, energy/NL payments, code issuing,
+password / email / avatar changes.
 
 ### DNS records (A / AAAA / CNAME / TXT / MX / NS…)
 

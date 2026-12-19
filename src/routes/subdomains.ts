@@ -770,8 +770,9 @@ app.get('/:id', async (c) => {
 });
 
 // 编辑备注 / 用户案例展示设置（全部是可选字段，未传的不覆盖）
-app.patch('/:id', async (c) => {
-  const id = Number(c.req.param('id'));
+/** Z.94 · 域名字段更新核心：网页端与开放 API 共用（备注 / 用户案例展示）。 */
+export async function patchDomainCore(c, id) {
+
   const { row, error } = await loadSubdomain(c, id);
   if (error) return fail(c, error, 404);
   const body = await c.req.json().catch(() => ({}));
@@ -806,7 +807,9 @@ app.patch('/:id', async (c) => {
     } catch { /* 奖励失败不能影响展示开关本身保存成功 */ }
   }
   return ok(c, { showcaseReward });
-});
+}
+
+app.patch('/:id', async (c) => patchDomainCore(c, Number(c.req.param('id'))));
 
 /** Z.93 · 续期核心：网页端与开放 API 共用同一段，不另写旁路。
     仅在到期前 renewWindowDays 天内可续；每次续一个周期（默认 1 年）。
@@ -849,9 +852,10 @@ export async function renewDomainCore(c, u, id) {
 app.post('/:id/renew', async (c) => renewDomainCore(c, c.get('user'), Number(c.req.param('id'))));
 
 // 释放子域名（同时把其在 Cloudflare 上的记录全部删除）
-app.delete('/:id', async (c) => {
-  const u = c.get('user');
-  const id = Number(c.req.param('id'));
+/** Z.94 · 释放域名核心：网页端与开放 API 共用（含合作方镜像同步删）。
+    不可恢复，调用方必须自己做好二次确认。 */
+export async function deleteDomainCore(c, u, id) {
+
   const { row, error } = await loadSubdomain(c, id);
   if (error) return fail(c, error, 404);
 
@@ -884,6 +888,8 @@ app.delete('/:id', async (c) => {
   await audit(c, u.id, 'subdomain.delete', row.fqdn,
     [partnerWarn, errs.join(' | ')].filter(Boolean).join(' · ') || (pInfo.partnerManaged ? '合作方域名已同步删除' : ''));
   return ok(c, { warnings: errs, partnerSynced: !!pInfo.partnerManaged });
-});
+}
+
+app.delete('/:id', async (c) => deleteDomainCore(c, c.get('user'), Number(c.req.param('id'))));
 
 export default app;

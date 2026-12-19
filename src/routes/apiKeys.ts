@@ -23,9 +23,17 @@ import {
 } from '../lib/apiKeys.js';
 import { defaultRoot, listRoots } from '../lib/roots.js';
 import { partnerVisibleRoots } from '../lib/partnerApi.js';
-import { createDomainCore, checkLabelFor, renewDomainCore, loadSubdomain } from './subdomains.js';
+import {
+  createDomainCore, checkLabelFor, renewDomainCore, patchDomainCore,
+  deleteDomainCore, loadSubdomain,
+} from './subdomains.js';
 import recordsRoutes from './records.js';
 import delegationRoutes from './delegation.js';
+import transferRoutes from './transfer.js';
+import externalDomainRoutes from './externalDomains.js';
+import notificationRoutes from './notifications.js';
+import ticketRoutes from './tickets.js';
+import { userQuotaRequestRoutes } from './quotaRequests.js';
 
 /* ───────────────── A. 所有登录用户自己的 API 控制台 ───────────────── */
 export const userKeyRoutes = new Hono();
@@ -47,17 +55,44 @@ userKeyRoutes.get('/', async (c) => {
       { method: 'GET', path: '/api/open/v1/check?label=&root=', desc: '查询可用性与价格' },
       { method: 'GET', path: '/api/open/v1/domains', desc: '列出该账号名下域名' },
       { method: 'POST', path: '/api/open/v1/domains', desc: '注册本站子域名' },
+      { method: 'PATCH', path: '/api/open/v1/domains/{id}', desc: '改备注 / 用户案例展示字段' },
+      { method: 'DELETE', path: '/api/open/v1/domains/{id}', desc: '释放域名（须带 confirm=完整域名 二次确认，不可恢复）' },
+      { method: 'POST', path: '/api/open/v1/domains/{id}/renew', desc: '续期域名（与网页端同一套窗口判定）' },
       { method: 'GET', path: '/api/open/v1/subdomains/{id}/records', desc: '查看某个域名的 DNS 记录' },
       { method: 'POST', path: '/api/open/v1/subdomains/{id}/records', desc: '添加 DNS 记录（A / AAAA / CNAME / TXT / MX / NS…）' },
       { method: 'PATCH', path: '/api/open/v1/records/{id}', desc: '修改 DNS 记录' },
       { method: 'DELETE', path: '/api/open/v1/records/{id}', desc: '删除 DNS 记录' },
-      { method: 'POST', path: '/api/open/v1/domains/{id}/renew', desc: '续期域名（与网页端同一套窗口判定）' },
-      { method: 'PATCH', path: '/api/open/v1/domains/{id}', desc: '修改域名备注' },
+      { method: 'POST', path: '/api/open/v1/subdomains/{id}/verify', desc: '根域名验证：创建锁定 TXT' },
+      { method: 'POST', path: '/api/open/v1/records/{id}/verify-confirm', desc: '确认认证完成，解除验证锁定' },
+      { method: 'POST', path: '/api/open/v1/records/{id}/force-unlock', desc: '强制解除验证锁定' },
+      { method: 'GET', path: '/api/open/v1/soa', desc: 'SOA 信息' },
       { method: 'GET', path: '/api/open/v1/providers', desc: 'NS 委派服务商列表' },
       { method: 'GET', path: '/api/open/v1/{id}/delegation', desc: '查看当前 NS 委派' },
-      { method: 'POST', path: '/api/open/v1/{id}/delegation', desc: '设置 / 改 NS 委派' },
+      { method: 'POST', path: '/api/open/v1/{id}/delegation', desc: '设置 / 改 NS 委派（改 NS）' },
       { method: 'DELETE', path: '/api/open/v1/{id}/delegation', desc: '撤销 NS 委派' },
       { method: 'POST', path: '/api/open/v1/{id}/delegation/check', desc: '检查 NS 是否生效' },
+      { method: 'GET', path: '/api/open/v1/transfer/notice', desc: '域名转移须知' },
+      { method: 'POST', path: '/api/open/v1/transfer/check', desc: '检查域名可否转移' },
+      { method: 'POST', path: '/api/open/v1/transfer/preview', desc: '转移预览' },
+      { method: 'POST', path: '/api/open/v1/transfer/commit', desc: '提交域名转移' },
+      { method: 'GET', path: '/api/open/v1/transfer/mine', desc: '我的转移记录' },
+      { method: 'GET', path: '/api/open/v1/external-domains', desc: '我的第三方接入域名' },
+      { method: 'POST', path: '/api/open/v1/external-domains', desc: '提交第三方域名接入' },
+      { method: 'POST', path: '/api/open/v1/external-domains/{id}/verify', desc: '验证 TXT 所有权' },
+      { method: 'POST', path: '/api/open/v1/external-domains/{id}/connect', desc: '连接托管区域' },
+      { method: 'POST', path: '/api/open/v1/external-domains/{id}/check-ns', desc: '检查外部域名 NS' },
+      { method: 'DELETE', path: '/api/open/v1/external-domains/{id}', desc: '移除第三方接入域名' },
+      { method: 'GET', path: '/api/open/v1/notifications', desc: '我的通知' },
+      { method: 'POST', path: '/api/open/v1/notifications/read', desc: '标记单条通知已读' },
+      { method: 'POST', path: '/api/open/v1/notifications/read-all', desc: '全部标记已读' },
+      { method: 'DELETE', path: '/api/open/v1/notifications/{id}', desc: '删除通知' },
+      { method: 'GET', path: '/api/open/v1/tickets', desc: '我的工单' },
+      { method: 'POST', path: '/api/open/v1/tickets', desc: '提交工单' },
+      { method: 'POST', path: '/api/open/v1/tickets/{id}/reply', desc: '追加工单回复' },
+      { method: 'POST', path: '/api/open/v1/tickets/{id}/close', desc: '关闭工单' },
+      { method: 'POST', path: '/api/open/v1/tickets/upload', desc: '上传工单图片（需 R2 绑定）' },
+      { method: 'GET', path: '/api/open/v1/quota-request/mine', desc: '配额申请概况' },
+      { method: 'POST', path: '/api/open/v1/quota-request', desc: '申请无限配额' },
     ],
   });
 });
@@ -188,29 +223,46 @@ openApiRoutes.post('/domains', async (c) => {
      PATCH  /api/open/v1/records/:id              修改记录
      DELETE /api/open/v1/records/:id              删除记录
    域名 id 用 GET /api/open/v1/domains 返回的 id（或先按 fqdn 查）。 */
-/* Z.93 · 开放 API 的域名写操作：续期 / 备注 / NS 委派。
-   续期直接复用网页端 renewDomainCore（同一套续期窗口 / 永久 / 过期判定）；
-   NS 委派与 Z.79 的 DNS 记录一样，整包挂网页端同一套 delegationRoutes，
-   Bearer 中间件已注入 c.user，归属校验 / 合作方镜像 / 审计逐字一致。
-   释放域名（DELETE /api/subdomains/:id）刻意不开放给 Bearer：该操作会同步
-   删合作方域名且不可恢复，只留给登录态控制台的二次确认流程。 */
+/* Z.94 · 开放 API 的「可以改的就改」：域名写操作 + 账号内各组写路由。
+
+   口径与 Z.79（挂 recordsRoutes）、Z.93（挂 delegationRoutes / renewDomainCore）
+   完全一致：整包复用网页端同一套路由 / 核心函数，Bearer 中间件已注入 c.user，
+   归属校验 / 合作方镜像 / Cloudflare 同步 / 审计逐字一致，不另写旁路。
+
+   · 续期 → renewDomainCore（网页端抽出的核心）
+   · 改备注 / 用户案例展示 → patchDomainCore（网页端抽出的核心）
+   · 释放域名 → deleteDomainCore，但 Bearer 通道强制 confirm=完整 fqdn 二次确认，
+     因为不可恢复且会同步删合作方镜像域名
+   · 域名转移 / 第三方域名接入 / 通知 / 工单 / 配额申请 → 各自整包挂原路由组
+     （路径前缀 /transfer、/external-domains、/notifications、/tickets、/quota-request）
+
+   刻意不开放：/admin/*、/partner/*、能量充值与 NL 支付、券派发、改密码/邮箱/头像
+   —— 涉及资金、管理员权限与账号凭据，不该由第三方站点的 key 代操作。 */
 openApiRoutes.post('/domains/:id/renew', async (c) =>
   renewDomainCore(c, c.get('user'), Number(c.req.param('id'))));
 
-openApiRoutes.patch('/domains/:id', async (c) => {
-  const u = c.get('user');
+openApiRoutes.patch('/domains/:id', async (c) =>
+  patchDomainCore(c, Number(c.req.param('id'))));
+
+openApiRoutes.delete('/domains/:id', async (c) => {
   const id = Number(c.req.param('id'));
   const { row, error } = await loadSubdomain(c, id);
   if (error) return fail(c, error, 404);
   const body: any = await c.req.json().catch(() => ({}));
-  if (body.note === undefined) return fail(c, '没有要修改的字段');
-  const note = String(body.note || '').slice(0, 300);
-  await c.env.DB.prepare('UPDATE subdomains SET note = ?, updated_at = ? WHERE id = ?')
-    .bind(note, Date.now(), id).run();
-  await audit(c, u.id, 'subdomain.note', String(row.fqdn || ''), '开放 API 修改备注');
-  return ok(c, { id, note });
+  const confirm = String(body.confirm ?? c.req.query('confirm') ?? '');
+  const fqdn = String(row.fqdn || '');
+  if (confirm !== fqdn) {
+    return fail(c, `释放域名不可恢复：请在请求体带 {"confirm":"${fqdn}"} 二次确认`,
+      400, { confirmRequired: true, fqdn });
+  }
+  return deleteDomainCore(c, c.get('user'), id);
 });
 
 openApiRoutes.route('/', delegationRoutes);
+openApiRoutes.route('/transfer', transferRoutes);
+openApiRoutes.route('/external-domains', externalDomainRoutes);
+openApiRoutes.route('/notifications', notificationRoutes);
+openApiRoutes.route('/tickets', ticketRoutes);
+openApiRoutes.route('/quota-request', userQuotaRequestRoutes);
 
 openApiRoutes.route('/', recordsRoutes);

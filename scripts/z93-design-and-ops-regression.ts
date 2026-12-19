@@ -145,8 +145,8 @@ async function run() {
   check(routes.includes('renewDomainCore(c, c.get(\'user\')') && routes.includes("openApiRoutes.route('/', delegationRoutes)")
     && sub.includes('export async function renewDomainCore'),
     'E3 · 开放 API 续期/NS 与网页端共用核心函数和路由，不另写旁路');
-  check(!/openApiRoutes\.delete\('\/domains/.test(routes),
-    'E4 · 释放域名刻意不开放给 Bearer（不可恢复 + 同步删合作方域名）');
+  check(/openApiRoutes\.delete\('\/domains\/:id'/.test(routes) && /confirmRequired: true/.test(routes),
+    'E4 · 释放域名走 Z.94 口径：开放给 Bearer 但强制 confirm=完整 fqdn 二次确认');
 
   /* ── F. 反向对照 ── */
   const broken = css.split('.ak-ops-grid').join('.ak-ops-none');

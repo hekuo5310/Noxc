@@ -348,6 +348,9 @@ jobs:
         run: npx tsx scripts/z93-design-and-ops-regression.ts
       - name: 域名工作台真组件浏览器实拍
         run: python3 scripts/z93-design-and-ops-render.py
+      # Z.94：开放 API「可以改的就改」能力面（node:sqlite 真跑，须留在 Node 24 段）
+      - name: 开放 API 能力面回归
+        run: npx tsx scripts/z94-open-api-capabilities-regression.ts
 
 
       # Z.68：feok 后台门户三视口实拍（1440 桌面 / 1180 iPad / 390 手机）
