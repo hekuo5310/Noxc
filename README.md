@@ -5582,3 +5582,20 @@ liquid-glass 40、nodeloc-skin 56、tech-visual 79 全绿；CI（三视口 Chrom
 补发成功、别人订单不能补发、静态断言 + 3 条反向对照），挂进 CI 的 Node 24 段；
 energy 354 / stuck 22 / nl-flat 45 / points-retired 42 / energy-pay 44 / domain-manage 28 /
 health-check 1177 / d1-read-phase3 28 全绿，CI success。
+
+#### Z.77 · 多套外观风格（个人资料页切换）+ 默认「柔和」（2026-12-19）
+
+反馈：「太暗了」「做多種風格」「個人資料調」。
+
+- 皮肤层（glisseSkinCss）全部颜色改成主题变量（`--fur-*`，并把 `--zx-*` / `--lgs-*` / feok 导航层
+  `--bg/--ink/--y-*` 也指向主题变量）；默认换成**柔和**：底 `#15171c`、面 `#20232a`、
+  文字 `#eceef3`、次要 `#aab0bc`、淡字 `#848b98`（比原 FurryDNS 近黑整体亮一档，
+  没签到时图标/次要文字不再发黑）。
+- 另四套按 `html[data-theme-style="…"]` 覆盖：**深邃**（`#06080b` 近黑高对比）、
+  **石墨**（`#23262c` 中灰）、**极地 Nord**（`#2e3440`）、**摩卡 Catppuccin Mocha**（`#181825`），
+  feok 导航层 `--y-*` 三元组各配一份。
+- 入口 `main.tsx` 首屏前读 `localStorage['noxc-ui-style']` 写 `data-theme-style`（默认 soft，防闪）。
+- 个人资料页（Profile.tsx）新增「外观风格」卡：五张预览卡（预览条 + 名称 + 说明 + 选中勾），
+  点击立即生效并记在本机。
+- 回归：`z77-ui-styles-regression.ts` 21 项（含 3 条反向对照）挂进 CI；z72 34、liquid-glass 40、
+  nodeloc-skin 56、tech-visual 79、z76 52、home-i18n 17 全绿。

@@ -147,6 +147,16 @@ try {
   }
 } catch { /* 注入失败时保持既有玻璃材质，功能不受影响 */ }
 
+/* Z.77 · 外观风格（柔和 / 深邃 / 石墨 / 极地 / 摩卡）：在首屏渲染前就把上次选的
+   风格写到 <html data-theme-style>，避免先黑一下再变；个人资料页可切换。 */
+try {
+  const saved = localStorage.getItem('noxc-ui-style') || 'soft';
+  const known = ['soft', 'deep', 'graphite', 'nord', 'mocha'];
+  document.documentElement.dataset.themeStyle = known.includes(saved) ? saved : 'soft';
+} catch {
+  document.documentElement.dataset.themeStyle = 'soft';
+}
+
 /* ── 动效默认关闭 ───────────────────────────────────────────────────────
    社区反馈「网站太卡、动画效果太多」：上一轮只删了 Miku 切页过渡，历史层
    仍常驻花瓣 / 猫爪 / 柔光呼吸 / 圆点 pulse 与几十条 hover 过渡。这里在入口

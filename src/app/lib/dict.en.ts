@@ -1359,4 +1359,11 @@ export const EXTRA_DICT: Record<string, string> = {
   '输入要充值的 NL 数量，跳转 NodeLoc 官方收银台付款；服务端确认到账后自动存入余额（1 NL = 1 余额）。':
     'Enter the NL amount; you will be sent to the NodeLoc checkout. The balance is credited once the server confirms payment (1 NL = 1 balance).',
   '充值 NL 到本站余额，域名下单时可直接用余额支付。': 'Top up NL into your site balance and pay for domains directly from it.',
+  /* Z.77 · 外观风格 */
+  '外观风格': 'Appearance',
+  '选择界面配色风格，立即生效并记在这台设备上。': 'Pick a colour style. It applies immediately and is remembered on this device.',
+  '柔和': 'Soft', '低对比，默认': 'Low contrast · default',
+  '深邃': 'Deep', '近黑底，对比更高': 'Near black · higher contrast',
+  '石墨': 'Graphite', '中灰底': 'Mid-grey base',
+  '极地': 'Nord', '摩卡': 'Mocha',
 };

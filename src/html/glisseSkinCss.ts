@@ -23,7 +23,7 @@ export const glisseSkinCss = String.raw`
 /* ───────────────────────── 0 · 底色与背景光 ───────────────────────── */
 html[data-theme="dark"],
 html body {
-  background-color: #0a0b0d !important;
+  background-color: var(--fur-bg) !important;
 }
 /* 极光层不再漂：只留顶部一团极淡的品牌蓝光晕（furrydns 的 .fbx-bg 同款） */
 #gl-aurora { opacity: 1 !important; }
@@ -37,24 +37,30 @@ html body {
 #gl-aurora > i:nth-child(3),
 #gl-aurora > i:nth-child(4) { display: none !important; }
 
-/* ───────────────────────── 1 · 令牌 ───────────────────────── */
+/* ───────────────────────── 1 · 令牌（默认 = 柔和 soft） ─────────────────────────
+   Z.77：站长反馈「太暗了 做多種風格 個人資料調」+ 用户反馈签到图标太暗。
+   把原来写死的 FurryDNS 近黑配色改成主题变量：默认「柔和」（比之前亮一档），
+   另外四套「深邃 / 石墨 / 极地(Nord) / 摩卡(Catppuccin Mocha)」在文末按
+   html[data-theme-style="…"] 覆盖；个人资料页可选风格，存 localStorage。 */
+html[data-theme="dark"],
 html[data-theme="dark"] body,
 html body {
-  --fur-bg: #0a0b0d;
-  --fur-surface: #111316;
-  --fur-surface-2: #1a1d21;
-  --fur-surface-3: #22262b;
-  --fur-line: #22262b;
-  --fur-line-strong: #2a2e35;
-  --fur-text: #ededed;
-  --fur-muted: #9aa0a8;
-  --fur-faint: #6b7179;
-  --fur-accent: #a8c7fa;
-  --fur-accent-soft: rgba(168, 199, 250, .12);
-  --fur-on-accent: #06102b;
-  --fur-ok: #3ee6b4;
+  --fur-bg: #15171c;
+  --fur-bg-2: #1b1e24;
+  --fur-surface: #20232a;
+  --fur-surface-2: #2a2e37;
+  --fur-surface-3: #333842;
+  --fur-line: #333842;
+  --fur-line-strong: #434a57;
+  --fur-text: #eceef3;
+  --fur-muted: #aab0bc;
+  --fur-faint: #848b98;
+  --fur-accent: #9fc2ff;
+  --fur-accent-soft: rgba(159, 194, 255, .14);
+  --fur-on-accent: #0b1a33;
+  --fur-ok: #4fe3b8;
   --fur-warn: #f2c14e;
-  --fur-danger: #ff5a52;
+  --fur-danger: #ff6a62;
   --fur-r-sm: 8px;
   --fur-r: 16px;
   --fur-r-lg: 20px;
@@ -67,6 +73,16 @@ html body {
   --gl-r-pill: 9999px;
   --gl-sh: none;
   --gl-rim: none;
+  --gl-edge: var(--fur-line);
+
+  /* 旧令牌层跟随主题 */
+  --zx-paper: var(--fur-surface);
+  --zx-paper-2: var(--fur-bg);
+  --zx-ink: var(--fur-text);
+  --zx-body: var(--fur-muted);
+  --zx-muted: var(--fur-faint);
+  --zx-hair: var(--fur-line);
+  --zx-blue: var(--fur-accent);
 
   /* 让 Z.39 液态玻璃层的令牌整体「实体化」：渐变归零、光带归零、投影归零 */
   --lgs-fill: none;
@@ -75,13 +91,28 @@ html body {
   --lgs-sheen: none;
   --lgs-blur: none;
   --lgs-blur-nav: none;
-  --lgs-edge: #22262b;
-  --lgs-edge-2: #22262b;
+  --lgs-edge: var(--fur-line);
+  --lgs-edge-2: var(--fur-line);
   --lgs-rim: none;
   --lgs-sh: none;
   --lgs-sh-hover: none;
-  --lgs-ink: #ededed;
-  --lgs-row-hover: #1a1d21;
+  --lgs-ink: var(--fur-text);
+  --lgs-row-hover: var(--fur-surface-2);
+}
+
+/* feok 导航层 / 控制台门户的 --y-* 三元组与 --bg/--ink 等也跟随主题 */
+html body .feok-nav-stage,
+html body .feok-nav-layer,
+html body .feok-stage {
+  --bg: var(--fur-bg);
+  --surface: var(--fur-surface);
+  --raised: var(--fur-surface-2);
+  --line: var(--fur-line);
+  --line-strong: var(--fur-line-strong);
+  --ink: var(--fur-text);
+  --muted: var(--fur-muted);
+  --faint: var(--fur-faint);
+  --accent: var(--fur-accent);
 }
 
 /* ───────────────────────── 2 · 卡片 / 面板：实色 + 1px 线 ───────────────────────── */
@@ -126,7 +157,7 @@ html body .card:hover {
 html body .sidebar,
 html body .side-in,
 html body .side-dock {
-  background-color: #0c0e11 !important;
+  background-color: var(--fur-bg-2) !important;
   background-image: none !important;
   border-right: 1px solid var(--fur-line) !important;
   box-shadow: none !important;
@@ -140,7 +171,7 @@ html body .site-nav,
 html body .rv-head,
 html body .rv-head-in,
 html body .st-nav {
-  background-color: #0c0e11 !important;
+  background-color: var(--fur-bg-2) !important;
   background-image: none !important;
   border: 0 !important;
   border-bottom: 1px solid var(--fur-line) !important;
@@ -209,7 +240,7 @@ html body .ak-btn {
 html body .btn:hover,
 html body .ws-ghost:hover {
   background-color: var(--fur-surface-2) !important;
-  border-color: #363b44 !important;
+  border-color: var(--fur-line-strong) !important;
   color: var(--fur-text) !important;
 }
 html body .btn.primary,
@@ -361,11 +392,11 @@ html body .tablewrap #list td.right .btn {
   border-radius: var(--fur-r-sm) !important;
 }
 html body .tablewrap #list td.right .btn::after { content: " →"; }
-html body .tablewrap #list td.right .btn:hover { background: transparent !important; color: #d6e5ff !important; }
+html body .tablewrap #list td.right .btn:hover { background: transparent !important; color: var(--fur-text) !important; }
 html body ::selection { background: rgba(168, 199, 250, .30); color: #fff; }
 html body ::-webkit-scrollbar { width: 10px; height: 10px; }
 html body ::-webkit-scrollbar-thumb {
-  background: #2a2e35;
+  background: var(--fur-line-strong);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -410,7 +441,7 @@ html body .feok-nav-content[data-workspace] .quick .q-ico {
   box-shadow: none !important;
 }
 html body .feok-nav-content[data-workspace] .td-crumbbar {
-  background: #0c0e11 !important;
+  background: var(--fur-bg-2) !important;
   border-bottom: 1px solid var(--fur-line) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -529,7 +560,7 @@ html body .feok-admin-stage .gl-admin-ghost {
   box-shadow: none;
   transition: background-color .15s ease, border-color .15s ease;
 }
-html body .feok-admin-stage .gl-admin-ghost:hover { background: var(--fur-surface-2); border-color: #363b44; color: var(--fur-text); }
+html body .feok-admin-stage .gl-admin-ghost:hover { background: var(--fur-surface-2); border-color: var(--fur-line-strong); color: var(--fur-text); }
 html body .feok-admin-stage #stats { margin: 0 0 22px !important; }
 
 html body .feok-admin-stage .gl-admin-panel {
@@ -653,17 +684,17 @@ body:has(.main-foot) .site-foot { display: none !important; }
 
 /* ───────── 13 · 侧栏彻底对齐 yunamo（Z.74） ─────────
    参照 zip 里 yunamo/console/dashboard.html 的 .drawer-side：
-     · 256px 宽、#111316 底、右侧 1px 线；56px 品牌栏下压 1px 线
-     · 分组标题是「等宽 11px 大写 .08em」的淡字 #6b7179（不是大号粗体）
-     · 条目 14px #9aa0a8、圆角 6、悬停 / 选中都是 #1a1d21 底 + #ededed 字；
+     · 256px 宽、var(--fur-surface) 底、右侧 1px 线；56px 品牌栏下压 1px 线
+     · 分组标题是「等宽 11px 大写 .08em」的淡字 var(--fur-faint)（不是大号粗体）
+     · 条目 14px var(--fur-muted)、圆角 6、悬停 / 选中都是 var(--fur-surface-2) 底 + var(--fur-text) 字；
        选中只把图标点亮成强调色 —— 没有左侧蓝条、没有蓝色高亮块
      · 底部用户区 border-top + 32px 圆头像 + 14px 名 + 12px 淡邮箱 + 退出小按钮 */
 html body .feok-nav-layer .desktop-sidebar:not([data-compact="true"]) {
   width: 256px !important;
 }
 html body .feok-nav-layer .desktop-sidebar {
-  background: #111316 !important;
-  border-right: 1px solid #22262b !important;
+  background: var(--fur-surface) !important;
+  border-right: 1px solid var(--fur-line) !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -671,14 +702,14 @@ html body .feok-nav-layer .desktop-sidebar {
 html body .feok-nav-layer .sidebar-top {
   min-height: 56px !important;
   padding: 0 10px 0 20px !important;
-  border-bottom: 1px solid #22262b !important;
+  border-bottom: 1px solid var(--fur-line) !important;
   background: transparent !important;
 }
 html body .feok-nav-layer .sidebar-top .brand {
   font-size: 17px !important;
   letter-spacing: -.02em !important;
   gap: 10px !important;
-  color: #ededed !important;
+  color: var(--fur-text) !important;
 }
 html body .feok-nav-layer .sidebar-top .brand img {
   width: 26px !important;
@@ -689,13 +720,13 @@ html body .feok-nav-layer .sidebar-top .brand img {
 html body .feok-nav-layer .sidebar-top .icon-button {
   min-width: 32px !important;
   min-height: 32px !important;
-  color: #6b7179 !important;
+  color: var(--fur-faint) !important;
   border-radius: 6px !important;
   background: transparent !important;
 }
 html body .feok-nav-layer .sidebar-top .icon-button:hover {
-  background: #1a1d21 !important;
-  color: #ededed !important;
+  background: var(--fur-surface-2) !important;
+  color: var(--fur-text) !important;
 }
 
 html body .feok-nav-layer .sidebar-menu {
@@ -709,7 +740,7 @@ html body .feok-nav-layer .sidebar-menu .sheet-heading {
   font-weight: 500 !important;
   letter-spacing: .08em !important;
   text-transform: uppercase !important;
-  color: #6b7179 !important;
+  color: var(--fur-faint) !important;
   line-height: 16px !important;
 }
 /* 组与组之间 24px（yunamo 的 space-y-6）；首个分组标题不压上留白 */
@@ -725,7 +756,7 @@ html body .feok-nav-layer .sidebar-menu .sheet-link {
   gap: 12px !important;
   border-radius: 6px !important;
   background: transparent !important;
-  color: #9aa0a8 !important;
+  color: var(--fur-muted) !important;
   font-family: var(--fur-sans) !important;
   font-size: 14px !important;
   font-weight: 400 !important;
@@ -738,23 +769,23 @@ html body .feok-nav-layer .sidebar-menu .sheet-link + .sheet-link {
 html body .feok-nav-layer .sidebar-menu .sheet-link svg {
   width: 16px !important;
   height: 16px !important;
-  color: #6b7179 !important;
+  color: var(--fur-faint) !important;
   stroke-width: 1.5 !important;
 }
 html body .feok-nav-layer .sidebar-menu .sheet-link:hover {
-  background: #1a1d21 !important;
-  color: #ededed !important;
+  background: var(--fur-surface-2) !important;
+  color: var(--fur-text) !important;
 }
 html body .feok-nav-layer .sidebar-menu .sheet-link:hover svg {
-  color: #9aa0a8 !important;
+  color: var(--fur-muted) !important;
 }
 html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current] {
-  background: #1a1d21 !important;
-  color: #ededed !important;
+  background: var(--fur-surface-2) !important;
+  color: var(--fur-text) !important;
   font-weight: 500 !important;
 }
 html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current] svg {
-  color: #a8c7fa !important;
+  color: var(--fur-accent) !important;
 }
 html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current]::before {
   display: none !important;
@@ -763,7 +794,7 @@ html body .feok-nav-layer .sidebar-menu .sheet-link[aria-current]::before {
 
 html body .feok-nav-layer .sidebar-bottom {
   padding: 12px !important;
-  border-top: 1px solid #22262b !important;
+  border-top: 1px solid var(--fur-line) !important;
   background: transparent !important;
 }
 html body .feok-nav-layer .sidebar-tools {
@@ -774,15 +805,15 @@ html body .feok-nav-layer .sidebar-tools .language-button {
   padding-inline: 8px !important;
   gap: 8px !important;
   border-radius: 6px !important;
-  color: #9aa0a8 !important;
+  color: var(--fur-muted) !important;
   font-family: var(--fur-mono) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
   background: transparent !important;
 }
 html body .feok-nav-layer .sidebar-tools .language-button:hover {
-  background: #1a1d21 !important;
-  color: #ededed !important;
+  background: var(--fur-surface-2) !important;
+  color: var(--fur-text) !important;
 }
 html body .feok-nav-layer .sidebar-user {
   margin-top: 6px !important;
@@ -793,26 +824,26 @@ html body .feok-nav-layer .sidebar-user {
   transition: background-color .15s ease;
 }
 html body .feok-nav-layer .sidebar-user:hover {
-  background: #1a1d21 !important;
+  background: var(--fur-surface-2) !important;
 }
 html body .feok-nav-layer .sidebar-user .sheet-avatar {
   width: 32px !important;
   height: 32px !important;
   border-radius: 50% !important;
-  border: 1px solid #22262b !important;
-  background: #1a1d21 !important;
+  border: 1px solid var(--fur-line) !important;
+  background: var(--fur-surface-2) !important;
   flex: none !important;
   object-fit: cover;
 }
 html body .feok-nav-layer .sidebar-user .sheet-who strong {
   font-size: 14px !important;
   font-weight: 500 !important;
-  color: #ededed !important;
+  color: var(--fur-text) !important;
   line-height: 18px !important;
 }
 html body .feok-nav-layer .sidebar-user .sheet-who small {
   font-size: 12px !important;
-  color: #6b7179 !important;
+  color: var(--fur-faint) !important;
   line-height: 16px !important;
 }
 html body .feok-nav-layer .sidebar-user .sheet-logout {
@@ -821,12 +852,12 @@ html body .feok-nav-layer .sidebar-user .sheet-logout {
   padding: 0 !important;
   border-radius: 6px !important;
   background: transparent !important;
-  color: #6b7179 !important;
+  color: var(--fur-faint) !important;
   flex: none !important;
 }
 html body .feok-nav-layer .sidebar-user .sheet-logout:hover {
-  background: #22262b !important;
-  color: #ff5a52 !important;
+  background: var(--fur-line) !important;
+  color: var(--fur-danger) !important;
 }
 html body .feok-nav-layer .sidebar-user .sheet-logout svg {
   width: 16px !important;
@@ -840,22 +871,22 @@ html body .feok-nav-layer .mobile-sheet .sheet-heading {
   font-weight: 500 !important;
   letter-spacing: .08em !important;
   text-transform: uppercase !important;
-  color: #6b7179 !important;
+  color: var(--fur-faint) !important;
 }
 html body .feok-nav-layer .mobile-sheet .sheet-link {
   min-height: 42px !important;
   border-radius: 6px !important;
-  color: #9aa0a8 !important;
+  color: var(--fur-muted) !important;
   font-size: 15px !important;
   font-weight: 400 !important;
 }
 html body .feok-nav-layer .mobile-sheet .sheet-link:hover,
 html body .feok-nav-layer .mobile-sheet .sheet-link[aria-current] {
-  background: #1a1d21 !important;
-  color: #ededed !important;
+  background: var(--fur-surface-2) !important;
+  color: var(--fur-text) !important;
 }
 html body .feok-nav-layer .mobile-sheet .sheet-link[aria-current] svg {
-  color: #a8c7fa !important;
+  color: var(--fur-accent) !important;
 }
 
 /* ───────── 14 · 后台结构整理（Z.75） ─────────
@@ -952,5 +983,130 @@ html body .feok-admin-stage .portal .view-heading h1 {
   letter-spacing: .08em !important;
   text-transform: uppercase !important;
   color: var(--fur-faint) !important;
+}
+
+/* ───────────────────────── 16 · 多套风格（Z.77） ─────────────────────────
+   默认 = 柔和（上方令牌）。其余四套只覆盖变量；feok 导航层的 --y-* 三元组
+   用 rgb() 形式单独配一份，保证侧栏 / 门户 / 旧层全部跟着变。 */
+html[data-theme-style="deep"], html[data-theme-style="deep"] body {
+  --fur-bg: #06080b; --fur-bg-2: #0b0e13; --fur-surface: #0f1218; --fur-surface-2: #181c24;
+  --fur-surface-3: #1f242e; --fur-line: #1c212a; --fur-line-strong: #2b3340;
+  --fur-text: #f4f6fa; --fur-muted: #a7b0bf; --fur-faint: #7f8899;
+  --fur-accent: #8fb8ff; --fur-accent-soft: rgba(143, 184, 255, .14); --fur-on-accent: #061226;
+}
+html[data-theme-style="graphite"], html[data-theme-style="graphite"] body {
+  --fur-bg: #23262c; --fur-bg-2: #292c33; --fur-surface: #2f333b; --fur-surface-2: #3a3f49;
+  --fur-surface-3: #444a56; --fur-line: #414752; --fur-line-strong: #525a68;
+  --fur-text: #f0f2f5; --fur-muted: #b8bec9; --fur-faint: #9098a6;
+  --fur-accent: #a6c8ff; --fur-accent-soft: rgba(166, 200, 255, .16); --fur-on-accent: #0a1a33;
+}
+html[data-theme-style="nord"], html[data-theme-style="nord"] body {
+  --fur-bg: #2e3440; --fur-bg-2: #333a47; --fur-surface: #3b4252; --fur-surface-2: #434c5e;
+  --fur-surface-3: #4c566a; --fur-line: #434c5e; --fur-line-strong: #4c566a;
+  --fur-text: #eceff4; --fur-muted: #d8dee9; --fur-faint: #9aa4b8;
+  --fur-accent: #88c0d0; --fur-accent-soft: rgba(136, 192, 208, .18); --fur-on-accent: #10222a;
+  --fur-ok: #a3be8c; --fur-warn: #ebcb8b; --fur-danger: #bf616a;
+}
+html[data-theme-style="mocha"], html[data-theme-style="mocha"] body {
+  --fur-bg: #181825; --fur-bg-2: #1b1b29; --fur-surface: #1e1e2e; --fur-surface-2: #2a2a3c;
+  --fur-surface-3: #313244; --fur-line: #313244; --fur-line-strong: #45475a;
+  --fur-text: #cdd6f4; --fur-muted: #a6adc8; --fur-faint: #8388a6;
+  --fur-accent: #89b4fa; --fur-accent-soft: rgba(137, 180, 250, .16); --fur-on-accent: #111527;
+  --fur-ok: #a6e3a1; --fur-warn: #f9e2af; --fur-danger: #f38ba8;
+}
+/* 控制台门户（feok 导航层的 rgb 三元组）也按主题给一份 */
+html[data-theme-style="soft"] body .feok-nav-stage,
+html[data-theme-style="soft"] body .feok-nav-layer,
+html[data-theme-style="soft"] body .feok-stage,
+html:not([data-theme-style]) body .feok-nav-stage,
+html:not([data-theme-style]) body .feok-nav-layer,
+html:not([data-theme-style]) body .feok-stage {
+  --y-bg: 21 23 28; --y-surface: 32 35 42; --y-surface-2: 42 46 55; --y-line: 51 56 66;
+  --y-line-strong: 67 74 87; --y-text: 236 238 243; --y-muted: 170 176 188; --y-faint: 132 139 152;
+  --y-mint: 159 194 255; --y-mint-hover: 190 214 255; --y-mint-text: 159 194 255; --y-on-mint: 11 26 51;
+  --y-mint-deep: 60 100 180; --y-node: 159 194 255; --y-dot: 159 194 255;
+}
+html[data-theme-style="deep"] body .feok-nav-stage,
+html[data-theme-style="deep"] body .feok-nav-layer,
+html[data-theme-style="deep"] body .feok-stage {
+  --y-bg: 6 8 11; --y-surface: 15 18 24; --y-surface-2: 24 28 36; --y-line: 28 33 42;
+  --y-line-strong: 43 51 64; --y-text: 244 246 250; --y-muted: 167 176 191; --y-faint: 127 136 153;
+  --y-mint: 143 184 255; --y-mint-hover: 178 206 255; --y-mint-text: 143 184 255; --y-on-mint: 6 18 38;
+  --y-mint-deep: 48 90 170; --y-node: 143 184 255; --y-dot: 143 184 255;
+}
+html[data-theme-style="graphite"] body .feok-nav-stage,
+html[data-theme-style="graphite"] body .feok-nav-layer,
+html[data-theme-style="graphite"] body .feok-stage {
+  --y-bg: 35 38 44; --y-surface: 47 51 59; --y-surface-2: 58 63 73; --y-line: 65 71 82;
+  --y-line-strong: 82 90 104; --y-text: 240 242 245; --y-muted: 184 190 201; --y-faint: 144 152 166;
+  --y-mint: 166 200 255; --y-mint-hover: 196 218 255; --y-mint-text: 166 200 255; --y-on-mint: 10 26 51;
+  --y-mint-deep: 70 110 190; --y-node: 166 200 255; --y-dot: 166 200 255;
+}
+html[data-theme-style="nord"] body .feok-nav-stage,
+html[data-theme-style="nord"] body .feok-nav-layer,
+html[data-theme-style="nord"] body .feok-stage {
+  --y-bg: 46 52 64; --y-surface: 59 66 82; --y-surface-2: 67 76 94; --y-line: 67 76 94;
+  --y-line-strong: 76 86 106; --y-text: 236 239 244; --y-muted: 216 222 233; --y-faint: 154 164 184;
+  --y-mint: 136 192 208; --y-mint-hover: 163 212 224; --y-mint-text: 136 192 208; --y-on-mint: 16 34 42;
+  --y-mint-deep: 46 128 150; --y-node: 136 192 208; --y-dot: 136 192 208;
+}
+html[data-theme-style="mocha"] body .feok-nav-stage,
+html[data-theme-style="mocha"] body .feok-nav-layer,
+html[data-theme-style="mocha"] body .feok-stage {
+  --y-bg: 24 24 37; --y-surface: 30 30 46; --y-surface-2: 42 42 60; --y-line: 49 50 68;
+  --y-line-strong: 69 71 90; --y-text: 205 214 244; --y-muted: 166 173 200; --y-faint: 131 136 166;
+  --y-mint: 137 180 250; --y-mint-hover: 170 202 255; --y-mint-text: 137 180 250; --y-on-mint: 17 21 39;
+  --y-mint-deep: 60 100 180; --y-node: 137 180 250; --y-dot: 137 180 250;
+}
+
+/* ── 个人资料页：外观风格选择卡（参考反馈图那种 2 行预览 + 名称 + 说明 + 勾） ── */
+html body .ui-style-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+html body .ui-style-opt {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  border-radius: var(--fur-r);
+  border: 1px solid var(--fur-line);
+  background: var(--fur-surface);
+  color: var(--fur-text);
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+html body .ui-style-opt:hover { border-color: var(--fur-line-strong); background: var(--fur-surface-2); }
+html body .ui-style-opt.on { border-color: var(--fur-accent); box-shadow: 0 0 0 1px var(--fur-accent); }
+html body .us-preview {
+  display: block;
+  border-radius: 10px;
+  padding: 12px 10px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  margin-bottom: 10px;
+}
+html body .us-line { display: block; height: 5px; width: 62%; border-radius: 4px; }
+html body .us-line.short { width: 78%; margin-top: 5px; margin-bottom: 8px; }
+html body .us-dots { display: flex; gap: 6px; align-items: center; }
+html body .us-dots i { display: block; width: 18px; height: 8px; border-radius: 999px; }
+html body .us-dots i:last-child { width: 8px; height: 8px; border-radius: 50%; }
+html body .us-name { display: block; font-size: 14px; font-weight: 600; color: var(--fur-text); }
+html body .us-desc { display: block; margin-top: 2px; font-size: 12px; color: var(--fur-faint); }
+html body .us-check {
+  position: absolute;
+  right: 10px;
+  bottom: 14px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fur-ok);
+  color: #06140f;
+  font-size: 12px;
+  font-weight: 700;
 }
 `;

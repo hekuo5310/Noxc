@@ -1,6 +1,57 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { mountProfile } from '../legacy/profile';
 import { refreshRuntime, cleanupPage, navigate } from '../lib/runtime';
+
+
+/* Z.77 · 外观风格（个人资料页切换）：默认柔和，另四套见 glisseSkinCss 第 16 段。
+   选完立刻写 <html data-theme-style> 并记到 localStorage（入口 main.tsx 首屏前读）。 */
+const UI_STYLES = [
+  { id: 'soft', name: '柔和', desc: '低对比，默认', bg: '#15171c', raised: '#2a2e37', line: '#434a57', dot: '#9fc2ff' },
+  { id: 'deep', name: '深邃', desc: '近黑底，对比更高', bg: '#06080b', raised: '#181c24', line: '#2b3340', dot: '#8fb8ff' },
+  { id: 'graphite', name: '石墨', desc: '中灰底', bg: '#23262c', raised: '#3a3f49', line: '#525a68', dot: '#a6c8ff' },
+  { id: 'nord', name: '极地', desc: 'Nord', bg: '#2e3440', raised: '#434c5e', line: '#4c566a', dot: '#88c0d0' },
+  { id: 'mocha', name: '摩卡', desc: 'Catppuccin Mocha', bg: '#181825', raised: '#2a2a3c', line: '#45475a', dot: '#89b4fa' },
+];
+
+function ThemePicker() {
+  const [cur, setCur] = useState<string>(() => {
+    try { return document.documentElement.dataset.themeStyle || 'soft'; } catch { return 'soft'; }
+  });
+  const pick = (id: string) => {
+    document.documentElement.dataset.themeStyle = id;
+    try { localStorage.setItem('noxc-ui-style', id); } catch { /* 忽略 */ }
+    setCur(id);
+  };
+  return (
+    <div className="card ui-style-card">
+      <h2>外观风格</h2>
+      <div className="hint">选择界面配色风格，立即生效并记在这台设备上。</div>
+      <div className="ui-style-grid" role="group" aria-label="外观风格">
+        {UI_STYLES.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={`ui-style-opt${cur === s.id ? ' on' : ''}`}
+            aria-pressed={cur === s.id}
+            onClick={() => pick(s.id)}
+          >
+            <span className="us-preview" style={{ background: s.bg }}>
+              <span className="us-line" style={{ background: '#e6e8ee' }} />
+              <span className="us-line short" style={{ background: s.line }} />
+              <span className="us-dots">
+                <i style={{ background: s.raised }} />
+                <i style={{ background: s.dot }} />
+              </span>
+            </span>
+            <span className="us-name">{s.name}</span>
+            <span className="us-desc">{s.desc}</span>
+            {cur === s.id && <span className="us-check" aria-hidden="true">✓</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** Profile —— 由 profile.html 迁移，页面结构与交互逻辑 100% 保留 */
 export default function ProfilePage() {
@@ -57,6 +108,7 @@ export default function ProfilePage() {
       
           {/* 右：资料编辑 + 安全设置 */}
           <div className="profile-main">
+            <ThemePicker />
             <div className="card">
               <h2>基本资料</h2>
               <div className="field">
