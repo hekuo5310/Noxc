@@ -497,9 +497,15 @@ html body .alert.danger, html body .alert.err, html body .a-red { background: va
 
 /* ───────────────────────── 9 · 工作区（电脑 / iPad）专项 ───────────────────────── */
 html body .feok-nav-content[data-workspace] .td-crumbbar {
-  background: transparent;
-  border: 0;
-  padding: 0;
+  position: static !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 0 14px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html body .feok-nav-content[data-workspace] .td-crumb {
   font-family: var(--fur-mono);
@@ -601,7 +607,7 @@ html body .feok-nav-content[data-workspace] .quick {
   box-shadow: var(--fur-sh) !important;
 }
 html body .feok-nav-content[data-workspace] .quick:hover { border-color: var(--fur-line-strong) !important; background: var(--fur-surface-2) !important; }
-html body .feok-nav-content[data-workspace] .quick::after { top: 16px !important; right: 18px !important; color: var(--fur-faint) !important; font-size: 15px !important; }
+html body .feok-nav-content[data-workspace] .quick::after { content: none !important; display: none !important; }
 html body .feok-nav-content[data-workspace] .quick .q-ico {
   width: 36px !important; height: 36px !important;
   border-radius: var(--fur-r-ctl) !important;
