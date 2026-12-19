@@ -1059,54 +1059,63 @@ html[data-theme-style="mocha"] body .feok-stage {
   --y-mint-deep: 60 100 180; --y-node: 137 180 250; --y-dot: 137 180 250;
 }
 
-/* ── 个人资料页：外观风格选择卡（参考反馈图那种 2 行预览 + 名称 + 说明 + 勾） ── */
+/* ── 个人资料页：外观风格选择卡（参考反馈图那种 2 行预览 + 名称 + 说明 + 勾） ──
+   全局按钮规则（液态玻璃层 html body button:not(…) / M3 形态层）会把这些
+   <button> 压成药丸 + 横向 flex + 灰色渐变底，所以这里逐项 !important 写回。 */
 html body .ui-style-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-  margin-top: 14px;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+  gap: 12px !important;
+  margin-top: 14px !important;
 }
-html body .ui-style-opt {
-  position: relative;
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 10px;
-  border-radius: var(--fur-r);
-  border: 1px solid var(--fur-line);
-  background: var(--fur-surface);
-  color: var(--fur-text);
-  cursor: pointer;
-  transition: border-color .15s ease, background-color .15s ease;
+html body button.ui-style-opt {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  text-align: left !important;
+  white-space: normal !important;
+  padding: 10px !important;
+  border-radius: var(--fur-r) !important;
+  border: 1px solid var(--fur-line) !important;
+  background-color: var(--fur-surface) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--fur-text) !important;
+  font-family: var(--fur-sans) !important;
+  cursor: pointer !important;
+  transition: border-color .15s ease, background-color .15s ease !important;
 }
-html body .ui-style-opt:hover { border-color: var(--fur-line-strong); background: var(--fur-surface-2); }
-html body .ui-style-opt.on { border-color: var(--fur-accent); box-shadow: 0 0 0 1px var(--fur-accent); }
-html body .us-preview {
-  display: block;
-  border-radius: 10px;
-  padding: 12px 10px;
-  border: 1px solid rgba(255, 255, 255, .06);
-  margin-bottom: 10px;
+html body button.ui-style-opt:hover { border-color: var(--fur-line-strong) !important; background-color: var(--fur-surface-2) !important; }
+html body button.ui-style-opt.on { border-color: var(--fur-accent) !important; box-shadow: 0 0 0 1px var(--fur-accent) !important; background-color: var(--fur-surface) !important; }
+html body .ui-style-opt .us-preview {
+  display: block !important;
+  border-radius: 10px !important;
+  padding: 12px 10px !important;
+  border: 1px solid rgba(255, 255, 255, .06) !important;
+  margin-bottom: 10px !important;
 }
-html body .us-line { display: block; height: 5px; width: 62%; border-radius: 4px; }
-html body .us-line.short { width: 78%; margin-top: 5px; margin-bottom: 8px; }
-html body .us-dots { display: flex; gap: 6px; align-items: center; }
-html body .us-dots i { display: block; width: 18px; height: 8px; border-radius: 999px; }
-html body .us-dots i:last-child { width: 8px; height: 8px; border-radius: 50%; }
-html body .us-name { display: block; font-size: 14px; font-weight: 600; color: var(--fur-text); }
-html body .us-desc { display: block; margin-top: 2px; font-size: 12px; color: var(--fur-faint); }
-html body .us-check {
-  position: absolute;
-  right: 10px;
-  bottom: 14px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--fur-ok);
-  color: #06140f;
-  font-size: 12px;
-  font-weight: 700;
+html body .ui-style-opt .us-line { display: block !important; height: 5px !important; width: 62% !important; border-radius: 4px !important; }
+html body .ui-style-opt .us-line.short { width: 78% !important; margin-top: 5px !important; margin-bottom: 8px !important; }
+html body .ui-style-opt .us-dots { display: flex !important; gap: 6px !important; align-items: center !important; }
+html body .ui-style-opt .us-dots i { display: block !important; width: 18px !important; height: 8px !important; border-radius: 999px !important; }
+html body .ui-style-opt .us-dots i:last-child { width: 8px !important; height: 8px !important; border-radius: 50% !important; }
+html body .ui-style-opt .us-name { display: block !important; font-size: 14px !important; font-weight: 600 !important; line-height: 1.3 !important; color: var(--fur-text) !important; }
+html body .ui-style-opt .us-desc { display: block !important; margin-top: 2px !important; font-size: 12px !important; line-height: 1.35 !important; color: var(--fur-faint) !important; }
+html body .ui-style-opt .us-check {
+  position: absolute !important;
+  right: 10px !important;
+  bottom: 12px !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  background: var(--fur-ok) !important;
+  color: #06140f !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
 }
 `;
