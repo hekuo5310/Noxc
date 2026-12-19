@@ -25,7 +25,6 @@ import { desktopWorkspaceCss } from '../html/desktopWorkspaceCss';
 import { forceDarkCss } from '../html/forceDarkCss';
 import { feokMotionCss } from '../html/feokMotionCss';
 import { feokAdminScopedCss } from '../html/feokAdminCss';
-import { glisseSkinCss } from '../html/glisseSkinCss';
 import { mountViewportRuntime } from './lib/viewport';
 
 /* Liquid Glass 按钮材质：在渲染前用同源字符串注入 <style>。
@@ -128,24 +127,12 @@ try {
   document.head.appendChild(adminCss);
 } catch { /* 注入失败时保持既有后台外观，功能不受影响 */ }
 
-/* Z.73 · 皮肤层：按 furrydns（参考 yunamo）的实色深色设计语言重写 —— 深黑底 + 实色面 + 1px 线，
-   删掉 Z.71 的玻璃渐变 / 高光 / 极光漂移。导出名与 id 保留，删掉本段即可整体回滚。 */
-/* Z.71 · （已并入 Z.73）
-   中性灰玻璃 / 大圆角药丸 / 无衬线粗标题 + 四团极光底。整层以覆盖 --lgs-* 令牌
-   与少量形状规则实现，最后加载；删掉本段与 #gl-aurora 即可整体回滚。 */
-try {
-  const glisseStyle = document.createElement('style');
-  glisseStyle.id = 'noxc-glisse-skin';
-  glisseStyle.textContent = glisseSkinCss;
-  document.head.appendChild(glisseStyle);
-  if (document.body && !document.getElementById('gl-aurora')) {
-    const aurora = document.createElement('div');
-    aurora.id = 'gl-aurora';
-    aurora.setAttribute('aria-hidden', 'true');
-    aurora.innerHTML = '<i></i><i></i><i></i><i></i>';
-    document.body.insertBefore(aurora, document.body.firstChild);
-  }
-} catch { /* 注入失败时保持既有玻璃材质，功能不受影响 */ }
+/* Z.85 · 抄 feok.uk：停用自研皮肤层（Z.71 玻璃 → Z.73 实色 → Z.81 v2 → Z.83 M3）。
+   之前这一层最后加载，用全局选择器把首页舞台 / 导航层 / 后台全盖成 M3，
+   把 feok.uk 真源样式（feokScopedCss / feokNavScopedCss / feokAdminScopedCss）
+   压在底下。现在不再注入，feok 真源 CSS 成为最终权威 → 首页 / 侧栏 / 后台
+   回到 feok.uk 本来的样子。工作区内页回落到基础 nodeloc-skin（同为 M3 形态）。
+   glisse 皮肤源文件（src/html 下的 g 开头那个）保留，想回滚把这段注入注回即可。 */
 
 /* Z.77 · 外观风格（柔和 / 深邃 / 石墨 / 极地 / 摩卡）：在首屏渲染前就把上次选的
    风格写到 <html data-theme-style>，避免先黑一下再变；个人资料页可切换。 */

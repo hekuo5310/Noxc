@@ -99,7 +99,9 @@ check(mount.includes('typeof classic.scrollIntoView') && mount.includes("'functi
 check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 11, 'D1 经典控制台 11 个 tab 一行未动');
 check(builder.includes('buildFeokAdminPortal') && count(builder, /data-admin-status=/g) >= 5, 'D2 门户构造器与五张状态卡仍在');
 check(count(builder, /data-admin-metric=/g) === 3, 'D3 三张指标卡仍在');
-check(mainTsx.includes("id = 'noxc-glisse-skin'"), 'D4 样式仍由 glisse 层注入（可整体回滚）');
+/* Z.85 · 抄 feok.uk：glisse 自研皮肤层停用，feok 真源 CSS 成为最终层。 */
+check(!mainTsx.includes("noxc-glisse-skin") && !mainTsx.includes('glisseSkinCss'),
+  'D4 Z.85 已停用 glisse 皮肤层（feok.uk 真源 CSS 为最终层）');
 
 /* ── E. 反向对照：撤掉任一处，断言会真的挂 ── */
 const noKeyword = mount.replace('byStatus && byKw', 'byStatus');

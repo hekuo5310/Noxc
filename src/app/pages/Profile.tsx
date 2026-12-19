@@ -13,6 +13,10 @@ const UI_STYLES = [
   { id: 'mocha', name: '摩卡', desc: 'Catppuccin Mocha', bg: '#181825', raised: '#2a2a3c', line: '#45475a', dot: '#89b4fa' },
 ];
 
+/* Z.85 · 抄 feok.uk：外观改为 feok.uk 固定深色，五套风格的皮肤层已停用，
+   「外观风格」选择卡暂停展示（代码与令牌都保留，恢复注入即可重新启用）。 */
+const UI_STYLE_PICKER_ENABLED = false;
+
 function ThemePicker() {
   const [cur, setCur] = useState<string>(() => {
     try { return document.documentElement.dataset.themeStyle || 'soft'; } catch { return 'soft'; }
@@ -108,7 +112,7 @@ export default function ProfilePage() {
       
           {/* 右：资料编辑 + 安全设置 */}
           <div className="profile-main">
-            <ThemePicker />
+            {UI_STYLE_PICKER_ENABLED ? <ThemePicker /> : null}
             <div className="card">
               <h2>基本资料</h2>
               <div className="field">
