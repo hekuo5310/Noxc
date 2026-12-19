@@ -1,0 +1,211 @@
+/**
+ * Z.78 · Google 登录（由 Clerk 提供）
+ *
+ * 站长：「在原有的基础上添加 验证码登录 Google登录（由 Clerk 提供） GitHub登录
+ * 不用删除 NodeLoc 登录 密码登录」。GitHub / NodeLoc / 密码 / 验证码 已各有入口，
+ * 这里补 Clerk 托管的 Google 登录：
+ *
+ *   浏览器端（Login 页）：
+ *     1) GET /api/auth/clerk/config → { enabled, publishableKey, frontendApi }
+ *     2) 动态加载 Clerk JS：https://{frontendApi}/npm/@clerk/clerk-js@5/dist/clerk.browser.js
+ *        window.Clerk.load({ publishableKey }) 后
+ *        clerk.authenticateWithRedirect({ strategy: 'oauth_google',
+ *          redirectUrl: /login?clerk=callback, redirectUrlComplete: /dashboard })
+ *     3) 回跳 /login?clerk=callback 后 clerk.load() 自动完成回调，
+ *        clerk.session.getToken() 拿到会话 JWT → POST /api/auth/clerk/session
+ *
+ *   服务端（本文件）：
+ *     · GET  /config  公开配置（不含任何密钥）
+ *     · POST /session 验签 Clerk 会话 JWT（RS256，JWKS = https://{frontendApi}/.well-known/jwks.json）
+ *                     → 取 sub + email（JWT 里没有 email 且配了 secret key 时调 Clerk Backend API）
+ *                     → 找/建本地用户 → 建本站会话 Cookie
+ *
+ * 配置（settings 表，后台保存或用 minis/后台接口写入）：
+ *     clerk_enabled=1
+ *     clerk_publishable_key=pk_test_xxx   （Clerk 后台 API Keys）
+ *     clerk_frontend_api=xxx.clerk.accounts.dev
+ *     clerk_secret_key=sk_test_xxx        （可选：JWT 未带 email 时查用户；也用于校验）
+ *
+ * 任何一项没配齐 → /config 返回 enabled:false，登录页不显示 Google 按钮。
+ */
+import { Hono } from 'hono';
+import { ok, fail, now, audit, clientIp, defaultQuotaOf } from '../lib/util.js';
+import { createSession, setSessionCookie } from '../middleware/auth.js';
+import { randomToken } from '../lib/crypto.js';
+import { notifyLoginIp } from '../lib/notify.js';
+import { blockedEmailDomain } from '../lib/emailRule.js';
+
+const app = new Hono();
+
+async function setting(env: any, key: string): Promise<string> {
+  try {
+    const row: any = await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(key).first();
+    return String(row?.value ?? '').trim();
+  } catch { return ''; }
+}
+
+export async function clerkConfig(env: any) {
+  const [enabledRaw, pk, apiRaw, sk] = await Promise.all([
+    setting(env, 'clerk_enabled'),
+    setting(env, 'clerk_publishable_key'),
+    setting(env, 'clerk_frontend_api'),
+    setting(env, 'clerk_secret_key'),
+  ]);
+  const frontendApi = apiRaw.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  const usable = enabledRaw === '1' && !!pk && !!frontendApi;
+  return {
+    enabled: usable,
+    publishableKey: usable ? pk : '',
+    frontendApi: usable ? frontendApi : '',
+    secretKey: sk,
+    secretReady: !!sk,
+  };
+}
+
+/* ---------------- 最小 JWT(RS256) 验签（WebCrypto，无第三方依赖） ---------------- */
+
+function b64uToBytes(s: string): Uint8Array {
+  const pad = s.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(pad + '='.repeat((4 - (pad.length % 4)) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function b64uJson(s: string): any {
+  try { return JSON.parse(new TextDecoder().decode(b64uToBytes(s))); } catch { return null; }
+}
+
+export async function verifyClerkJwt(token: string, frontendApi: string):
+  Promise<{ ok: boolean; claims?: any; reason?: string }> {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 3) return { ok: false, reason: '令牌格式不正确' };
+  const [h, p, sig] = parts;
+  const header = b64uJson(h);
+  const claims = b64uJson(p);
+  if (!header || !claims) return { ok: false, reason: '令牌无法解析' };
+  if (header.alg !== 'RS256') return { ok: false, reason: '不支持的签名算法' };
+
+  /* 取 Clerk 的 JWKS（Cloudflare Worker 有 fetch + WebCrypto） */
+  let jwk: any = null;
+  try {
+    const res = await fetch(`https://${frontendApi}/.well-known/jwks.json`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) return { ok: false, reason: `JWKS 获取失败（HTTP ${res.status}）` };
+    const data: any = await res.json();
+    const keys: any[] = Array.isArray(data?.keys) ? data.keys : [];
+    jwk = keys.find((k: any) => !header.kid || k.kid === header.kid) || keys[0] || null;
+  } catch (e: any) {
+    return { ok: false, reason: `JWKS 请求失败：${String(e?.message || e).slice(0, 80)}` };
+  }
+  if (!jwk) return { ok: false, reason: 'JWKS 里没有可用公钥' };
+
+  try {
+    const key = await crypto.subtle.importKey(
+      'jwk',
+      { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true },
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify'],
+    );
+    const valid = await crypto.subtle.verify(
+      'RSASSA-PKCS1-v1_5', key, b64uToBytes(sig), new TextEncoder().encode(`${h}.${p}`),
+    );
+    if (!valid) return { ok: false, reason: '令牌签名校验失败' };
+  } catch (e: any) {
+    return { ok: false, reason: `令牌验签异常：${String(e?.message || e).slice(0, 80)}` };
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (claims.exp && Number(claims.exp) < nowSec) return { ok: false, reason: '登录令牌已过期' };
+  if (claims.nbf && Number(claims.nbf) > nowSec + 60) return { ok: false, reason: '登录令牌尚未生效' };
+  const iss = String(claims.iss || '').replace(/\/+$/, '');
+  if (iss && iss !== `https://${frontendApi}`) return { ok: false, reason: '令牌签发方不匹配' };
+  if (!claims.sub) return { ok: false, reason: '令牌缺少用户标识' };
+  return { ok: true, claims };
+}
+
+/* ---------------- 路由 ---------------- */
+
+app.get('/config', async (c) => {
+  const cfg = await clerkConfig(c.env);
+  return ok(c, {
+    enabled: cfg.enabled,
+    publishableKey: cfg.publishableKey,
+    frontendApi: cfg.frontendApi,
+  });
+});
+
+app.post('/session', async (c) => {
+  const cfg = await clerkConfig(c.env);
+  if (!cfg.enabled) return fail(c, '站点尚未启用 Google 登录（Clerk）', 403);
+  const body: any = await c.req.json().catch(() => ({}));
+  const token = String(body?.token || '').trim();
+  if (!token) return fail(c, '缺少登录令牌');
+
+  const v = await verifyClerkJwt(token, cfg.frontendApi);
+  if (!v.ok || !v.claims) return fail(c, v.reason || 'Google 登录校验失败', 401);
+  const claims = v.claims;
+  const sub = String(claims.sub || '');
+
+  /* 邮箱：优先用 JWT 的 email 声明；没有就用 Clerk Backend API 按 sub 查（需要 secret key） */
+  let email = String(claims.email || claims.primary_email || '').trim().toLowerCase();
+  let name = String(claims.name || claims.username || '').trim();
+  if (!email && cfg.secretReady) {
+    try {
+      const r = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(sub)}`, {
+        headers: { Authorization: `Bearer ${cfg.secretKey}`, Accept: 'application/json' },
+      });
+      if (r.ok) {
+        const u: any = await r.json();
+        const mails: any[] = Array.isArray(u?.email_addresses) ? u.email_addresses : [];
+        const primary = mails.find((m) => String(m?.id) === String(u?.primary_email_address_id)) || mails[0];
+        email = String(primary?.email_address || '').toLowerCase();
+        if (!name) name = [u?.first_name, u?.last_name].filter(Boolean).join(' ').trim() || String(u?.username || '');
+      }
+    } catch { /* 留空走下面报错 */ }
+  }
+  if (!email) {
+    return fail(c, '未能从 Google 账号获取邮箱：请在 Clerk 会话令牌里启用 email 声明，或配置 clerk_secret_key', 400);
+  }
+
+  const env = c.env;
+  const db = env.DB;
+  const ip = clientIp(c);
+  if (ip) {
+    const banned: any = await db.prepare('SELECT reason FROM ip_bans WHERE ip = ?').bind(ip).first().catch(() => null);
+    if (banned) return fail(c, `该网络环境已被封禁：${banned.reason || '违规注册'}`, 403);
+  }
+
+  let user: any = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first().catch(() => null);
+  if (!user) {
+    if (blockedEmailDomain(email)) return fail(c, '该邮箱域名不支持注册（一次性 / 非公开邮箱）', 403);
+    const quota = await defaultQuotaOf(env);
+    try {
+      const res: any = await db.prepare(
+        'INSERT INTO users (email, password_hash, role, status, quota, created_at) VALUES (?,?,?,?,?,?)'
+      ).bind(email, `oauth:disabled:${randomToken(16)}`, 'user', 'active', quota, now()).run();
+      const uid0 = Number(res?.meta?.last_row_id);
+      await db.prepare(
+        'INSERT INTO registrations (user_id, ip, ua, agreed_terms, created_at) VALUES (?,?,?,?,?)'
+      ).bind(uid0, ip, (c.req.header('user-agent') || '').slice(0, 300), 1, now()).run().catch(() => {});
+      await audit(c, uid0, 'user.clerk_register', email, `Clerk sub=${sub} quota=${quota}`);
+      user = await db.prepare('SELECT * FROM users WHERE id = ?').bind(uid0).first();
+    } catch {
+      return fail(c, '创建账号失败，请稍后再试或使用邮箱注册', 500);
+    }
+  }
+  if (!user) return fail(c, '账号不存在');
+  if (user.status === 'banned') return fail(c, `账号已被封禁：${user.ban_reason || '违规使用'}`, 403);
+
+  await db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now(), user.id).run().catch(() => {});
+  const { token: sess, maxAge } = await createSession(c, user.id, true);
+  setSessionCookie(c, sess, maxAge);
+  await audit(c, user.id, 'user.clerk_login', email, `Google（Clerk） sub=${sub}${name ? ` name=${name.slice(0, 40)}` : ''}`);
+  if (ip) {
+    try { c.executionCtx?.waitUntil?.(notifyLoginIp(env, user.id, email, ip)); } catch { /* 忽略 */ }
+  }
+  return ok(c, {
+    user: { id: user.id, email: user.email, role: user.role, status: user.status, quota: user.quota, created_at: user.created_at },
+  });
+});
+
+export default app;

@@ -1209,6 +1209,16 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
               <div class="hint">可选 typhoon / meoy / miku / cloud，逗号分隔，随机抽一张；留空恢复全部。管理员自建域名不经过验证，关闭后全链路放行。</div>
             </div>
             <div class="field">
+              <label>第三方登录 · Google（Clerk）</label>
+              <div><label class="check" style="margin-top:2px"><input type="checkbox" id="sClerkEnabled" ${String(s.clerk_enabled ?? '0') === '1' ? 'checked' : ''}> 登录页显示「使用 Google 登录」</label></div>
+              <div class="grid2" style="margin-top:8px">
+                <div><span class="dim">Clerk Publishable Key</span><input id="sClerkPublishableKey" type="text" autocomplete="off" placeholder="pk_live_… / pk_test_…" value="${esc(s.clerk_publishable_key || '')}"></div>
+                <div><span class="dim">Clerk Frontend API</span><input id="sClerkFrontendApi" type="text" autocomplete="off" placeholder="xxx.clerk.accounts.dev" value="${esc(s.clerk_frontend_api || '')}"></div>
+                <div><span class="dim">Clerk Secret Key（可选）</span><input id="sClerkSecretKey" type="password" autocomplete="new-password" placeholder="${s.clerk_secret_key_set ? '已配置（留空不修改）' : 'sk_live_… / sk_test_…（JWT 无 email 时查用户用）'}"></div>
+              </div>
+              <div class="hint">在 Clerk 控制台 → API Keys 复制上两项；Configure → Social connections 打开 Google。可选：Configure → Sessions → Customize session token 加入 <span class="mono">"email": "{{user.primary_email_address}}"</span> 则不必配 Secret Key。</div>
+            </div>
+            <div class="field">
               <label>第三方登录 · NodeLoc</label>
               <div><label class="check" style="margin-top:2px"><input type="checkbox" id="sNodelocEnabled" ${String(s.nodeloc_enabled ?? '0') === '1' ? 'checked' : ''}> 登录页显示「使用 NodeLoc 登录」</label></div>
               <div class="grid2" style="margin-top:8px">
@@ -1504,6 +1514,10 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             nlFlatPrice: document.getElementById('sNlFlatPrice')?.value ?? '10',
             captchaEnabled: (document.getElementById('sCaptchaEnabled') as HTMLInputElement).checked,
             captchaImages: (document.getElementById('sCaptchaImages') as HTMLInputElement).value,
+            clerkEnabled: (document.getElementById('sClerkEnabled') as HTMLInputElement).checked,
+            clerkPublishableKey: (document.getElementById('sClerkPublishableKey') as HTMLInputElement).value,
+            clerkFrontendApi: (document.getElementById('sClerkFrontendApi') as HTMLInputElement).value,
+            clerkSecretKey: (document.getElementById('sClerkSecretKey') as HTMLInputElement).value,
             nodelocEnabled: (document.getElementById('sNodelocEnabled') as HTMLInputElement).checked,
             ...(d.nodeloc?.fromEnv ? {} : {
               nodelocClientId: document.getElementById('sNodelocClientId').value,

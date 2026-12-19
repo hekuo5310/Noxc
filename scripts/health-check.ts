@@ -1522,9 +1522,12 @@ check(!/verifyPassword\(String\(oldPassword/.test(pwAuth)
    && !/原密码不正确/.test(pwAuth)
    && /needRefresh/.test(pwAuth),
   '后端彻底不要原密码，旧前端明确提示刷新');
-check((pwAuth.match(/!\['register', 'reset'\]\.includes\(/g) || []).length >= 2
+/* Z.78：发码多了一个 login（邮箱验证码登录）；公开校验仍只有 register / reset，
+   仍不放行 password_change / email_change。 */
+check((pwAuth.match(/!\['register', 'reset', 'login'\]\.includes\(/g) || []).length === 1
+   && (pwAuth.match(/!\['register', 'reset'\]\.includes\(/g) || []).length >= 1
    && !/'password_change'\]\.includes/.test(pwAuth),
-  '公开发码 / 公开校验接口白名单都只有 register / reset，未开放改密场景');
+  '公开发码允许 register / reset / login（验证码登录），公开校验仍只有 register / reset，未开放改密场景');
 check(/isOauthInternalEmail\(m\)/.test(pwAuth) && /'local', 'localhost', 'internal', 'test'/.test(pwAuth),
   '占位邮箱与保留 TLD 明确提示先换邮箱，不假装发码');
 check(/openPasswordChangeModal\(\)/.test(pwProfile) && /openPasswordChangeModal\(\)/.test(pwDash)

@@ -34,16 +34,37 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
   const paneReset = document.getElementById('paneReset');
   /* 三个面板：login / reg / reset（忘记密码）。
      重置面板没有顶部 tab，显示时两个 tab 都取消高亮。 */
+  const paneCode = document.getElementById('paneCode');
   function switchTo(which) {
-    const login = which === 'login', reg = which === 'reg', reset = which === 'reset';
+    const login = which === 'login', reg = which === 'reg', reset = which === 'reset', code = which === 'code';
     tabLogin.classList.toggle('active', login);
     tabReg.classList.toggle('active', reg);
     paneLogin.classList.toggle('hidden', !login);
     paneReg.classList.toggle('hidden', !reg);
     if (paneReset) paneReset.classList.toggle('hidden', !reset);
+    if (paneCode) paneCode.classList.toggle('hidden', !code);
   }
   tabLogin.onclick = () => switchTo('login');
   tabReg.onclick = () => switchTo('reg');
+  /* Z.78 · 验证码登录面板切换 + 提交 */
+  const toCode = document.getElementById('toCodeLogin');
+  if (toCode) toCode.onclick = (e) => { e.preventDefault(); switchTo('code'); };
+  const toPass = document.getElementById('toPassLogin');
+  if (toPass) toPass.onclick = (e) => { e.preventDefault(); switchTo('login'); };
+  const btnSendLogin = document.getElementById('btnSendLogin');
+  if (btnSendLogin) btnSendLogin.onclick = () =>
+    sendCode('login', 'cEmail', btnSendLogin as HTMLButtonElement, document.getElementById('cCodeHint'));
+  const btnCodeLogin = document.getElementById('btnCodeLogin');
+  if (btnCodeLogin) btnCodeLogin.onclick = async () => {
+    const email = (document.getElementById('cEmail') as HTMLInputElement).value.trim();
+    const code = (document.getElementById('cCode') as HTMLInputElement).value.trim();
+    if (!email || !code) return toast('请填写邮箱和验证码', 'err');
+    try {
+      const d = await api.post('/api/auth/login/code', { email, code, remember: true });
+      toast('登录成功' + (d?.user?.role === 'admin' ? '，管理员（不限配额）' : ''));
+      setTimeout(() => location.href = '/dashboard', 400);
+    } catch (e: any) { toast(e.message || '验证码登录失败', 'err'); }
+  };
   document.getElementById('navReg').onclick = (e) => { e.preventDefault(); switchTo('reg'); };
   
   document.getElementById('btnLogin').onclick = async () => {
@@ -153,6 +174,68 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
       if (w) w.hidden = false;
     }
   }).catch((e) => console.error("初始化失败", e));
+
+  /* ── Z.78 · Google 登录（Clerk 托管） ────────────────────────────────
+     配置齐了才加载 Clerk JS；点了才拉脚本（不拖慢登录页首屏）。
+     redirectUrl 回到 /login?clerk=callback，clerk.load() 自动完成回调后
+     用 session.getToken() 把会话 JWT 交给本站服务端验签 → 建本站会话。 */
+  const CLERK_JS_VER = '5';
+  let clerkCfg: any = null;
+  function loadClerkJs(frontendApi: string) {
+    return new Promise<void>((resolve, reject) => {
+      if ((window as any).Clerk) return resolve();
+      const sc = document.createElement('script');
+      sc.async = true;
+      sc.crossOrigin = 'anonymous';
+      sc.setAttribute('data-clerk-publishable-key', clerkCfg.publishableKey);
+      sc.src = `https://${frontendApi}/npm/@clerk/clerk-js@${CLERK_JS_VER}/dist/clerk.browser.js`;
+      sc.onload = () => resolve();
+      sc.onerror = () => reject(new Error('Clerk 脚本加载失败'));
+      document.head.appendChild(sc);
+    });
+  }
+  async function startClerkGoogle() {
+    if (!clerkCfg) return;
+    try {
+      toast('正在跳转 Google 登录…');
+      await loadClerkJs(clerkCfg.frontendApi);
+      const Clerk: any = (window as any).Clerk;
+      await Clerk.load({ publishableKey: clerkCfg.publishableKey });
+      await Clerk.authenticateWithRedirect({
+        strategy: 'oauth_google',
+        redirectUrl: location.origin + '/login?clerk=callback',
+        redirectUrlComplete: location.origin + '/dashboard',
+      });
+    } catch (e: any) {
+      toast(e?.message || 'Google 登录发起失败', 'err');
+    }
+  }
+  async function finishClerkCallback() {
+    if (!clerkCfg?.enabled) return;
+    try {
+      await loadClerkJs(clerkCfg.frontendApi);
+      const Clerk: any = (window as any).Clerk;
+      await Clerk.load({ publishableKey: clerkCfg.publishableKey });
+      const sess = Clerk.session;
+      const token = sess ? await sess.getToken() : '';
+      if (!token) { toast('Google 登录未完成，请重试', 'err'); return; }
+      await api.post('/api/auth/clerk/session', { token });
+      toast('Google 登录成功');
+      setTimeout(() => location.href = '/dashboard', 300);
+    } catch (e: any) {
+      toast(e?.message || 'Google 登录校验失败', 'err');
+    }
+  }
+  api.get('/api/auth/clerk/config').then((c: any) => {
+    clerkCfg = c || null;
+    if (c && c.enabled) {
+      const w = document.getElementById('clerkWrap');
+      if (w) w.hidden = false;
+      const b = document.getElementById('btnGoogle');
+      if (b) b.onclick = (e) => { e.preventDefault(); void startClerkGoogle(); };
+      if (/[?&]clerk=callback/.test(location.search)) void finishClerkCallback();
+    }
+  }).catch(() => {});
 
   /* NodeLoc 授权回跳的错误码：只带状态、不带任何用户资料或令牌。
      文案走前端词典，英文模式不会中英夹生。 */

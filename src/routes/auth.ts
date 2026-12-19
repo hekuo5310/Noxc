@@ -185,6 +185,40 @@ app.post('/login', async (c) => {
   return ok(c, { user: publicUser(user) });
 });
 
+/* Z.78 · 邮箱验证码登录（与密码登录并列，不替代密码登录）：
+   校验通过即建会话，逻辑与 /login 的会话段一致。 */
+app.post('/login/code', async (c) => {
+  const { email, code, remember } = await c.req.json().catch(() => ({}));
+  const mail = String(email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(mail)) return fail(c, '请填写有效的邮箱地址');
+  if (!String(code || '').trim()) return fail(c, '请填写验证码');
+  const ip = clientIp(c);
+  if (ip) {
+    const banned = await c.env.DB.prepare('SELECT reason FROM ip_bans WHERE ip = ?').bind(ip).first();
+    if (banned) return fail(c, `该网络环境已被封禁：${banned.reason || '违规注册'}`, 403);
+  }
+  const user = await c.env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(mail).first();
+  if (!user) return fail(c, '验证码不正确或已过期');
+  if (user.status === 'banned') return fail(c, `账号已被封禁：${user.ban_reason || '违规使用'}`, 403);
+  const v = await checkCode(c.env, mail, 'login', String(code).trim());
+  if (!v.ok) return fail(c, v.reason || '验证码不正确', 400);
+
+  await c.env.DB.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now(), user.id).run();
+  if (ip) {
+    const reg = await c.env.DB.prepare('SELECT id FROM registrations WHERE user_id = ?').bind(user.id).first();
+    if (!reg) {
+      await c.env.DB.prepare(
+        'INSERT INTO registrations (user_id, ip, ua, agreed_terms, created_at) VALUES (?,?,?,?,?)'
+      ).bind(user.id, ip, (c.req.header('user-agent') || '').slice(0, 300), 1, now()).run();
+    }
+  }
+  const { token, maxAge } = await createSession(c, user.id, remember !== false);
+  setSessionCookie(c, token, maxAge);
+  await audit(c, user.id, 'user.login_code', mail, remember === false ? '验证码登录（1 天）' : '验证码登录（90 天）');
+  if (ip) c.executionCtx?.waitUntil?.(notifyLoginIp(c.env, user.id, mail, ip));
+  return ok(c, { user: publicUser(user) });
+});
+
 // 登出
 app.post('/logout', async (c) => {
   const u = c.get('user');
@@ -308,7 +342,7 @@ app.post('/verify/send', async (c) => {
   const { email, scene } = await c.req.json().catch(() => ({}));
   const mail = String(email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(mail)) return fail(c, '请填写有效的邮箱地址');
-  if (!['register', 'reset'].includes(String(scene))) return fail(c, '场景不合法');
+  if (!['register', 'reset', 'login'].includes(String(scene))) return fail(c, '场景不合法');
 
   const cfg = await mailConfig(c.env);
   if (!mailEnabled(cfg)) {
@@ -332,7 +366,8 @@ app.post('/verify/send', async (c) => {
   // 注册场景：邮箱不能已注册；重置场景：邮箱必须已注册
   const exist = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(mail).first();
   if (scene === 'register' && exist) return fail(c, '该邮箱已注册');
-  if (scene === 'reset' && !exist) return fail(c, '该邮箱未注册');
+  /* Z.78 · 验证码登录：只有已注册邮箱才发码（未注册给同一句话，避免暴露注册状态） */
+  if ((scene === 'reset' || scene === 'login') && !exist) return fail(c, '该邮箱未注册，请先注册');
 
   // 简单节流：60 秒内不重复发送
   const recent = await c.env.DB.prepare(

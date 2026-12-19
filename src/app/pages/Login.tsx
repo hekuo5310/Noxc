@@ -100,7 +100,25 @@ export default function LoginPage() {
             </div>
 
             <button className="btn primary block" id="btnLogin">登录账户</button>
+            <div className="row" style={{margin: "10px 0 0", justifyContent: "flex-end"}}>
+              <a href="#" id="toCodeLogin" style={{fontSize: "12px"}}>改用邮箱验证码登录 →</a>
+            </div>
 
+            {/* Z.78 · Google 登录（Clerk 托管）：站点配置了 Clerk 才显示，由控制器绑点击 */}
+            <div className="td-oauth-wrap" id="clerkWrap" hidden>
+              <div className="td-oauth-sep">OR</div>
+              <a className="td-oauth-btn" id="btnGoogle" href="#">
+                <span className="td-oauth-mark">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.09 3.57-5.16 3.57-8.81Z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.92l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24Z"/>
+                    <path fill="#FBBC05" d="M5.29 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.29a12 12 0 0 0 0 10.76l4-3.1Z"/>
+                    <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.59 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.62l4 3.1C6.23 6.88 8.88 4.77 12 4.77Z"/>
+                  </svg>
+                </span>
+                <span>使用 Google 登录</span>
+              </a>
+            </div>
             {/* 第三方登录：后端开启且凭据齐备时才由控制器去掉 hidden，
                 用 <a> 整页跳转，保证无 JS 也能发起授权、且能触发跳页过渡。
                 href 必须是 https 绝对地址（NodeLoc 只接受 HTTPS 回调）；
@@ -124,6 +142,28 @@ export default function LoginPage() {
                 </span>
                 <span>使用 GitHub 登录</span>
               </a>
+            </div>
+          </div>
+
+          {/* Z.78 · 邮箱验证码登录（免密码，与密码登录并列） */}
+          <div id="paneCode" className="hidden">
+            <h2 className="auth-title">验证码登录</h2>
+            <p className="auth-sub">用注册邮箱收取 6 位验证码，免密码登录</p>
+            <div className="field">
+              <label>邮箱</label>
+              <input id="cEmail" type="email" placeholder="yourname@gmail.com" autocomplete="username" />
+            </div>
+            <div className="field">
+              <label>验证码</label>
+              <div className="row" style={{gap: "8px", alignItems: "center"}}>
+                <input id="cCode" inputMode="numeric" maxLength={6} placeholder="6 位验证码" style={{flex: "1", minWidth: "0"}} />
+                <button type="button" className="btn" id="btnSendLogin">获取验证码</button>
+              </div>
+              <div className="hint" id="cCodeHint"></div>
+            </div>
+            <button className="btn primary block" id="btnCodeLogin">登录账户</button>
+            <div className="row" style={{margin: "12px 0 0"}}>
+              <a href="#" id="toPassLogin" style={{fontSize: "12px"}}>← 改用密码登录</a>
             </div>
           </div>
 

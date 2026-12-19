@@ -66,7 +66,7 @@ html body {
   --fur-r-lg: 20px;
   --fur-r-pill: 9999px;
   --fur-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
-  --fur-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --fur-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   --gl-r-card: 16px;
   --gl-r-tile: 16px;
   --gl-r-ctl: 8px;
@@ -1127,4 +1127,45 @@ html body .ui-style-opt .us-check {
   font-weight: 700 !important;
   line-height: 1 !important;
 }
+
+/* ───────────────────────── 17 · 字体：英文 Inter / 中文 Noto Sans（Z.78） ─────────────────────────
+   站长：「中文全面采用 Noto Sans 英文采用 Inter」。西文（含数字）命中 Inter 的字形，
+   中文回落到 Noto Sans SC；等宽语义（.mono/.fqdn/code/pre/kbd/samp）保持等宽字体。 */
+html body :not(code):not(pre):not(kbd):not(samp):not(.mono):not(.fqdn) {
+  font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif !important;
+}
+html body .mono,
+html body .mono *,
+html body .fqdn,
+html body code,
+html body pre,
+html body kbd,
+html body samp {
+  font-family: var(--fur-mono) !important;
+}
+
+/* ───────────────────────── 18 · 后台可见性修复（Z.78） ─────────────────────────
+   截图反馈：经典控制台的标签文字几乎看不见（深蓝字压深底）；「平台数据」与
+   「平台概览」的三张数卡重复显示同一组数字（用户 / 域名 / DNS 记录）。 */
+html body .feok-admin-stage .gl-admin-panel .tabs .tab,
+html body .feok-admin-stage .gl-admin-panel .tabs button.tab {
+  color: var(--fur-muted) !important;
+  background: transparent !important;
+  border-radius: 8px !important;
+  padding: 8px 14px !important;
+  font-weight: 500 !important;
+}
+html body .feok-admin-stage .gl-admin-panel .tabs .tab:hover {
+  color: var(--fur-text) !important;
+  background: var(--fur-surface-2) !important;
+}
+html body .feok-admin-stage .gl-admin-panel .tabs .tab.active,
+html body .feok-admin-stage .gl-admin-panel .tabs .tab.on {
+  color: var(--fur-text) !important;
+  background: var(--fur-surface-2) !important;
+  font-weight: 600 !important;
+}
+/* 平台概览的 3 张数卡与「平台数据」重复：隐藏数卡及其标题，只留「管理模块」瓦片 */
+html body .feok-admin-stage .portal .admin-metrics { display: none !important; }
+html body .feok-admin-stage .portal .view-heading { display: none !important; }
 `;
