@@ -463,8 +463,15 @@ check([...schemaEps].every((k) => eps[k]), `schema 引用的 ${schemaEps.size} �
 /* Z.78：网页专属的两种登录接口 —— 原生 App 有自己的登录页（密码），
    不消费这两个契约：
      · /api/auth/clerk/session：要浏览器里的 Clerk JS 拿到会话 JWT 才能验签；
-     · /api/auth/login/code  ：网页登录页的「邮箱验证码登录」面板专用。 */
-const webOnlyWrites = new Set(['/api/tickets/upload', '/api/auth/clerk/session', '/api/auth/login/code']);
+     · /api/auth/login/code  ：网页登录页的「邮箱验证码登录」面板专用。
+   Z.89：个人资料 → 绑定 Google（Clerk）的两个写接口，同样是网页专属：
+     · /api/auth/clerk/bind   ：必须先由浏览器 Clerk JS 发起 oauth_google 拿到 JWT；
+     · /api/auth/clerk/unbind ：网页个人资料页的「解除绑定」按钮。
+   App 契约是 JSON schema 渲染器，承载不了浏览器侧 OAuth 会话换取。 */
+const webOnlyWrites = new Set([
+  '/api/tickets/upload', '/api/auth/clerk/session', '/api/auth/login/code',
+  '/api/auth/clerk/bind', '/api/auth/clerk/unbind',
+]);
 for (const wp of webOnlyWrites) {
   check(!!realRoutes[wp], `Web 专属端点 ${wp} 确实存在（豁免不是写错路径）`);
 }
@@ -472,6 +479,10 @@ const clerkSrcForExempt = read('src/routes/clerk.ts');
 const loginPageSrcForExempt = read('src/app/pages/Login.tsx');
 check(clerkSrcForExempt.includes('verifyClerkJwt') && read('src/app/legacy/index.ts').includes('clerk.browser.js'),
   'Web 专属端点确为浏览器 Clerk JS 会话换取（App 无法承载）');
+check(clerkSrcForExempt.includes("app.post('/bind'") && clerkSrcForExempt.includes("app.post('/unbind'")
+  && read('src/app/legacy/profile.ts').includes("api.post('/api/auth/clerk/bind'")
+  && read('src/app/lib/clerkClient.ts').includes("CLERK_JS_VER = '6'"),
+  'Z.89 绑定端点确为个人资料页经浏览器 Clerk Core 3 换取 JWT（App 无法承载）');
 check(loginPageSrcForExempt.includes('btnCodeLogin') && read('src/routes/auth.ts').includes("app.post('/login/code'"),
   'Web 专属端点确为网页登录页的邮箱验证码登录面板');
 const ticketUploadSrc = read('src/routes/tickets.ts');
