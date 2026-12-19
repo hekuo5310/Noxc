@@ -402,6 +402,11 @@ jobs:
         run: npx tsx scripts/z87-pfs-portal-skin-regression.ts
       - name: PFS 门户文字按钮外框浏览器实拍
         run: python3 scripts/z87-pfs-portal-render.py
+      # Z.88：Google（Clerk）登录升 Core 3，修「Clerk 版本已过时」拦截
+      - name: Clerk Core 3 登录回归
+        run: npx tsx scripts/z88-clerk-core3-regression.ts
+      - name: Clerk 登录链路浏览器实拍
+        run: python3 scripts/z88-clerk-core3-render.py
 
       # 构建 React 前端（产物 dist/client，由 wrangler [assets] 托管）
       # 日志端点有时被网络策略挡住，失败时把关键行同时发成 annotation 方便排查

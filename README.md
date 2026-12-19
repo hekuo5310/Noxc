@@ -5785,3 +5785,35 @@ home-i18n 17、z64 43、z69 26、feok-admin-portal 40、z76 52 全绿；CI succe
   用 `buildFeokFront()` / `buildFeokNav()` / `buildFeokAdminPortal()` 真实产物在
   390 / 768 / 1024 / 1440 四视口真跑 Chromium，逐页检查文字（无 undefined/截断/<12px）、
   按钮（尺寸/文字/可点/对比度）、外框（溢出/圆角/细线/渐变/投影）、零 JS 错误。
+
+#### Z.88 · 修复 Google（Clerk）登录：Core 2 → Core 3 / ClerkJS 6（2026-12-19）
+
+站长实拍登录页报错：「此應用程式使用的 Clerk 版本已過時，因此目前無法登入…請將 Clerk SDK
+升級至最新版本…Core 3 升級指南…Reference: AMylOI3xM」，同时按钮停在「正在跳转 Google 登录…」。
+
+**根因**（Clerk 官方 "Require a minimum ClerkJS version" 文档）：对 2026-11-12 之后创建的
+实例，该保护默认开启、最低版本 **6.42.3**；Core 2 SDK 加载的是 ClerkJS 5，发起 sign-in
+时会被 Frontend API 直接拦下并渲染那张繁中错误卡。Z.78/Z.84 用的是
+`https://{fapi}/npm/@clerk/clerk-js@5/dist/clerk.browser.js`，正好命中。
+
+**修复**（`src/app/legacy/index.ts` 的 Clerk 段整体重写，保留 /config、/session 契约）：
+- 按官方 **script mode** 升到 Core 3：并行注入 `@clerk/clerk-js@6/dist/clerk.browser.js`
+  （主版本线自动取最新 6.x）+ `@clerk/ui@1/dist/ui.browser.js`（UI 构造器）；
+  SDK 脚本仍带 `data-clerk-publishable-key`，`window.Clerk` 由 bundle 设置为实例。
+- FAPI host 由 **Publishable Key 派生**（`atob(pk.split('_')[2]).slice(0,-1)`），
+  后台填写的 Frontend API 只作兜底；`src/routes/clerk.ts` 同步导出
+  `frontendApiFromKey()`、/config 返回 `frontendApiFromKey`、验签 host 与前端同源。
+- `Clerk.load({ ui, routerPush: noop, routerReplace: noop })`：no-op router 避免
+  `handleRedirectCallback → setActive` 自己导航走，让回跳页能稳稳拿到 session
+  （Core 3 的 "Sign-in did not finish" 场景）；手动回跳兜底改成 options 签名。
+- OAuth 入口优先 Core 3 的 `clerk.signIn.authenticateWithRedirect`，兼容
+  `client.signIn` 与旧顶层入口；`clerkErr()` 归一化 Core 3 的
+  `{ errors: [{ longMessage }] }`，并对 outdated / Core 3 / minimum version
+  给出指向 Clerk 控制台 Protections 的中文可操作提示，不再显示英文原卡。
+- 加载后校验 `Clerk.version < 6.42.3` 时给出明确中文诊断与强清缓存指引。
+
+**验证**：`z88-clerk-core3-regression.ts` 28 项静态断言（含 3 条反向对照）；
+`z88-clerk-core3-render.py` 把登录控制器用 `stripTypeScriptTypes` 转成浏览器 JS，
+在真实 Chromium 里真跑 5 个场景：正常发起（脚本 URL / key / load opts / no-op router /
+oauth 参数）、回跳完成（getToken → POST /session → toast → 安排跳 dashboard）、
+旧版本诊断、FAPI 版本保护拦截、后台 host 填错仍按 pk 派生。

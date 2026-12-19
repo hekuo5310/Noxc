@@ -203,37 +203,93 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     }
   }).catch((e) => console.error("初始化失败", e));
 
-  /* ── Z.78 · Google 登录（Clerk 托管） ────────────────────────────────
-     配置齐了才加载 Clerk JS；点了才拉脚本（不拖慢登录页首屏）。
-     redirectUrl 回到 /login?clerk=callback，clerk.load() 自动完成回调后
-     用 session.getToken() 把会话 JWT 交给本站服务端验签 → 建本站会话。 */
-  const CLERK_JS_VER = '5';
+  /* ── Z.88 · Google 登录（Clerk Core 3 / ClerkJS 6） ───────────────────
+     Z.78 加载 @clerk/clerk-js@5（Core 2）。Clerk 对 2026-11-12 之后创建的实例
+     默认开启「Require a minimum ClerkJS version」（最低 6.42.3），Core 2 的
+     ClerkJS 5 发起 sign-in 会被 FAPI 直接拦下，页面弹出「此應用程式使用的
+     Clerk 版本已過時…請將 Clerk SDK 升級…Core 3 升級指南」的繁中错误卡。
+     这里按官方 script mode 升到 Core 3：
+       · https://{fapi}/npm/@clerk/clerk-js@6/dist/clerk.browser.js（主版本线自动取最新 6.x）
+         + https://{fapi}/npm/@clerk/ui@1/dist/ui.browser.js（定义 UI 构造器）
+       · data-clerk-publishable-key 让 bundle 拿到 key，bundle 设置 window.Clerk 为实例
+       · clerk.load({ ui, routerPush: noop, routerReplace: noop })：no-op router 防止
+         load() 内的 handleRedirectCallback → setActive 自己导航走，否则回跳页在
+         session 激活前就被卸载（Core 3 的 "Sign-in did not finish" 场景）
+       · Core 3 的 OAuth 入口是 clerk.signIn.authenticateWithRedirect；兼容
+         client.signIn 与顶层 authenticateWithRedirect 两种旧入口
+     FAPI host 优先由 Publishable Key 派生（官方口径），后台填的值只作兜底。 */
+  const CLERK_JS_VER = '6';
+  const CLERK_UI_VER = '1';
+  const CLERK_JS_MIN = '6.42.3';
   let clerkCfg: any = null;
-  function loadClerkJs(frontendApi: string) {
+  let clerkLoad: Promise<any> | null = null;
+
+  /* pk_test_<base64("xxx.clerk.accounts.dev$")> → xxx.clerk.accounts.dev */
+  function clerkDomainFromKey(pk: string): string {
+    try {
+      const host = atob(String(pk || '').split('_')[2] || '').slice(0, -1).trim();
+      return /^[a-z0-9.-]+$/i.test(host) && host.includes('.') ? host : '';
+    } catch { return ''; }
+  }
+  function verCmp(a: string, b: string): number {
+    const x = String(a).split('.').map((n) => parseInt(n, 10) || 0);
+    const y = String(b).split('.').map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); }
+    return 0;
+  }
+  /* Core 3 的错误是 { errors: [{ longMessage, message, code }] }，不能只取 e.message */
+  function clerkErr(e: any): string {
+    const list = e?.errors || (Array.isArray(e?.clerkError?.errors) ? e.clerkError.errors : null);
+    const first = Array.isArray(list) ? list[0] : null;
+    const msg = String((first && (first.longMessage || first.message)) || e?.message || '');
+    /* 本站自己的中文诊断（版本号具体、指引具体）原样保留，别被通用文案盖掉 */
+    if (/版本过旧|版本保护拦截/.test(msg)) return msg;
+    if (/outdated|core.?3|core-3|minimum clerkjs|minimum.*version|deprecated/i.test(msg)) {
+      return 'Clerk 版本保护拦截了本次登录：本站已升级 Core 3（ClerkJS 6）。若仍出现，请在 Clerk 控制台 → Protections 把「Require a minimum ClerkJS version」降到站点实际版本或临时关闭，并强清 CDN 缓存';
+    }
+    return msg || 'Google 登录发起失败';
+  }
+  function injectScript(src: string, pk?: string): Promise<void> {
     return new Promise<void>((resolve, reject) => {
-      if ((window as any).Clerk) return resolve();
       const sc = document.createElement('script');
       sc.async = true;
       sc.crossOrigin = 'anonymous';
-      sc.setAttribute('data-clerk-publishable-key', clerkCfg.publishableKey);
-      sc.src = `https://${frontendApi}/npm/@clerk/clerk-js@${CLERK_JS_VER}/dist/clerk.browser.js`;
+      if (pk) sc.setAttribute('data-clerk-publishable-key', pk);
+      sc.src = src;
       sc.onload = () => resolve();
       sc.onerror = () => reject(new Error('Clerk 脚本加载失败，请检查 Frontend API 是否填对'));
       document.head.appendChild(sc);
     });
   }
-  /* Z.84 · Clerk v5 的浏览器脚本带 data-clerk-publishable-key 时会自动 load；
-     这里再显式 await load()（已 load 过时立即 resolve），并兼容两种 OAuth 入口：
-     Clerk.authenticateWithRedirect(opts) 或 Clerk.client.signIn.authenticateWithRedirect(opts)。 */
   async function ensureClerk() {
     if (!clerkCfg || !clerkCfg.enabled) throw new Error('站点尚未启用 Google 登录（Clerk）');
-    await loadClerkJs(clerkCfg.frontendApi);
-    const C: any = (window as any).Clerk;
-    if (!C) throw new Error('Clerk 脚本未就绪（被拦截或版本不对）');
-    try { if (typeof C.load === 'function') await C.load(); } catch (e: any) {
-      if (!C.loaded) throw new Error('Clerk 初始化失败：' + (e?.message || e));
-    }
-    return C;
+    if (clerkLoad) return clerkLoad;
+    clerkLoad = (async () => {
+      const pk: string = clerkCfg.publishableKey;
+      const derived = clerkDomainFromKey(pk);
+      const host = derived || clerkCfg.frontendApiFromKey || clerkCfg.frontendApi;
+      if (derived && clerkCfg.frontendApi && derived !== clerkCfg.frontendApi) {
+        console.warn('[Clerk] 后台 Frontend API 与 Publishable Key 派生域名不一致，按 Publishable Key 使用：' + derived);
+      }
+      const base = `https://${host}/npm/`;
+      await Promise.all([
+        (window as any).Clerk ? Promise.resolve()
+          : injectScript(`${base}@clerk/clerk-js@${CLERK_JS_VER}/dist/clerk.browser.js`, pk),
+        (window as any).__internal_ClerkUICtor ? Promise.resolve()
+          : injectScript(`${base}@clerk/ui@${CLERK_UI_VER}/dist/ui.browser.js`),
+      ]);
+      const C: any = (window as any).Clerk;
+      if (!C) throw new Error('Clerk 脚本未就绪（被拦截或版本不对）');
+      const opts: any = { routerPush: () => {}, routerReplace: () => {} };
+      if ((window as any).__internal_ClerkUICtor) opts.ui = { ClerkUI: (window as any).__internal_ClerkUICtor };
+      if (typeof C.load === 'function') await C.load(opts);
+      const v = String(C.version || '');
+      if (v && verCmp(v, CLERK_JS_MIN) < 0) {
+        throw new Error(`Clerk SDK 版本过旧（${v} < ${CLERK_JS_MIN}）：请强清 CDN 缓存，或在 Clerk 控制台 → Protections 降低「Require a minimum ClerkJS version」`);
+      }
+      return C;
+    })().catch((e) => { clerkLoad = null; throw e; });
+    return clerkLoad;
   }
   async function startClerkGoogle() {
     if (!clerkCfg?.enabled) return;
@@ -245,22 +301,23 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
         redirectUrl: location.origin + '/login?clerk=callback',
         redirectUrlComplete: location.origin + '/dashboard',
       };
-      const signIn = C.client && C.client.signIn;
-      const fn = (typeof C.authenticateWithRedirect === 'function' && C.authenticateWithRedirect.bind(C))
-        || (signIn && typeof signIn.authenticateWithRedirect === 'function' && signIn.authenticateWithRedirect.bind(signIn));
+      const signIn = C.signIn || (C.client && C.client.signIn);
+      const fn = (signIn && typeof signIn.authenticateWithRedirect === 'function' && signIn.authenticateWithRedirect.bind(signIn))
+        || (typeof C.authenticateWithRedirect === 'function' && C.authenticateWithRedirect.bind(C));
       if (!fn) throw new Error('当前 Clerk SDK 不提供 OAuth 跳转，请确认 Clerk 控制台已开启 Google 登录');
       await fn(opts);
     } catch (e: any) {
-      toast(e?.message || 'Google 登录发起失败', 'err');
+      toast(clerkErr(e), 'err');
     }
   }
   async function finishClerkCallback() {
     if (!clerkCfg?.enabled) return;
     try {
       const C = await ensureClerk();
-      /* v5 在 load() 里自动处理 __clerk_status 回调；个别版本需手动 handleRedirectCallback */
+      /* load() 自动处理 __clerk_status；个别版本需手动 handleRedirectCallback。
+         no-op router 已让 SDK 不会自己导航，这里能稳稳拿到 session。 */
       if (!C.session && typeof C.handleRedirectCallback === 'function') {
-        try { await C.handleRedirectCallback(() => {}, () => {}); } catch { /* 已处理过 */ }
+        try { await C.handleRedirectCallback({ redirectUrl: location.origin + '/dashboard' }); } catch { /* 已处理过 */ }
       }
       const sess = C.session || (C.client && C.client.session);
       const token = sess && typeof sess.getToken === 'function' ? await sess.getToken() : '';
@@ -272,7 +329,7 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
       toast('Google 登录成功');
       setTimeout(() => location.href = '/dashboard', 300);
     } catch (e: any) {
-      toast(e?.message || 'Google 登录校验失败', 'err');
+      toast(clerkErr(e) || 'Google 登录校验失败', 'err');
     }
   }
   api.get('/api/auth/clerk/config').then((c: any) => {

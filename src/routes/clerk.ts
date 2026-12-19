@@ -7,9 +7,11 @@
  *
  *   浏览器端（Login 页）：
  *     1) GET /api/auth/clerk/config → { enabled, publishableKey, frontendApi }
- *     2) 动态加载 Clerk JS：https://{frontendApi}/npm/@clerk/clerk-js@5/dist/clerk.browser.js
- *        window.Clerk.load({ publishableKey }) 后
- *        clerk.authenticateWithRedirect({ strategy: 'oauth_google',
+ *     2) 动态加载 Clerk JS（Z.88 起 Core 3 / ClerkJS 6）：
+ *        https://{frontendApi}/npm/@clerk/clerk-js@6/dist/clerk.browser.js
+ *        + https://{frontendApi}/npm/@clerk/ui@1/dist/ui.browser.js
+ *        window.Clerk.load({ ui, routerPush: noop, routerReplace: noop }) 后
+ *        clerk.signIn.authenticateWithRedirect({ strategy: 'oauth_google',
  *          redirectUrl: /login?clerk=callback, redirectUrlComplete: /dashboard })
  *     3) 回跳 /login?clerk=callback 后 clerk.load() 自动完成回调，
  *        clerk.session.getToken() 拿到会话 JWT → POST /api/auth/clerk/session
@@ -44,6 +46,17 @@ async function setting(env: any, key: string): Promise<string> {
   } catch { return ''; }
 }
 
+/* pk_test_<base64("xxx.clerk.accounts.dev$")> → xxx.clerk.accounts.dev
+   官方 script mode 的口径：host 由 Publishable Key 派生，后台填的只作兜底。
+   这样即使后台把 Frontend API 填错（最常见是复制了 https:// 前缀或漏了 .dev），
+   登录按钮也不会加载到错误的域名下。 */
+export function frontendApiFromKey(pk: string): string {
+  try {
+    const host = atob(String(pk || '').split('_')[2] || '').slice(0, -1).trim();
+    return /^[a-z0-9.-]+$/i.test(host) && host.includes('.') ? host : '';
+  } catch { return ''; }
+}
+
 export async function clerkConfig(env: any) {
   const [enabledRaw, pk, apiRaw, sk] = await Promise.all([
     setting(env, 'clerk_enabled'),
@@ -51,12 +64,14 @@ export async function clerkConfig(env: any) {
     setting(env, 'clerk_frontend_api'),
     setting(env, 'clerk_secret_key'),
   ]);
+  const fromKey = frontendApiFromKey(pk);
   const frontendApi = apiRaw.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-  const usable = enabledRaw === '1' && !!pk && !!frontendApi;
+  const usable = enabledRaw === '1' && !!pk && !!(fromKey || frontendApi);
   return {
     enabled: usable,
     publishableKey: usable ? pk : '',
-    frontendApi: usable ? frontendApi : '',
+    frontendApi: usable ? (frontendApi || fromKey) : '',
+    frontendApiFromKey: usable ? fromKey : '',
     secretKey: sk,
     secretReady: !!sk,
   };
@@ -131,6 +146,7 @@ app.get('/config', async (c) => {
     enabled: cfg.enabled,
     publishableKey: cfg.publishableKey,
     frontendApi: cfg.frontendApi,
+    frontendApiFromKey: cfg.frontendApiFromKey,
   });
 });
 
@@ -141,7 +157,8 @@ app.post('/session', async (c) => {
   const token = String(body?.token || '').trim();
   if (!token) return fail(c, '缺少登录令牌');
 
-  const v = await verifyClerkJwt(token, cfg.frontendApi);
+  /* 与前端加载脚本、JWKS 取公钥、iss 校验统一到同一个 host（pk 派生优先） */
+  const v = await verifyClerkJwt(token, cfg.frontendApiFromKey || cfg.frontendApi);
   if (!v.ok || !v.claims) return fail(c, v.reason || 'Google 登录校验失败', 401);
   const claims = v.claims;
   const sub = String(claims.sub || '');
