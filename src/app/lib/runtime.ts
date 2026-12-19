@@ -1658,11 +1658,16 @@ export async function mountShell(active, opt: {
 
   // 无缓存时才等网络（首次进入 / 硬刷新）
   if (!me || !me.id) {
-    try {
-      const r = await api.get('/api/auth/me');
-      me = (r && r.user) || r || null;   // 接口返回 { success, user }
-      if (me && me.id) writeUserCache(me);
-    } catch { me = null; }
+    /* Z.84 · 首次请求抖动（弱网 / 刚切页）会让 me 变 null 然后把整页踢去 /login ——
+       「按了后台就变成未登录」的主因之一。这里失败重试 1 次再下结论。 */
+    for (let attempt = 0; attempt < 2 && (!me || !me.id); attempt++) {
+      try {
+        const r = await api.get('/api/auth/me');
+        me = (r && r.user) || r || null;   // 接口返回 { success, user }
+        if (me && me.id) writeUserCache(me);
+      } catch { me = null; }
+      if ((!me || !me.id) && attempt === 0) await new Promise((r) => setTimeout(r, 350));
+    }
   }
   if (!me || !me.id) {
     if (!opt.optional) { location.href = '/login'; return; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { mountAdmin } from '../legacy/admin';
-import { refreshRuntime, cleanupPage, navigate } from '../lib/runtime';
+import { refreshRuntime, cleanupPage, navigate, readUserCache, authProbe } from '../lib/runtime';
 import { buildFeokAdminPortal } from '../../html/feokAdminPortalHtml';
 import { mountFeokAdminPortal } from '../lib/adminPortal';
 
@@ -16,6 +16,19 @@ export default function AdminPage() {
        两者用不同 id/class，门户在经典控制台之前，旧 12 tab 功能一行未动。 */
     const unmountPortal = mountFeokAdminPortal(ref.current);
     (async () => {
+      /* Z.84 · 先进后台前确认登录态（带一次重试）：以前 mountShell 拿不到用户时
+         会直接 location.href='/login'，表现为「一进后台就变未登录」。 */
+      let who = readUserCache();
+      if (!who || !who.id) {
+        for (let k = 0; k < 2 && (!who || !who.id); k++) {
+          try { who = await authProbe(); } catch { who = null; }
+        }
+      }
+      if (!who || !who.id) {
+        const w = ref.current?.querySelector('.wrap');
+        if (w) w.innerHTML = '<div class="card"><div class="alert">登录状态已失效，请重新登录。</div><a class="btn primary" href="/login">去登录 →</a></div>';
+        return;
+      }
       try { await mountAdmin(ref.current); } catch (e) { console.error('[admin] 页面初始化失败', e); }
       if (alive) refreshRuntime();
     })();

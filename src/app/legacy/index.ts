@@ -218,22 +218,38 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
       sc.setAttribute('data-clerk-publishable-key', clerkCfg.publishableKey);
       sc.src = `https://${frontendApi}/npm/@clerk/clerk-js@${CLERK_JS_VER}/dist/clerk.browser.js`;
       sc.onload = () => resolve();
-      sc.onerror = () => reject(new Error('Clerk 脚本加载失败'));
+      sc.onerror = () => reject(new Error('Clerk 脚本加载失败，请检查 Frontend API 是否填对'));
       document.head.appendChild(sc);
     });
   }
+  /* Z.84 · Clerk v5 的浏览器脚本带 data-clerk-publishable-key 时会自动 load；
+     这里再显式 await load()（已 load 过时立即 resolve），并兼容两种 OAuth 入口：
+     Clerk.authenticateWithRedirect(opts) 或 Clerk.client.signIn.authenticateWithRedirect(opts)。 */
+  async function ensureClerk() {
+    if (!clerkCfg || !clerkCfg.enabled) throw new Error('站点尚未启用 Google 登录（Clerk）');
+    await loadClerkJs(clerkCfg.frontendApi);
+    const C: any = (window as any).Clerk;
+    if (!C) throw new Error('Clerk 脚本未就绪（被拦截或版本不对）');
+    try { if (typeof C.load === 'function') await C.load(); } catch (e: any) {
+      if (!C.loaded) throw new Error('Clerk 初始化失败：' + (e?.message || e));
+    }
+    return C;
+  }
   async function startClerkGoogle() {
-    if (!clerkCfg) return;
+    if (!clerkCfg?.enabled) return;
     try {
       toast('正在跳转 Google 登录…');
-      await loadClerkJs(clerkCfg.frontendApi);
-      const Clerk: any = (window as any).Clerk;
-      await Clerk.load({ publishableKey: clerkCfg.publishableKey });
-      await Clerk.authenticateWithRedirect({
+      const C = await ensureClerk();
+      const opts = {
         strategy: 'oauth_google',
         redirectUrl: location.origin + '/login?clerk=callback',
         redirectUrlComplete: location.origin + '/dashboard',
-      });
+      };
+      const signIn = C.client && C.client.signIn;
+      const fn = (typeof C.authenticateWithRedirect === 'function' && C.authenticateWithRedirect.bind(C))
+        || (signIn && typeof signIn.authenticateWithRedirect === 'function' && signIn.authenticateWithRedirect.bind(signIn));
+      if (!fn) throw new Error('当前 Clerk SDK 不提供 OAuth 跳转，请确认 Clerk 控制台已开启 Google 登录');
+      await fn(opts);
     } catch (e: any) {
       toast(e?.message || 'Google 登录发起失败', 'err');
     }
@@ -241,12 +257,17 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
   async function finishClerkCallback() {
     if (!clerkCfg?.enabled) return;
     try {
-      await loadClerkJs(clerkCfg.frontendApi);
-      const Clerk: any = (window as any).Clerk;
-      await Clerk.load({ publishableKey: clerkCfg.publishableKey });
-      const sess = Clerk.session;
-      const token = sess ? await sess.getToken() : '';
-      if (!token) { toast('Google 登录未完成，请重试', 'err'); return; }
+      const C = await ensureClerk();
+      /* v5 在 load() 里自动处理 __clerk_status 回调；个别版本需手动 handleRedirectCallback */
+      if (!C.session && typeof C.handleRedirectCallback === 'function') {
+        try { await C.handleRedirectCallback(() => {}, () => {}); } catch { /* 已处理过 */ }
+      }
+      const sess = C.session || (C.client && C.client.session);
+      const token = sess && typeof sess.getToken === 'function' ? await sess.getToken() : '';
+      if (!token) {
+        const st = new URLSearchParams(location.search).get('__clerk_status') || '';
+        throw new Error('Google 登录未完成' + (st ? `（Clerk 返回：${st}）` : '，请重试'));
+      }
       await api.post('/api/auth/clerk/session', { token });
       toast('Google 登录成功');
       setTimeout(() => location.href = '/dashboard', 300);

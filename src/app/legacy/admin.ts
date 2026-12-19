@@ -2485,9 +2485,18 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
     };
   });
   
-  mountShell('admin').then(async (u) => {
+  mountShell('admin', { optional: true }).then(async (u) => {
     applyBranding(await loadBranding());
-    if (u && u.role !== 'admin') {
+    /* Z.84 · 拿不到用户时不再往下跑 load()（那会 401 → 被踢去 /login）；
+       Admin.tsx 已先做过登录态确认，这里只是第二道保险。 */
+    if (!u) {
+      const w = document.querySelector('.wrap');
+      if (w && !w.querySelector('.card .alert')) {
+        w.innerHTML = '<div class="card"><div class="alert">登录状态已失效，请重新登录。</div><a class="btn primary" href="/login">去登录 →</a></div>';
+      }
+      return;
+    }
+    if (u.role !== 'admin') {
       document.querySelector('.wrap').innerHTML =
         '<div class="card"><div class="alert danger">当前账号没有管理员权限。</div><a href="/dashboard">返回我的域名</a></div>';
       return;
