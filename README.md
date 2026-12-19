@@ -5642,3 +5642,17 @@ health-check 1177 / d1-read-phase3 28 全绿，CI success。
   health-check 1178、app-api 136、z72 34、z76 52、z77 21、z78 36 全绿。实机验证：侧栏出现
   「API 控制台」、控制台无「请先登录」提示、用控制台 key 调 `/api/open/v1/domains` 与
   `/api/open/v1/subdomains/:id/records` 均 success。
+
+#### Z.80 · 登录 / 注册的回车键与登录按钮防连点（2026-12-19）
+
+反馈：「你有些键的逻辑有问题 例如登录」。登录页四个面板（密码登录 / 验证码登录 / 注册 /
+重置密码）的输入框都不在 `<form>` 里、按钮是普通 `<button>`，按 **Enter 毫无反应**；
+登录按钮也没有忙态，连点 / 连按会重复发请求。
+
+- `legacy/index.ts`：新增 `bindEnter(ids, btnId)` —— Enter（IME 组字中不触发）触发对应主按钮点击，
+  目标按钮禁用时不拦截；绑定 lEmail/lPass→btnLogin、cEmail/cCode→btnCodeLogin、
+  rEmail/rPass/rCode→btnReg、fEmail/fCode/fPass→btnReset。
+- 登录 / 验证码登录按钮加忙态：请求中 `disabled=true`，失败恢复——连点只发一次。
+- `legacy/register.ts`：注册域名页 `#label` 输入前缀后回车 = 点「提交注册」（按钮被锁定时不强提交，
+  交给自动可用性检查）。
+- 回归：`z80-enter-key-regression.ts` 14 项（含 2 条反向对照）挂 CI；z78 36、z79 14、health-check 1178 全绿。

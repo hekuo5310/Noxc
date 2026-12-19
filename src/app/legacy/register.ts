@@ -717,6 +717,19 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
     }
   };
 
+  /* Z.80 · 输入前缀后按 Enter = 点「提交注册」（走它完整的校验 / 滑块 / 锁定流程） */
+  (function () {
+    var el = document.getElementById('label');
+    if (!el) return;
+    el.addEventListener('keydown', function (e: any) {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      var btn = document.getElementById('btnApply') as HTMLButtonElement | null;
+      if (!btn || btn.disabled) return;     // 被锁 / 未通过校验时交给自动检查，不硬提交
+      e.preventDefault();
+      btn.click();
+    });
+  })();
+
   /* 点击「提交注册」：表单校验 → 需要验证就弹窗 → 验证通过回调才真正提交。
      刷新 / 直接进页面 / 只是走到第三步，都不会挂载验证，也不会弹窗。 */
   document.getElementById('btnApply').onclick = async function(){

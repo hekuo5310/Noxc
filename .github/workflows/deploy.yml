@@ -388,6 +388,9 @@ jobs:
       # Z.79：侧栏 API 控制台入口 + 开放 API DNS 记录 + 登录态缓存修复
       - name: 侧栏/开放API/登录态修复回归
         run: npx tsx scripts/z79-sidebar-api-auth-fix-regression.ts
+      # Z.80：登录/注册回车键 + 登录按钮防连点
+      - name: 回车键与登录防连点回归
+        run: npx tsx scripts/z80-enter-key-regression.ts
 
       # 构建 React 前端（产物 dist/client，由 wrangler [assets] 托管）
       # 日志端点有时被网络策略挡住，失败时把关键行同时发成 annotation 方便排查

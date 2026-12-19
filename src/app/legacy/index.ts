@@ -54,29 +54,34 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
   const btnSendLogin = document.getElementById('btnSendLogin');
   if (btnSendLogin) btnSendLogin.onclick = () =>
     sendCode('login', 'cEmail', btnSendLogin as HTMLButtonElement, document.getElementById('cCodeHint'));
-  const btnCodeLogin = document.getElementById('btnCodeLogin');
+  const btnCodeLogin = document.getElementById('btnCodeLogin') as HTMLButtonElement | null;
   if (btnCodeLogin) btnCodeLogin.onclick = async () => {
+    if (btnCodeLogin.disabled) return;
     const email = (document.getElementById('cEmail') as HTMLInputElement).value.trim();
     const code = (document.getElementById('cCode') as HTMLInputElement).value.trim();
     if (!email || !code) return toast('请填写邮箱和验证码', 'err');
+    btnCodeLogin.disabled = true;            // 忙态防连点（Enter 连按也只发一次）
     try {
       const d = await api.post('/api/auth/login/code', { email, code, remember: true });
       toast('登录成功' + (d?.user?.role === 'admin' ? '，管理员（不限配额）' : ''));
       setTimeout(() => location.href = '/dashboard', 400);
-    } catch (e: any) { toast(e.message || '验证码登录失败', 'err'); }
+    } catch (e: any) { toast(e.message || '验证码登录失败', 'err'); btnCodeLogin.disabled = false; }
   };
   document.getElementById('navReg').onclick = (e) => { e.preventDefault(); switchTo('reg'); };
   
-  document.getElementById('btnLogin').onclick = async () => {
+  const btnLoginEl = document.getElementById('btnLogin') as HTMLButtonElement | null;
+  if (btnLoginEl) btnLoginEl.onclick = async () => {
+    if (btnLoginEl.disabled) return;
     const email = document.getElementById('lEmail').value.trim();
     const password = document.getElementById('lPass').value;
     const remember = document.getElementById('lRemember').checked;
     if (!email || !password) return toast('请输入邮箱和密码', 'err');
+    btnLoginEl.disabled = true;              // 忙态防连点
     try {
       const d = await api.post('/api/auth/login', { email, password, remember });
       toast('登录成功' + (d.user.role === 'admin' ? '，管理员（不限配额）' : ''));
       setTimeout(() => location.href = '/dashboard', 400);
-    } catch (e) { toast(e.message, 'err'); }
+    } catch (e: any) { toast(e.message, 'err'); btnLoginEl.disabled = false; }
   };
   
   document.getElementById('btnReg').onclick = async () => {
@@ -147,6 +152,29 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     } catch (e) { toast(e.message, 'err'); }
   };
   
+  /* Z.80 · 回车键提交（站长：「有些键的逻辑有问题 例如登录」）。
+     旧版登录 / 验证码登录 / 注册 / 重置密码 的输入框按 Enter 毫无反应：
+     这些控件不在 <form> 里，按钮又是普通 button，浏览器不会自动提交。
+     现在每个面板的输入框按 Enter = 点它自己的主按钮（IME 组字中不触发）。 */
+  function bindEnter(ids: string[], btnId: string): void {
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el || (el as HTMLElement).dataset.enterBound) return;
+      (el as HTMLElement).dataset.enterBound = '1';
+      el.addEventListener('keydown', (e: any) => {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        const btn = document.getElementById(btnId) as HTMLButtonElement | null;
+        if (!btn || btn.disabled) return;
+        e.preventDefault();
+        btn.click();
+      });
+    });
+  }
+  bindEnter(['lEmail', 'lPass'], 'btnLogin');
+  bindEnter(['cEmail', 'cCode'], 'btnCodeLogin');
+  bindEnter(['rEmail', 'rPass', 'rCode'], 'btnReg');
+  bindEnter(['fEmail', 'fCode', 'fPass'], 'btnReset');
+
   api.get('/api/rules').then((r) => {
     // 文案由后端按当前规则下发（默认：白名单 ∪ 任意含 "edu" 的邮箱），
     // 不在前端拼域名列表，避免英文模式下出现动态中文或中英夹生。
