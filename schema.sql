@@ -597,6 +597,8 @@ CREATE TABLE IF NOT EXISTS captcha_nonce (
 CREATE INDEX IF NOT EXISTS idx_captcha_nonce_exp ON captcha_nonce(exp);
 
 -- 默认开启；后台可关、可选图库子集。CI 用 Variable 覆盖也不会冲掉代码里的默认行为。
+-- Z.89 · Clerk Application ID（Clerk Dashboard 已选定的应用；个人资料 → 绑定 Google 需要）
+INSERT OR IGNORE INTO settings(key, value) VALUES ('clerk_application_id', 'app_3Ng3peHkC9bgRvQ7wBKWnFrpjZP');
 INSERT OR IGNORE INTO settings(key, value) VALUES ('captcha_enabled', '1');
 INSERT OR IGNORE INTO settings(key, value) VALUES ('captcha_images', 'typhoon,meoy,miku,cloud');
 

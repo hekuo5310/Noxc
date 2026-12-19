@@ -5,6 +5,7 @@
 import { api, esc, fmtTime, toast, openModal, closeModal, loadBranding, applyBranding, mountShell, MeoyRenderAvatars, refreshRuntime } from '../lib/runtime';
 import { nodelocStartUrl, githubStartUrl } from '../lib/oauthUrl';
 import { openPasswordChangeModal } from '../lib/passwordChange';
+import { ensureClerk, clerkAuthenticateWithRedirect, clerkErr } from '../lib/clerkClient';
 
 import type { LegacyCtx } from '../lib/types';
 
@@ -48,9 +49,24 @@ export async function mountProfile(_root: HTMLElement | null): Promise<void> {
       }
     } catch (e) { toast(e.message, 'err'); }
   };
+  /* ★ Z.89 修「个人资料绑定账号有 bug」①：oauthQ 原本定义在下面（TDZ），
+     这里先用 oauthQ.get('oauth') 会在控制器挂载瞬间抛 ReferenceError，
+     导致后面 GitHub 绑定、头像、保存、改密、换邮箱整段全部没接上事件。
+     必须在任何使用之前声明。 */
+  const oauthQ = new URLSearchParams(location.search);
+  function cleanOauthQuery() {
+    try {
+      const u = new URL(location.href);
+      ['oauth', 'bonus', 'clerk'].forEach((k) => u.searchParams.delete(k));
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+    } catch { /* 忽略 */ }
+  }
   /* 第三方绑定失败时的回跳提示。绑定流程从个人资料发起，失败也必须回到
      个人资料：登录页对已登录用户会自动跳 /dashboard，提示会被整条吞掉
-     （2026-12-07 工单 #5）。这里只放绑定相关码，登录页那份完整表不动。 */
+     （2026-12-07 工单 #5）。这里只放绑定相关码，登录页那份完整表不动。
+     ★ Z.89 修「个人资料绑定账号有 bug」②：只认失败码白名单。旧版对
+     bound / gh-bound 这类成功码也会先弹「第三方账号绑定未完成，请重试」
+     再弹成功、并把 URL 参数提前删掉，用户看到的是「绑定成功却报错」。 */
   const GH_BIND_MSG: Record<string, string> = {
     gh_disabled: '站点尚未启用 GitHub 登录',
     gh_denied: '你已取消 GitHub 授权',
@@ -65,19 +81,15 @@ export async function mountProfile(_root: HTMLElement | null): Promise<void> {
     gh_bind_failed: 'GitHub 绑定信息写入失败，请稍后重试；若一直失败请联系站长检查数据库',
   };
   const ghErr = oauthQ.get('oauth');
-  if (ghErr) {
-    toast(GH_BIND_MSG[ghErr] || '第三方账号绑定未完成，请重试', 'err');
-    try {
-      const u = new URL(location.href);
-      u.searchParams.delete('oauth');
-      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
-    } catch { /* 忽略 */ }
+  if (ghErr && GH_BIND_MSG[ghErr]) {
+    toast(GH_BIND_MSG[ghErr], 'err');
+    cleanOauthQuery();
   }
 
-  const oauthQ = new URLSearchParams(location.search);
   if (oauthQ.get('oauth') === 'bound') {
     const bonus = Number(oauthQ.get('bonus') || 0);
     toast(bonus > 0 ? `NodeLoc 账号已绑定，配额 +${bonus}` : 'NodeLoc 账号已绑定');
+    cleanOauthQuery();
   }
 
   /* ── GitHub 账号：绑定后可在个人资料里领取一次 Star 配额奖励 ──────────
@@ -163,6 +175,108 @@ export async function mountProfile(_root: HTMLElement | null): Promise<void> {
   };
   if (oauthQ.get('oauth') === 'gh-bound') {
     toast('GitHub 账号已绑定，给项目点 Star 即可领取配额奖励');
+    cleanOauthQuery();
+  }
+
+  /* ── Z.89 · 个人资料 → 绑定 Google（Clerk Core 3） ──────────────────
+     与登录页的 Google 登录区分：这里是**已登录本站账号**把 Clerk/Google
+     身份绑到 users.id 上，走 /api/auth/clerk/bind 而不是 /session（不建号）。
+     配置由 /api/auth/clerk/config 下发，必须带 applicationId 才开放绑定
+     （站长在后台「站点设置 → 第三方登录 · Google（Clerk）」填 Application ID）。 */
+  let clerkCfg: any = null;
+  const GOOGLE_BIND_MSG: Record<string, string> = {
+    clerk_disabled: '站点尚未启用 Google 登录（Clerk）',
+    clerk_app_missing: '请站长先在后台站点设置里补 Clerk Application ID',
+    clerk_denied: '你已取消 Google 授权',
+    clerk_already_bound: '该 Google 账号已绑定其它账号',
+    clerk_bind_login: '请先登录，再到个人资料绑定 Google',
+    clerk_bind_failed: 'Google 绑定信息写入失败，请稍后重试；若一直失败请联系站长检查数据库',
+    clerk_token_invalid: 'Google 登录令牌校验失败，请重新发起绑定',
+  };
+
+  function refreshGoogleState() {
+    api.get('/api/auth/clerk/status').then((st: any) => {
+      const row = document.getElementById('googleRow');
+      if (row && st && st.enabled === false) { row.hidden = true; return; }
+      const state = document.getElementById('googleState');
+      const btn = document.getElementById('btnGoogleBind') as HTMLButtonElement | null;
+      const linked = !!(st && st.linked);
+      const ready = !!(st && st.applicationReady);
+      if (state) state.textContent = linked
+        ? (st.email || '已绑定')
+        : (ready ? '未绑定' : '未配置 Clerk Application ID，请联系站长');
+      if (btn) {
+        btn.textContent = linked ? '解除绑定' : '绑定';
+        btn.disabled = !ready && !linked;
+        btn.title = !ready && !linked ? '需站长先在后台补 Clerk Application ID' : '';
+      }
+    }).catch(() => { /* 接口不可用保持「未绑定」，不打断页面 */ });
+  }
+
+  /* config 到手后再决定显示与回跳处理，避免 cfg 未就绪就发起 OAuth */
+  api.get('/api/auth/clerk/config').then((cfg: any) => {
+    clerkCfg = cfg || null;
+    if (cfg && cfg.enabled) {
+      const row = document.getElementById('googleRow');
+      if (row) row.hidden = false;
+      refreshGoogleState();
+      if (oauthQ.get('clerk') === 'bind') void finishClerkBind();
+    }
+  }).catch(() => {});
+
+  const googleBindBtn = document.getElementById('btnGoogleBind');
+  if (googleBindBtn) googleBindBtn.onclick = async () => {
+    try {
+      const st = await api.get('/api/auth/clerk/status');
+      if (st && st.linked) {
+        if (!window.confirm('确定要解除 Google 账号绑定吗？解除后仍可用邮箱密码登录。')) return;
+        await api.post('/api/auth/clerk/unbind', {});
+        toast('已解除 Google 绑定');
+        refreshGoogleState();
+      } else {
+        await startClerkBind();
+      }
+    } catch (e: any) { toast(clerkErr(e), 'err'); }
+  };
+
+  async function startClerkBind() {
+    if (!clerkCfg?.enabled) return;
+    try {
+      toast('正在跳转 Google 登录…');
+      await clerkAuthenticateWithRedirect(clerkCfg, {
+        strategy: 'oauth_google',
+        redirectUrl: location.origin + '/profile?clerk=bind',
+        redirectUrlComplete: location.origin + '/profile?oauth=google-bound',
+      });
+    } catch (e: any) { toast(clerkErr(e), 'err'); }
+  }
+
+  async function finishClerkBind() {
+    try {
+      const C = await ensureClerk(clerkCfg);
+      /* no-op router 已让 SDK 不自己导航，这里能稳稳拿到 session */
+      if (!C.session && typeof C.handleRedirectCallback === 'function') {
+        try { await C.handleRedirectCallback({ redirectUrl: location.origin + '/profile?oauth=google-bound' }); } catch { /* 已处理过 */ }
+      }
+      const sess = C.session || (C.client && C.client.session);
+      const token = sess && typeof sess.getToken === 'function' ? await sess.getToken() : '';
+      if (!token) {
+        const st = new URLSearchParams(location.search).get('__clerk_status') || '';
+        throw new Error('Google 绑定未完成' + (st ? `（Clerk 返回：${st}）` : '，请重试'));
+      }
+      await api.post('/api/auth/clerk/bind', { token });
+      location.href = '/profile?oauth=google-bound';
+    } catch (e: any) { toast(clerkErr(e), 'err'); }
+  }
+
+  const gErr = oauthQ.get('oauth');
+  if (gErr && GOOGLE_BIND_MSG[gErr]) {
+    toast(GOOGLE_BIND_MSG[gErr], 'err');
+    cleanOauthQuery();
+  }
+  if (oauthQ.get('oauth') === 'google-bound') {
+    toast('Google 账号已绑定');
+    cleanOauthQuery();
   }
 
   async function load() {

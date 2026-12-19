@@ -5817,3 +5817,46 @@ home-i18n 17、z64 43、z69 26、feok-admin-portal 40、z76 52 全绿；CI succe
 在真实 Chromium 里真跑 5 个场景：正常发起（脚本 URL / key / load opts / no-op router /
 oauth 参数）、回跳完成（getToken → POST /session → toast → 安排跳 dashboard）、
 旧版本诊断、FAPI 版本保护拦截、后台 host 填错仍按 pk 派生。
+
+#### Z.89 · 个人资料绑定账号 bug + 绑定 Google + Clerk Application ID（2026-12-19）
+
+站长反馈：「个人资料绑定账号有 bug，然后新增绑定 Google，然后你要新增 application id
+那些才能用的」。三件一起做掉了。
+
+**① 修「绑定账号有 bug」（两个连着的坑）**
+- `src/app/legacy/profile.ts` 的 `oauthQ` 原本**先用后声明**（TDZ）：工单 #5 补的
+  绑定失败提示段在 `const oauthQ` 之前调 `oauthQ.get('oauth')`，控制器一挂载就抛
+  `ReferenceError`，后面的 GitHub 绑定、头像、保存、改密、换邮箱整段事件全没接上。
+  现在把声明前置，并抽出 `cleanOauthQuery()` 统一清理 `oauth` / `bonus` / `clerk`。
+- 旧版失败提示对**任意** `oauth` 值都兜底成「第三方账号绑定未完成，请重试」，
+  于是 `?oauth=bound` / `gh-bound` 绑定成功回跳时先弹错误再弹成功、还把参数提前删掉。
+  现在只认 `GH_BIND_MSG` 失败码白名单，成功码交给各自的提示，清理也统一。
+
+**② 新增「个人资料 → 绑定 Google」（Clerk Core 3）**
+- 与登录页的 Google 登录严格区分：这里是**已登录本站账号**把 Clerk/Google 身份
+  绑到本地 `users.id`，走 `/api/auth/clerk/bind`（不建号、不改会话、不碰 `/session`）。
+- 前端 `src/app/lib/clerkClient.ts`：与 Z.88 登录页同源的 Core 3 加载器
+  （`@clerk/clerk-js@6` + `@clerk/ui@1`、pk 派生 FAPI host、no-op router、
+  `signIn.authenticateWithRedirect`、Core 3 errors 归一化、版本 6.42.3 诊断）。
+- 链路：点绑定 → `oauth_google` 回跳 `/profile?clerk=bind` → `session.getToken()`
+  → `POST /api/auth/clerk/bind` → `/profile?oauth=google-bound`；已绑定则二次确认解绑。
+- 后端新增 `/status` / `/bind` / `/unbind`，身份落到既有
+  `oauth_bindings(provider='google')`（与 NodeLoc / GitHub 同表，复用
+  `UNIQUE(provider, sub)` 防一号多绑），`clerkIdentity()` 与 `/session` 共用
+  同一套 JWT 验签与 email 解析。
+
+**③ 新增 Application ID 配置（Clerk Dashboard 已选定的应用）**
+- 选定应用：`app_3Ng3peHkC9bgRvQ7wBKWnFrpjZP`（**不要**再跑 `init` / `link` 换应用，
+  也不要新建 accountless application；站点已用 Clerk，跑 init 会替换现有 keys）。
+- 全链路：后台表单 `sClerkApplicationId` → 保存 `clerk_application_id` →
+  `schema.sql` 预置默认值（`INSERT OR IGNORE`，对线上老库幂等）→
+  `clerkConfig()` 读它（后台值 > Worker 环境变量 `CLERK_APPLICATION_ID` > 选定默认值）
+  → `/config` 下发 `applicationId` / `bindEnabled` → `/bind` 硬校验就绪并写进审计。
+- 非敏感项，不进 SENSITIVE，后台能回显；格式按 `^app_[A-Za-z0-9]+$` 校验；
+  未就绪时个人资料页显示中文指引并禁用绑定按钮，不会静默藏掉。
+
+**验证**：`z89-clerk-bind-regression.ts` 43 项静态断言（含 4 条反向对照：
+撤掉 TDZ 修复 / 白名单 / AppID 硬校验 / Core 3 版本都会真的挂）；
+`z89-clerk-bind-render.py` 把 `clerkClient.ts` + `profile.ts` 转成浏览器 JS，
+在真实 Chromium 里跑 7 类场景：正常挂载（零 TDZ）、成功码不误报、失败码中文原因、
+Core 3 双脚本发起、`?clerk=bind` 回跳交 JWT、已绑定解绑、AppID 未就绪禁用，全过零 JS 错误。

@@ -26,9 +26,15 @@
  *     clerk_enabled=1
  *     clerk_publishable_key=pk_test_xxx   （Clerk 后台 API Keys）
  *     clerk_frontend_api=xxx.clerk.accounts.dev
+ *     clerk_application_id=app_xxx       （Z.89：Clerk Dashboard 选定的应用）
  *     clerk_secret_key=sk_test_xxx        （可选：JWT 未带 email 时查用户；也用于校验）
  *
  * 任何一项没配齐 → /config 返回 enabled:false，登录页不显示 Google 按钮。
+ *
+ * Z.89 · 个人资料 → 绑定 Google：新增 /status /bind /unbind，身份落到
+ * oauth_bindings(provider='google')，与 NodeLoc / GitHub 同一张表，复用
+ * UNIQUE(provider, sub) 防止一个 Google 账号绑到两个本地账号。
+ * 绑定要求 applicationId 就绪（站长在后台填，或用 Dashboard 选定的默认值）。
  */
 import { Hono } from 'hono';
 import { ok, fail, now, audit, clientIp, defaultQuotaOf } from '../lib/util.js';
@@ -36,6 +42,12 @@ import { createSession, setSessionCookie } from '../middleware/auth.js';
 import { randomToken } from '../lib/crypto.js';
 import { notifyLoginIp } from '../lib/notify.js';
 import { blockedEmailDomain } from '../lib/emailRule.js';
+import { ensureOauthTables } from '../lib/oauthStore.js';
+
+/** Clerk Dashboard 已选定的应用（用户指定，不要再 list/新建别的 application）。
+ *  线上库 settings 里没写时用它兜底，后台可覆盖；非敏感标识，可公开到 /config。 */
+const CLERK_DEFAULT_APPLICATION_ID = 'app_3Ng3peHkC9bgRvQ7wBKWnFrpjZP';
+const CLERK_GOOGLE_PROVIDER = 'google';
 
 const app = new Hono();
 
@@ -58,20 +70,27 @@ export function frontendApiFromKey(pk: string): string {
 }
 
 export async function clerkConfig(env: any) {
-  const [enabledRaw, pk, apiRaw, sk] = await Promise.all([
+  const [enabledRaw, pk, apiRaw, sk, appRaw] = await Promise.all([
     setting(env, 'clerk_enabled'),
     setting(env, 'clerk_publishable_key'),
     setting(env, 'clerk_frontend_api'),
     setting(env, 'clerk_secret_key'),
+    setting(env, 'clerk_application_id'),
   ]);
   const fromKey = frontendApiFromKey(pk);
   const frontendApi = apiRaw.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
   const usable = enabledRaw === '1' && !!pk && !!(fromKey || frontendApi);
+  /* Z.89 · Application ID：后台填写 > Worker 环境变量 > Dashboard 选定默认值。
+     站点已用 Clerk 时不能跑 init / link 换应用，这里只把用户选定的 ID 纳管。 */
+  const applicationId = String(appRaw || env?.CLERK_APPLICATION_ID || CLERK_DEFAULT_APPLICATION_ID || '').trim().slice(0, 200);
+  const applicationReady = usable && /^app_[A-Za-z0-9]+$/.test(applicationId);
   return {
     enabled: usable,
     publishableKey: usable ? pk : '',
     frontendApi: usable ? (frontendApi || fromKey) : '',
     frontendApiFromKey: usable ? fromKey : '',
+    applicationId: applicationReady ? applicationId : '',
+    applicationReady,
     secretKey: sk,
     secretReady: !!sk,
   };
@@ -138,34 +157,14 @@ export async function verifyClerkJwt(token: string, frontendApi: string):
   return { ok: true, claims };
 }
 
-/* ---------------- 路由 ---------------- */
+/* ---------------- Clerk 身份：sub + email ---------------- */
 
-app.get('/config', async (c) => {
-  const cfg = await clerkConfig(c.env);
-  return ok(c, {
-    enabled: cfg.enabled,
-    publishableKey: cfg.publishableKey,
-    frontendApi: cfg.frontendApi,
-    frontendApiFromKey: cfg.frontendApiFromKey,
-  });
-});
-
-app.post('/session', async (c) => {
-  const cfg = await clerkConfig(c.env);
-  if (!cfg.enabled) return fail(c, '站点尚未启用 Google 登录（Clerk）', 403);
-  const body: any = await c.req.json().catch(() => ({}));
-  const token = String(body?.token || '').trim();
-  if (!token) return fail(c, '缺少登录令牌');
-
-  /* 与前端加载脚本、JWKS 取公钥、iss 校验统一到同一个 host（pk 派生优先） */
-  const v = await verifyClerkJwt(token, cfg.frontendApiFromKey || cfg.frontendApi);
-  if (!v.ok || !v.claims) return fail(c, v.reason || 'Google 登录校验失败', 401);
-  const claims = v.claims;
-  const sub = String(claims.sub || '');
-
-  /* 邮箱：优先用 JWT 的 email 声明；没有就用 Clerk Backend API 按 sub 查（需要 secret key） */
-  let email = String(claims.email || claims.primary_email || '').trim().toLowerCase();
-  let name = String(claims.name || claims.username || '').trim();
+/** 登录与绑定共用：优先 JWT 的 email 声明；没有就用 Backend API 按 sub 查 */
+async function clerkIdentity(cfg: any, claims: any): Promise<{ sub: string; email: string; name: string } | null> {
+  const sub = String(claims?.sub || '').trim();
+  if (!sub) return null;
+  let email = String(claims?.email || claims?.primary_email || '').trim().toLowerCase();
+  let name = String(claims?.name || claims?.username || '').trim();
   if (!email && cfg.secretReady) {
     try {
       const r = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(sub)}`, {
@@ -180,9 +179,39 @@ app.post('/session', async (c) => {
       }
     } catch { /* 留空走下面报错 */ }
   }
-  if (!email) {
+  return email ? { sub, email, name } : null;
+}
+
+/* ---------------- 路由 ---------------- */
+
+app.get('/config', async (c) => {
+  const cfg = await clerkConfig(c.env);
+  return ok(c, {
+    enabled: cfg.enabled,
+    publishableKey: cfg.publishableKey,
+    frontendApi: cfg.frontendApi,
+    frontendApiFromKey: cfg.frontendApiFromKey,
+    /* Z.89：非敏感，个人资料页据此显示 / 禁用「绑定 Google」 */
+    applicationId: cfg.applicationId,
+    bindEnabled: cfg.enabled && cfg.applicationReady,
+  });
+});
+
+app.post('/session', async (c) => {
+  const cfg = await clerkConfig(c.env);
+  if (!cfg.enabled) return fail(c, '站点尚未启用 Google 登录（Clerk）', 403);
+  const body: any = await c.req.json().catch(() => ({}));
+  const token = String(body?.token || '').trim();
+  if (!token) return fail(c, '缺少登录令牌');
+
+  /* 与前端加载脚本、JWKS 取公钥、iss 校验统一到同一个 host（pk 派生优先） */
+  const v = await verifyClerkJwt(token, cfg.frontendApiFromKey || cfg.frontendApi);
+  if (!v.ok || !v.claims) return fail(c, v.reason || 'Google 登录校验失败', 401);
+  const ident = await clerkIdentity(cfg, v.claims);
+  if (!ident) {
     return fail(c, '未能从 Google 账号获取邮箱：请在 Clerk 会话令牌里启用 email 声明，或配置 clerk_secret_key', 400);
   }
+  const { sub, email, name } = ident;
 
   const env = c.env;
   const db = env.DB;
@@ -223,6 +252,87 @@ app.post('/session', async (c) => {
   return ok(c, {
     user: { id: user.id, email: user.email, role: user.role, status: user.status, quota: user.quota, created_at: user.created_at },
   });
+});
+
+/* ---------------- Z.89 · 个人资料 → 绑定 Google ---------------- */
+
+/** 登录态：个人资料页用的 Google 绑定状态（绝不下发任何令牌 / 密钥） */
+app.get('/status', async (c) => {
+  const u = c.get('user');
+  if (!u) return fail(c, '请先登录', 401, { needLogin: true });
+  const cfg = await clerkConfig(c.env);
+  await ensureOauthTables(c.env);
+  const row: any = await c.env.DB.prepare(
+    'SELECT username, created_at FROM oauth_bindings WHERE provider = ? AND user_id = ?'
+  ).bind(CLERK_GOOGLE_PROVIDER, u.id).first().catch(() => null);
+  return ok(c, {
+    enabled: cfg.enabled,
+    applicationReady: cfg.applicationReady,
+    applicationId: cfg.applicationId,
+    linked: !!row,
+    email: String(row?.username || ''),
+    linkedAt: Number(row?.created_at || 0),
+  });
+});
+
+/** 登录态：把 Clerk/Google 会话身份绑到当前本地账号。
+ *  /session 是「登录或注册」；这里是「已登录 + 只写绑定」，绝不建号、不改会话。 */
+app.post('/bind', async (c) => {
+  const u = c.get('user');
+  if (!u) return fail(c, '请先登录', 401, { needLogin: true });
+  const cfg = await clerkConfig(c.env);
+  if (!cfg.enabled) return fail(c, '站点尚未启用 Google 登录（Clerk）', 403);
+  /* Z.89：Application ID 是用户明确要求新增的配置，绑定功能要求它就绪 */
+  if (!cfg.applicationReady) return fail(c, '请站长先在后台站点设置里补 Clerk Application ID', 403);
+  const body: any = await c.req.json().catch(() => ({}));
+  const token = String(body?.token || '').trim();
+  if (!token) return fail(c, '缺少登录令牌');
+
+  /* 与 /session、与前端加载脚本统一到同一个 host（pk 派生优先） */
+  const v = await verifyClerkJwt(token, cfg.frontendApiFromKey || cfg.frontendApi);
+  if (!v.ok || !v.claims) return fail(c, v.reason || 'Google 登录令牌校验失败', 401);
+  const ident = await clerkIdentity(cfg, v.claims);
+  if (!ident) {
+    return fail(c, '未能从 Google 账号获取邮箱：请在 Clerk 会话令牌里启用 email 声明，或配置 clerk_secret_key', 400);
+  }
+
+  await ensureOauthTables(c.env);
+  const db = c.env.DB;
+  const existing: any = await db.prepare(
+    'SELECT user_id FROM oauth_bindings WHERE provider = ? AND sub = ?'
+  ).bind(CLERK_GOOGLE_PROVIDER, ident.sub).first().catch(() => null);
+  if (existing && Number(existing.user_id) !== Number(u.id)) {
+    return fail(c, '该 Google 账号已绑定其它账号', 409);
+  }
+  const mine: any = await db.prepare(
+    'SELECT sub FROM oauth_bindings WHERE provider = ? AND user_id = ?'
+  ).bind(CLERK_GOOGLE_PROVIDER, u.id).first().catch(() => null);
+  if (mine && String(mine.sub) !== ident.sub) {
+    return fail(c, '当前账号已绑定其它 Google 账号，请先解除绑定', 409);
+  }
+  if (!existing) {
+    try {
+      await db.prepare(
+        'INSERT INTO oauth_bindings (provider, sub, user_id, username, created_at) VALUES (?,?,?,?,?)'
+      ).bind(CLERK_GOOGLE_PROVIDER, ident.sub, u.id, ident.email, now()).run();
+      await audit(c, u.id, 'user.clerk_bind', ident.email,
+        `Google（Clerk） sub=${ident.sub} app=${cfg.applicationId}`);
+    } catch (e: any) {
+      const conflict = /UNIQUE|constraint/i.test(String(e?.message || ''));
+      return fail(c, conflict ? '该 Google 账号已绑定其它账号' : 'Google 绑定信息写入失败，请稍后重试', conflict ? 409 : 500);
+    }
+  }
+  return ok(c, { linked: true, email: ident.email });
+});
+
+/** 登录态：解除 Google 绑定（不影响邮箱密码登录、不改本地会话） */
+app.post('/unbind', async (c) => {
+  const u = c.get('user');
+  if (!u) return fail(c, '请先登录', 401, { needLogin: true });
+  await c.env.DB.prepare('DELETE FROM oauth_bindings WHERE provider = ? AND user_id = ?')
+    .bind(CLERK_GOOGLE_PROVIDER, u.id).run();
+  await audit(c, u.id, 'user.clerk_unbind', '', 'Google（Clerk）');
+  return ok(c, {});
 });
 
 export default app;
