@@ -5656,3 +5656,35 @@ health-check 1177 / d1-read-phase3 28 全绿，CI success。
 - `legacy/register.ts`：注册域名页 `#label` 输入前缀后回车 = 点「提交注册」（按钮被锁定时不强提交，
   交给自动可用性检查）。
 - 回归：`z80-enter-key-regression.ts` 14 项（含 2 条反向对照）挂 CI；z78 36、z79 14、health-check 1178 全绿。
+
+#### Z.81 · 前端基础皮肤层整体重构为 UI v2（参考 HiDNS / yunamo / FurryDNS）（2026-12-19）
+
+站长：「立即重构前端样式 模仿 hidns yunamo furrydns 那些 …… 舍弃以前的垃圾架构」。
+参考来源：
+- **HiDNS**（hidns.cc → www.hidoha.net，Cloudflare 防护，用浏览器读到它的 `tokens.css / components.css`）：
+  扁平实色面 + 1px 描边 + 柔和投影（`--shadow`）、圆角 10/16、单一强调色主按钮、语义色各配
+  `*-bg` soft 底、Inter、`--focus-ring: 0 0 0 3px`；
+- **yunamo**：`#111316` 深面 + 极细线、等宽大写小标签、圆点 + 文字状态徽标、行悬停 `#1a1d21`；
+- **FurryDNS**：紧凑内边距 / 分组间距 24、图标方块统一 36–40px。
+
+做法：把 `glisseSkinCss.ts` 的 §0–§10（三轮补丁叠出来的玻璃 → 实色 → 变量）**整段重写**：
+
+| 组件 | v2 口径 |
+|---|---|
+| 令牌 | `--fur-*` 全套：面 / 线 / 文字 / 强调 / ok·warn·danger 的 soft 底 / 圆角 6·8·10·16·20 / `--fur-sh`·`--fur-sh-lg` / `--fur-glow`；基础层组件规则 0 处写死色值、0 处 backdrop-filter |
+| 卡片 | surface + 1px line + 16 圆角 + 柔和投影；hover 线变亮、上浮 1px |
+| 统计卡 | 横向 flex：40px 图标块（surface-2 底 + accent 图标）+ 等宽 26px 数字 + 12px 淡标签，不再是 154px 大空卡 |
+| 快捷瓦片 | 横向紧凑行（图标 36px 强调 soft 底 + 14px 名），不再是 210px 大方块、去掉 ↗ |
+| 按钮 | 统一 10px 圆角；主按钮 = accent 实底 + on-accent 字（不是白色药丸）；次按钮 surface-2 + 1px 线；sm 30px / lg 44px |
+| 输入框 | bg-2 底 + 细线，聚焦 accent 边 + `0 0 0 3px accent-soft` 光环；全局 `:focus-visible` 轮廓 |
+| 表格 | 等宽大写表头 `.08em`、16/14 内边距、行 hover surface-2、行尾「管理」变文字链接 › |
+| 徽标 | 圆点 + 语义 soft 底；提示条同语义 soft 底 + 同色细边 |
+| 标签条 | 透明底 + 表面色选中，去掉蓝块与下划线 |
+| 面包屑 | 去掉旧粘性黑带与 blur（`background: transparent / position: static`） |
+| 排版 | h1 26/700、h2 18/650 紧字距；工作区页头 30/700 `-.03em`；页面标题保持 Inter/Noto Sans |
+
+后台外壳（§11 起：Z.72 重排、Z.74 侧栏、Z.75 结构、Z.77 五套风格、Z.78 字体与后台可见性）原样保留；
+工作区层（desktopWorkspaceCss 的旧 rgba 底 / 大圆角 / 大块）用同前缀覆盖到 v2。
+回归：新增 `z81-ui-v2-regression.ts` 20 项（令牌齐全 / 基础层零写死色值 / 零 blur / 组件证据 / 反向对照）挂 CI；
+z77 21、z72 34、z78 36、z79 14、liquid-glass 40、tech-visual 79、nodeloc-skin 56、health-check 1178 全绿，
+CI success。实拍确认仪表盘已是新外观。
