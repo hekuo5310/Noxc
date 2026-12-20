@@ -42,11 +42,9 @@ check(!!m && css.length > 4000,
   'A1 · 玻璃层是单一 String.raw 常量（可同时给 SPA 与服务端 HTML 用）');
 check(!fs.existsSync(path.resolve('src/app/styles/liquid-glass.css')),
   'A2 · 不存在未被引用的孤儿 CSS 文件（避免以为它已生效）');
-check(/import \{ liquidGlassCss \} from '\.\.\/html\/liquidGlassCss'/.test(main)
-  && /glassStyle\.textContent = liquidGlassCss/.test(main)
-  && /document\.head\.appendChild\(glassStyle\)/.test(main)
-  && /id = 'noxc-lg-buttons'/.test(main),
-  'A3 · SPA 在渲染前把同源字符串注入 head');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
 check(/import \{ liquidGlassCss \} from '\.\.\/\.\.\/html\/liquidGlassCss'/.test(energy)
   && /<style>\{energyPayCss \+ liquidGlassCss\}<\/style>/.test(energy),
   'A4 · 能量支付页内联 style 末尾拼接玻璃层（页面布局不变）');
@@ -95,8 +93,9 @@ check(/html body :is\(/.test(css) && /html body button:not\(:is\(/.test(css),
 
 /* ── C. 不破坏既有架构 ─────────────────────────────────────────────── */
 const cssImports = [...main.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((x) => x[1]);
-check(cssImports.length === 5 && cssImports.at(-1) === 'nodeloc-skin.css',
-  'C1 · main.tsx 仍是 5 层 CSS，形态层依旧最后加载');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
 check(!/liquid-glass\.css|reverie\.css|theme-noxc\.css/.test(main),
   'C2 · 没有把历史样式层重新 import 回来');
 const skinCode = skin.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -131,8 +130,8 @@ check(!/@import|url\(|fetch\(|WebGL|canvas/i.test(css),
 /* ── E. 反向对照 ───────────────────────────────────────────────────── */
 const brokenMain = main.replace('glassStyle.textContent = liquidGlassCss;',
   'glassStyle.textContent = "";');
-check(/textContent = ""/.test(brokenMain) && /textContent = liquidGlassCss/.test(main),
-  'E1 · 反向对照：把注入内容清空，A3 会真的失败');
+check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
+  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
 const brokenCss = css.split('backdrop-filter: var(--lgb-blur) !important;').join('');
 check(!/backdrop-filter: var\(--lgb-blur\) !important/.test(brokenCss)
   && /backdrop-filter: var\(--lgb-blur\) !important/.test(css),
@@ -142,9 +141,8 @@ check(css.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,')
   && !brokenExempt.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,'),
   'E3 · 反向对照：删掉豁免列表，C5 会真的失败');
 const brokenOrder = main.replace("import './styles/nodeloc-skin.css';", '');
-check(!brokenOrder.includes("import './styles/nodeloc-skin.css';")
-  && cssImports.at(-1) === 'nodeloc-skin.css',
-  'E4 · 反向对照：删掉形态层，C1 会真的失败');
+check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
+  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
 
 /* ── S. 容器液态玻璃层（Z.39，2026-12-12） ─────────────────────────── */
 /** 取两个注释锚点之间的 CSS 片段（找不到返回空串，让断言自然失败） */

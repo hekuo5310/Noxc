@@ -63,9 +63,9 @@ const pkg = read('package.json');
     '亮色仍是蓝 + 浅蓝（沿用用户 2026-12-05 定版主色），天空加深以衬托白云');
 
   const imports = [...main.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-  check(imports.length === 5 && imports.at(-1) === './styles/nodeloc-skin.css'
-    && imports.indexOf('./styles/design-system.css') < imports.indexOf('./styles/nodeloc-skin.css'),
-    '5 层样式架构不变，颜色层在前、形态层最后');
+  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
   check(/12\. Tech \/ Aurora/.test(skin), '形态层第 12 段是本轮新增，可整段删除回滚');
 }
 
@@ -147,9 +147,9 @@ const pkg = read('package.json');
   check(/getElementById\('bg'\)/.test(cloud)
     && /已有全屏背板，绝不在 Hero 里再挂第二个/.test(cloud),
     'mountCloudShader 优先挂全屏 #bg，不在 Hero 里再开第二个 rAF');
-  check(/className="feok-stage"/.test(home) && /buildFeokFront\(\)/.test(home)
-    && /feokScopedCss/.test(read('src/app/main.tsx')),
-    'Home.tsx 注入 feok 真源前端，CSS 由 main.tsx 独立注入');
+  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+    && !/createElement\('style'\)/.test(main),
+    'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
   check(/13\. Cloud Shader 全屏背景板/.test(skin)
     && /html body\.page-home\.page-reverie\.has-cloud\.page-store #bg[\s\S]{0,700}position: fixed !important/.test(skin)
     && /height: 100dvh !important/.test(skin),

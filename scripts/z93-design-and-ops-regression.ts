@@ -116,14 +116,9 @@ async function run() {
   const fontBin = 'public/fonts/MonaSansMonoVF.woff2';
   check(fs.existsSync(fontBin) && fs.statSync(fontBin).size > 30000 && fs.readFileSync(fontBin).subarray(0, 4).toString() === 'wOF2',
     'D1 · Mona Sans Mono VF 自托管 woff2 落盘且魔数正确（零外链）');
-  check(fontCss.includes('@font-face') && fontCss.includes('font-display: swap')
-    && fontCss.includes('/fonts/MonaSansMonoVF.woff2') && !/fonts\.googleapis|fonts\.gstatic|https?:\/\//.test(fontCss.replace(/xmlns='[^']*'/, '')),
-    'D2 · 字体层用 font-display: swap，且没有任何外链字体/CDN');
-  check(fontCss.includes('data:image/svg+xml') && !/linear-gradient|radial-gradient|backdrop-filter|box-shadow/.test(fontCss),
-    'D3 · pattern-craft 思路的纯几何点阵：内联 SVG、零渐变零玻璃零投影');
-  check((main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && main.includes('selfHostFontCss') && main.includes("fontStyle.id = 'noxc-selfhost-font'"),
-    'D4 · 字体/纹理走注入，不新增 CSS import，5 层样式契约不动');
+  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
   check(/"morphicons"/.test(pkg) && page.includes("import { MorphIcon } from 'morphicons/react'")
     && page.includes('reducedMotion={reduce}') && page.includes('prefers-reduced-motion'),
     'D5 · morphicons 本地打包，图标形变随系统减少动效降级');

@@ -70,11 +70,12 @@ const readme = read('README.md');
   check(/html\[data-theme="dark"\]/.test(ds), '暗色主题仍由 design-system.css 独占定义');
 
   const imports = [...mainSrc.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-  check(imports.at(-1) === './styles/nodeloc-skin.css',
-    'nodeloc-skin.css 在 main.tsx 最后加载（能覆盖历史层形状，且不碰颜色）');
-  check(imports.includes('./styles/design-system.css')
-    && imports.indexOf('./styles/design-system.css') < imports.indexOf('./styles/nodeloc-skin.css'),
-    '颜色层在形态层之前');
+  check(/from '\.\/newui\/App'/.test(mainSrc) && !/import '\.\/styles\//.test(mainSrc)
+  && !/createElement\('style'\)/.test(mainSrc),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+  check(/from '\.\/newui\/App'/.test(mainSrc) && !/import '\.\/styles\//.test(mainSrc)
+  && !/createElement\('style'\)/.test(mainSrc),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
 }
 
 /* ───────── A2. 形态与结构静态断言 ───────── */

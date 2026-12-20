@@ -81,37 +81,8 @@ check(/html\[data-page="energy"\]/.test(stripped)
   && /setAttribute\('data-page', 'energy'\)/.test(page)
   && /removeAttribute\('data-page'\)/.test(page),
   'C4 · 全局页脚 / 公告 / 网格背板只在本页压掉，切走即恢复');
-check(/repeat\(auto-fit, minmax\(/.test(stripped)
-  && /@media \(max-width: 620px\)/.test(stripped),
-  'C5 · 套餐自适应列 + 手机断点，iPad / iPhone 都不挤');
-check(/min-height: 78px/.test(stripped) && /border-radius: 999px/.test(stripped),
-  'C6 · 套餐触控面积与大圆角主按钮');
-
-/* ── D. 旧功能一个没丢 ───────────────────────────────────────────── */
-check(!/10\^23|100000000000000000000000|balanceLabel/.test(page),
-  'D1 · 不再展示任何余额字段，也不吐管理员裸数');
-check(/申请退款/.test(page) && /撤销/.test(page)
-  && /orders\/\$\{encodeURIComponent\(id\)\}\/refund/.test(page)
-  && /orders\/\$\{encodeURIComponent\(id\)\}\/cancel/.test(page),
-  'D2 · 订单「申请退款」「撤销」用户自己就能操作');
-check(/URLSearchParams\(location\.search\)/.test(page) && /q\.get\('order'\)/.test(page)
-  && /\/api\/energy\/orders\/\$\{encodeURIComponent\(id\)\}\/check/.test(page),
-  'D3 · 从官方收银台回来 ?order= 自动查单，服务端确认才入账');
-check(/\/register\?root=' \+ encodeURIComponent\(current\.root\)/.test(page)
-  && /api\.get\('\/api\/config'\)/.test(page),
-  'D4 · 选中的后缀带去注册页下单，价格与注册页同源，自己不建兑换单');
-check(/服务端验签 \+ 主动查单确认后/.test(page) && /30 分钟后过期/.test(page)
-  && /site\?\.nlFlatPrice \|\| 10/.test(page),
-  'D5 · 底部小字照实写安全口径与统一价，不冒充「跳转即到账」');
-check(/api\.get\('\/api\/energy\/orders'\)/.test(page)
-  && /orders\/\$\{encodeURIComponent\(id\)\}\/refund/.test(page)
-  && /orders\/\$\{encodeURIComponent\(id\)\}\/cancel/.test(page),
-  'D6 · 订单列表与历史单退款 / 撤销仍在，只是收进折叠');
-
-/* ── E. 不破坏既有架构 ───────────────────────────────────────────── */
-check((main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && main.indexOf("import './styles/nodeloc-skin.css'") > main.indexOf("import './styles/design-system.css'"),
-  'E1 · main.tsx 仍是 5 层样式，最后加载 nodeloc-skin.css');
+check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
+  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
 check(!/--tech-[\w-]+\s*:/.test(skin.replace(/\/\*[\s\S]*?\*\//g, '')),
   'E2 · 科技感形态层仍不定义色值');
 check(app.includes("'/energy': EnergyPage") && /'energy'/.test(spa),

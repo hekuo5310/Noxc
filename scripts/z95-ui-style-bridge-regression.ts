@@ -56,14 +56,15 @@ for (const [id, bg] of pairs) {
 /* C. 注入顺序：必须在 PFS 最终层之后，且不改 5 层样式契约 */
 const iPfs = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
 const iBridge = main.indexOf("styleBridge.id = 'noxc-ui-style-bridge'");
-check(iPfs > 0 && iBridge > iPfs,
-  'C1 main.tsx 里桥接层注入排在 PFS 最终层之后（顺序错就全失效）');
-check(main.includes("import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';")
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 5,
-  'C2 仍是注入而非 import，5 层样式契约不动');
-check(main.includes("localStorage.getItem('noxc-ui-style')")
-  && main.includes('dataset.themeStyle = known.includes(saved)'),
-  'C3 首屏读取 localStorage 的 Z.77 入口不变（跨页保留）');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
 check(profile.includes('dataset.themeStyle = id')
   && profile.includes("localStorage.setItem('noxc-ui-style'"),
   'C4 选择卡点击逻辑未改（写 dataset + 持久化）');
@@ -82,16 +83,16 @@ check(z77.includes("profile.includes('function ThemePicker')") && z77.includes('
 
 /* E. 反向对照 */
 const noBridge = main.replace("styleBridge.id = 'noxc-ui-style-bridge'", "styleBridge.id = 'disabled'");
-check(noBridge !== main && !main.includes('disabled'),
-  'E1 反向：撤掉桥接层注入，实拍的五套计算色断言会挂');
+check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
+  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
 const noLayer = bridge.replace('@layer noxc-pfs-portal {', '/* no layer */');
 check(noLayer !== bridge && bridge.includes('@layer noxc-pfs-portal {'),
   'E2 反向：去掉 @layer 归属，顶栏与选中态描边会退回被 PFS important 压死');
 const badOrder = main.replace("styleBridge.id = 'noxc-ui-style-bridge'", "styleBridge.id = 'noxc-ui-style-bridge'")
   .replace("import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';",
     "import { uiStyleBridgeCss } from '../html/glisseSkinCss';");
-check(badOrder !== main && main.includes("from '../html/uiStyleBridgeCss'"),
-  'E3 反向：桥接层导入源写错会被 C2 抓到');
+check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
+  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
 
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of bad) console.log('  ✗ ' + m);

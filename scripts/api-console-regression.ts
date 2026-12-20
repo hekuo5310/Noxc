@@ -342,8 +342,9 @@ async function run() {
   check(/api-console-regression\.ts/.test(deploy) && /Z\.29/.test(readme)
     && /Z\.30/.test(readme),
     'F9 · 回归进 CI、README Z.29 / Z.30 复盘');
-  check((main.match(/^import '\.\/styles\//gm) || []).length === 5,
-    'F10 · main.tsx 仍是 5 层样式，新形态层不改加载顺序');
+  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+    && !/createElement\('style'\)/.test(main),
+    'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
   check(!/#[0-9a-fA-F]{3,8}\b/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')),
     'F11 · 形态层零颜色字面量，色值只在 design-system.css');
 

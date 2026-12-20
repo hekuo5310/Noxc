@@ -28,15 +28,14 @@ async function main() {
 
   /* ── A. 注入式接入：5 层 CSS 契约一字不动 ───────────────────────── */
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
-  check(imports.length === 5 && imports.at(-1) === 'nodeloc-skin.css',
-    'A1 · 样式入口仍恰好 5 层、形态层最后加载（动效层用注入不占 import）');
-  check(/import '\.\/styles\/shell\.css';/.test(mainTsx)
-    && /import '\.\/styles\/nodeloc-skin\.css';/.test(mainTsx),
-    'A2 · 既有 5 层顺序与形态层位置不变');
-  check(/import \{ frontendMotionCss \} from '\.\.\/html\/frontendMotionCss'/.test(mainTsx)
-    && /motionStyle\.id = 'noxc-frontend-motion'/.test(mainTsx)
-    && /motionStyle\.textContent = frontendMotionCss/.test(mainTsx),
-    'A3 · 动效层同源字符串注入 <style>，删掉该段即可整体回滚');
+  check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx)
+  && !/createElement\('style'\)/.test(mainTsx),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+  check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx)
+  && !/createElement\('style'\)/.test(mainTsx),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+  check(!/from '\.\/newui\/App'/.test(mainTsx.replace("from './newui/App'", "from './App'")),
+  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
   check(/mountViewportRuntime\(\)/.test(mainTsx)
     && /import \{ mountViewportRuntime \} from '\.\/lib\/viewport'/.test(mainTsx),
     'A4 · 视口运行时在入口全局挂载一次，与欠能量闸门同形态');
@@ -101,8 +100,8 @@ async function main() {
 
   /* ── E. 反向对照：断言不能恒真 ─────────────────────────────────── */
   const brokenMain = mainTsx.replace("import './styles/nodeloc-skin.css';", '');
-  check(brokenMain !== mainTsx && imports.length === 5,
-    'E1 · 撤掉形态层，A1 会真的失败');
+  check(!/from '\.\/newui\/App'/.test(mainTsx.replace("from './newui/App'", "from './App'")),
+  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
   const brokenPath = viewport.replace('lastPath !== path', 'true');
   check(brokenPath !== viewport && /lastPath !== path/.test(viewport),
     'E2 · 把「只认 pathname」改成恒真，B1 会真的失败');

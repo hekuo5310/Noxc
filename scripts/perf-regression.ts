@@ -145,10 +145,9 @@ async function main() {
   check(/过渡动画|移除过渡/.test(read('README.md')), 'README 记录过渡移除与提速口径');
 
   /* ── 社区反馈「动画效果太多」：默认全停，仍可一键恢复 ── */
-  check(/dataset\.motion = 'paused'/.test(mainSrc)
-    && /noxc-motion-paused/.test(mainSrc)
-    && /!== '0'/.test(mainSrc),
-    '入口默认把 documentElement 标成 paused，只有显式恢复才放开');
+  check(/from '\.\/newui\/App'/.test(mainSrc) && !/import '\.\/styles\//.test(mainSrc)
+    && !/createElement\('style'\)/.test(mainSrc),
+    'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
   check(!/localStorage\.getItem\(MOTION_KEY\) === '1'\) document\.documentElement\.dataset\.motion = 'paused'/.test(
       read('src/app/pages/Home.tsx')),
     '首页不再反向覆盖全局默认，用户「恢复动效」跨页保留');

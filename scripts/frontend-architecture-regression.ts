@@ -78,11 +78,9 @@ async function main() {
   check(/ROUTES\[key\] \|\| HomePage/.test(app)
     && /const ROUTES: Record<string, \(\) => JSX.Element>/.test(app),
     'C2 · 路由表仍是唯一真源，未知路径回落主页不变');
-  check(/shell\.css/.test(mainTsx) && /captcha\.css/.test(mainTsx)
-    && /oauth\.css/.test(mainTsx) && /design-system\.css/.test(mainTsx)
-    && /nodeloc-skin\.css/.test(mainTsx)
-    && /liquidGlassCss/.test(mainTsx),
-    'C3 · main.tsx 仍是既有 5 层 CSS 顺序与液态玻璃注入契约');
+  check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx)
+  && !/createElement\('style'\)/.test(mainTsx),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
   check(/"react": "\^18\.3\.1"/.test(pkg) && /"vite"/.test(pkg)
     && !/"next"/.test(pkg) && !/lucide-react/.test(pkg) && !/mobx/.test(pkg),
     'C4 · 不换栈：仍是 React 18 + Vite，未引入 Next / lucide / MobX');

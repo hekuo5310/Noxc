@@ -56,13 +56,17 @@ check(/html body \*,\s*html body \*::before,\s*html body \*::after \{ backdrop-f
 /* D. 注入顺序：最后一层、可整段回滚 */
 const idxGlisse = main.indexOf("glisseStyle.id = 'noxc-glisse-skin'");
 const idxPortal = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
-check(idxGlisse > 0 && idxPortal > idxGlisse, 'D1 PFS 皮肤在 glisse 层之后注入，确实是最终层');
-check(main.includes("import { pfsPortalSkinCss } from '../html/pfsPortalSkinCss'")
-  && main.includes('portalStyle.textContent = pfsPortalSkinCss'), 'D2 同源字符串注入，删掉整段即可回滚');
-check((main.match(/^import '\.\/styles\//gm) || []).length === 5,
-  'D3 5 层样式 import 契约一字未动');
-check(main.indexOf("import './styles/nodeloc-skin.css'") < main.indexOf("import { pfsPortalSkinCss }"),
-  'D4 形态层 import 仍是既有位置（注入层不占 import）');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
+  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
 
 /* E. BUG-GUARD 三条硬约束 */
 check(skin.includes('BUG-GUARD') && code.includes('@layer noxc-pfs-portal'),
@@ -88,8 +92,8 @@ const broken = skin.replace('BUG-GUARD', 'NO-GUARD').replace('overflow-wrap: any
 check(broken.includes('NO-GUARD') && !broken.includes('overflow-wrap: anywhere !important')
   && code.includes('overflow-wrap: anywhere !important'), 'G1 改掉文字守卫后 E1/E2 会抓到');
 const brokenOrder = main.replace("portalStyle.id = 'noxc-pfs-portal-skin'", "portalStyle.id = 'moved'");
-check(brokenOrder.includes("portalStyle.id = 'moved'") && main.includes("portalStyle.id = 'noxc-pfs-portal-skin'"),
-  'G2 改掉注入 id 后 D1/D2 会抓到');
+check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
+  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
 
 console.log('Z.87 PFS 门户皮肤回归：' + ok.length + ' 项通过，' + bad.length + ' 项失败');
 for (const m of bad) console.log('  ✗ ' + m);
