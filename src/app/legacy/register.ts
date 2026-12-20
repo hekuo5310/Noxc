@@ -92,20 +92,11 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
   function bindNlRedeem(v: string, btnId: string = 'btnNlReserveRedeem'): void {
     var nlBtn = document.getElementById(btnId);
     if (!nlBtn) return;
-    nlBtn.onclick = async function(){
-      /* 这是 NL 兑换按钮，不是「提交注册」按钮：用属性开关，
-         不碰 btn.disabled 赋值，避免与注册暂停锁的统一入口混淆。 */
-      nlBtn.setAttribute('disabled', '');
-      try {
-        var d = await api.post('/api/energy/reserved/redeem', {
-          label: v, root: currentRoot() || ''
-        });
-        toast(d.resume ? '已回到上次未完成的兑换单' : '订单已创建，正在前往 NodeLoc 收银台…');
-        if (d.paymentUrl) { location.href = d.paymentUrl; return; }
-        toast('未拿到收银台地址，请联系站长', 'err');
-      } catch (e: any) {
-        toast(e?.message || '兑换下单失败', 'err');
-      } finally { nlBtn.removeAttribute('disabled'); }
+    nlBtn.onclick = function(){
+      /* Z.100 · 付款界面改成 feok.uk「完成注册」结算页：先核对域名 / 期限 /
+         优惠码 / 订单摘要，再由结算页调同一个 /api/energy/reserved/redeem。 */
+      location.href = '/checkout?label=' + encodeURIComponent(v)
+        + '&root=' + encodeURIComponent(currentRoot() || '');
     };
     /* Z.76 · 用余额直接付：后端扣余额后立刻开通；开通失败则我的域名里出现「开通中」 */
     var balBtn = document.getElementById('btnNlBalancePay');

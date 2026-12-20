@@ -7,6 +7,7 @@ import { UiProvider } from './ui/UiProvider';
 import { RouteBoundary } from './ui/RouteBoundary';
 import LoginPage from './pages/Login';
 import HomePage from './pages/Home';
+import CheckoutPage from './pages/Checkout';
 import DashboardPage from './pages/Dashboard';
 import DomainPage from './pages/Domain';
 import RegisterPage from './pages/Register';
@@ -41,6 +42,8 @@ const ROUTES: Record<string, () => JSX.Element> = {
   '/domain': DomainPage,
   '/domain.html': DomainPage,
   '/register': RegisterPage,
+  '/checkout': CheckoutPage,
+  '/checkout.html': CheckoutPage,
   '/register.html': RegisterPage,
   '/whois': WhoisPage,
   '/whois.html': WhoisPage,

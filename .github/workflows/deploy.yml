@@ -124,6 +124,10 @@ jobs:
       - name: 自助验证写入位置回归
         run: npx tsx scripts/verify-scope-regression.ts
       # Liquid Glass 按钮材质：全站玻璃按钮 + 5 层架构不破坏 + 明暗/降级/豁免
+      # Z.100：feok.uk 真源视觉 / 单语言切换器 / 结算页 / 文档站
+      - name: feok.uk 真源界面回归
+        run: npx tsx scripts/feok-ui-regression.ts
+
       # Z.99：方向 B 乐子Domain 合作方 API v2 客户端（真跑出网点 + 文档逐字）
       - name: 方向 B 合作方 API v2 回归
         run: npx tsx scripts/partner-v2-regression.ts
@@ -539,16 +543,16 @@ jobs:
           ANYNS_API_TOKEN: ${{ secrets.ANYNS_API_TOKEN }}
 
       # 建表（幂等：CREATE TABLE IF NOT EXISTS，重复部署不会丢数据）
-      # /docs 改由 VitePress 静态站提供，确认产物已并入 Worker 静态目录
-      - name: 校验 VitePress 文档产物
+      # Z.100 · /docs 改为 feok.uk 形态静态站，确认产物已落入 Worker 静态目录
+      - name: 校验 feok.uk 形态文档产物
         run: |
           test -f dist/client/docs/index.html || { echo "::error::缺少 dist/client/docs/index.html"; exit 1; }
           test -f dist/client/docs/quick-start.html || { echo "::error::缺少中文文档页"; exit 1; }
           test -f dist/client/docs/en/index.html || { echo "::error::缺少英文文档页"; exit 1; }
           test -f docs-src/img/fig7.png || { echo "::error::缺少 DNSHE 截图源文件"; exit 1; }
           pngs=$(find dist/client/docs -type f \( -name '*.png' -o -name '*.webp' \) | wc -l)
-          test "$pngs" -ge 8 || { echo "::error::VitePress 产物里只有 $pngs 张图，应有 8 张"; exit 1; }
-          echo "✓ VitePress 产物齐全（中英首页 + $pngs 张图）"
+          test "$pngs" -ge 8 || { echo "::error::文档产物里只有 $pngs 张图，应有 8 张"; exit 1; }
+          echo "✓ feok.uk 形态文档产物齐全（中英首页 + $pngs 张图）"
 
       # ★ D1 95% 紧急：schema.sql 里全是 CREATE TABLE IF NOT EXISTS /
       #   PRAGMA / UPDATE / INSERT OR IGNORE，每次部署跑一遍都要读不少行。

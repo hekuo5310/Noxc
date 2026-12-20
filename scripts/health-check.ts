@@ -63,7 +63,7 @@ for (const p of srcFiles) {
 }
 
 /* 4. 样式层架构：5 层，design-system.css 是颜色权威层，形态层最后加载。
-      Z.98：5 层结构保留供功能站使用，视觉由唯一 demoVisualCss 层接管。
+      Z.100：5 层结构保留供功能站使用，视觉由 feok.uk 真源生成的 feokSkinCss 层接管。
       历史 11 层（含 Reverie / 液态玻璃 / 节点 / 收口层）已按原顺序合并进 shell.css，
       颜色全部令牌化；渐变、毛玻璃、阴影在源头删除，不再靠 !important 层层压盖。 */
 const main = read('src/app/main.tsx');
@@ -1269,9 +1269,9 @@ check(
   '两个根域名页也挂服务文档入口'
 );
 check(
-  /dist\/client\/docs\//.test(read('scripts/copy-docs.ts')) &&
-  /vitepress build docs-src/.test(read('package.json')),
-  'VitePress 产物由构建脚本并入 dist/client/docs/，随 Worker 一起部署'
+  /dist\/client\/docs/.test(read('scripts/build-docs.py')) &&
+  /python3 scripts\/build-docs\.py/.test(read('package.json')),
+  'Z.100 · feok.uk 形态文档站由 build-docs.py 生成到 dist/client/docs/，随 Worker 一起部署'
 );
 
 /* 服务文档：VitePress 静态站（原来是一整份 TypeScript 模板字符串）。
@@ -1347,9 +1347,9 @@ check(
 );
 check(
   /docs:build/.test(read('package.json')) &&
-  /vitepress build docs-src/.test(read('package.json')) &&
+  /python3 scripts\/build-docs\.py/.test(read('package.json')) &&
   /npm run docs:build/.test(read('package.json')),
-  'npm run build 串起 Vite + VitePress 两条构建链'
+  'Z.100 · npm run build 串起 Vite + feok.uk 形态文档站两条构建链（不再用 VitePress）'
 );
 
 /* 首推后缀不得改写主域名 / 默认 Zone：曾误把 ROOT_DOMAIN 改成 noxc.uk，
@@ -1660,12 +1660,12 @@ check(/\.rv-breakdown/.test(sbCss) && /\.nk-badge-hot/.test(sbCss),
 check(/统计展开回归/.test(sbReg) && /stats-breakdown-regression\.ts/.test(sbCI),
   '统计展开回归进 CI：跨 Node 版本内存 D1 + /api/config 下发 + 浏览器实拍');
 
-/* VitePress 文档：构建链接进 CI，产物由 copy-docs.ts 并入静态目录 */
-check(/vitepress/.test(sbPkg) && /docs:build/.test(sbPkg)
+/* Z.100 文档站：feok.uk 形态静态页，构建链接进 CI，产物直接落 dist/client/docs */
+check(/python3 scripts\/build-docs\.py/.test(sbPkg) && /docs:build/.test(sbPkg)
   && /npm run docs:build/.test(sbPkg),
-  'npm run build 串起 Vite + VitePress 两条构建链');
-check(/校验 VitePress 文档产物/.test(sbCI) && /dist\/client\/docs\/en\/index\.html/.test(sbCI),
-  'CI 校验 VitePress 中英产物与截图确实落地');
+  'Z.100 · npm run build 串起 Vite + feok.uk 形态文档站');
+check(/校验 feok.uk 形态文档产物/.test(sbCI) && /dist\/client\/docs\/en\/index\.html/.test(sbCI),
+  'Z.100 · CI 校验中英文档页与截图确实落地');
 
 /* /docs 无限重定向：VitePress 改版时把 /docs 显式改写成 /docs/index.html，
    ASSETS 又规范化 301 回 /docs/，Worker 去尾斜杠又变 /docs → Safari 报

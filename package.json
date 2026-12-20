@@ -21,8 +21,8 @@
     "test:github": "tsx scripts/github-regression.ts",
     "test:oauth": "tsx scripts/oauth-regression.ts",
     "test:root-limit": "npx tsx scripts/root-limit-regression.ts",
-    "docs:dev": "vitepress dev docs-src",
-    "docs:build": "vitepress build docs-src && tsx scripts/copy-docs.ts"
+    "docs:dev": "python3 scripts/build-docs.py && python3 -m http.server 4173 --directory dist/client/docs",
+    "docs:build": "python3 scripts/gen-feok-skin.py && python3 scripts/build-docs.py"
   },
   "dependencies": {
     "hono": "^4.6.14",

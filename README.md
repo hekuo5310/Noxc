@@ -6077,3 +6077,14 @@ z93 27、z94 29、health-check 1176、api-console 58 与 Vite 构建同步复跑
 - **管理端** `routes/partnerV2.ts` 挂 `/api/admin/partner-v2/*`（requireAdmin 之后）：配置状态、只读联调、后缀/查名/域名对账、注册、读改 NS，全部写审计。文档未提供删除 / 转移 / 续费 / WHOIS 隐私 / DNS 记录读写，一律不开端点。
 - **默认关闭**：没配 `FEOK_PARTNER_ENABLED=1` 与合法 key 时零出网请求，线上行为不变；方向 A / 协议 v2 服务端 / 前端一概未动。
 - 验证：专项回归 48 项（替换 `global.fetch` 真跑出网点，逐条核对 URL / 方法 / Bearer / 请求体 / 错误标志 / 超时与 409 口径 / 凭据不外泄 / 文档逐字 / 路由挂载），进 CI。
+
+
+#### Z.100 · 界面全面换成 feok.uk 真源（2026-12-20）
+
+站长发来三张实拍图与「我应该给过你源码吧」：源码确实在 —— `feok_src/feok-sub-main/`（web-next / Vue 双前端 + Go 后端）、`feok_tree.json`、`_mirror_full/sites/feok.uk/` 线上编译产物、首页 fixture 与 7 份真源 CSS 早已在库里。这轮不再凭感觉调色，全部以真源为准。
+
+- **唯一视觉源** `scripts/gen-feok-skin.py` 从 feok.uk 线上编译 CSS 确定性生成 `src/html/feokSkinCss.ts`：`:root` 令牌块（`--y-bg:6 9 18` 等）与 484 条 `.y-*` 组件规则**逐字收录**，接线层只把本站历史 `--zx-*` / `--md-*` 重映射到真源令牌，并用高特异性段收口旧 5 层的 `!important` 颜色；首页 `.page-store` 真源舞台用 `:not()` 排除，图 2 一比一不动。上一轮的 `demoVisualCss` 手写近似层整体退场。产物用 JSON 字符串而非 `String.raw`（真源里有 `content:"\`"` 会闭合模板，Z.97 踩过）。
+- **付款界面**改图 1：新增 `/checkout`（`pages/Checkout.tsx`），三卡（域名 / 期限 / 优惠码）+ 右订单摘要，类名逐项取自 `DomainCheckout.jsx`。注册页「用 NL 兑换 →」跳结算页，结算页仍调原来的 `/api/check` 报价与 `/api/energy/reserved/redeem` 下单；本站全站统一 NL 价、无购买年限、无终身注册、积分已取消，所以不摆 1–10 年假按钮也不放假终身选项，期限卡如实写有效期口径。
+- **文档站弃 VitePress**：`scripts/build-docs.py` 按 `DocsLayout.vue` / `DocsSidebar.vue` / `DocsSearch.vue` 形态，把 `docs-src/**/*.md`（27 篇，含英文）直接生成到 `dist/client/docs/`，带 240px 分组侧栏、搜索、单语言胶囊、底栏与 8 张截图；色值内联同一份真源令牌，零外链零框架。`npm run build` 串起来，`docs:dev` 改为生成 + 本地静态服务；`copy-docs.ts` 不再参与构建（保留文件不影响）。
+- **图 3 三个语言按钮**：`i18n.ts` 的 `mountLangSwitch` 改为全局去重 + 命中第一个宿主即停，旧实现遍历 8 个 slot 会叠 2–3 组；CSS 收成 feok.uk 单个胶囊。
+- 验证：Z.100 专项 41 项 + 健康巡检 1184 项 + 方向 B 48 项 + 三视口 Chromium 真跑 56 项（结算页 / 首页 / API 控制台 / 文档站，含真源色值、零横向溢出、零 JS 错误、单语言切换器、真实接口调用）全绿；完整构建通过。34 处 Z.98 回归断言同步到 Z.100 口径，CI 新增「feok.uk 真源界面回归」步骤。

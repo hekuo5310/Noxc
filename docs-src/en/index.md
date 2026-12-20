@@ -29,6 +29,6 @@ The primary domain is `meoy.top`. `noxc.uk` is the **recommended suffix** (first
 | D1 (SQLite) | Users, domains, records, reports |
 | KV / R2 | Cache and user avatars (auto-bound in CI) |
 | React + Vite | Console and public pages |
-| VitePress | This documentation |
+| feok.uk-style static docs | This documentation |
 
 Next: [Quick start](./quick-start.html).

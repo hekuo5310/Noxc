@@ -28,7 +28,7 @@ import { feokAdminScopedCss } from '../html/feokAdminCss';
 import { glisseSkinCss } from '../html/glisseSkinCss';
 import { pfsPortalSkinCss } from '../html/pfsPortalSkinCss';
 import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';
-import { demoVisualCss } from '../html/demoVisualCss';
+import { feokSkinCss } from '../html/feokSkinCss';
 import { selfHostFontCss } from '../html/selfHostFontCss';
 /* Z.93 · 自托管等宽字体 + 纯几何点阵（Mona Sans Mono / pattern-craft 思路）。
    注入而非 import：5 层样式契约与形态层顺序一字不动；删掉这段即可回滚。 */
@@ -183,14 +183,18 @@ try {
   document.head.appendChild(styleBridge);
 } catch { /* 注入失败时保持 Z.87 皮肤，功能不受影响 */ }
 
-/* Z.98 · demo 外观层：最后加载，把 demo 的 :root 令牌 / 蓝色主按钮 / 细线 /
-   小圆角 / 点阵星空覆盖到功能站。不改任何布局与作用域规则；三层纯皮肤
-   （glisse / PFS / 桥接）已清空，其余历史层保留原内容。删掉本层即回原貌。 */
+/* Z.100 · feok.uk 真源视觉层（最后加载）：由 scripts/gen-feok-skin.py 从站长
+   提供的 feok.uk 线上编译 CSS 确定性生成 —— :root 令牌与 .y-* 组件规则逐字
+   来自真源，不再是手写近似色。不改任何布局与作用域规则；四层纯皮肤
+   （liquidGlass / glisse / PFS / 桥接）已清空，其余历史层保留原内容。
+   feok-ui 挂到 <html>，让真源组件类在结算页 / 文档站 / 首页舞台内生效。
+   删掉本层即回原貌。 */
 try {
-  const demoStyle = document.createElement('style');
-  demoStyle.id = 'noxc-demo-visual';
-  demoStyle.textContent = demoVisualCss;
-  document.head.appendChild(demoStyle);
+  document.documentElement.classList.add('feok-ui');
+  const feokSkin = document.createElement('style');
+  feokSkin.id = 'noxc-feok-skin';
+  feokSkin.textContent = feokSkinCss;
+  document.head.appendChild(feokSkin);
 } catch { /* 注入失败时保持既有外观，功能不受影响 */ }
 
 

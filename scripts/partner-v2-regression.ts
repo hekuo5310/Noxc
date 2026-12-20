@@ -50,7 +50,10 @@ check(doc.includes('未提供：域名删除、转移、续费、WHOIS 隐私、
   'A7 未提供能力写清，客户端不越界');
 check(routes.includes("'/partner-v2/test'") && !/partner-v2\/(delete|renew|transfer|records)/.test(routes),
   'A8 只开文档给的端点，不新开删除/续费/转移/记录');
-check(cfgUi.includes("'/partner-lezidomains.html'"), 'A9 文档挂进 VitePress 侧栏');
+check(cfgUi.includes("'/partner-lezidomains.html'") &&
+  fs.existsSync(path.join(root, 'docs-src/partner-lezidomains.md')) &&
+  /rglob\('\*\.md'\)/.test(read('scripts/build-docs.py')),
+  'A9 方向 B 文档挂进 feok.uk 形态文档站侧栏（由 build-docs.py 扫描 docs-src 生成）');
 
 /* ── B. 凭据安全与默认关闭 ─────────────────────────────────────────── */
 check(!/nk_[0-9a-f]{64}/.test(src + routes + index), 'B1 源码零真实 key 字面量');

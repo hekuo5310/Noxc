@@ -46,11 +46,12 @@ check(/var\(--m3-surface-container\)/.test(bodyAfterTokens) && /var\(--m3-on-sur
   'B2 卡片 / 线 / 文字引用 M3 语义令牌（回调到 --fur-* 主题变量）');
 
 /* C. 入口 + 个人资料页 */
-check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
   && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && /textContent = ''/.test(main)
-  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
-  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+  && (main.match(/textContent = ''/g) || []).length === 4
+  && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
+  && /classList\.add\('feok-ui'\)/.test(main),
+  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
 check(profile.includes('function ThemePicker') && profile.includes('ui-style-grid') && profile.includes('ui-style-opt')
   && profile.includes('<ThemePicker />'), 'C3 个人资料页挂载外观风格选择卡');
 check(profile.includes("localStorage.setItem('noxc-ui-style'") && profile.includes('dataset.themeStyle = id'),

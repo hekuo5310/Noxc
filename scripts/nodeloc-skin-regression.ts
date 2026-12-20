@@ -70,11 +70,12 @@ const readme = read('README.md');
   check(/html\[data-theme="dark"\]/.test(ds), '暗色主题仍由 design-system.css 独占定义');
 
   const imports = [...mainSrc.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-  check(/import App from '\.\/App'/.test(mainSrc) && /demoVisualCss/.test(mainSrc)
+  check(/import App from '\.\/App'/.test(mainSrc) && /feokSkinCss/.test(mainSrc)
     && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 5
-    && /textContent = ''/.test(mainSrc)
-    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc),
-    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+    && (mainSrc.match(/textContent = ''/g) || []).length === 4
+    && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc)
+    && /classList\.add\('feok-ui'\)/.test(mainSrc),
+    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
 }
 
 /* ───────── A2. 形态与结构静态断言 ───────── */

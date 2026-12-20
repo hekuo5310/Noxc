@@ -110,11 +110,12 @@ check(adminTsx.includes('buildFeokAdminPortal') && adminTsx.includes('mountFeokA
   'D1 Admin.tsx 同时挂了门户 HTML 与交互接线');
 check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 11,
   'D2 经典控制台 11 个 tab 一行未动');
-check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
+check(/import App from '\.\/App'/.test(mainTsx) && /feokSkinCss/.test(mainTsx)
   && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-  && /textContent = ''/.test(mainTsx)
-  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx),
-  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+  && (mainTsx.match(/textContent = ''/g) || []).length === 4
+  && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
+  && /classList\.add\('feok-ui'\)/.test(mainTsx),
+  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
 check(frontRender.includes("('src/html/feokAdminCss.ts', 'feokAdminScopedCss')"),
   'D4 首页实拍按生产顺序同步了后台注入层');
 check(mount.includes("'/api/admin/stats'") && mount.includes("'/api/admin/subdomains'"),

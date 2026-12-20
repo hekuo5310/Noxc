@@ -16,7 +16,7 @@
 export const SPA_PAGE_NAMES = [
   'home', 'login', 'dashboard', 'domain', 'register', 'whois', 'admin',
   'chat', 'tickets', 'transfer', 'profile', 'terms',
-  'report', 'abuse', 'showcase', 'docs', 'external-domains', 'energy', 'api-console',
+  'report', 'abuse', 'showcase', 'docs', 'external-domains', 'energy', 'api-console', 'checkout',
   'rewards', 'orders', 'balance', 'coupons', 'invite', 'announcements',
 ] as const;
 

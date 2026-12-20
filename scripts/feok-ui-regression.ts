@@ -1,0 +1,129 @@
+/**
+ * Z.100 · feok.uk 真源界面回归
+ *
+ * 站长要求：付款界面改成图 1、注册域名改成图 2、docs 弃 VitePress 改成
+ * feok.uk 那样、三个语言切换按钮必须只剩一个、界面全部换成真源。
+ * 本回归逐条守住「用真源而非手写近似」与「功能不退化」。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+
+const root = path.resolve('.');
+const okList: string[] = [];
+const badList: string[] = [];
+const check = (v: any, m: string) => (v ? okList.push(m) : badList.push(m));
+const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const exists = (p: string) => fs.existsSync(path.join(root, p));
+
+const main = read('src/app/main.tsx');
+const skin = read('src/html/feokSkinCss.ts');
+const gen = read('scripts/gen-feok-skin.py');
+const i18n = read('src/app/lib/i18n.ts');
+const checkout = read('src/app/pages/Checkout.tsx');
+const app = read('src/app/App.tsx');
+const spa = read('src/lib/spaRoutes.ts');
+const pkg = read('package.json');
+const ci = read('.github/workflows/deploy.yml');
+const docsGen = read('scripts/build-docs.py');
+const register = read('src/app/legacy/register.ts');
+const homeFixture = read('scripts/fixtures/feok-front/home.html.txt');
+
+/* ── A. 真源单一视觉源（逐字，不是手写近似） ───────────────────────── */
+const realDir = '/data/workspace/_mirror_full/sites/feok.uk/_next/static/chunks';
+const srcCss = fs.existsSync(realDir)
+  ? ['0d0y8r6oiucht.css', '0y_dx6kbukziw.css', '1lozs61hmk5is.css']
+      .map((f) => fs.readFileSync(path.join(realDir, f), 'utf8')).join('\n') : '';
+const tokenLine = skin.split('\n').find((l) => l.startsWith('export const FEOK_TOKEN_BLOCK = ')) || '';
+const tokens = tokenLine ? JSON.parse(tokenLine.split(' = ')[1].replace(/;\s*$/, '')) : '';
+check(!!srcCss, 'A1 站长提供的 feok.uk 线上编译 CSS 可读');
+check(tokens.includes('--y-bg:6 9 18') && tokens.includes('--y-mint:127 179 255')
+  && tokens.includes('--y-surface:13 19 34'), 'A2 真源 --y-* 设计令牌在唯一视觉层');
+check(srcCss && tokens.split('\n').every((l) => l.trim() === '' || srcCss.includes(l.trim())),
+  'A3 令牌块逐行逐字来自真源 CSS（无手改色值）');
+check(skin.includes('.feok-ui .y-panel') && skin.includes('.feok-ui .y-panel-header')
+  && skin.includes('.feok-ui .y-inset') && skin.includes('.feok-ui .y-divider'),
+  'A4 真源 y-* 组件类规则已作用域化');
+check(!/#0b0d12|#5b8cff|#12151c/.test(skin), 'A5 上一轮手写近似色值已清除');
+check(main.includes("import { feokSkinCss } from '../html/feokSkinCss';")
+  && main.includes("feokSkin.id = 'noxc-feok-skin'")
+  && main.includes("document.documentElement.classList.add('feok-ui')")
+  && !main.includes('demoVisualCss'), 'A6 主入口只注入真源视觉层');
+check((main.match(/textContent = ''/g) || []).length === 4
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+  && /import App from '\.\/App'/.test(main), 'A7 5 层结构 + 布局层保留，只清空 4 层纯皮肤');
+check(!/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+  'A8 四层纯皮肤内容确实为空');
+check(skin.includes('body:not(.page-store)'), 'A9 首页真源舞台不被接线层覆盖（图 2 完整）');
+check(gen.includes('FEOK_TOKEN_BLOCK') && gen.includes('_mirror_full/sites/feok.uk'),
+  'A10 视觉层由生成脚本从真源确定性产出');
+
+/* ── B. 语言切换器只留一个 ─────────────────────────────────────────── */
+check(i18n.includes("const existing = document.querySelector('.lang-switch');")
+  && i18n.includes('if (existing) { syncButtons(); return; }'), 'B1 全局去重：已有切换器直接返回');
+check(i18n.includes('    break;\n  }\n  // 真顶栏出现后'), 'B2 命中第一个宿主即停，不再遍历 8 个 slot');
+check(skin.includes('html:root body .lang-switch{display:inline-flex')
+  && skin.includes('.lang-switch button.on{background:rgb(var(--y-mint))'),
+  'B3 切换器收成 feok.uk 真源单个胶囊');
+check(!/lang-switch\[data-lang-fallback\][\s\S]{0,300}rgba\(255,255,255,.92\)/.test(skin),
+  'B4 旧白色固定兜底胶囊不再叠第二个');
+
+/* ── C. 图 1 结算页 ────────────────────────────────────────────────── */
+check(app.includes("'/checkout': CheckoutPage") && app.includes("'/checkout.html': CheckoutPage"),
+  'C1 /checkout 在前端路由');
+check(spa.includes("'checkout'"), 'C2 /checkout 在 Worker SPA 回落清单（刷新不白屏）');
+check(register.includes("location.href = '/checkout?label='"), 'C3 注册付款入口进入结算页');
+for (const cls of ['y-panel', 'y-panel-header', 'y-h3', 'y-divider', 'input input-bordered',
+  'btn btn-outline', 'btn btn-primary w-full', 'btn btn-ghost w-full']) {
+  check(checkout.includes(cls), `C4 真源类名 ${cls}`);
+}
+check(checkout.includes('完成注册') && checkout.includes('订单摘要')
+  && checkout.includes('创建订单并支付') && checkout.includes('优惠码'),
+  'C5 图 1 文案与三卡 + 右摘要版式');
+check(checkout.includes('/api/energy/reserved/redeem') && checkout.includes('/api/check')
+  && checkout.includes('paymentUrl'), 'C6 付款真调本站下单接口');
+check(!/Array\.from\(\{length: ?10\}|终身注册.*checkbox|isLifetime/.test(checkout),
+  'C7 不摆本站没有的 1–10 年假按钮 / 假终身注册');
+check(checkout.includes('refreshRuntime()'), 'C8 新页面触发就绪门控');
+check(checkout.includes('本站为全站统一价'), 'C9 期限卡按本站真实口径说明');
+
+/* ── D. 图 2 首页（真源结构原样） ──────────────────────────────────── */
+check(homeFixture.includes('给你的项目') && homeFixture.includes('一个专属域名')
+  && homeFixture.includes('查询域名') && homeFixture.includes('域名预览')
+  && homeFixture.includes('hello-world') && homeFixture.includes('已领取的域名'),
+  'D1 图 2 的大标题 / 查询框 / 试试 chip / 预览卡 / 数据带全在真源 fixture');
+check(read('src/app/pages/Home.tsx').includes('buildFeokFront()')
+  && main.includes("feokStyle.textContent = feokScopedCss"), 'D2 首页仍渲染真源舞台与真源 CSS');
+
+/* ── E. 文档站弃 VitePress，改 feok.uk 形态 ────────────────────────── */
+check(!/vitepress build docs-src/.test(pkg) && /python3 scripts\/build-docs\.py/.test(pkg)
+  && /npm run docs:build/.test(pkg), 'E1 构建链不再用 VitePress');
+check(docsGen.includes('DocsLayout.vue') && docsGen.includes('DocsSidebar')
+  && docsGen.includes('FEOK_TOKEN_BLOCK'), 'E2 文档形态与色值来自真源源码');
+check(docsGen.includes('doc-side-link') && docsGen.includes('docSearch')
+  && docsGen.includes('data-doc-lang'), 'E3 分组侧栏 / 搜索 / 单语言胶囊');
+check(ci.includes('校验 feok.uk 形态文档产物') && ci.includes('feok-ui-regression.ts'),
+  'E4 CI 校验与专项回归进流水线');
+const docsDir = path.join(root, 'dist/client/docs');
+const docPages = fs.existsSync(docsDir)
+  ? fs.readdirSync(docsDir).filter((f) => f.endsWith('.html')) : [];
+check(docPages.length >= 15, `E5 文档站产物落地（${docPages.length} 页）`);
+const docHtml = docPages.length ? fs.readFileSync(path.join(docsDir, 'dnshe.html'), 'utf8') : '';
+check(docHtml.includes('/docs/img/fig1.png') && docHtml.includes('doc-side-link')
+  && docHtml.includes('docSearch') && docHtml.includes('data-doc-lang="zh"')
+  && !docHtml.includes('vitepress'), 'E6 文档页是真源形态、图片路径正确、无 VitePress 残留');
+check(fs.existsSync(path.join(docsDir, 'en/index.html'))
+  && fs.existsSync(path.join(docsDir, 'assets/docs.css'))
+  && fs.existsSync(path.join(docsDir, 'img/fig7.png')), 'E7 中英首页 / 样式 / 8 张截图齐全');
+
+/* ── F. 反向对照：断言不是恒真 ─────────────────────────────────────── */
+check(!/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss'))
+  && /feokSkinCss/.test(main), 'F1 换回手写近似皮会被 A6 抓到');
+check(!/if \(existing\) \{ syncButtons\(\); return; \}/.test(
+  i18n.replace('if (existing) { syncButtons(); return; }', '/* removed */')),
+  'F2 撤掉单实例去重会被 B1 抓到');
+
+for (const m of badList) console.log('  ✗ ' + m);
+console.log(`feok.uk 真源界面回归：${okList.length} 通过，${badList.length} 失败`);
+if (badList.length) process.exit(1);

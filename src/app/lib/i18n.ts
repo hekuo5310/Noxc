@@ -741,10 +741,15 @@ export function mountLangSwitch(): void {
     ['header', 'append'],
   ];
   const fallback = document.querySelector('.lang-switch[data-lang-fallback]');
+  /* Z.100 · 一个页面只允许一个切换器。旧实现遍历全部 8 个 slot 逐个注入，
+     同一页同时有 .site-nav / header / .topbar 时就会出现 2–3 组「中 / EN」
+     叠在顶栏（手机端尤其明显）。改为「全局去重 + 命中第一个宿主即停」。 */
+  const existing = document.querySelector('.lang-switch');
+  if (existing) { syncButtons(); return; }
   let inserted = false;
   for (const [sel, mode] of slots) {
     const host = document.querySelector(sel);
-    if (!host || host.querySelector('.lang-switch')) continue;
+    if (!host) continue;
     const wrap = document.createElement('span');
     wrap.innerHTML = swHtml();
     const sw = wrap.firstElementChild!;
@@ -754,6 +759,7 @@ export function mountLangSwitch(): void {
       else host.insertBefore(sw, host.firstChild);
     } else host.appendChild(sw);
     inserted = true;
+    break;
   }
   // 真顶栏出现后撤掉临时兜底，避免两个切换器
   if (inserted && fallback) fallback.remove();

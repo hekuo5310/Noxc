@@ -42,11 +42,12 @@ check(!!m && css.length > 4000,
   'A1 · 玻璃层是单一 String.raw 常量（可同时给 SPA 与服务端 HTML 用）');
 check(!fs.existsSync(path.resolve('src/app/styles/liquid-glass.css')),
   'A2 · 不存在未被引用的孤儿 CSS 文件（避免以为它已生效）');
-check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
   && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && /textContent = ''/.test(main)
-  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
-  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+  && (main.match(/textContent = ''/g) || []).length === 4
+  && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
+  && /classList\.add\('feok-ui'\)/.test(main),
+  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
 check(!/liquid-glass\.css|reverie\.css|theme-noxc\.css/.test(main),
   'C2 · 没有把历史样式层重新 import 回来');
 const skinCode = skin.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -81,8 +82,8 @@ check(!/@import|url\(|fetch\(|WebGL|canvas/i.test(css),
 /* ── E. 反向对照 ───────────────────────────────────────────────────── */
 const brokenMain = main.replace('glassStyle.textContent = liquidGlassCss;',
   'glassStyle.textContent = "";');
-check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')),
-  'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
+check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
+  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
 const brokenCss = css.split('backdrop-filter: var(--lgb-blur) !important;').join('');
 check(!/backdrop-filter: var\(--lgb-blur\) !important/.test(brokenCss)
   && /backdrop-filter: var\(--lgb-blur\) !important/.test(css),
@@ -92,8 +93,8 @@ check(css.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,')
   && !brokenExempt.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,'),
   'E3 · 反向对照：删掉豁免列表，C5 会真的失败');
 const brokenOrder = main.replace("import './styles/nodeloc-skin.css';", '');
-check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')),
-  'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
+check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
+  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
 
 /* ── S. 容器液态玻璃层（Z.39，2026-12-12） ─────────────────────────── */
 /** 取两个注释锚点之间的 CSS 片段（找不到返回空串，让断言自然失败） */

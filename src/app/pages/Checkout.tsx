@@ -1,0 +1,205 @@
+/**
+ * Checkout · 「完成注册」结算页（Z.100 · 版式 1:1 对齐 feok.uk DomainCheckout）
+ *
+ * DOM 类名与结构逐项取自站长给的源码
+ *   feok-sub-main/web-next/features/views/DomainCheckout.jsx
+ *   （y-panel / y-panel-header / y-h3 / y-field / y-inset / y-divider /
+ *     btn btn-primary / input input-bordered / alert 等）
+ * 材质由 gen-feok-skin.py 从 feok.uk 线上编译 CSS 生成的真源视觉层提供；
+ * 本文件只补网格与间距，不定义色值。
+ *
+ * ★ 不虚构业务：本站是全站统一 NL 价、无购买年限 / 无终身注册 / 积分已取消，
+ *   所以「期限」卡展示真实有效期口径，不摆 1–10 年假按钮，不放假的终身选项；
+ *   付款按钮真调 /api/energy/reserved/redeem，拿到 paymentUrl 才跳 NodeLoc 收银台。
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { api, refreshRuntime } from '../lib/runtime';
+import { currentLang } from '../lib/i18n';
+
+const zh = currentLang() === 'zh';
+const T = (a: string, b: string) => (zh ? a : b);
+
+type Price = { fqdn?: string; price?: number; nlReserve?: any; discountValid?: boolean; discountReason?: string; discount?: number };
+
+export default function CheckoutPage() {
+  const params = useMemo(() => new URLSearchParams(location.search), []);
+  const label = (params.get('label') || '').trim().toLowerCase();
+  const root = (params.get('root') || '').trim().toLowerCase();
+  const [price, setPrice] = useState<Price | null>(null);
+  const [coupon, setCoupon] = useState('');
+  const [couponNote, setCouponNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [error, setError] = useState('');
+
+  const quote = async (code = '') => {
+    if (!label) { setError(T('缺少域名信息，请返回搜索', 'Missing domain info')); return; }
+    setBusy(true); setError('');
+    try {
+      const body: any = { label, root };
+      if (code) body.discountCode = code;
+      const r: any = await api.post('/api/check', body);
+      setPrice(r);
+      if (code) {
+        setCouponNote(r?.discountValid
+          ? T('优惠码已生效，合计已更新', 'Coupon applied')
+          : String(r?.discountReason || T('该优惠码本次未生效', 'Coupon not applicable')));
+      }
+    } catch (e: any) {
+      setError(String(e?.message || T('价格查询失败', 'Price lookup failed')));
+    } finally { setBusy(false); }
+  };
+
+  useEffect(() => {
+    void quote();
+    refreshRuntime();
+    /* eslint-disable-line react-hooks/exhaustive-deps */
+  }, [label, root]);
+
+  const amount = Number(price?.nlReserve?.price ?? price?.price ?? 0);
+  const fqdn = price?.fqdn || (label && root ? label + '.' + root : label || '—');
+  const discount = Number(price?.discount || 0);
+  const total = Math.max(0, amount - discount);
+
+  const pay = async () => {
+    setPaying(true); setError('');
+    try {
+      const d: any = await api.post('/api/energy/reserved/redeem', { label, root });
+      if (d?.paymentUrl) { location.href = d.paymentUrl; return; }
+      if (d?.provisioned) { location.href = '/dashboard'; return; }
+      setError(T('未拿到收银台地址，请联系站长', 'No checkout URL returned'));
+    } catch (e: any) {
+      setError(String(e?.message || T('创建订单失败', 'Order creation failed')));
+    } finally { setPaying(false); }
+  };
+
+  return (
+    <div className="checkout-page">
+      <style>{`
+        .checkout-page{max-width:1180px;margin:0 auto;padding:28px 24px 80px}
+        .checkout-head{margin:0 0 22px}
+        .checkout-back{display:inline-flex;align-items:center;gap:8px;color:rgb(var(--y-muted));font-size:13px;margin-bottom:18px}
+        .checkout-back:hover{color:rgb(var(--y-mint-text))}
+        .checkout-kicker{font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.12em;
+          text-transform:uppercase;color:rgb(var(--y-mint-text));margin:0 0 8px}
+        .checkout-title{font-size:clamp(28px,3.6vw,40px);font-weight:800;letter-spacing:-.03em;
+          line-height:1.15;margin:0 0 8px;color:rgb(var(--y-text))}
+        .checkout-sub{color:rgb(var(--y-muted));font-size:14px;margin:0}
+        .checkout-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:18px;align-items:start}
+        .checkout-col{display:flex;flex-direction:column;gap:18px}
+        .checkout-body{padding:20px}
+        .checkout-domain{display:flex;align-items:center;gap:14px}
+        .checkout-globe{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;
+          border-radius:14px;background:rgba(var(--y-mint),.12);border:1px solid rgb(var(--y-line));
+          color:rgb(var(--y-mint-text));font-size:20px}
+        .checkout-domain b{display:block;font-family:"Geist Mono",ui-monospace,monospace;
+          font-size:20px;letter-spacing:-.02em;color:rgb(var(--y-text))}
+        .checkout-domain small{color:rgb(var(--y-muted));font-size:12.5px}
+        .checkout-term{display:flex;align-items:center;justify-content:space-between;gap:12px;
+          padding:14px 16px;border:1px solid rgb(var(--y-line));border-radius:12px;
+          background:rgb(var(--y-bg))}
+        .checkout-term b{font-size:15px;color:rgb(var(--y-text))}
+        .checkout-term span{font-family:"Geist Mono",ui-monospace,monospace;font-size:13px;color:rgb(var(--y-muted))}
+        .checkout-hint{color:rgb(var(--y-faint));font-size:12px;margin:10px 0 0;line-height:1.7}
+        .checkout-coupon{display:flex;gap:8px}
+        .checkout-coupon .input{flex:1;min-width:0}
+        .checkout-rows{display:flex;flex-direction:column;gap:12px;padding:20px;font-size:14px}
+        .checkout-row{display:flex;justify-content:space-between;gap:14px}
+        .checkout-row>span:first-child{color:rgb(var(--y-muted))}
+        .checkout-row>span:last-child{font-family:"Geist Mono",ui-monospace,monospace;
+          color:rgb(var(--y-text));text-align:right;overflow-wrap:anywhere}
+        .checkout-total{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+          padding-top:14px;margin-top:2px;border-top:1px solid rgb(var(--y-line))}
+        .checkout-total b{font-size:30px;font-family:"Geist Mono",ui-monospace,monospace;
+          font-weight:600;letter-spacing:-.03em;color:rgb(var(--y-text))}
+        .checkout-per{color:rgb(var(--y-faint));font-size:12px;text-align:right;margin:-4px 0 0}
+        .checkout-actions{display:flex;flex-direction:column;gap:8px;padding:18px 20px;
+          border-top:1px solid rgb(var(--y-line))}
+        .checkout-err{color:rgb(var(--y-danger-text));font-size:13px;margin:0 0 4px}
+        .checkout-note{color:rgb(var(--y-muted));font-size:12.5px;margin:10px 0 0}
+        @media(max-width:900px){.checkout-grid{grid-template-columns:1fr}}
+        @media(max-width:720px){.checkout-page{padding:20px 14px 60px}
+          .checkout-body,.checkout-rows,.checkout-actions{padding:16px}}
+      `}</style>
+
+      <div className="checkout-head">
+        <a className="checkout-back" href="/register">← {T('返回搜索', 'Back to search')}</a>
+        <p className="checkout-kicker">CHECKOUT</p>
+        <h1 className="checkout-title">{T('完成注册', 'Complete registration')}</h1>
+        <p className="checkout-sub">{T('核对域名与价格，然后支付。支付完成后域名即归你所有。', 'Review your domain and price, then pay.')}</p>
+      </div>
+
+      <div className="checkout-grid">
+        <div className="checkout-col">
+          {/* 卡 1：域名 —— 真源 y-panel / y-panel-header / y-h3 */}
+          <section className="y-panel">
+            <div className="y-panel-header"><h2 className="y-h3">{T('域名', 'Domain')}</h2></div>
+            <div className="checkout-body">
+              <div className="checkout-domain">
+                <span className="checkout-globe" aria-hidden="true">◎</span>
+                <div><b>{fqdn}</b><small>{T('本站后缀 · NodeLoc 能量支付 · 自助管理 DNS', 'Noxc suffix · NodeLoc energy payment · self-service DNS')}</small></div>
+              </div>
+            </div>
+          </section>
+
+          {/* 卡 2：期限 —— 本站无购买年限，如实展示真实有效期口径 */}
+          <section className="y-panel">
+            <div className="y-panel-header">
+              <h2 className="y-h3">{T('期限', 'Term')}</h2>
+              <span className="font-mono text-sm text-y-muted">{T('1 年', '1 year')}</span>
+            </div>
+            <div className="checkout-body">
+              <div className="checkout-term">
+                <b>{T('有效期 1 年', 'Valid for 1 year')}</b>
+                <span>1 {T('年', 'year')}</span>
+              </div>
+              <p className="checkout-hint">
+                {T('本站为全站统一价，不按年数选购；有效期过半即可在「我的域名」续期，管理员持有的域名永久有效。',
+                   'One flat price for all domains. Renew from My Domains once half the term has passed; admin-owned domains never expire.')}
+              </p>
+            </div>
+          </section>
+
+          {/* 卡 3：优惠码 —— 真源 input input-bordered / btn btn-outline / alert */}
+          <section className="y-panel">
+            <div className="y-panel-header">
+              <h2 className="y-h3">{T('优惠码', 'Coupon')}</h2>
+              <span className="text-xs text-y-faint">{T('可选', 'Optional')}</span>
+            </div>
+            <div className="checkout-body">
+              <div className="checkout-coupon">
+                <input className="input input-bordered" aria-label={T('优惠码', 'Coupon')}
+                  placeholder={T('输入优惠码', 'Enter coupon code')} autoComplete="off" spellCheck={false}
+                  value={coupon} onChange={e => { setCoupon(e.target.value); setCouponNote(''); }} />
+                <button type="button" className="btn btn-outline px-6" disabled={busy}
+                  onClick={() => quote(coupon.trim())}>{T('应用', 'Apply')}</button>
+              </div>
+              {couponNote && <div className="alert alert-success text-sm" style={{marginTop: 10}}>{couponNote}</div>}
+              <p className="checkout-note">{T('本站已取消积分制度、统一 NL 价；优惠码仅在站点启用时生效，不可用时原样提示。',
+                'Points are retired and pricing is flat; a coupon only applies when enabled by the site.')}</p>
+            </div>
+          </section>
+        </div>
+
+        {/* 右侧：订单摘要 —— 真源 y-divider / btn btn-primary w-full / btn btn-ghost w-full */}
+        <aside className="y-panel" style={{position: 'sticky', top: 20}}>
+          <div className="y-panel-header"><h2 className="y-h3">{T('订单摘要', 'Order summary')}</h2></div>
+          <div className="checkout-rows">
+            <div className="checkout-row"><span>{T('域名', 'Domain')}</span><span>{fqdn}</span></div>
+            <div className="checkout-row"><span>{T('期限', 'Term')}</span><span>1 {T('年', 'year')}</span></div>
+            <div className="checkout-row"><span>{T('原价', 'Base price')}</span><span>NL {amount.toFixed(2)}</span></div>
+            {discount > 0 && <div className="checkout-row"><span>{T('优惠', 'Discount')}</span><span>−NL {discount.toFixed(2)}</span></div>}
+            <div className="checkout-total"><span>{T('合计', 'Total')}</span><b>NL {total.toFixed(2)}</b></div>
+            <p className="checkout-per">{T('每年 NL', 'NL')} {total.toFixed(2)} / {T('年', 'year')}</p>
+          </div>
+          <div className="checkout-actions">
+            {error && <p className="checkout-err">{error}</p>}
+            <button type="button" className="btn btn-primary w-full" disabled={paying || busy || !price || !label}
+              onClick={pay}>{paying ? T('创建订单…', 'Creating order…') : T('创建订单并支付', 'Create order and pay')}</button>
+            <a className="btn btn-ghost w-full" href="/">{T('取消', 'Cancel')}</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

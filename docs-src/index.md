@@ -29,6 +29,6 @@ Noxc 是一套运行在 **Cloudflare Workers + D1** 上的免费二级域名分�
 | D1 (SQLite) | 用户、域名、记录、举报 |
 | KV / R2 | 缓存与用户头像（CI 自动绑定） |
 | React + Vite | 控制台与前台页面 |
-| VitePress | 你现在看的这份文档 |
+| feok.uk 形态静态文档站 | 你现在看的这份文档 |
 
 继续阅读 [快速开始](./quick-start.html)。

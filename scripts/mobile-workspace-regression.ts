@@ -34,11 +34,12 @@ function run() {
   check(feokCss.includes('export const mobileWorkspaceCss = String.raw`')
     && feokCss.includes(css.slice(0, 120)),
     'A3 · 生成的常量逐字包含接线层 CSS');
-  check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+  check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && /textContent = ''/.test(main)
-    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+    && (main.match(/textContent = ''/g) || []).length === 4
+    && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
+    && /classList\.add\('feok-ui'\)/.test(main),
+    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
   check(read('src/app/App.tsx').includes('data-workspace'),
     'A5 · 内容区带 data-workspace 标记');
   check(css.startsWith('@media (max-width: 1023px)') || css.includes('@media (max-width: 1023px)'),

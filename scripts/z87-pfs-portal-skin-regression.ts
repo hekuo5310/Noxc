@@ -56,13 +56,14 @@ check(/html body \*,\s*html body \*::before,\s*html body \*::after \{ backdrop-f
 /* D. 注入顺序：最后一层、可整段回滚 */
 const idxGlisse = main.indexOf("glisseStyle.id = 'noxc-glisse-skin'");
 const idxPortal = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
-check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')),
-  'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
-check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
+  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
+check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
   && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && /textContent = ''/.test(main)
-  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
-  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+  && (main.match(/textContent = ''/g) || []).length === 4
+  && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
+  && /classList\.add\('feok-ui'\)/.test(main),
+  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
 
 /* E. BUG-GUARD 三条硬约束 */
 check(skin.includes('BUG-GUARD') && code.includes('@layer noxc-pfs-portal'),
@@ -88,8 +89,8 @@ const broken = skin.replace('BUG-GUARD', 'NO-GUARD').replace('overflow-wrap: any
 check(broken.includes('NO-GUARD') && !broken.includes('overflow-wrap: anywhere !important')
   && code.includes('overflow-wrap: anywhere !important'), 'G1 改掉文字守卫后 E1/E2 会抓到');
 const brokenOrder = main.replace("portalStyle.id = 'noxc-pfs-portal-skin'", "portalStyle.id = 'moved'");
-check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')),
-  'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
+check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
+  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
 
 console.log('Z.87 PFS 门户皮肤回归：' + ok.length + ' 项通过，' + bad.length + ' 项失败');
 for (const m of bad) console.log('  ✗ ' + m);

@@ -99,11 +99,12 @@ check(mount.includes('typeof classic.scrollIntoView') && mount.includes("'functi
 check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 11, 'D1 经典控制台 11 个 tab 一行未动');
 check(builder.includes('buildFeokAdminPortal') && count(builder, /data-admin-status=/g) >= 5, 'D2 门户构造器与五张状态卡仍在');
 check(count(builder, /data-admin-metric=/g) === 3, 'D3 三张指标卡仍在');
-check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
+check(/import App from '\.\/App'/.test(mainTsx) && /feokSkinCss/.test(mainTsx)
   && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-  && /textContent = ''/.test(mainTsx)
-  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx),
-  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+  && (mainTsx.match(/textContent = ''/g) || []).length === 4
+  && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
+  && /classList\.add\('feok-ui'\)/.test(mainTsx),
+  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
 
 /* ── E. 反向对照：撤掉任一处，断言会真的挂 ── */
 const noKeyword = mount.replace('byStatus && byKw', 'byStatus');

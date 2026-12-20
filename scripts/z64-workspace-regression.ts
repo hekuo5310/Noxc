@@ -41,11 +41,12 @@ function run() {
     'A1 · 桌面层是独立常量，只在 >=1024px 生效，与手机层零重叠');
   check((desktop.match(/\[data-workspace\]/g) || []).length > 40,
     'A2 · 形状规则全部带工作区作用域，首页 .feok-stage 不受影响');
-  check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+  check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && /textContent = ''/.test(main)
-    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+    && (main.match(/textContent = ''/g) || []).length === 4
+    && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
+    && /classList\.add\('feok-ui'\)/.test(main),
+    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
   for (const s of ['grid-template-columns: repeat(4, minmax(0, 1fr))',
     'border-radius: 22px', 'position: sticky', '.ws-page-actions',
     '.td-toolbar select', 'grid-template-columns: repeat(4, minmax(0, 1fr)) !important']) {

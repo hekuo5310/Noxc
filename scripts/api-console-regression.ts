@@ -342,11 +342,12 @@ async function run() {
   check(/api-console-regression\.ts/.test(deploy) && /Z\.29/.test(readme)
     && /Z\.30/.test(readme),
     'F9 · 回归进 CI、README Z.29 / Z.30 复盘');
-  check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+  check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && /textContent = ''/.test(main)
-    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+    && (main.match(/textContent = ''/g) || []).length === 4
+    && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
+    && /classList\.add\('feok-ui'\)/.test(main),
+    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
   check(!/#[0-9a-fA-F]{3,8}\b/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')),
     'F11 · 形态层零颜色字面量，色值只在 design-system.css');
 

@@ -145,11 +145,12 @@ async function main() {
   check(/过渡动画|移除过渡/.test(read('README.md')), 'README 记录过渡移除与提速口径');
 
   /* ── 社区反馈「动画效果太多」：默认全停，仍可一键恢复 ── */
-  check(/import App from '\.\/App'/.test(mainSrc) && /demoVisualCss/.test(mainSrc)
+  check(/import App from '\.\/App'/.test(mainSrc) && /feokSkinCss/.test(mainSrc)
     && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 5
-    && /textContent = ''/.test(mainSrc)
-    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc),
-    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
+    && (mainSrc.match(/textContent = ''/g) || []).length === 4
+    && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc)
+    && /classList\.add\('feok-ui'\)/.test(mainSrc),
+    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
   check(!/localStorage\.getItem\(MOTION_KEY\) === '1'\) document\.documentElement\.dataset\.motion = 'paused'/.test(
       read('src/app/pages/Home.tsx')),
     '首页不再反向覆盖全局默认，用户「恢复动效」跨页保留');
