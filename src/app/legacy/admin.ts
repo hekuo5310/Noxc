@@ -77,6 +77,35 @@ async function mountPartnerCard(): Promise<void> {
           + ' <button class="btn sm" id="pCopyKey" type="button">复制</button></div>'
           + '<div class="hint" style="margin-top:4px">对方调用：' + (d.inboundEndpoints || []).map((x: string) => '<span class="mono">' + esc(x) + '</span>').join('<br>') + '</div>'
         : '<div class="hint">尚未创建专用服务账号。点下方按钮一键生成无限配额账号 + 可复制 key。</div>';
+      /* Z.101 · 多合作方专属账号：每个合作方一个独立 key，明文只在管理员后台可复制。
+         懒开号由 GET /api/admin/partner 完成，站长打开这一页账号就备齐。 */
+      const extra = (d.accounts || []).filter((x: any) => x.partnerId !== 'zerexa');
+      if (svc && extra.length) {
+        svc.innerHTML += '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)">'
+          + '<div class="hint">合作方专属账号（key 互不通用，普通 open key 调合作接口会回 partnerKeyMismatch）</div>'
+          + extra.map((x: any) => '<div class="hint" style="margin-top:6px"><b>' + esc(x.displayName || x.partnerId)
+            + '</b> <span class="mono">#' + esc(String(x.userId)) + '</span> · 配额不限量 · 积分预充'
+            + (x.points?.unlimited ? '（无限）' : '') + ' · nlOnly 豁免 · NS 委派放行'
+            + '<br><code class="mono" style="word-break:break-all;user-select:all">' + esc(x.apiKey || '')
+            + '</code> <button class="btn sm" type="button" data-copy-partner="' + esc(x.partnerId) + '">复制</button></div>').join('')
+          + '<div class="hint" style="margin-top:6px"><button class="btn sm" id="pSvcLezi" type="button">重建乐子Domain 专属账号 / key</button></div>'
+          + '</div>';
+        Array.from(svc.querySelectorAll<HTMLElement>('[data-copy-partner]')).forEach((btn) => {
+          btn.onclick = async () => {
+            const x = extra.find((y: any) => y.partnerId === btn.getAttribute('data-copy-partner'));
+            try { await navigator.clipboard.writeText(x?.apiKey || ''); settingsFeedback('已复制 ' + (x?.partnerId || '') + ' 专属 API key'); }
+            catch { settingsFeedback('复制失败，请手动选中', 'err'); }
+          };
+        });
+        const lezi = document.getElementById('pSvcLezi');
+        if (lezi) (lezi as HTMLElement).onclick = async () => {
+          try {
+            await api.post('/api/admin/partner/service-account', { partnerId: 'lezidomains' });
+            settingsFeedback('乐子Domain 专属账号已就绪，key 已可复制');
+          } catch (e: any) { settingsFeedback(e?.message || '创建失败', 'err'); }
+          await refresh();
+        };
+      }
       const cp = document.getElementById('pCopyKey');
       if (cp) cp.onclick = async () => {
         try { await navigator.clipboard.writeText(a.apiKey); settingsFeedback('已复制专用 API key'); }

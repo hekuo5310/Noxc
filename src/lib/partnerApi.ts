@@ -42,6 +42,48 @@ export const PARTNER_SERVICE_EMAIL = 'partner-zerexa@service.noxc.local';
 /** NOXC_API.md 明确给出的 Zerexa DNS NS（也确认了聊天截图里 zereza 是笔误） */
 export const ZEREXA_NAMESERVERS = ['ns1.dns.zerexa.net', 'ns2.dns.zerexa.net'];
 
+/* ── 合作方专用服务账号登记（Z.101 · 乐子Domain 加入） ──────────────────
+   乐子（lezi-fun / feok.uk）反馈「这把 key 实测是普通 open key，合作接口回
+   partnerKeyMismatch」：根因是 /api/partner/v1 只认 cfg.serviceUserId 一个
+   账号，普通用户的 nk_ key 一律 403。这里把「单一账号」扩成登记制多账号，
+   每个合作方一个独立服务账号 + 独立 key，域名与 DNS 权限互相隔离。
+
+   ★ 凭据：账号 key 明文只在 ensurePartnerAccount 的返回值里给管理端，
+     accounts 配置只存 userId / keyPrefix，绝不进源码 / 日志 / /api/config。
+   ★ 预充积分：服务账号 user_points 设为 -1（无限哨兵），两个积分池都不扣，
+     对齐乐子协议 v2 的「无积分池 / points unlimited」口径。
+   ★ nlOnly 豁免 / NS 委派放行：由 /status 明示，路由层按 partnerAccount 判定。 */
+export interface PartnerAccount {
+  partnerId: string;
+  displayName: string;
+  serviceEmail: string;
+  serviceUserId: number;
+  keyPrefix: string;
+  /** 预充积分；-1 = 无限哨兵（两个积分池都不扣） */
+  pointsPreset: number;
+  nlOnlyExempt: boolean;
+  nsDelegationAllowed: boolean;
+  createdAt: number;
+}
+
+/** 登记清单：新增合作方只改这里，鉴权 / 后台 / /status 自动带上 */
+export const PARTNER_ACCOUNT_DEFS: ReadonlyArray<Omit<PartnerAccount, 'serviceUserId' | 'keyPrefix' | 'createdAt'>> = [
+  {
+    partnerId: 'zerexa', displayName: 'Zerexa Domains / nic.fj.kg',
+    serviceEmail: PARTNER_SERVICE_EMAIL,
+    pointsPreset: -1, nlOnlyExempt: true, nsDelegationAllowed: true,
+  },
+  {
+    partnerId: 'lezidomains', displayName: '乐子Domain / feok.uk',
+    serviceEmail: 'partner-lezidomains@service.noxc.local',
+    pointsPreset: -1, nlOnlyExempt: true, nsDelegationAllowed: true,
+  },
+];
+
+export function partnerAccountDef(partnerId: string) {
+  return PARTNER_ACCOUNT_DEFS.find((d) => d.partnerId === String(partnerId || '').trim().toLowerCase()) || null;
+}
+
 /** 真实契约的全部端点；后台只暴露三个常改的，其余内置，避免填错 */
 export interface PartnerEndpoints {
   quota: string;
@@ -109,6 +151,8 @@ export interface PartnerCfg {
   openapiSyncedAt: number;
   openapiPathCount: number;
   openapiWhoisCandidates: string[];
+  /** 合作方专用服务账号登记（Z.101）；旧配置无此字段时按 serviceUserId 归一化 */
+  accounts: PartnerAccount[];
 }
 
 export function defaultPartnerConfig(): PartnerCfg {
@@ -140,7 +184,32 @@ export function defaultPartnerConfig(): PartnerCfg {
     openapiSyncedAt: 0,
     openapiPathCount: 0,
     openapiWhoisCandidates: [],
+    accounts: [],
   };
+}
+
+/** 旧库没有 accounts：把已有的 serviceUserId 归一成 zerexa 登记项，不丢线上账号。
+    字段一律做类型收敛，坏数据不会让鉴权拿到 undefined 的 userId。 */
+export function normalizePartnerAccounts(raw: unknown, legacyServiceUserId = 0): PartnerAccount[] {
+  const arr = Array.isArray(raw) ? raw : [];
+  const out: PartnerAccount[] = [];
+  for (const d of PARTNER_ACCOUNT_DEFS) {
+    const hit: any = arr.find((x: any) => x && String(x.partnerId) === d.partnerId);
+    const uid = Number(hit?.serviceUserId || (d.partnerId === 'zerexa' ? legacyServiceUserId : 0)) || 0;
+    if (!uid && !hit) continue;
+    out.push({
+      partnerId: d.partnerId,
+      displayName: String(hit?.displayName || d.displayName).slice(0, 80),
+      serviceEmail: String(hit?.serviceEmail || d.serviceEmail),
+      serviceUserId: uid,
+      keyPrefix: String(hit?.keyPrefix || '').slice(0, 24),
+      pointsPreset: Number(hit?.pointsPreset ?? d.pointsPreset) || d.pointsPreset,
+      nlOnlyExempt: hit?.nlOnlyExempt === undefined ? d.nlOnlyExempt : !!hit.nlOnlyExempt,
+      nsDelegationAllowed: hit?.nsDelegationAllowed === undefined ? d.nsDelegationAllowed : !!hit.nsDelegationAllowed,
+      createdAt: Number(hit?.createdAt) || 0,
+    });
+  }
+  return out;
 }
 
 /** 合作后缀既可以是带点的（fj.kg / awa.bz），也可以是**单标签**的
@@ -284,6 +353,7 @@ export async function loadPartnerConfig(env: any): Promise<PartnerCfg> {
     openapiPathCount: Number(raw.openapiPathCount) || 0,
     openapiWhoisCandidates: Array.isArray(raw.openapiWhoisCandidates)
       ? raw.openapiWhoisCandidates.map(String).slice(0, 10) : [],
+    accounts: normalizePartnerAccounts(raw.accounts, Number(raw.serviceUserId) || 0),
   };
 }
 
@@ -1131,35 +1201,75 @@ export async function partnerDnsBlock(_env: any, _subdomainId: number): Promise<
 /* ───────────────────── 给 zerexa 的专用服务账号 ───────────────────── */
 
 /** 单独开一组接口用的服务账号：无限配额、独立邮箱、可复制的 API key，幂等。 */
-export async function ensurePartnerServiceAccount(env: any) {
+/**
+ * 按登记项开/复用一个**合作方专属**服务账号（Z.101）。
+ *
+ * · 无限配额（quota = -1）→ 数量不受限；
+ * · 预充积分（user_points = -1 无限哨兵）→ 两个积分池都不扣，
+ *   对齐乐子协议 v2 的「无积分池 / points unlimited」；
+ * · 独立 API key（nk_ + 64hex）→ 普通 open key 不再被误认成合作方 key；
+ * · 返回的 apiKey 明文**只给管理端**另走安全渠道交给对方；
+ *   accounts 配置只存 userId / keyPrefix，绝不写进日志 / 源码 / /api/config。
+ */
+export async function ensurePartnerAccount(env: any, partnerId: string) {
+  const def = partnerAccountDef(partnerId);
+  if (!def) throw new Error(`未登记的合作方：${partnerId}`);
   const cfg = await loadPartnerConfig(env);
-  let uid = cfg.serviceUserId;
-  let user: any = uid
-    ? await env.DB.prepare('SELECT id, email, quota, status FROM users WHERE id = ?').bind(uid).first().catch(() => null)
+  const acc = (cfg.accounts || []).find((a) => a.partnerId === def.partnerId);
+  let user: any = acc?.serviceUserId
+    ? await env.DB.prepare('SELECT id, email, quota, status FROM users WHERE id = ?')
+      .bind(acc.serviceUserId).first().catch(() => null)
     : null;
   if (!user) {
     user = await env.DB.prepare('SELECT id, email, quota, status FROM users WHERE email = ?')
-      .bind(PARTNER_SERVICE_EMAIL).first().catch(() => null);
+      .bind(def.serviceEmail).first().catch(() => null);
   }
+  let uid: number;
   if (!user) {
     const pwd = await hashPassword(randomToken(20));
     const made: any = await env.DB.prepare(
       `INSERT INTO users (email, password_hash, role, status, quota, created_at)
        VALUES (?, ?, 'user', 'active', -1, ?)`
-    ).bind(PARTNER_SERVICE_EMAIL, pwd, now()).run();
+    ).bind(def.serviceEmail, pwd, now()).run();
     uid = Number(made.meta?.last_row_id);
   } else {
     uid = Number(user.id);
   }
-  await env.DB.prepare('UPDATE users SET quota = -1 WHERE id = ?').bind(uid).run();
+  await env.DB.prepare("UPDATE users SET quota = -1, status = 'active' WHERE id = ?").bind(uid).run();
+  /* 预充积分：-1 无限哨兵。user_points 由 schema.sql 建表，这里 IF NOT EXISTS 兜底
+     老库 / 回归环境；addPoolPoints 见到 -1 直接早退，两池都不扣、也不写流水。 */
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_points (
+    user_id INTEGER PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL
+  )`).run();
+  await env.DB.prepare(
+    `INSERT INTO user_points (user_id, points, updated_at) VALUES (?,?,?)
+     ON CONFLICT(user_id) DO UPDATE SET points = excluded.points, updated_at = excluded.updated_at`
+  ).bind(uid, def.pointsPreset, now()).run();
   await ensureDefaultApiKey(env, uid);
   const keys = await listApiKeys(env, uid);
-  cfg.serviceUserId = uid;
-  await writePartnerConfig(env, cfg);
+  const next: PartnerAccount = {
+    ...def, serviceUserId: uid, keyPrefix: keys[0]?.prefix || '',
+    createdAt: acc?.createdAt || now(),
+  };
+  /* 已开号且字段没变：不写 settings，后台刷新零额外 D1 写入（省流口径）。 */
+  const unchanged = acc && acc.serviceUserId === uid && acc.keyPrefix === next.keyPrefix
+    && acc.createdAt === next.createdAt && acc.pointsPreset === def.pointsPreset;
+  const legacyFix = def.partnerId === 'zerexa' && Number(cfg.serviceUserId) !== uid;
+  if (!unchanged || legacyFix) {
+    cfg.accounts = [...(cfg.accounts || []).filter((a) => a.partnerId !== def.partnerId), next];
+    /* 兼容旧字段：zerexa 账号仍是默认 serviceUserId，历史 partnerOwned / 回归照旧 */
+    if (def.partnerId === 'zerexa') cfg.serviceUserId = uid;
+    await writePartnerConfig(env, cfg);
+  }
   return {
+    partnerId: def.partnerId,
+    displayName: def.displayName,
+    serviceEmail: def.serviceEmail,
     userId: uid,
-    email: PARTNER_SERVICE_EMAIL,
     quotaUnlimited: true,
+    points: { preset: def.pointsPreset, unlimited: def.pointsPreset === -1 },
+    nlOnlyExempt: def.nlOnlyExempt,
+    nsDelegationAllowed: def.nsDelegationAllowed,
     apiKey: keys[0]?.key || '',
     keyPrefix: keys[0]?.prefix || '',
     endpoints: [
@@ -1174,4 +1284,17 @@ export async function ensurePartnerServiceAccount(env: any) {
       'POST /api/partner/v1/nameservers',
     ],
   };
+}
+
+/** 懒开号：管理员打开后台合作方页时，把登记清单里的账号全部备齐。
+    顺序执行，避免并发写同一份 settings JSON 互相覆盖。 */
+export async function ensurePartnerAccounts(env: any) {
+  const out: any[] = [];
+  for (const d of PARTNER_ACCOUNT_DEFS) out.push(await ensurePartnerAccount(env, d.partnerId));
+  return out;
+}
+
+/** 旧入口保留：不带 partnerId 时仍是 zerexa，后台老按钮行为不变。 */
+export async function ensurePartnerServiceAccount(env: any, partnerId = 'zerexa') {
+  return ensurePartnerAccount(env, partnerId);
 }

@@ -11,9 +11,11 @@
 Authorization: Bearer <合作方专用 key>
 ```
 
-专用 key 由站长在后台「合作方接入 → 创建 / 查看专用服务账号」生成并另走
-安全渠道给你（**本文档不含任何凭据**）。普通用户的 API key 一律返回
-`403 partnerKeyMismatch`。key 请只放在你的**服务端**，不要下发浏览器。
+专用 key 由站长在后台「合作方接入」页生成并另走安全渠道给你
+（**本文档不含任何凭据**）。Z.101 起按合作方登记制：**每个合作方一个
+独立服务账号 + 独立 key**（`zerexa`、`lezidomains`），域名与 DNS 权限互不串。
+普通用户的 API key（`/api/open/v1` 那套）一律返回 `403 partnerKeyMismatch`。
+key 请只放在你的**服务端**，不要下发浏览器。
 
 **先调一次 `GET /api/partner/v1/status`**：响应里的 `endpoints` 是全量接口
 地图，`dnsGuide` 给出上架后改 DNS / 改 NS 的入口。接口有增删时以它为准，
@@ -147,3 +149,29 @@ curl -s -X POST https://<本站域名>/api/partner/v1/nameservers \
 
 英文版：[Partner API](/en/partner-api.html) · 用户侧 API key 见
 [API 控制台](/api-console.html)
+
+## 8. 乐子Domain（feok.uk）专属账号 · 四项确认（Z.101）
+
+2026-12-20 乐子（lezi-fun）反馈「这把 key 实测是普通 open key，合作接口回
+`partnerKeyMismatch`。请开专用服务账号 key、预充积分，并确认五后缀 nlOnly
+是否对服务账号豁免、改 NS 委派是否放行」。逐项答复，全部由接口自证：
+
+| 项目 | 结论 | 接口自证 |
+| --- | --- | --- |
+| 专用服务账号 key | 已登记 `partnerId=lezidomains`，独立账号 + 独立 `nk_` key | `/status` 回 `partnerId` / `keyPrefix` |
+| 预充积分 | 服务账号积分池为无限哨兵（`-1`），两池都不扣 | `/status` 回 `points.unlimited:true` |
+| 五后缀 nlOnly 豁免 | **豁免**：B2B 代注册不走 NL 专售 / 收银台 | `/check` 恒回 `nlOnly:false` + `nlOnlyExempt:true`；`/status` 回 `nlOnlyRoots` |
+| 改 NS 委派 | **放行**：整体替换 2–10 台 | `/status` 回 `nsDelegationAllowed:true`；`POST /nameservers` 可用 |
+
+**仍不放行的两类**：根域名迁移 / 暂停解析期间（`dnsPaused`）、上游写 NS 失败
+（`nsUpstreamFailed`，旧委派原样保留）。`POST /nameservers` 与
+`POST /dns/records` 仍只认**本合作方账号名下**的域名，拿乐子的 key 改
+zerexa 账号的域名会回 `403 notPartnerDomain`。
+
+站长侧：打开后台「合作方接入」页即懒开号，页内可复制 `lezidomains` 的
+专属 key；也可 `POST /api/admin/partner/service-account`
+`{"partnerId":"lezidomains"}` 重建。key 明文**只出现在管理员后台响应**，
+不进 `/api/config`、日志、源码或浏览器公开接口。
+
+联调第一步仍建议先 `GET /status`：响应里 `endpoints` 是全量接口地图，
+`dnsGuide` 给出上架后改 DNS / 改 NS 的入口，接口有增删时以它为准。

@@ -6088,3 +6088,14 @@ z93 27、z94 29、health-check 1176、api-console 58 与 Vite 构建同步复跑
 - **文档站弃 VitePress**：`scripts/build-docs.py` 按 `DocsLayout.vue` / `DocsSidebar.vue` / `DocsSearch.vue` 形态，把 `docs-src/**/*.md`（27 篇，含英文）直接生成到 `dist/client/docs/`，带 240px 分组侧栏、搜索、单语言胶囊、底栏与 8 张截图；色值内联同一份真源令牌，零外链零框架。`npm run build` 串起来，`docs:dev` 改为生成 + 本地静态服务；`copy-docs.ts` 不再参与构建（保留文件不影响）。
 - **图 3 三个语言按钮**：`i18n.ts` 的 `mountLangSwitch` 改为全局去重 + 命中第一个宿主即停，旧实现遍历 8 个 slot 会叠 2–3 组；CSS 收成 feok.uk 单个胶囊。
 - 验证：Z.100 专项 41 项 + 健康巡检 1184 项 + 方向 B 48 项 + 三视口 Chromium 真跑 56 项（结算页 / 首页 / API 控制台 / 文档站，含真源色值、零横向溢出、零 JS 错误、单语言切换器、真实接口调用）全绿；完整构建通过。34 处 Z.98 回归断言同步到 Z.100 口径，CI 新增「feok.uk 真源界面回归」步骤。
+
+
+#### Z.101 · 乐子Domain 合作方专属账号（2026-12-20）
+
+乐子（lezi-fun / feok.uk）反馈「这把 key 实测是普通 open key，合作接口回 `partnerKeyMismatch`」，要求开专用服务账号 key、预充积分，并确认五后缀 `nlOnly` 豁免与改 NS 委派放行。根因：`/api/partner/v1` 原先只认 `cfg.serviceUserId` 一个账号（zerexa），普通用户 `nk_` key 一律 403。
+
+- **登记制多账号**：`lib/partnerApi.ts` 新增 `PARTNER_ACCOUNT_DEFS`（`zerexa` / `lezidomains`）与 `PartnerAccount`；`PartnerCfg.accounts` 归一化旧配置（旧 `serviceUserId` 自动落成 zerexa 项），`ensurePartnerAccount(env, partnerId)` 按登记项开/复用独立账号：无限配额、独立 `nk_` key、预充积分（`user_points = -1` 无限哨兵，两池都不扣）。`ensurePartnerServiceAccount` 保留旧签名委托给新实现。
+- **懒开号**：管理员 `GET /api/admin/partner` 自动备齐全部登记账号；`POST /api/admin/partner/service-account` 带 `partnerId` 可显式重建。key 明文**只在管理员响应里**，accounts 配置只存 userId / keyPrefix，不进 `/api/config` / 日志 / 源码。后台合作方页新增乐子账号展示与一键复制 / 重建。
+- **鉴权**：`partnerServiceRoutes` 中间件按 key 所属 user 匹配登记账号，`c.set('partnerAccount', acc)`；普通 open key 仍回 `403 partnerKeyMismatch`。`partnerOwned` 改用当前账号 userId，合作方之间域名与 DNS 权限互不串。
+- **四项自证**：`/status` 新增 `partnerId` / `points.unlimited` / `nlOnlyExempt` / `nlOnlyRoots` / `nsDelegationAllowed`；`/check` 恒回 `nlOnly:false + nlOnlyExempt:true`（B2B 代注册走 `source:'partner-api'`，本就不受 NL 专售限制）；`POST /nameservers` 对账号名下域名放行整体替换 2–10 台，暂停解析期与上游失败仍保留旧委派。
+- 文档 `docs-src/partner-api.md` 第 8 节逐项答复乐子；专项回归 `scripts/partner-lezi-regression.ts` 真跑 Hono + 内存 D1（32 项：开号 / 两账号隔离 / 普通 key 被拒 / status 四项 / check 豁免 / NS 委派落库 / 越权隔离 / 显式重建）进 CI。

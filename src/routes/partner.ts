@@ -13,10 +13,11 @@ import { Hono } from 'hono';
 import { ok, fail, audit, now } from '../lib/util.js';
 import {
   loadPartnerConfig, writePartnerConfig, publicPartnerConfig, partnerStatus,
-  partnerTest, validatePartnerUrl, partnerVisibleRoots, ensurePartnerServiceAccount,
+  partnerTest, validatePartnerUrl, partnerVisibleRoots,
   defaultPartnerConfig, cleanNameservers, PARTNER_ENDPOINTS, partnerManage,
   partnerErrorMessage, partnerDnsBlock, fetchPartnerOpenApi, fetchPartnerRoots,
   cleanPartnerRoots, ownPartnerRoots, splitPartnerRoots,
+  ensurePartnerAccounts, ensurePartnerAccount, partnerAccountDef, PARTNER_ACCOUNT_DEFS,
 } from '../lib/partnerApi.js';
 import { invalidateSettings, readSetting } from '../lib/settingsCache.js';
 import {
@@ -24,7 +25,7 @@ import {
   PARTNER_NL_DEFAULT_PRICES, partnerScheduledPrice, reservedNlConfig,
 } from '../lib/reservedNl.js';
 import { listRoots, defaultRoot, normalizeDomain, matchRoot } from '../lib/roots.js';
-import { verifyApiKey, extractApiKey, listApiKeys } from '../lib/apiKeys.js';
+import { verifyApiKey, extractApiKey } from '../lib/apiKeys.js';
 import { checkLabelFor, createDomainCore } from './subdomains.js';
 import { RECORD_TYPES, buildRecord, resolveHost } from '../lib/records.js';
 import { cfCreate, cfUpdate, cfDelete, cfErrorMessage } from '../lib/cf.js';
@@ -35,22 +36,28 @@ import { dnsUnlimited } from '../lib/aiReview.js';
 export const partnerAdminRoutes = new Hono();
 
 partnerAdminRoutes.get('/partner', async (c) => {
+  /* Z.101 · 懒开号：管理员打开这一页就把登记清单里全部合作方专属账号备齐
+     （无限配额 + 预充积分 + 独立 key），明文只在这份管理员响应里给，
+     不进日志 / 源码 / /api/config。已开号时零额外 D1 写入。 */
+  const opened = await ensurePartnerAccounts(c.env);
   const cfg = await loadPartnerConfig(c.env);
-  const svc: any = cfg.serviceUserId
-    ? await c.env.DB.prepare('SELECT id, email, quota, status FROM users WHERE id = ?')
-      .bind(cfg.serviceUserId).first().catch(() => null)
-    : null;
-  let svcKey = '';
-  if (svc) {
-    const keys = await listApiKeys(c.env, Number(svc.id));
-    svcKey = keys[0]?.key || '';
-  }
+  const svc = opened.find((a) => a.partnerId === 'zerexa') || null;
   return ok(c, {
     config: publicPartnerConfig(cfg),
+    /* 旧字段保留：后台老 UI 仍显示 zerexa 账号，行为不变 */
     serviceAccount: svc ? {
-      userId: Number(svc.id), email: String(svc.email), quota: Number(svc.quota),
-      status: String(svc.status), apiKey: svcKey,
+      userId: Number(svc.userId), email: String(svc.serviceEmail), quota: -1,
+      status: 'active', apiKey: svc.apiKey,
     } : null,
+    /* 新字段：每个合作方一个独立账号 + 独立 key（明文只给管理员） */
+    accounts: opened.map((a) => ({
+      partnerId: a.partnerId, displayName: a.displayName, serviceEmail: a.serviceEmail,
+      userId: a.userId, quotaUnlimited: a.quotaUnlimited,
+      points: a.points, nlOnlyExempt: a.nlOnlyExempt,
+      nsDelegationAllowed: a.nsDelegationAllowed,
+      apiKey: a.apiKey, keyPrefix: a.keyPrefix,
+    })),
+    accountDefs: PARTNER_ACCOUNT_DEFS,
     /* 给对方登记用的地址清单（不含任何密钥） */
     inboundEndpoints: [
       'GET  /api/partner/v1/status',
@@ -346,9 +353,14 @@ partnerAdminRoutes.post('/partner/manage', async (c) => {
 
 partnerAdminRoutes.post('/partner/service-account', async (c) => {
   const u = c.get('user');
-  const out = await ensurePartnerServiceAccount(c.env);
+  const b: any = await c.req.json().catch(() => ({}));
+  const pid = String(b.partnerId || 'zerexa').trim().toLowerCase();
+  const def = partnerAccountDef(pid);
+  if (!def) return fail(c, `未登记的合作方：${pid}`, 409,
+    { partnerIdUnknown: true, registered: PARTNER_ACCOUNT_DEFS.map((d) => d.partnerId) });
+  const out = await ensurePartnerAccount(c.env, pid);
   await audit(c, u.id, 'admin.partner.service-account', String(out.userId),
-    '为 zerexa 创建/复用无限配额专用服务账号并生成可复制 API key');
+    `为 ${pid} 创建/复用无限配额专用服务账号、预充积分并生成可复制 API key`);
   return ok(c, out);
 });
 
@@ -373,28 +385,44 @@ export const partnerServiceRoutes = new Hono();
 
 partnerServiceRoutes.use('*', async (c, next) => {
   const cfg = await loadPartnerConfig(c.env);
-  if (!cfg.enabled || !cfg.serviceUserId) {
+  /* Z.101 · 多合作方登记制：任一已登记专属账号的 key 都可调用；
+     普通 open key（/api/open/v1 那套）仍回 partnerKeyMismatch，方向不串。 */
+  const accounts = (cfg.accounts || []).filter((a) => a.serviceUserId > 0);
+  if (!cfg.enabled || !accounts.length) {
     return fail(c, '合作方接口尚未启用', 403, { partnerDisabled: true });
   }
   const raw = extractApiKey(c);
   if (!raw) return fail(c, '需要 Bearer API key', 401, { needApiKey: true });
   const a = await verifyApiKey(c, raw);
-  if (!a || Number(a.user.id) !== cfg.serviceUserId) {
-    return fail(c, '该 key 不是合作方专用服务账号的密钥', 403, { partnerKeyMismatch: true });
+  const acc = a ? accounts.find((x) => Number(x.serviceUserId) === Number(a.user.id)) : null;
+  if (!a || !acc) {
+    return fail(c, '该 key 不是合作方专用服务账号的密钥（普通 open key 不能调合作接口）',
+      403, { partnerKeyMismatch: true });
   }
   c.set('user', a.user);
   c.set('partnerAuth', a);
+  c.set('partnerAccount', acc);
   await next();
 });
 
 partnerServiceRoutes.get('/status', async (c) => {
   const cfg = await loadPartnerConfig(c.env);
   const u = c.get('user');
+  const acc: any = c.get('partnerAccount');
+  /* 乐子（lezi-fun）2026-12-20 四项确认，由接口自证，不靠对话记录：
+     专用 key / 预充积分 / 五后缀 nlOnly 豁免 / 改 NS 委派放行。 */
   return ok(c, {
-    partner: cfg.partnerName,
+    partner: acc?.displayName || cfg.partnerName,
+    partnerId: acc?.partnerId || 'zerexa',
     consoleUrl: cfg.consoleUrl,
     serviceEmail: u.email,
     quotaUnlimited: true,
+    points: { preset: acc?.pointsPreset ?? -1, unlimited: true, note: '服务账号积分池为无限哨兵，注册不扣本站积分' },
+    nlOnlyExempt: !!acc?.nlOnlyExempt,
+    nlOnlyRoots: cfg.roots,
+    nlOnlyNote: '合作方专用接口走 B2B 代注册：/check 恒回 nlOnly=false，POST /domains 不受 NL 专售 / 收银台限制',
+    nsDelegationAllowed: !!acc?.nsDelegationAllowed,
+    nsDelegationNote: '可整体替换 NS 委派（2–10 台）；暂停解析期间不放行，上游写失败旧委派原样保留',
     visibleRoots: await partnerVisibleRoots(c.env),
     keyPrefix: c.get('partnerAuth').prefix,
     endpoints: PARTNER_SERVICE_ENDPOINTS,
@@ -416,8 +444,14 @@ partnerServiceRoutes.get('/check', async (c) => {
   const u = c.get('user');
   const label = c.req.query('label');
   const root = c.req.query('root') || defaultRoot(c.env);
-  const data = await checkLabelFor(c, u, label, root, c.req.query('discountCode'));
-  return ok(c, { ...data, via: 'partner-api' });
+  const data: any = await checkLabelFor(c, u, label, root, c.req.query('discountCode'));
+  /* Z.101 · 五后缀 nlOnly 对服务账号豁免：B2B 代注册不受 NL 专售限制，
+     这里明确回 false + 豁免标志，免得对方按注册页口径误判「必须走兑换」。 */
+  return ok(c, {
+    ...data, nlOnly: false, nlOnlyExempt: true,
+    nlOnlyRoots: (await loadPartnerConfig(c.env)).roots,
+    via: 'partner-api',
+  });
 });
 
 partnerServiceRoutes.get('/domains', async (c) => {
@@ -494,8 +528,11 @@ async function partnerOwned(c: any, ref: any) {
     ? await c.env.DB.prepare('SELECT * FROM subdomains WHERE id = ?').bind(Number(k)).first()
     : await c.env.DB.prepare('SELECT * FROM subdomains WHERE fqdn = ?').bind(k).first();
   if (!row) return { error: '域名不存在', status: 404, flag: 'domainNotFound' };
-  if (Number(row.user_id) !== Number(cfg.serviceUserId)) {
-    return { error: '该域名不属于合作方专用服务账号，不能通过本接口管理', status: 403, flag: 'notPartnerDomain' };
+  /* 多合作方：只认当前 key 对应账号名下的域名，合作方之间互不串权限 */
+  const acc: any = c.get('partnerAccount');
+  const ownerId = acc?.serviceUserId ? Number(acc.serviceUserId) : Number(cfg.serviceUserId);
+  if (Number(row.user_id) !== ownerId) {
+    return { error: '该域名不属于本合作方专用服务账号，不能通过本接口管理', status: 403, flag: 'notPartnerDomain' };
   }
   const pBlock = await partnerDnsBlock(c.env, Number(row.id));
   if (pBlock) return { error: pBlock, status: 409, flag: 'partnerManaged' };
