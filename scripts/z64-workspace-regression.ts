@@ -43,8 +43,9 @@ function run() {
     'A2 · 形状规则全部带工作区作用域，首页 .feok-stage 不受影响');
   check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+    && /textContent = ''/.test(main)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
   for (const s of ['grid-template-columns: repeat(4, minmax(0, 1fr))',
     'border-radius: 22px', 'position: sticky', '.ws-page-actions',
     '.td-toolbar select', 'grid-template-columns: repeat(4, minmax(0, 1fr)) !important']) {

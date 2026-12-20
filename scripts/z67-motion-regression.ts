@@ -91,8 +91,9 @@ function run() {
     'C4 · 减少动效仍跳过；旧 data-route-arrive 链路原样保留');
   check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+    && /textContent = ''/.test(main)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
 
   /* ── D. 加载快：纯 CSS + 缓存口径 ─────────────────────────────────── */
   check(!motion.includes('fetch(') && !motion.includes('import ')

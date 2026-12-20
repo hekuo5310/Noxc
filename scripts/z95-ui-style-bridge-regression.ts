@@ -58,12 +58,14 @@ const iPfs = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
 const iBridge = main.indexOf("styleBridge.id = 'noxc-ui-style-bridge'");
 check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
   && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
+  && /textContent = ''/.test(main)
+  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
 check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
   && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+  && /textContent = ''/.test(main)
+  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
 check(profile.includes('dataset.themeStyle = id')
   && profile.includes("localStorage.setItem('noxc-ui-style'"),
   'C4 选择卡点击逻辑未改（写 dataset + 持久化）');

@@ -60,8 +60,9 @@ check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')
   'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
 check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
   && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+  && /textContent = ''/.test(main)
+  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
 
 /* E. BUG-GUARD 三条硬约束 */
 check(skin.includes('BUG-GUARD') && code.includes('@layer noxc-pfs-portal'),

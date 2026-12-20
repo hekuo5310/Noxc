@@ -101,8 +101,9 @@ check(builder.includes('buildFeokAdminPortal') && count(builder, /data-admin-sta
 check(count(builder, /data-admin-metric=/g) === 3, 'D3 三张指标卡仍在');
 check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
   && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
-  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+  && /textContent = ''/.test(mainTsx)
+  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx),
+  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
 
 /* ── E. 反向对照：撤掉任一处，断言会真的挂 ── */
 const noKeyword = mount.replace('byStatus && byKw', 'byStatus');

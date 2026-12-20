@@ -80,8 +80,9 @@ async function main() {
     'C2 · 路由表仍是唯一真源，未知路径回落主页不变');
   check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
     && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+    && /textContent = ''/.test(mainTsx)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
   check(/"react": "\^18\.3\.1"/.test(pkg) && /"vite"/.test(pkg)
     && !/"next"/.test(pkg) && !/lucide-react/.test(pkg) && !/mobx/.test(pkg),
     'C4 · 不换栈：仍是 React 18 + Vite，未引入 Next / lucide / MobX');

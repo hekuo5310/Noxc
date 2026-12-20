@@ -147,8 +147,9 @@ async function main() {
   /* ── 社区反馈「动画效果太多」：默认全停，仍可一键恢复 ── */
   check(/import App from '\.\/App'/.test(mainSrc) && /demoVisualCss/.test(mainSrc)
     && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainSrc),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+    && /textContent = ''/.test(mainSrc)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
   check(!/localStorage\.getItem\(MOTION_KEY\) === '1'\) document\.documentElement\.dataset\.motion = 'paused'/.test(
       read('src/app/pages/Home.tsx')),
     '首页不再反向覆盖全局默认，用户「恢复动效」跨页保留');

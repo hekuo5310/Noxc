@@ -90,8 +90,9 @@ function run() {
     'C3 · 即使被写成 light 也按黑夜算，:has(light) 翻白底被压掉');
   check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+    && /textContent = ''/.test(main)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
   check(frontRender.includes("('src/html/forceDarkCss.ts', 'forceDarkCss')")
     && mobileRender.includes("('src/html/forceDarkCss.ts', 'forceDarkCss')")
     && desktopRender.includes("('src/html/forceDarkCss.ts', 'forceDarkCss')"),

@@ -112,8 +112,9 @@ check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 11,
   'D2 经典控制台 11 个 tab 一行未动');
 check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
   && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
-  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+  && /textContent = ''/.test(mainTsx)
+  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx),
+  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
 check(frontRender.includes("('src/html/feokAdminCss.ts', 'feokAdminScopedCss')"),
   'D4 首页实拍按生产顺序同步了后台注入层');
 check(mount.includes("'/api/admin/stats'") && mount.includes("'/api/admin/subdomains'"),

@@ -92,8 +92,9 @@ function runChecks() {
     'D4 · 首页 nav 摘除是显式 patch，原文 fixture 不动');
   check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
     && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+    && /textContent = ''/.test(mainTsx)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
   check(css.includes('export const feokNavScopedCss')
     && (css.match(/\.feok-nav-layer/g) || []).length > 800,
     'D6 · 导航 CSS 用独立作用域，不与首页 .feok-stage 混');

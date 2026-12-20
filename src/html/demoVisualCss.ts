@@ -195,7 +195,7 @@ html:root body .rv-pill.ink,html:root body .zx-nav-cta,html:root body .zx-search
 html:root body .rv-ask-btn,html:root body .home-top .btn.primary,
 html:root body button[type=submit],html:root[data-theme=dark] body .btn.primary{
   background:#5b8cff !important;background-image:none !important;
-  border-color:#5b8cff !important;color:#08142c !important;
+  border-color:#5b8cff !important;border-radius:6px !important;color:#08142c !important;
   box-shadow:none !important;font-weight:600;
 }
 html:root body .btn.primary:hover,html:root body .btn:hover,html:root body button:hover{
@@ -230,6 +230,5 @@ html:root body .rv-term{background:#171b23 !important;border:1px solid #262c38 !
 html:root body .site-announcement,html:root body .yn-panel,html:root body .rv-frame{
   background-color:#12151c !important;border-radius:14px !important;
 }
-html:root body #bg.tech-cloud-backdrop,html:root body #bg.cloud-fallback{display:none !important}
 @media(max-width:720px){html:root body .btn,html:root body button{min-height:44px}}
 `;

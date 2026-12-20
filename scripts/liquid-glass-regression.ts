@@ -44,8 +44,9 @@ check(!fs.existsSync(path.resolve('src/app/styles/liquid-glass.css')),
   'A2 · 不存在未被引用的孤儿 CSS 文件（避免以为它已生效）');
 check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
   && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+  && /textContent = ''/.test(main)
+  && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+  'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
 check(!/liquid-glass\.css|reverie\.css|theme-noxc\.css/.test(main),
   'C2 · 没有把历史样式层重新 import 回来');
 const skinCode = skin.replace(/\/\*[\s\S]*?\*\//g, '');

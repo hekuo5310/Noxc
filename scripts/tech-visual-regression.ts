@@ -65,8 +65,9 @@ const pkg = read('package.json');
   const imports = [...main.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
   check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
+    && /textContent = ''/.test(main)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
 
   /* CSS 逐条压掉历史层三处 display:none，并给无 WebGL 兜底 */
   check(/html body\.page-home\.page-store #bg canvas[\s\S]{0,320}display: block !important/.test(skin)
@@ -88,8 +89,9 @@ const pkg = read('package.json');
     'mountCloudShader 优先挂全屏 #bg，不在 Hero 里再开第二个 rAF');
   check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
+    && /textContent = ''/.test(main)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
   check(/仅借气质|不搬 DOM|参考（仅借气质/.test(skin + rootCss),
     '源码注释明确「仅作参考、不抄结构」');
   check(!/fetch\(['"]\/api\//.test(store) && !/fonts\.googleapis|cdn\./.test(store),

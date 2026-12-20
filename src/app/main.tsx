@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { mountEnergyDebtGate } from './lib/runtime';
 
-/* ── 样式架构：5 层 import（结构 / 组件 / 颜色 / 形态）+ 唯一 demo 视觉层（Z.98） ──────────────────────────────────────────────────────
+/* ── 样式架构：5 层 import + 历史布局层 + Z.98 demo 外观层 ──────────────────────────────────────────────────────
    shell.css          唯一结构层：原 8 个样式文件按既有加载顺序合并，
                       颜色全部令牌化，渐变 / 毛玻璃 / 投影在源头删除。
    captcha.css        滑块验证（tdcap- 前缀，独立组件）
@@ -28,18 +28,14 @@ import { feokAdminScopedCss } from '../html/feokAdminCss';
 import { glisseSkinCss } from '../html/glisseSkinCss';
 import { pfsPortalSkinCss } from '../html/pfsPortalSkinCss';
 import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';
-import { selfHostFontCss } from '../html/selfHostFontCss';
 import { demoVisualCss } from '../html/demoVisualCss';
-/* Z.98 · 把 25 画面新前端的样子套到现有功能站：历史十余层运行时皮肤内容
-    全部清空，只注入一份 demoVisualCss（demo 的 :root 令牌 + 细线 / 小圆角 /
-    蓝色主按钮 + 蓝色点阵星空）。React 路由、legacy 控制器、登录注册 DNS 等
-    真实功能一概不动 —— 不再有演示模式页面。删掉本层即回 M3 原貌。 */
+import { selfHostFontCss } from '../html/selfHostFontCss';
 /* Z.93 · 自托管等宽字体 + 纯几何点阵（Mona Sans Mono / pattern-craft 思路）。
    注入而非 import：5 层样式契约与形态层顺序一字不动；删掉这段即可回滚。 */
 try {
   const fontStyle = document.createElement('style');
   fontStyle.id = 'noxc-selfhost-font';
-  fontStyle.textContent = demoVisualCss;
+  fontStyle.textContent = selfHostFontCss;
   document.head.appendChild(fontStyle);
 } catch { /* 注入失败时回落到系统等宽字体 */ }
 
@@ -64,7 +60,7 @@ try {
 try {
   const motionStyle = document.createElement('style');
   motionStyle.id = 'noxc-frontend-motion';
-  motionStyle.textContent = '';
+  motionStyle.textContent = frontendMotionCss;
   document.head.appendChild(motionStyle);
 } catch { /* 注入失败时页面保持既有动效口径 */ }
 
@@ -76,12 +72,12 @@ try {
 try {
   const feokStyle = document.createElement('style');
   feokStyle.id = 'noxc-feok-front';
-  feokStyle.textContent = '';
+  feokStyle.textContent = feokScopedCss;
   document.head.appendChild(feokStyle);
   // 全站共享导航用独立作用域，不把首页那套控件隔离规则带进内页内容区
   const navStyle = document.createElement('style');
   navStyle.id = 'noxc-feok-nav';
-  navStyle.textContent = '';
+  navStyle.textContent = feokNavScopedCss;
   document.head.appendChild(navStyle);
 } catch { /* 注入失败时首页保持既有样式，功能不受影响 */ }
 
@@ -92,7 +88,7 @@ try {
 try {
   const mobileStyle = document.createElement('style');
   mobileStyle.id = 'noxc-mobile-workspace';
-  mobileStyle.textContent = '';
+  mobileStyle.textContent = mobileWorkspaceCss;
   document.head.appendChild(mobileStyle);
 } catch { /* 注入失败时保持既有手机布局，功能不受影响 */ }
 
@@ -102,7 +98,7 @@ try {
 try {
   const desktopStyle = document.createElement('style');
   desktopStyle.id = 'noxc-desktop-workspace';
-  desktopStyle.textContent = '';
+  desktopStyle.textContent = desktopWorkspaceCss;
   document.head.appendChild(desktopStyle);
 } catch { /* 注入失败时桌面保持既有布局，功能不受影响 */ }
 
@@ -112,7 +108,7 @@ try {
 try {
   const orbitStyle = document.createElement('style');
   orbitStyle.id = 'noxc-blue-orbit';
-  orbitStyle.textContent = '';
+  orbitStyle.textContent = blueOrbitCss;
   document.head.appendChild(orbitStyle);
 } catch { /* 注入失败时首页保持既有真源样式，功能不受影响 */ }
 
@@ -122,7 +118,7 @@ try {
 try {
   const forcedDark = document.createElement('style');
   forcedDark.id = 'noxc-force-dark';
-  forcedDark.textContent = '';
+  forcedDark.textContent = forceDarkCss;
   document.head.appendChild(forcedDark);
 } catch { /* 注入失败时保持既有主题，功能不受影响 */ }
 
@@ -132,7 +128,7 @@ try {
 try {
   const feokMotion = document.createElement('style');
   feokMotion.id = 'noxc-feok-motion';
-  feokMotion.textContent = '';
+  feokMotion.textContent = feokMotionCss;
   document.head.appendChild(feokMotion);
 } catch { /* 注入失败时保持既有动效口径，功能不受影响 */ }
 
@@ -141,7 +137,7 @@ try {
 try {
   const adminCss = document.createElement('style');
   adminCss.id = 'noxc-feok-admin-css';
-  adminCss.textContent = '';
+  adminCss.textContent = feokAdminScopedCss;
   document.head.appendChild(adminCss);
 } catch { /* 注入失败时保持既有后台外观，功能不受影响 */ }
 
@@ -186,6 +182,17 @@ try {
   styleBridge.textContent = '';
   document.head.appendChild(styleBridge);
 } catch { /* 注入失败时保持 Z.87 皮肤，功能不受影响 */ }
+
+/* Z.98 · demo 外观层：最后加载，把 demo 的 :root 令牌 / 蓝色主按钮 / 细线 /
+   小圆角 / 点阵星空覆盖到功能站。不改任何布局与作用域规则；三层纯皮肤
+   （glisse / PFS / 桥接）已清空，其余历史层保留原内容。删掉本层即回原貌。 */
+try {
+  const demoStyle = document.createElement('style');
+  demoStyle.id = 'noxc-demo-visual';
+  demoStyle.textContent = demoVisualCss;
+  document.head.appendChild(demoStyle);
+} catch { /* 注入失败时保持既有外观，功能不受影响 */ }
+
 
 /* Z.77 · 外观风格（柔和 / 深邃 / 石墨 / 极地 / 摩卡）：在首屏渲染前就把上次选的
    风格写到 <html data-theme-style>，避免先黑一下再变；个人资料页可切换。 */

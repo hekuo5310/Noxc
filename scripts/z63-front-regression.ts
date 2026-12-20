@@ -47,8 +47,9 @@ function run() {
     'B1 · 星空是独立可回滚的一层常量');
   check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+    && /textContent = ''/.test(main)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
   check(patch.includes('noxc-orbit-track') && patch.includes('蓝色星轨 + 信号点叠回真源 hero'),
     'B3 · 星轨 SVG 由显式 patch 注入首页真源舞台，原文 fixture 不动');
   check((orbit.match(/@keyframes orbit/g) || []).length >= 4,

@@ -72,8 +72,9 @@ const readme = read('README.md');
   const imports = [...mainSrc.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
   check(/import App from '\.\/App'/.test(mainSrc) && /demoVisualCss/.test(mainSrc)
     && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainSrc),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
+    && /textContent = ''/.test(mainSrc)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
 }
 
 /* ───────── A2. 形态与结构静态断言 ───────── */

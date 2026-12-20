@@ -30,8 +30,9 @@ async function main() {
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
   check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
     && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
+    && /textContent = ''/.test(mainTsx)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
   check(!/demoVisualCss/.test(mainTsx.split('demoVisualCss').join('pfsPortalSkinCss')),
     'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
   check(/mountViewportRuntime\(\)/.test(mainTsx)

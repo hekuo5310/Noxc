@@ -118,8 +118,9 @@ async function run() {
     'D1 · Mona Sans Mono VF 自托管 woff2 落盘且魔数正确（零外链）');
   check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
     && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
-    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+    && /textContent = ''/.test(main)
+    && !/textContent = (?:glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 布局层保留 + 唯一 demo 外观层');
   check(/"morphicons"/.test(pkg) && page.includes("import { MorphIcon } from 'morphicons/react'")
     && page.includes('reducedMotion={reduce}') && page.includes('prefers-reduced-motion'),
     'D5 · morphicons 本地打包，图标形变随系统减少动效降级');
