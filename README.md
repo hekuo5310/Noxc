@@ -6065,3 +6065,15 @@ Vite 构建与三视口实拍同步复跑无回退。
 计算色 5 组各不相同且精确等于 Z.77 配色、形状硬约束不漂移、零 JS 错误；
 **并做「不注入桥接层」反向对照复现原 bug**）。两者进 CI；既有 z77 34、z87 38、
 z93 27、z94 29、health-check 1176、api-console 58 与 Vite 构建同步复跑无回退。
+
+
+#### Z.99 · 方向 B：与乐子Domain（feok.uk）合作（2026-12-20）
+
+站长提供《合作方 API（方向 B）接入文档》，逐字收录 `docs-src/partner-lezidomains.md` 并挂进文档站侧栏。
+
+- **方向分清**：方向 A 是本站调 nic.fj.kg `/api/noxc/*`（`partnerApi.ts`，已上线）；方向 B 是本站以 `partnerId=lezidomains` 调 `https://feok.uk/api/partner/v1`（本次新增）；`routes/partner.ts` 的 `/api/partner/v1` 是「合作方调本站」的服务端参考实现，方向相反，密钥互不通用。
+- **客户端单一真源** `src/lib/partnerV2.ts`：文档六条接口（`GET /roots`、`GET /check`、`POST /domains`、`GET /domains`、`GET/POST /nameservers`）、11 个错误标志中文映射、超时先对账、409 同名重复、NS 整体替换 2–10 台、无优惠码。
+- **凭据**：`FEOK_PARTNER_KEY`（`nk_` + 64 位十六进制）只从 Worker 环境变量读，只在服务端拼 Bearer；管理端只回掩码，不进 `/api/config`、不进日志、不进源码。
+- **管理端** `routes/partnerV2.ts` 挂 `/api/admin/partner-v2/*`（requireAdmin 之后）：配置状态、只读联调、后缀/查名/域名对账、注册、读改 NS，全部写审计。文档未提供删除 / 转移 / 续费 / WHOIS 隐私 / DNS 记录读写，一律不开端点。
+- **默认关闭**：没配 `FEOK_PARTNER_ENABLED=1` 与合法 key 时零出网请求，线上行为不变；方向 A / 协议 v2 服务端 / 前端一概未动。
+- 验证：专项回归 48 项（替换 `global.fetch` 真跑出网点，逐条核对 URL / 方法 / Bearer / 请求体 / 错误标志 / 超时与 409 口径 / 凭据不外泄 / 文档逐字 / 路由挂载），进 CI。

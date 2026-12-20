@@ -14,6 +14,7 @@ const zh = [
   { text: '能量兑换', link: '/energy.html' },
   { text: 'API 控制台', link: '/api-console.html' },
   { text: '合作方接入', link: '/partner-api.html' },
+  { text: '方向 B · 乐子Domain', link: '/partner-lezidomains.html' },
   { text: '第三方域名接入', link: '/external-domains.html' },
   { text: '用户案例', link: '/showcase.html' },
   { text: '限制 / FAQ', link: '/faq.html' },

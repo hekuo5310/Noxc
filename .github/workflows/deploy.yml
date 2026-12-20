@@ -124,6 +124,10 @@ jobs:
       - name: 自助验证写入位置回归
         run: npx tsx scripts/verify-scope-regression.ts
       # Liquid Glass 按钮材质：全站玻璃按钮 + 5 层架构不破坏 + 明暗/降级/豁免
+      # Z.99：方向 B 乐子Domain 合作方 API v2 客户端（真跑出网点 + 文档逐字）
+      - name: 方向 B 合作方 API v2 回归
+        run: npx tsx scripts/partner-v2-regression.ts
+
       - name: Liquid Glass 按钮材质回归
         run: npx tsx scripts/liquid-glass-regression.ts
 

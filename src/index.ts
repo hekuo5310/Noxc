@@ -55,6 +55,7 @@ import { energyRoutes, energyAdminRoutes } from './routes/energy.js';
 import { userKeyRoutes, openApiRoutes } from './routes/apiKeys.js';
 import { userQuotaRequestRoutes, adminQuotaRequestRoutes } from './routes/quotaRequests.js';
 import { partnerAdminRoutes, partnerServiceRoutes } from './routes/partner.js';
+import { partnerV2AdminRoutes } from './routes/partnerV2.js';
 import { partnerVisibleRoots, loadPartnerConfig } from './lib/partnerApi.js';
 
 const app = new Hono();
@@ -512,6 +513,9 @@ app.route('/api/energy', energyRoutes);
 app.route('/api/admin', adminQuotaRequestRoutes);
 /* 合作方深度接入后台：配置 / 联调 / 显示开关 / 专用服务账号 */
 app.route('/api/admin', partnerAdminRoutes);
+/* 方向 B · 乐子Domain 协议 v2 客户端：管理员联调 / 对账 / 注册 / 改 NS。
+   具名导入同 partner.ts，不进 App 契约扫描；key 只从 Worker 环境变量取。 */
+app.route('/api/admin', partnerV2AdminRoutes);
 app.route('/api/admin', adminRoutes);
 /* 数据备份：子域名 / 用户 CSV + 站点设置 JSON，可重新汇入（仅管理员） */
 app.route('/api/admin/backup', backupRoutes);
