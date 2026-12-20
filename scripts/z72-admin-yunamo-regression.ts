@@ -99,9 +99,10 @@ check(mount.includes('typeof classic.scrollIntoView') && mount.includes("'functi
 check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 11, 'D1 经典控制台 11 个 tab 一行未动');
 check(builder.includes('buildFeokAdminPortal') && count(builder, /data-admin-status=/g) >= 5, 'D2 门户构造器与五张状态卡仍在');
 check(count(builder, /data-admin-metric=/g) === 3, 'D3 三张指标卡仍在');
-check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx)
-  && !/createElement\('style'\)/.test(mainTsx),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
+  && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
+  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
+  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
 
 /* ── E. 反向对照：撤掉任一处，断言会真的挂 ── */
 const noKeyword = mount.replace('byStatus && byKw', 'byStatus');

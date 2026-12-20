@@ -78,9 +78,10 @@ async function main() {
   check(/ROUTES\[key\] \|\| HomePage/.test(app)
     && /const ROUTES: Record<string, \(\) => JSX.Element>/.test(app),
     'C2 · 路由表仍是唯一真源，未知路径回落主页不变');
-  check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx)
-  && !/createElement\('style'\)/.test(mainTsx),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+  check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
+    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
+    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
   check(/"react": "\^18\.3\.1"/.test(pkg) && /"vite"/.test(pkg)
     && !/"next"/.test(pkg) && !/lucide-react/.test(pkg) && !/mobx/.test(pkg),
     'C4 · 不换栈：仍是 React 18 + Vite，未引入 Next / lucide / MobX');

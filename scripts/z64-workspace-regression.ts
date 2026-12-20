@@ -41,9 +41,10 @@ function run() {
     'A1 · 桌面层是独立常量，只在 >=1024px 生效，与手机层零重叠');
   check((desktop.match(/\[data-workspace\]/g) || []).length > 40,
     'A2 · 形状规则全部带工作区作用域，首页 .feok-stage 不受影响');
-  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+  check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
   for (const s of ['grid-template-columns: repeat(4, minmax(0, 1fr))',
     'border-radius: 22px', 'position: sticky', '.ws-page-actions',
     '.td-toolbar select', 'grid-template-columns: repeat(4, minmax(0, 1fr)) !important']) {

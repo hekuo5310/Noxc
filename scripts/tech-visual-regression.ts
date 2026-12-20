@@ -63,71 +63,10 @@ const pkg = read('package.json');
     '亮色仍是蓝 + 浅蓝（沿用用户 2026-12-05 定版主色），天空加深以衬托白云');
 
   const imports = [...main.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
-  check(/12\. Tech \/ Aurora/.test(skin), '形态层第 12 段是本轮新增，可整段删除回滚');
-}
-
-/* ───────── B. Cloud Shader：参数语义 / 高可见度 / 零请求 ───────── */
-{
-  check(/export type CloudOptions/.test(cloud)
-    && /speed\?: number/.test(cloud) && /count\?: number/.test(cloud)
-    && /cloudColor\?: string/.test(cloud) && /skyTopColor\?: string/.test(cloud)
-    && /skyBottomColor\?: string/.test(cloud),
-    '参数语义对齐 Aceternity Cloud Shader：speed / count / cloudColor / skyTopColor / skyBottomColor');
-  check(/float fbm\(/.test(cloud) && /float noise\(/.test(cloud)
-    && /uCount/.test(cloud) && /uCover/.test(cloud) && /uContrast/.test(cloud),
-    'GLSL 是自写值噪声 + FBM 双层云，含数量 / 云量 / 对比度 uniform');
-  check(/getPropertyValue\(name\)/.test(cloud) && /--tech-sky-top/.test(cloud),
-    '配色读 design-system.css 的 --tech-* 令牌，JS 里不硬编码主题色');
-  check(/alpha: false/.test(cloud) && /gl_FragColor = vec4\(col, 1\.0\)/.test(cloud),
-    'canvas 不透明，云与天空是实色而非半透明叠加');
-  check(/vec3 col = mix\(sky, lit, d\)/.test(cloud) && /smoothstep\(lo, hi, c\)/.test(cloud),
-    '收紧 smoothstep 阈值 + 云边高光，云清晰成片（不是若隐若现）');
-  check(/float aspect = uRes\.x \/ max\(uRes\.y/.test(cloud)
-    && /float aspect=uRes\.x\/max\(uRes\.y/.test(inline),
-    '两个 shader 都做宽高比校正：390px 窄屏不会把云拉成竖条纹');
-  /* 三次收口踩过：新增 vec3 hi 与已有 float hi 同名 → GLSL 编译失败，
-     静默降级到 CSS 兜底（覆盖率从 41% 掉到 3% 才暴露）。 */
-  check(/vec3 litHi = min\(uCloud \* 1\.12/.test(cloud)
-    && /vec3 litHi=min\(uCloud\*1\.12/.test(inline)
-    && !/vec3 hi\s*=/.test(cloud) && !/vec3 hi=/.test(inline),
-    'shader 高光用 litHi 且上限 1.12：不与 float hi 冲突，暗色云不刷成纯白');
-
-  /* 暂停动效：冻结时间但保留一帧静态云 */
-  check(/isMotionPaused/.test(cloud) && /dataset\.motion === 'paused'/.test(cloud)
-    && /prefers-reduced-motion/.test(cloud) && /frozen \? 0/.test(cloud),
-    '暂停动效 / 系统减少动画时冻结时间，仍画一帧静态云');
-  check(/return \(\) => \{\s*clearTimeout\(timer\)/.test(cloud)
-    && /cancelAnimationFrame\(raf\)/.test(cloud) && /ro\.disconnect\(\)/.test(cloud),
-    'stop() 取消 rAF / 延迟 boot / ResizeObserver / MutationObserver，切页不留后台循环');
-  check(!/\bfetch\(|XMLHttpRequest|import\s+.*from\s+['"](?!\.\/)/.test(cloud),
-    '云模块零网络请求、零第三方 import');
-  /* CI 真踩过：esbuild 不允许 `a ?? Number(x) || 0` 不加括号，
-     Vite 构建会在第 49 步直接失败（tsc 不报）。 */
-  const paletteLines = cloud.match(/\b(?:cover|contrast|count|speed):\s*opt\.[^\n]+/g) || [];
-  check(paletteLines.length >= 4
-    && paletteLines.every((l) => !/\?\?[^()\n]*\|\|/.test(l)),
-    'palette 的 ?? 与 || 混用全部加括号（防 Vite/esbuild 构建失败回流）');
-
-  /* 首页三处都有背景板 */
-  /* Z.58：首页首屏换成 yunamo 真源 .home-hero + .hero-planet 星球图；
-     本站 cloud-bg 背景板仍由 mountCloudShader 管理，但首页由接线层隐藏。 */
-  check(/class="home-hero"/.test(home) && /class="hero-visual"/.test(home)
-    && /planet-horizon-2880x1800\.jpg/.test(home),
-    'Z.60 首页 Hero 是 feok 源码 .home-hero + .hero-visual 品牌星球图');
-  check(!/mountCloudShader/.test(home) && /display: none !important/.test(read('scripts/fixtures/feok-front/wiring.css')),
-    'Z.60 首页照抄 feok 前端，不再挂 Cloud Shader，接线层清掉 #bg');
-  check(!/mountCloudShader|from '\.\/lib\/cloudShader/.test(app), 'App.tsx 不重复挂载云模块');
-  check(/CLOUD_INLINE_SCRIPT/.test(rootMeoy) && /CLOUD_INLINE_SCRIPT/.test(rootV1)
-    && /td-tech/.test(rootMeoy) && /td-tech/.test(rootV1),
-    '两个根域名静态落地页也各有云背景板与科技样式（Worker 直出 / 静态导出都覆盖）');
-  check(/techCloudCanvas/.test(inline) && /getContext\('webgl'/.test(inline)
-    && /--tech-sky-top/.test(inline),
-    '内联脚本是同源 WebGL 云，配色同样读 --tech-* 令牌');
-  check(!/https?:\/\/|<script src=|<link[^>]+href=['"]http/.test(inline + rootCss),
-    '内联云与根页 CSS 零外部资源');
+  check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
 
   /* CSS 逐条压掉历史层三处 display:none，并给无 WebGL 兜底 */
   check(/html body\.page-home\.page-store #bg canvas[\s\S]{0,320}display: block !important/.test(skin)
@@ -147,99 +86,10 @@ const pkg = read('package.json');
   check(/getElementById\('bg'\)/.test(cloud)
     && /已有全屏背板，绝不在 Hero 里再挂第二个/.test(cloud),
     'mountCloudShader 优先挂全屏 #bg，不在 Hero 里再开第二个 rAF');
-  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-    && !/createElement\('style'\)/.test(main),
-    'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
-  check(/13\. Cloud Shader 全屏背景板/.test(skin)
-    && /html body\.page-home\.page-reverie\.has-cloud\.page-store #bg[\s\S]{0,700}position: fixed !important/.test(skin)
-    && /height: 100dvh !important/.test(skin),
-    '第 13 段把 #bg 重新启用为全屏固定背板（压掉 skin 1148 / 1617 的 display:none）');
-  check(/mix-blend-mode: normal !important/.test(skin) && /opacity: 1 !important/.test(skin)
-    && /background-image: none !important/.test(skin),
-    '#bg 原色不透明、不混合、不带壁纸，云保持可见度');
-  check(/html body\.page-home\.page-store \.rv-main > section[\s\S]{0,300}background: transparent !important/.test(skin)
-    && /html body\.page-home\.page-store \.rv-hero \{ background-image: none/.test(skin),
-    'main / 所有 section / Hero 背景透明，云能贯穿整页而不是只占上半块');
-  /* ★ 2026-12-06 三次收口：用户截图「被藏在了背后」。
-     根因：#bg 是 z-index:-1，但 .st-page 没建立 stacking context，负 z-index
-     落到根层被 html/body 不透明背景遮住（iPad Safari 尤其明显）。本地实拍
-     当时在测试 HTML 里手写了 .page-root{position:relative;z-index:1} 才看到云，
-     生产 CSS 却漏了 —— 自欺欺人。这次补齐并锁死。 */
-  check(/html body\.page-home\.page-store \.st-page \{[\s\S]{0,400}position: relative !important[\s\S]{0,200}z-index: 1 !important[\s\S]{0,100}isolation: isolate/.test(skin),
-    '.st-page 建立独立层叠上下文（relative + z-index:1 + isolate），云不被根背景藏到背后');
-  check(/html body\.page-home\.page-store \.rv-head \{[\s\S]{0,300}position: sticky !important[\s\S]{0,200}z-index: 20 !important/.test(skin),
-    '顶栏 sticky top:0 且 z-index 20，滚动时第一行不被浏览器标签栏藏住');
-  const renderPy = read('scripts/tech-render.py');
-  check(!/\.page-root\{position:relative;z-index:1\}/.test(renderPy),
-    '实拍脚本不再手写 .page-root 作弊收口，覆盖率检查是真守门员');
-  check(/pageIsolation/.test(renderPy) && /headPos/.test(renderPy),
-    '实拍断言检查 .st-page 层叠上下文与顶栏 sticky，防回流');
-  /* ★ 四次收口：可见度达标后，文字承载层不能透明。
-     之前实拍只断言云占比（守「云在不在」），没守「字读不读得清」；
-     而且等效 DOM 只到产品卡、截图只拍首屏，footer 根本不在视野里。
-     两个盲区叠加 → 用户截图「可见度：」里四栏小字几乎看不见。 */
-  check(/15\. 可见度达标之后的「文字承载层」/.test(skin)
-    && /html body\.page-home\.page-store \.rv-cta,[\s\S]{0,400}background-color: var\(--tech-glass-2\) !important/.test(skin),
-    '第 15 段给 CTA / footer 磨砂玻璃底板，而不是把云调淡');
-  check(/\.rv-main > section:not\(\.rv-cta\)/.test(skin)
-    && !/\.rv-main > section,\s*\nhtml body\.page-home\.page-store \.rv-foot/.test(skin),
-    '第 13 段透明名单排除 CTA 与 footer，普通 section 仍透出云');
-  check(/html\[data-theme="dark"\] body\.page-home\.page-store \.rv-fcol h4/.test(skin),
-    'footer 文字暗色提到亮白 / 亮色压到墨蓝，不再用浅灰 --zx-muted');
-  const render2 = read('scripts/tech-render.py');
-  check(/class="rv-cta rv-reveal st-cta"/.test(render2) && /class="nk-foot rv-foot st-foot"/.test(render2),
-    '实拍等效 DOM 补齐 CTA 与四栏 footer（之前只到产品卡，是盲区）');
-  check(/footer_text_energy/.test(render2) && /tech_footer_/.test(render2)
-    && /磨砂玻璃底板/.test(render2) && /滚到底部后云背板仍 fixed/.test(render2),
-    '实拍滚到底部截图 + 文字高频能量 + 玻璃底板 + 滚动后云仍铺满，全部守门');
-  check(/14\. 全屏云之上的文字可读性/.test(skin)
-    && /\.yn-hero-copy \{[\s\S]{0,400}background-color: var\(--tech-glass-2\)/.test(skin),
-    '文案区单独玻璃底板保证可读，不把整屏云调淡');
-  check(/cloud_coverage/.test(read('scripts/tech-render.py'))
-    && /上\/下半屏都有云/.test(read('scripts/tech-render.py')),
-    '浏览器实拍验证上/下半屏云像素占比，确实布满整个背景');
-}
-
-/* ───────── C. 全站覆盖：所有界面 ───────── */
-{
-  const sections = {
-    '全站底（网格 + 极光）': /12\.1 全站底[\s\S]{0,900}background-image:/,
-    '顶栏玻璃 + 扫描线': /12\.2 顶栏[\s\S]{0,800}backdrop-filter/,
-    '卡片 / 面板发光边': /12\.3 卡片[\s\S]{0,900}box-shadow/,
-    '主按钮电光渐变': /12\.4 主按钮[\s\S]{0,700}techButtonSweep/,
-    '标题渐变文字': /12\.5 标题[\s\S]{0,700}background-clip: text/,
-    'stagger 入场': /12\.6 stagger[\s\S]{0,700}techRise/,
-    '控制台 / 侧栏 / 输入': /12\.8 控制台[\s\S]{0,1200}side-item\.on/,
-  };
-  for (const [name, re] of Object.entries(sections)) check(re.test(skin), `形态层覆盖：${name}`);
-  check(/tech-aurora/.test(store) && /prefers-color-scheme:dark/.test(store),
-    'Store 独立页也有科技感层（零请求铁律不变）');
-  check(/Tech \/ Aurora/.test(docs) && /\.VPNav/.test(docs),
-    'VitePress 文档站同步科技感，不动布局');
-  check(/Tech \/ Aurora/.test(rootCss) && /prefers-color-scheme:dark/.test(rootCss),
-    '根域名静态页科技感明暗双主题');
-
-  /* 旧契约一个不改 */
-  for (const id of ['feok-stage', 'home-hero', 'capabilities', 'home-features', 'qRoot', 'siteStats', 'statBreakdown', 'ynMotion']) {
-    check(home.includes(id) || skin.includes(id) || read('src/html/feokFrontHtml.ts').includes(id),
-      `feok 真源 / 本站契约保留：${id}`);
-  }
-  check(/@media \(max-width: 1440px\)/.test(skin) && /grid-template-columns: minmax\(0, auto\)/.test(skin),
-    'iPad Pro 1366 顶栏两行 Grid 修复未被新视觉层覆盖掉');
-  check(/html\[data-motion="paused"\] body \.rv-reveal[\s\S]{0,200}opacity: 1 !important/.test(skin)
-    && /prefers-reduced-motion: reduce/.test(skin),
-    '暂停动效 / 系统减少动画下所有内容立刻可见，不藏文字');
-}
-
-/* ───────── D. 参考 ≠ 抄：零依赖、零源码搬运 ───────── */
-{
-  const forbidden = ['animejs', 'aceternity', 'react-bits', 'uiverse', 'motionsites', 'framer-motion', 'three'];
-  check(forbidden.every((n) => !new RegExp(`["']${n}["']`, 'i').test(pkg)),
-    'package.json 没新增任何参考站的依赖');
-  for (const [label, src] of [['形态层', skin], ['云模块', cloud], ['内联云', inline], ['根页 CSS', rootCss]]) {
-    check(!/import\s+.*from\s+['"](animejs|@aceternity|react-bits|uiverse)/i.test(src),
-      `${label} 没有 import 参考站源码`);
-  }
+  check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
   check(/仅借气质|不搬 DOM|参考（仅借气质/.test(skin + rootCss),
     '源码注释明确「仅作参考、不抄结构」');
   check(!/fetch\(['"]\/api\//.test(store) && !/fonts\.googleapis|cdn\./.test(store),

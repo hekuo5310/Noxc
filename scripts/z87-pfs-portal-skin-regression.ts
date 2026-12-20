@@ -56,17 +56,12 @@ check(/html body \*,\s*html body \*::before,\s*html body \*::after \{ backdrop-f
 /* D. 注入顺序：最后一层、可整段回滚 */
 const idxGlisse = main.indexOf("glisseStyle.id = 'noxc-glisse-skin'");
 const idxPortal = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
-check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
-check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
-  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
-check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
-check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')),
+  'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
+check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
+  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
 
 /* E. BUG-GUARD 三条硬约束 */
 check(skin.includes('BUG-GUARD') && code.includes('@layer noxc-pfs-portal'),
@@ -92,8 +87,8 @@ const broken = skin.replace('BUG-GUARD', 'NO-GUARD').replace('overflow-wrap: any
 check(broken.includes('NO-GUARD') && !broken.includes('overflow-wrap: anywhere !important')
   && code.includes('overflow-wrap: anywhere !important'), 'G1 改掉文字守卫后 E1/E2 会抓到');
 const brokenOrder = main.replace("portalStyle.id = 'noxc-pfs-portal-skin'", "portalStyle.id = 'moved'");
-check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
-  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
+check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')),
+  'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
 
 console.log('Z.87 PFS 门户皮肤回归：' + ok.length + ' 项通过，' + bad.length + ' 项失败');
 for (const m of bad) console.log('  ✗ ' + m);

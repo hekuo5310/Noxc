@@ -90,8 +90,10 @@ function runChecks() {
     'D3 · 首页正文不再自带第二份导航');
   check(patch.includes('FEOK_HOME_TRIM_NAV') && patch.includes('全站壳注入一份'),
     'D4 · 首页 nav 摘除是显式 patch，原文 fixture 不动');
-  check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx),
-    'Z.97 · 导航与页面统一由 newui/App 渲染，无旧层叠注入');
+  check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
+    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
+    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
   check(css.includes('export const feokNavScopedCss')
     && (css.match(/\.feok-nav-layer/g) || []).length > 800,
     'D6 · 导航 CSS 用独立作用域，不与首页 .feok-stage 混');

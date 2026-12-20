@@ -46,12 +46,10 @@ check(/var\(--m3-surface-container\)/.test(bodyAfterTokens) && /var\(--m3-on-sur
   'B2 卡片 / 线 / 文字引用 M3 语义令牌（回调到 --fur-* 主题变量）');
 
 /* C. 入口 + 个人资料页 */
-check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
-check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
+  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
 check(profile.includes('function ThemePicker') && profile.includes('ui-style-grid') && profile.includes('ui-style-opt')
   && profile.includes('<ThemePicker />'), 'C3 个人资料页挂载外观风格选择卡');
 check(profile.includes("localStorage.setItem('noxc-ui-style'") && profile.includes('dataset.themeStyle = id'),

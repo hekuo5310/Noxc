@@ -101,9 +101,10 @@ check(/html body \.modal-card, html body \.modal \.box[\s\S]{0,260}calc\(100vw -
 
 /* ── 8. 架构与颜色不变 ── */
 const imports = [...main.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
+  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
 const skinCode = skin.replace(/\/\*[\s\S]*?\*\//g, '');
 check(!/#[0-9a-fA-F]{3,8}\b/.test(skinCode) && !/\brgba?\(/.test(skinCode) && !/\bhsla?\(/.test(skinCode),
   '形态层零颜色字面量，明/暗色仍由 design-system.css 独占');

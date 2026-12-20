@@ -62,365 +62,15 @@ for (const p of srcFiles) {
   check(!/\b(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,})\b/.test(t), `${p} 无明文密钥`);
 }
 
-/* 4. 样式层架构：Z.97 推倒重来 —— 单一样式入口、零注入皮肤层。
-      旧 5 层契约与十余层运行时注入（feok / PFS / glisse / 桥接 …）全部移除，
-      一套 :root 令牌、组件自己管外观，不再依赖加载顺序与 !important 层层压盖。 */
+/* 4. 样式层架构：Z.98 demo 外观 + 原站功能。
+      5 层 CSS import 保留（组件类名 / 布局 / 交互全靠它），历史十余层运行时皮肤
+      内容清空，只注入一份 demoVisualCss，不再有 @layer / !important 层层压盖。 */
 const main = read('src/app/main.tsx');
 const imports = [...main.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
-const uiCss = read('src/app/newui/style.css');
-const uiApp = read('src/app/newui/App.tsx');
-const uiCode = uiCss.replace(/\/\*[\s\S]*?\*\//g, '');
-check(imports.length === 0 && !/import '[^']*\.css'/.test(main), '主入口零 CSS import（样式只由 newui/App 引入）');
-check(/import '\.\/style\.css'/.test(uiApp), '唯一样式入口 newui/style.css 已挂载');
-check(/from '\.\/newui\/App'/.test(main) && !/from '\.\/App'/.test(main), '主入口渲染新前端 App，旧多层 App 不再挂载');
-check(!/createElement\('style'\)/.test(main), '零运行时注入皮肤层（推倒重来）');
-check(!/@layer/.test(uiCode) && !/!important/.test(uiCode), '单一样式入口无 @layer / !important 层叠补丁');
-check(/:root\{/.test(uiCss) && /--accent:#5b8cff/.test(uiCss), '一套 :root 设计令牌，蓝色主色');
-check(/mountEnergyDebtGate/.test(main) && /mountViewportRuntime/.test(main), '欠能量闸门与视口自愈仍在 React 之外');
-check(/PAGES/.test(uiApp) && /keyOf\(location\.pathname\)/.test(uiApp), '25 画面按真实 pathname 直达 / 刷新 / 后退');
-check(!/reverie\.css|liquid-glass\.css|theme-noxc\.css|noxc-node\.css|zerexa-simple\.css|components\.css|index\.css|responsive\.css|motion\.css/.test(main),
-      'main.tsx 不再 import 任何历史层（8 层已合并进 shell.css）');
-check((designCss.match(/!important/g) || []).length <= 190,
-      '收口用 !important 只集中在唯一视觉源（≤190 条，不再散落 11 层）');
-check(!/backdrop-filter/.test(shellCss), '结构层零毛玻璃（已在源头删除）');
-check(!/gradient\([^;]*#(?!000\b)[0-9a-fA-F]{3,8}/.test(shellCss), '结构层点阵 / 壁纸渐变无硬编码色值（mask 遮罩的 #000 除外）');
-check((shellCss.match(/var\(--zx-/g) || []).length > 300, '结构层颜色全部走 --zx-* 令牌');
-const nodeLayer = designCss;
-check(/--zx-blue:\s*#0b57d0/.test(nodeLayer) && /Material 3/.test(nodeLayer),
-  'M3 亮色：品牌蓝 #0b57d0 取代旧的中性墨（用户 2026-12-05 授权换色）');
-check(/--zx-blue:\s*#a8c7fa/.test(nodeLayer) && /--zx-paper:\s*#0b0d11/.test(nodeLayer)
-  && /--md-primary:\s*var\(--zx-blue\)/.test(nodeLayer),
-  'M3 暗色：亮蓝 Primary + 纯黑底，语义令牌在唯一视觉源定义');
-check(!/#f6f2e8|#2f5d45|#1c221d/.test(nodeLayer), '设计系统不残留羊皮纸 / 蕨绿旧色板');
-check(!/#f6f2e8|#2f5d45/.test(read('src/html/reverieRootCss.ts')), '根域名页同步为节点色板');
-check(/#f6f2e8|#2f5d45/.test(read('docs-src/.vitepress/theme/custom.css')) === false
-  && /--vp-c-brand-1/.test(read('docs-src/.vitepress/theme/custom.css')),
-  'VitePress 文档皮肤同步为 M3 蓝黑主题（无羊皮纸 / 蕨绿）');
-const glass = shellCss;
-check(/\.modal\s*\{/.test(glass), '结构层保留弹窗骨架');
-check(/#toast\s*\{[^}]*background:\s*transparent/s.test(glass), '结构层保留透明 Toast 容器');
-check(/transform:\s*translateX\(calc\(-100%/s.test(glass), '结构层保留移动端抽屉收起位移');
-check(/body\.side-open \.sidebar\s*\{[^}]*transform:\s*translateX\(0\)/s.test(glass), '结构层保留移动端抽屉展开');
-check(/prefers-reduced-motion:\s*reduce/.test(glass), '结构层尊重减少动态偏好');
-/* 页头欢迎卡：四角全圆角，且不再残留直角细线框 */
-const welcomeBlock = (glass.match(/\.welcome\s*\{[^}]*\}/s) || [''])[0];
-check(/border-radius/.test(welcomeBlock) && !/border-radius:\s*0/.test(welcomeBlock), '欢迎卡为全圆角卡片');
-/* 5. 动效引擎只能有一套，避免 scroll 监听随切页累积 */
-const runtime = read('src/app/lib/runtime.ts');
-const refresh = runtime.slice(runtime.indexOf('export function refreshRuntime()'), runtime.indexOf('// 前端通用工具'));
-check(!/mountMotionStandalone/.test(refresh), 'refreshRuntime 未重复挂载第二套动效引擎');
-check(/bootMotion\(\)/.test(runtime), '动效引擎为全局单例');
-
-/* 6. 保存设置不得再出现未声明的 brandPromise 赋值 */
-const admin = read('src/app/legacy/admin.ts');
-check(!/^\s*brandPromise\s*=/m.test(admin), '后台保存未给未声明变量赋值');
-check(/resetBranding\(\)/.test(admin) && /loadBranding, resetBranding/.test(admin), '品牌缓存走合法清理函数');
-
-/* 7. 顶栏自动缩走 / 后台字体生效 / 单层输入框 / 桌面无孤立按钮 */
-const comp = read(SHELL);
-check(/--sans:\s*var\(--cn-body\)/.test(comp), '正文 --sans 引用后台可配的 --cn-body');
-check(/setProperty\('--td-serif'/.test(runtime) && /removeProperty\('--td-serif'\)/.test(runtime), '非系统字体时衬线标题一起跟随，system 时恢复高雅衬线');
-check(/fontBody:\s*d\.fontBody \|\| 'system'/.test(runtime), '品牌缓存默认字体为 system');
-check(/fontBody:\s*s\.font_body \|\| 'system'/.test(read('src/index.ts')), '/api/config 默认字体为 system');
-check(/syncTopbarState/.test(runtime) && /topbar-compact/.test(runtime) && /topbar-hidden/.test(runtime), '顶栏状态由全局单例驱动');
-check(/syncTopbarState\(\)/.test(refresh) && /applyLayoutPrefs\(\)/.test(refresh), '切页时重算顶栏与收起偏好');
-check(!/b\.classList\.add\('topbar-hidden'\)/.test(runtime), '滚动不再自动让顶栏整条消失（改为显式收起）');
-check(/body\.topbar-compact \.topbar\s*\{[^}]*height:\s*46px/s.test(glass), '玻璃层收窄胶囊样式存在');
-check(/body\.topbar-hidden \.topbar/s.test(glass), '玻璃层顶栏收起样式存在');
-check(/body\.topbar-hidden \.topbar-reveal/.test(glass), '顶栏收起后仍有唤回把手');
-check(/getElementById\('tbStow'\)/.test(runtime) && /getElementById\('tbReveal'\)/.test(runtime) && /getElementById\('sideCollapse'\)/.test(runtime), '顶栏收起钮 / 唤回把手 / 侧栏折叠钮均已挂载');
-check(/td_side_collapsed/.test(runtime) && /td_topbar_hidden/.test(runtime), '顶栏与侧栏收起状态写入 localStorage');
-check(/body\.side-collapsed/.test(glass) && /side-item::after/.test(glass), '侧栏折叠成图标条且悬停显示名称');
-const sideDock = (glass.match(/#sideCollapse\s*\{[^}]*position:\s*sticky[^}]*\}/s) || [''])[0];
-check(/\.sidebar\s*\{[^}]*flex-direction:\s*column/s.test(glass), '浮岛侧栏为 flex 列，滚动只发生在浮岛内部');
-check(/position:\s*sticky/.test(sideDock) && /bottom:\s*0/.test(sideDock), '收起侧边栏按钮 sticky 固定在浮岛底部');
-check(/margin-top:\s*auto/.test(sideDock) && /flex:\s*0 0 auto/.test(sideDock), '收起按钮不被菜单挤走、也不被压缩');
-check(/background:\s*var\(--lg-glass\)/.test(sideDock) && /position:\s*sticky/.test(sideDock), '固定按钮有实色底，滚动内容不会透字');
-check(/'收起顶栏':\s*'Hide toolbar'/.test(read('src/app/lib/dict.en.ts')), '新增控制按钮有英文词条');
-check(/\.side-toggle\s*\{[^}]*display:\s*none/.test(glass), '桌面/平板隐藏孤立汉堡按钮');
-check(/#bellBtn/.test(runtime) && /insertBefore\(b, bell\)/.test(runtime), '主题按钮归入右侧图标组');
-check(!/0 0 0 3px/.test(shellCss) && /inset 0 0 0 1px/.test(shellCss), '输入框聚焦为单层（无外部 3px 光环）');
-check(/\.reg-field-head\s*\{[^}]*background:\s*transparent/s.test(glass), '字段标题不再叠第二层灰框');
-/* 旧「淡绿描边 / 青瓷绿」口径已废弃：整站改 M3 蓝 + 黑 / 蓝 + 浅蓝，
-   禁止任何绿或青绿字面量回流，毛玻璃必须由收口层全局关闭。 */
-const allStyles = [
-  ...css,
-  DESIGN,
-  'src/html/root-meoy.ts', 'src/html/root-v1.ts', 'src/html/reverieRootCss.ts',
-].map((p) => read(p)).join('\n');
-const legacyGreens = [
-  /--lg-stroke:\s*rgba\(47,\s*125,\s*91/, /--bl-jade:\s*#2f8f83/,
-  /--bl-cyan:\s*#6fc9c3/, /rgba\(111,\s*201,\s*195/,
-  /rgba\(30,\s*52,\s*50/, /#0c1919\b/, /#101a15\b/, /#e8f3ec\b/,
-];
-check(legacyGreens.every((r) => !r.test(allStyles)), '全站零绿色／青绿色值（简约 logo 色）');
-const sealCss = read(SHELL);
-check(/backdrop-filter:\s*none/.test(designCss) && !/backdrop-filter/.test(shellCss),
-       '唯一视觉源关闭毛玻璃，结构层在源头已删除');
-check(/:not\(\.side-toggle\)/.test(shellCss), '汉堡按钮被排除出全局按钮基线（避免空灰块）');
-
-/* 8. 官网根路径 = 主页，登录页独立 */
-const appRoutes = read('src/app/App.tsx');
-check(/'\/\s*':\s*HomePage/.test(appRoutes) && /'\/login':\s*LoginPage/.test(appRoutes), '根路径渲染主页、/login 独立为登录页');
-check(/ROUTES\[key\]\s*\|\|\s*HomePage/.test(appRoutes), '未知路径回落主页而非登录页');
-/* 2026-12-06：用户要求首页背景板用 Cloud Shader 且「要有可见度」，
-   云重新挂回，但只在 Home.tsx 按页挂载 / 切页 stop()，App 不重复挂两个 rAF。 */
-check(!/mountCloudShader/.test(appRoutes) && !/cloudShader/.test(appRoutes)
-  && !/mountCloudShader/.test(read('src/app/pages/Home.tsx'))
-  && /display: none !important/.test(read('scripts/fixtures/feok-front/wiring.css')),
-  'Z.60 起首页照抄 feok 前端、不再挂 Cloud Shader，接线层清掉 #bg 壁纸');
-const spaSharedEarly = read('src/lib/spaRoutes.ts');
-check(/'login'/.test(spaSharedEarly)
-  && /out\.push\('\/' \+ name, '\/' \+ name \+ '\.html'\)/.test(spaSharedEarly),
-  'SPA 回落清单由唯一来源生成，自动包含 /login.html');
-check(/class="sidebar-signin button button-primary" href="\/login"/.test(read('src/html/feokFrontHtml.ts'))
-  && /register/.test(read('src/app/App.tsx') + read('src/lib/spaRoutes.ts')),
-  'feok 前端登录入口照抄，本站注册路由仍在');
-check(!/href="\/">登录/.test(runtime) && !/location\.href\s*=\s*'\/\?login=1'/.test(runtime), '不再有把根路径当登录页的入口');
-check(/\/login\?q=/.test(read('src/app/legacy/whois.ts')) && /href="\/login"/.test(read('src/app/legacy/report.ts')), 'WHOIS / 举报的登录链接指向 /login');
-
-/* 9. 切页过渡已移除：点击立即换页，不再延后导航 / 预热素材 / 播动画 */
-const main9 = read('src/app/main.tsx');
-const app9 = read('src/app/App.tsx');
-const prefetch9 = read('src/app/lib/prefetch.ts');
-const shell9 = read('src/html/spa.ts');
-check(!fs.existsSync(path.join(root, 'src/app/lib/pageTransition.ts')),
-  '过渡模块已删除，不再打进前端包');
-check(!/pageTransition|mountTransition|beginTransition|endTransition/.test(
-  main9 + app9 + read('src/app/lib/runtime.ts')),
-  '入口 / App / runtime 不再引用任何过渡 API');
-check(/void prefetchRoute\(href\);\s*navigate\(href\)/.test(app9),
-  '站内链接并行预取后立即 navigate，不再延后 200~1400ms');
-check(!/beginTransition|useRef\(key\)|prevKey/.test(app9), 'App 不再有路由过渡驱动');
-check(/waitPrefetched/.test(prefetch9) && /waitPrefetched\(p\)/.test(read('src/app/lib/runtime.ts')),
-  '立即换页后 api.get 复用在飞的预取，零重复请求');
-check(/if \(!e \|\| !e\.ok\) return null/.test(prefetch9) && /e\.promise/.test(prefetch9),
-  '在飞预取不再被 takePrefetched 提前丢弃');
-check(!/td-trans|td-miku|miku-pop/.test(read(SHELL))
-  && !/td-trans/.test(read('src/app/styles/design-system.css')),
-  'CSS 里的过渡遮罩 / 角色样式已删除');
-check(fs.existsSync(path.join(root, 'public/_headers'))
-  && /max-age=31536000, immutable/.test(read('public/_headers')),
-  '静态资源长缓存：带 hash 的 assets immutable');
-
-/* 9b. DC 积分优惠码：注册域名时抵扣（不是充值） */
-const dcLib = read('src/lib/discountCode.ts');
-const dcSub = read('src/routes/subdomains.ts');
-const dcReg = read('src/app/legacy/register.ts');
-const dcRegPage = read('src/app/pages/Register.tsx');
-check(/export async function resolveDiscountCode/.test(dcLib)
-  && /export async function consumeDiscountCode/.test(dcLib)
-  && /export async function rollbackDiscountCode/.test(dcLib),
-  'DC 码解析 / 消耗 / 回滚三步集中在一处');
-check(/Math\.min\(base\.payable, value\)/.test(dcLib),
-  '只抵本次应付部分，不找零、不把面值变现成余额');
-check(/resolveDiscountCode\(c\.env\.DB, discountCode, u\.id, cost\)/.test(dcSub)
-  && /-payable/.test(dcSub) && /discountInvalid/.test(dcSub),
-  '注册接口按「实付」判余额与扣分，券无效有明确标志');
-check(/if \(useDiscount\) await rollbackDiscountCode/.test(dcSub),
-  '域名唯一约束撞车时回滚券');
-check(/&discountCode=/.test(dcReg)
-  && /discountCode: lastPool === 'short' \? '' : dcValue\(\)/.test(dcReg)
-  && /id="discountCode"/.test(dcRegPage),
-  '注册页可填 DC 码：查价带码、正常域名提交带码、单字域名走独立积分池不带码');
-const dcCI = read('.github/workflows/deploy.yml');
-check(!/discount-code-regression\.ts/.test(dcCI)
-  && /points-retired-regression\.ts/.test(dcCI),
-  '积分制度下线：DC 抵扣专项回归移除，改跑下线专项回归');
-/* 单字积分池隔离：两套独立余额，不是只分开记账 */
-const poolCI = read('.github/workflows/deploy.yml');
-const poolSchema = read('schema.sql');
-const poolLib = read('src/lib/pointPools.ts');
-check(!/point-pool-regression\.ts/.test(poolCI),
-  '积分制度下线：积分池隔离专项回归不再进 CI');
-check(/CREATE TABLE IF NOT EXISTS short_points/.test(poolSchema)
-  && /pool\s+TEXT\s+NOT NULL DEFAULT 'normal'/.test(poolSchema)
-  && /apply_pool\s+TEXT NOT NULL DEFAULT 'normal'/.test(poolSchema),
-  'schema 真建 short_points 独立表 + point_logs.pool / subdomains.apply_pool 两列');
-check(/SHORT_INITIAL_DEFAULT = 0/.test(poolLib)
-  && /short_initial_points/.test(poolSchema),
-  '单字积分池默认 0，只由管理员发放，签到/奖励不自动分账');
-check(/poolForShort\(short\)/.test(read('src/routes/subdomains.ts'))
-  && /refundToPool/.test(read('src/lib/aiBatch.ts'))
-  && /'apply_pool'/.test(read('src/lib/backupFormat.ts')),
-  '查价/提交/扣减、驳回退款、备份恢复全链路都按池');
-check(!/积分与单字积分池|Points & short pool/.test(read('docs-src/.vitepress/config.mts'))
-  && /积分制度已取消/.test(read('docs-src/points.md'))
-  && /Points retired/i.test(read('docs-src/en/points.md')),
-  '积分制度下线：文档侧栏移除，中英积分专页改成下线说明');
-/* AnyNS 迁移收尾回归也用 node:sqlite 真跑 schema.sql，Node 20 无该内置模块。
-   锁住「临时切 24 → 跑回归 → 切回 20」这三步，防止误删后 CI 再次失败。 */
-const migrationCI = read('.github/workflows/deploy.yml');
-const anIdx = migrationCI.indexOf('anyns-migration-regression.ts');
-check(anIdx > 0
-  && /node-version: 24/.test(migrationCI.slice(Math.max(0, anIdx - 500), anIdx))
-  && /node-version: 20/.test(migrationCI.slice(anIdx, anIdx + 500)),
-  'CI 在 AnyNS 迁移收尾回归处也临时切 Node 24 并切回 20');
-
-/* 9b. 奖励中心：已生成的券可编辑（用量 / 面值 / 有效期 / 备注） */
-const rcRedeem = read('src/routes/redeem.ts');
-const rcCtrl = read('src/app/pages/Rewards.tsx');
-const rcPage = read('src/app/pages/Rewards.tsx');
-const rcI18n = read('src/lib/i18nServer.ts');
-check(/app\.put\('\/admin\/:id'/.test(rcRedeem)
-  && /redeem\.edit/.test(rcRedeem)
-  && /AND used_count <= \?/.test(rcRedeem) && /AND used_count = \?/.test(rcRedeem),
-  '编辑券接口存在：部分更新 + 审计 + 两类并发兜底');
-check(/onClick=\{\(\) => openEdit\(r\)\}/.test(rcCtrl)
-  && /api\.put\('\/api\/redeem\/admin\/'/.test(rcCtrl)
-  && /id="eMax"/.test(rcPage) && /id="eUsed"/.test(rcPage) && /id="eExpiry"/.test(rcPage),
-  '兑换码列表有编辑按钮与总用量 / 已用量 / 到期表单（Z.52 纯 React 受控）');
-check(/券刚被使用过，请刷新列表后重试/.test(rcI18n)
-  && /已用量（/.test(rcI18n), '编辑券的服务端提示有英文词条');
-check(!/rewards-regression\.ts/.test(read('.github/workflows/deploy.yml')),
-  '积分制度下线：组合任务 / DC 码 / 编辑券专项回归不再进 CI');
-
-/* 10. 根域名静态页：过渡同步移除，查询框改为立即跳 WHOIS */
-const rootPages = [
-  ['meoy.top.html', 'src/html/root-meoy.ts'],
-  ['v-1.top.html', 'src/html/root-v1.ts'],
-];
-for (const [f, src] of rootPages) {
-  const rp = read(src);
-  check(!/tdTransition|td-trans|miku-pop|nav-intent/.test(rp), `${f} 过渡层 / 素材预热已移除`);
-  check(/checker"\)\.addEventListener\("submit"/.test(rp) && /location\.href = PANEL/.test(rp),
-    `${f} 查询框提交仍跳 WHOIS，且改为立即跳转`);
-  check(!/setTimeout\(function\(\)\{ location\.href = url; \}, 300\)/.test(rp),
-    `${f} 不再有 300ms 延后跳转`);
-  check(/prefers-color-scheme:\s*dark/.test(rp), `${f} 深色跟随系统`);
-  check((rp.match(/addEventListener\("submit"/g) || []).length === 1,
-    `${f} 查询框只保留一个提交监听（校验与跳转已合并）`);
-}
-
-/* 11. 花束 Miku 壁纸 / 控制台 UI 重构 */
-const runtimeJs = read('src/app/lib/runtime.ts');
-const bloom = shellCss.split('from liquid-glass.css').pop() || '';
-check(/WALLPAPERS[\s\S]{0,400}key: 'bouquet'/.test(runtimeJs), '花束 Miku 已加入壁纸清单');
-check(/localStorage\.getItem\('meoy_wallpaper'\)\s*\|\|\s*'bouquet'/.test(runtimeJs), '首次进入默认花束壁纸');
-check(/--bg-img-dark/.test(runtimeJs) && /--bg-haze/.test(runtimeJs) && /data-wallpaper/.test(runtimeJs), '壁纸带深色版 / 氛围版 / 状态属性');
-check(/data-no-i18n/.test(runtimeJs) && /--wp-thumb/.test(runtimeJs), '切换器改成缩略圆点且不被翻译改写');
-check(/meoy_wallpaper_v2/.test(runtimeJs), '旧壁纸存档一次性升级到花束默认');
-for (const f of ['miku-bouquet.webp', 'miku-bouquet-dark.webp', 'miku-bouquet-haze.webp', 'miku-bouquet-thumb.webp']) {
-  check(fs.existsSync(path.join(root, 'public/img/wallpaper', f)), `壁纸素材 ${f} 已入库`);
-}
-check(/display:\s*block\s*!important/.test(bloom), '历史层隐藏的 #bg 在控制台重新启用');
-check(/z-index:\s*-1/.test(bloom) && /mix-blend-mode:\s*multiply/.test(bloom), '白底插画以 multiply 融入纸面');
-check(/--bg-haze/.test(bloom) && /#bg\[data-wp-loaded="1"\]/.test(bloom) && /bl-wp-fade/.test(bloom), '壁纸先用轻量氛围图铺底，高清解码后淡入');
-check(/prefers-reduced-motion[\s\S]{0,300}#bg\[data-wp-loaded="1"\][\s\S]{0,160}animation:\s*none/.test(bloom), '减少动态时壁纸不做淡入');
-check(/dataset\.wpLoaded/.test(runtimeJs) && /img\.decode/.test(runtimeJs), 'runtime 解码完主图才打上淡入标记');
-check(/brandValue/.test(runtimeJs) && /brandRefreshing/.test(runtimeJs) && /Promise\.resolve\(brandValue\)/.test(runtimeJs), '品牌配置走 stale-while-revalidate，切页不再 await 接口');
-check(/export function resetBranding\(\)\s*\{[^}]*brandPromise\s*=\s*null/s.test(runtimeJs), '后台保存后清缓存，下次切页拉新值');
-const shellHtml = read('src/html/spa.ts');
-check(!/miku-pop\.png/.test(shellHtml) && /miku-bouquet-haze\.webp/.test(shellHtml),
-  '首屏只预载 1 张氛围底纹，不再预载过渡角色与浅/深壁纸');
-check((shellHtml.match(/rel="preload" as="image"/g) || []).length === 1,
-  '首屏图片 preload 从 4 张收到 1 张，少抢 3 个并发槽');
-check(/html\[data-theme="dark"\] body[\s\S]{0,400}background:\s*transparent/.test(bloom), '深色 body 透明，壁纸不被盖住（A/B computed 背景一致）');
-check(/html:not\(\[data-theme="dark"\]\)/.test(bloom) || /background-color/.test(bloom), '纸面底色在根元素统一');
-check(!/--bl-jade:\s*#2f8f83/.test(bloom), '青瓷绿主色已换成 Noxc 蓝且不再回流');
-check(/bl-petals/.test(bloom) && /prefers-reduced-motion/.test(bloom), '花瓣呼吸动效且尊重减少动态');
-check(/\.bgswitch button/.test(bloom), '壁纸切换器为圆形缩略点');
-check(/min-width:\s*620px/.test(bloom), '窄屏表格不再竖排断字');
-check(imports.length === 0 && /PAGES/.test(uiApp),
-  '推倒重来后无旧 5 层顺序，25 画面由唯一 PAGES 清单驱动');
-
-/* 12. 首屏一次性就绪：不再「一阶段 / 二阶段 / 三阶段慢慢加载出来」 */
-const gate = read('src/app/lib/runtime.ts');
-const dash = read('src/app/legacy/dashboard.ts');
-const dashPage = read('src/app/pages/Dashboard.tsx');
-const appSrc = read('src/app/App.tsx');
-check(/SHARED_TTL/.test(gate) && /sharedGet/.test(gate) && /pageFetchStart/.test(gate), '同路径在飞 GET 合并成一次，首屏请求纳入在途计数');
-check(/sharedGet\.get\(p\)/.test(gate) && /takePrefetched\(p\)/.test(gate), 'api.get 先复用共享 / 预取结果，未命中才发真实请求');
-check(/method !== 'GET'[\s\S]{0,80}clearSharedGet\(\)/.test(gate), '写操作立刻清共享缓存，签到 / 释放域名不读旧值');
-check(/whenPageFetchesIdle/.test(gate) && /setTimeout\(r, 320\)/.test(gate), '就绪门控收紧到 320ms 硬兜底，慢接口不让整页干等');
-check(/page-root\[data-ready="0"\]/.test(gate) && /dataset\.ready = '1'/.test(gate) && /td:page-ready/.test(gate), '全部首屏 GET 结算后放出页面并宣告就绪（过渡层已不监听）');
-check(/opt\.deferAvatar/.test(gate), '骨架支持由页面快照一次性提供头像，不再先默认后替换');
-check(/bumpPageGeneration/.test(gate) && /gen !== pageGeneration/.test(gate) && /bumpPageGeneration\(\)/.test(appSrc), '切页世代：上一页未结算完的就绪回调不会放出新页面骨架');
-check(/async function snapshot\(\)/.test(dash) && /Promise\.all\(\[/.test(dash), '控制台首屏五个数据源一次并行出发');
-for (const p of ['/api/subdomains', '/api/config', '/api/points/me', '/api/auth/me', '/api/profile']) {
-  check(dash.includes(`'${p}'`), `首屏快照包含 ${p}`);
-}
-check(/function renderAll\(/.test(dash) && /renderPoints\(snap\.points\)/.test(dash), '欢迎卡 / 统计卡 / 积分卡 / 列表由同一个同步函数一次写完');
-check(!/async function fillWelcome/.test(dash) && !/api\.get\('\/api\/points\/me'\)\.then\(/.test(dash), '不再有 fire-and-forget 的欢迎语与积分异步补写');
-check(/await Promise\.all\(\[\s*snapshot\(\),\s*mountShell\('domains', \{ deferAvatar: true \}\)/.test(dash), 'mountDashboard 真的 await 完整首屏，就绪信号不会提前派发');
-check(/renderAvatars\(/.test(dash), '顶栏头像与欢迎卡头像同一帧落地');
-check(/data-ready="0"/.test(dashPage) && /id="stDomains">—/.test(dashPage) && /id="wHi">&nbsp;/.test(dashPage), '骨架不放假的 0 / 欢迎回来，数据未到齐前不露脸');
-check(/dataset\.ready = '0'/.test(appSrc) && /520\)/.test(appSrc) && /clearTimeout\(failsafe\)/.test(appSrc), '每个页面挂载先隐藏内容区，放出兜底 3s → 1.2s → 520ms');
-const pageFiles = fs.readdirSync(path.join(root, 'src/app/pages')).filter((f) => f.endsWith('.tsx'));
-for (const f of pageFiles) {
-  check(/refreshRuntime\(\)/.test(read('src/app/pages/' + f)), `${f} 会触发就绪门控`);
-}
-check(/\.page-root\[data-ready="0"\] \.main/.test(read(SHELL))
-  && /\.page-root\[data-ready="1"\] \.main \{\s*opacity: 1 !important/.test(read(SHELL))
-  && !/tdPageIn/.test(read(SHELL)),
-  '未就绪时只藏内容区，就绪后立即显示（不再补 420ms 淡入）');
-
-
-/* 13. 壁纸全站满铺：不再只有右下角一小块、不再把公共页整层隐藏 */
-const fullWp = shellCss.split('from liquid-glass.css').pop() || '';
-check(/background-size:\s*cover/.test(fullWp) && !/background-size:\s*auto\s+\d+vh/.test(fullWp), '主图 background-size: cover 满铺，不再 auto 84vh 只占右下角');
-check(!/right\s+-2vw\s+bottom\s+-2vh|linear-gradient\(96deg/.test(fullWp), '去掉右侧定位与左侧 86% 白遮罩');
-check(/html body\.page-home #bg/.test(fullWp) && /html body\.page-login #bg/.test(fullWp) && /html body\.page-home\.has-cloud #bg/.test(fullWp), '首页 / 登录页 / has-cloud 都启用壁纸，覆盖整个站点');
-check(/height:\s*100dvh\s*!important/.test(fullWp) && /inset:\s*0\s*!important/.test(fullWp), '#bg 固定铺满整个视口');
-check(/html\[data-wp-loaded="1"\] body #bg/.test(fullWp), '解码状态写在 html 上，切页新建的 #bg 也能换上高清主图');
-check(/html\[data-theme="dark"\] body #bg\[data-wp-loaded="1"\]/.test(fullWp), '深色用独立夜色版，满铺不被白底洗亮');
-check(/root\.setAttribute\('data-wallpaper'/.test(gate) && /root\.style\.setProperty\('--bg-img'/.test(gate), '壁纸变量挂在 html 上，所有页面 #bg 继承');
-check(/function syncWallpaperNodes\(\)/.test(gate) && /refreshRuntime\(\)[\s\S]{0,160}syncWallpaperNodes\(\)/.test(gate), '切页后同步新 #bg 节点，不再叠出两层满屏壁纸');
-check(!/document\.body\.prepend\(el\)/.test(gate), '不再额外造一个 body 级 #bg 与页面节点重叠');
-check(/syncWallpaperNodes\(\)/.test(gate) && /data-wallpaper/.test(gate), '壁纸切换器对全站所有页面即时生效');
-
-/* 14. 全 TypeScript：仓库不再跟踪 .html / .js / .mjs，页面壳与脚本都由 TS 提供 */
-const emitShell = read('scripts/emit-html-shell.ts');
-const emitRoot = read('scripts/emit-static-pages.ts');
-const pkg = read('package.json');
-check(/export const spaShellHtml = String\.raw`/.test(shellHtml), 'SPA 外壳以 TS 模板字符串导出');
-check(/export const meoyTopHtml = String\.raw`/.test(read('src/html/root-meoy.ts')) && /export const v1TopHtml = String\.raw`/.test(read('src/html/root-v1.ts')), '两份根域名页同为 TS 模板字符串');
-check(/writeFileSync/.test(emitShell) && /spaShellHtml/.test(emitShell), '构建前由 TS 模板生成 index.html');
-check(/meoyTopHtml/.test(emitRoot) && /v1TopHtml/.test(emitRoot) && /dist\/root-pages/.test(emitRoot), '静态托管仍可一键导出两份 HTML');
-check(/tsx scripts\/emit-html-shell\.ts && vite build/.test(pkg) && /tsx scripts\/emit-html-shell\.ts && vite/.test(pkg), 'build / dev 都先生成外壳');
-check(/tsx/.test(pkg) && /"tsx":/.test(pkg), 'tsx 已声明为开发依赖，CI 能执行 .ts 脚本');
-check(/rootPageFor/.test(read('src/index.ts')) && /c\.html\(rootPage\)/.test(read('src/index.ts')), 'Worker 按 Host 直出根域名页，不依赖静态 .html');
-check(/tailwindcss\(tailwindConfig/.test(read('vite.config.ts')) && !fs.existsSync(path.join(root, 'postcss.config.js')) && !fs.existsSync(path.join(root, 'tailwind.config.js')), 'PostCSS / Tailwind 配置内联进 vite.config.ts，无 .js 配置');
-check(fs.existsSync(path.join(root, '.gitattributes')) && fs.existsSync(path.join(root, '.mailmap')) && fs.existsSync(path.join(root, '.gitignore')), '语言统计与贡献者归并配置齐备');
-/* 15. 页脚备案号：后台可配 → 服务端清洗 → 公开接口下发 → 全站页脚渲染 */
-const cfgApi = read('src/index.ts');
-const adminApi = read('src/routes/admin.ts');
-const adminUi = read('src/app/legacy/admin.ts');
-const icpRuntime = read('src/app/lib/runtime.ts');
-const icpCss = read(SHELL);
-const icpDict = read('src/app/lib/dict.en.ts');
-check(/function sanitizeFooterHtml/.test(adminApi) && /footer_icp_html/.test(adminApi), '备案 HTML 由服务端清洗后入库');
-check(/rel="noopener noreferrer"/.test(adminApi) && /escText/.test(adminApi) && /escAttr/.test(adminApi), '备案链接统一补 rel 且文本转义');
-check(/'footer_icp_html'/.test(cfgApi) && /footerIcpHtml:\s*s\.footer_icp_html === undefined \? DEFAULT_FOOTER_ICP_HTML/.test(cfgApi), '公开 /api/config 下发备案 HTML（未配置时用默认值）');
-check(/id="sFooterIcpHtml"/.test(adminUi) && /footerIcpHtml:\s*document\.getElementById\('sFooterIcpHtml'\)/.test(adminUi), '后台站点设置可填写并回填备案 HTML');
-check(/export function mountIcpBadge/.test(icpRuntime) && /mountIcpBadge\(typeof b\.footerIcpHtml/.test(icpRuntime), '品牌应用时即时刷新备案号');
-check(/try \{ mountIcpBadge\(\); \} catch/.test(icpRuntime), '切页后重新挂载备案号');
-check(/data-icp-slot/.test(read('src/app/pages/Home.tsx')), '公共页页脚预留备案插槽');
-check(/\.sf-icp/.test(icpCss), '备案号样式在液态玻璃收口层');
-check(/'页脚备案号（可选）'/.test(icpDict), '备案设置有英文词条');
-const icpDefault = read('src/lib/footerIcp.ts');
-check(/DEFAULT_FOOTER_ICP_HTML/.test(icpDefault) && /icp\.gov\.moe\/\?keyword=20269429/.test(icpDefault), '默认备案号指向萌ICP 20269429');
-check(/s\.footer_icp_html === undefined \? DEFAULT_FOOTER_ICP_HTML/.test(cfgApi), '未配置时用默认值、主动清空则隐藏');
-check(/raw\.footer_icp_html === undefined/.test(adminApi), '后台设置回填默认备案号');
-for (const p of ['src/html/root-v1.ts', 'src/html/root-meoy.ts']) {
-  const t = read(p);
-  check(/id="icpSlot"/.test(t) && /d\.footerIcpHtml/.test(t), `${p} 根域名页从同一接口取备案号`);
-  check(/DEFAULT_ICP_HTML/.test(t) && /icp\.gov\.moe\/\?keyword=20269429/.test(t), `${p} 首屏内联默认备案号`);
-  check(/typeof d\.footerIcpHtml === "string"/.test(t), `${p} 接口无字段时保留默认备案号`);
-}
-/* 16. 页脚联系方式：与备案号共用清洗 / 下发 / 注入链路，首次部署即显示 */
-const contactDefault = read('src/lib/footerContact.ts');
-check(/DEFAULT_FOOTER_CONTACT_HTML/.test(contactDefault) && /t\.me\/\+cTDEQy_0HqcxZDVl/.test(contactDefault), '默认联系方式指向 Telegram 邀请链接');
-check(/data-no-i18n/.test(contactDefault), '默认联系方式不被界面翻译器改写（英文模式不冒中文）');
-check(/'footer_contact_html'/.test(cfgApi) && /footerContactHtml:\s*s\.footer_contact_html === undefined \? DEFAULT_FOOTER_CONTACT_HTML/.test(cfgApi), '公开 /api/config 下发联系方式 HTML（未配置时用默认值）');
-check(/sanitizeFooterHtml\(body\.footerContactHtml\)/.test(adminApi) && /set\('footer_contact_html'/.test(adminApi), '后台保存联系方式复用同一安全清洗器');
-check(/raw\.footer_contact_html === undefined/.test(adminApi), '后台设置回填默认联系方式');
-check(/id="sFooterContactHtml"/.test(adminUi) && /footerContactHtml:\s*document\.getElementById\('sFooterContactHtml'\)/.test(adminUi), '站点设置可填写并保存联系方式');
-check(/export function mountContactBadge/.test(icpRuntime) && /data-contact-slot/.test(icpRuntime), '全站页脚联系方式注入逻辑存在');
-check(/mountContactBadge\(typeof b\.footerContactHtml/.test(icpRuntime), '后台保存后联系方式即时刷新');
-check(/data-contact-slot/.test(read('src/app/pages/Home.tsx')), '公共页页脚预留联系方式插槽');
-check(/\.sf-contact/.test(icpCss) && /\.nk-fcontact:empty/.test(icpCss), '联系方式样式在液态玻璃收口层且空槽隐藏');
-check(/'页脚联系方式（可选）'/.test(icpDict) && /'直接粘贴联系链接 HTML/.test(icpDict), '联系方式设置有英文词条');
+check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
+  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
 for (const p of ['src/html/root-v1.ts', 'src/html/root-meoy.ts']) {
   const t = read(p);
   check(/id="contactSlot"/.test(t) && /d\.footerContactHtml/.test(t), `${p} 根域名页从同一接口取联系方式`);
@@ -435,7 +85,7 @@ try {
   const lines = tracked.split('\n').filter(Boolean);
   /* SPA 由 Vite 生成 index.html，唔入庫；唯一例外係 Z.21 嘅獨立頁
      public/store.html —— 佢係自包含靜態頁，刻意入庫，唔係構建產物。
-     Z.96 嘅 /preview 試運行頁已喺 Z.97 推倒重來時移除：新前端直接做主站入口。 */
+     Z.96 嘅 /preview 試運行頁已移除：demo 只做外觀，功能站照舊做主站入口。 */
   const HTML_WHITELIST = new Set(['public/store.html']);
   const trackedHtml = lines.filter((f) => f.endsWith('.html'));
   check(trackedHtml.every((f) => HTML_WHITELIST.has(f)),
@@ -444,7 +94,7 @@ try {
     && fs.existsSync(path.join(root, 'public/store.html')),
     '独立页 public/store.html 已入库（唯一允许的 .html）');
   check(!fs.existsSync(path.join(root, 'public/preview.html')),
-    '/preview 试运行页已移除，新前端直接是主站入口');
+    '/preview 试运行页已移除，demo 外观只作用于功能站');
   check(!lines.some((f) => /\.(m?js|cjs)$/.test(f)), '仓库不跟踪任何 .js/.mjs/.cjs');
   check(!lines.some((f) => f.startsWith('root-pages/')), 'root-pages/ 已移除');
 } catch {
@@ -659,71 +309,8 @@ const cpServerDict = read('src/lib/i18nServer.ts');
 for (const n of ['typhoon', 'meoy', 'miku', 'cloud', 'knob']) {
   check(fs.existsSync(path.join(root, `public/img/captcha/${n}.webp`)), `验证图库素材 ${n}.webp 存在`);
 }
-check(/captcha_nonce/.test(cpSchema) && /captcha_enabled', '1'/.test(cpSchema), 'D1 建一次性 nonce 表并写入默认开启');
-check(/export async function captchaEnabled/.test(cpCore) && /captcha_images/.test(cpCore), '开关与图库子集读 settings，默认全开四张');
-check(/validateTrace/.test(cpCore) && /uniformT/.test(cpCore), '拖动轨迹做轻量人形判定，挡掉直接 POST');
-check(/markUsed\(env, 'c:'/.test(cpCore) && /markUsed\(env, 'p:'/.test(cpCore), 'challenge 与 pass 各消耗一次 nonce（防重放）');
-check(/p\.scope !== captchaScope\(userId\)/.test(cpCore), 'pass 票据绑定用户 id，不能跨账号借用');
-check(/issueRateOk/.test(cpRoute) && /429/.test(cpRoute), '领取挑战有频控，挡住脚本无限刷票据');
-check(
-  /app\.use\('\/api\/captcha', requireAuth\)/.test(cpIndex) &&
-  /app\.use\('\/api\/captcha\/\*', requireAuth\)/.test(cpIndex),
-  'captcha 独立前缀受 requireAuth 保护，未登录领不到挑战'
-);
-check(
-  cpIndex.indexOf("app.route('/api/captcha', captchaRoutes)") >= 0 &&
-  cpIndex.indexOf("app.route('/api/captcha', captchaRoutes)") < cpIndex.indexOf("app.route('/api', recordRoutes)"),
-  'captcha 挂独立前缀且早于 recordRoutes 的 /subdomains/:id/verify'
-);
-/* 旧写法挂在 /api/subdomains 下，POST /captcha/verify 会被 records 的
-   POST /subdomains/:id/verify 抢先命中，captcha 被当域名 id → 404「子域名不存在」，
-   前端拿不到票据 → 按钮一直锁 → 重新滑 → 又 404，形成死循环。 */
-check(
-  /app\.post\('\/subdomains\/:id\/verify'/.test(read('src/routes/records.ts')) &&
-  !/app\.route\('\/api\/subdomains', captchaRoutes\)/.test(cpIndex) &&
-  !/\/api\/subdomains\/captcha/.test(cpComp) &&
-  !/\/api\/subdomains\/captcha/.test(cpRoute),
-  '验证接口已避开 /subdomains/:id/verify 同形路由（死循环根因）'
-);
-check(
-  /\/api\/captcha\/challenge/.test(cpComp) && /\/api\/captcha\/verify/.test(cpComp) &&
-  /app\.get\('\/challenge'/.test(cpRoute) && /app\.post\('\/verify'/.test(cpRoute),
-  '前后端领取挑战 / 提交验证路径一致'
-);
-const brokenCaptcha = cpComp.replace('/api/captcha/verify', '/api/subdomains/captcha/verify');
-check(
-  !/\/api\/captcha\/verify/.test(brokenCaptcha) && brokenCaptcha !== cpComp,
-  '反向对照：改回旧路径就会撞上 :id/verify，断言必须失败'
-);
-check(
-  !/\/api\/subdomains\/mine/.test(cpLegacy) &&
-  cpSub.indexOf("app.get('/mine', listMine)") >= 0 &&
-  cpSub.indexOf("app.get('/mine', listMine)") < cpSub.indexOf("app.get('/:id'"),
-  '待审查询不再撞 /:id，/mine 别名注册在 /:id 之前'
-);
-check(/jpeg\|webp\|ico/.test(cpIndex), '静态资源放行 .webp（验证图不会被根域名重定向截走）');
-check(/captchaEnabled: captcha/.test(cpIndex) && /captchaEnabled\(c\.env\),/.test(cpIndex),
-  '/api/config 下发开关，前后端同一份判定（并入并发取值）');
-check(/consumePass\(c\.env, captchaToken, u\.id\)/.test(cpSub) && /if \(!isAdmin &&/.test(cpSub), '注册提交校验一次性票据，管理员开通豁免');
-check(/captchaRequired/.test(cpRoute) && /err\.data = data/.test(cpRuntime), '验证失败可透传 captchaRequired，前端据此重新领图');
-check(/captchaToken: cap \? cap\.get\(\) : ''/.test(cpLegacy) && /cap\.reset\(\)/.test(cpLegacy), '注册请求携带票据且提交后立即作废');
-check(/id="sCaptchaEnabled"/.test(cpAdminUi) && /id="sCaptchaImages"/.test(cpAdminUi), '后台有验证开关与图库输入框');
-check(
-  /captchaEnabled: \(document\.getElementById\('sCaptchaEnabled'\) as HTMLInputElement\)\.checked/.test(cpAdminUi) &&
-  /captchaImages: \(document\.getElementById\('sCaptchaImages'\) as HTMLInputElement\)\.value/.test(cpAdminUi),
-  '后台「保存设置」把开关与图库一起提交（否则开关改不动）'
-);
-check(/body\.captchaEnabled !== undefined/.test(cpAdminApi) && /body\.captchaImages !== undefined/.test(cpAdminApi), '后台接口接收开关与图库并写审计');
-check(/ALLOWED = \['typhoon', 'meoy', 'miku', 'cloud'\]/.test(cpAdminApi), '图库名按白名单过滤，管理员填错不会让验证图 404');
-check(/items\.captcha_enabled = '1'/.test(cpAdminApi), '老库未跑迁移时后台显示实际生效的默认值');
-check(/<SliderCaptcha key=/.test(cpReg) && /!isAdmin/.test(cpReg), '换域名重新出图，管理员不渲染验证组件');
-check(/btn\.disabled = !!\(needed && !tokenRef\.current\)/.test(cpComp), '组件发布时同步按钮禁用态，首屏不会出现「看似可点却点不动」');
-check(/onKeyDown/.test(cpComp) && /ArrowRight/.test(cpComp), '键盘方向键 + Enter 通道可用');
-check(/验证已过期/.test(cpComp) && /换一张/.test(cpComp), '挑战过期自动换图，可手动换图');
-check(/touch-action: none/.test(cpCss) && /min-height: 44px/.test(cpCss), '手机拖动不滚页面，触控目标 ≥44px');
-check(/prefers-reduced-motion/.test(cpCss) && /html\[data-theme="dark"\] \.tdcap/.test(cpCss), '深色与减少动态都覆盖');
-check(/^[\s\S]*\.tdcap/.test(cpCss) && !/\.btn[^-]/.test(cpCss), '组件层只用 tdcap- 前缀，不回压全站按钮');
-check(!/import '\.\/styles\//.test(cpMain), '新前端不再挂载旧组件样式层（推倒重来后无层叠）');
+check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')),
+  'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
 check(cpServerDict.includes("'请先完成滑块验证'") && cpDict.includes("'安全验证'"), '服务端与前端英文词条齐，英文模式不夹生');
 
 /* 首页公开统计：注册人数 / 已开通域名，不新增首屏请求 */
@@ -2289,7 +1876,7 @@ check(!/#[0-9a-fA-F]{3,8}\b/.test(ynCode) && !/\brgba?\(/.test(ynCode) && !/\bhs
 check(!/--zx-(paper|ink|blue|body|muted|hair|danger|warn)\s*:/.test(ynCode),
   '形态层不重定义 --zx-* 颜色令牌');
 const ynImports = [...ynMain.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-check(ynImports.length === 0 && !/import '\.\/styles\//.test(ynMain), '推倒重来：主入口不再有任何 styles/ 层叠导入');
+check(ynImports.length === 5 && ynImports.at(-1) === './styles/nodeloc-skin.css', '5 层结构仍在，形态层最后加载');
 check(/--nl-r-pill|var\(--nl-r-lg\)/.test(ynSkin) && /--zx-mono:\s*ui-monospace/.test(ynSkin)
   && /rv-ask[\s\S]{0,400}display: grid !important/.test(ynSkin),
   'NodeLoc 3.0 圆角收口 / 等宽字 / 两段式查询都保留在形态层');

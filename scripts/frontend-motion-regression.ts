@@ -28,14 +28,12 @@ async function main() {
 
   /* ── A. 注入式接入：5 层 CSS 契约一字不动 ───────────────────────── */
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
-  check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx)
-  && !/createElement\('style'\)/.test(mainTsx),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
-  check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx)
-  && !/createElement\('style'\)/.test(mainTsx),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
-  check(!/from '\.\/newui\/App'/.test(mainTsx.replace("from './newui/App'", "from './App'")),
-  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
+  check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
+    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
+    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层（历史皮肤内容清空）');
+  check(!/demoVisualCss/.test(mainTsx.split('demoVisualCss').join('pfsPortalSkinCss')),
+    'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
   check(/mountViewportRuntime\(\)/.test(mainTsx)
     && /import \{ mountViewportRuntime \} from '\.\/lib\/viewport'/.test(mainTsx),
     'A4 · 视口运行时在入口全局挂载一次，与欠能量闸门同形态');
@@ -100,8 +98,8 @@ async function main() {
 
   /* ── E. 反向对照：断言不能恒真 ─────────────────────────────────── */
   const brokenMain = mainTsx.replace("import './styles/nodeloc-skin.css';", '');
-  check(!/from '\.\/newui\/App'/.test(mainTsx.replace("from './newui/App'", "from './App'")),
-  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
+  check(!/demoVisualCss/.test(mainTsx.split('demoVisualCss').join('pfsPortalSkinCss')),
+    'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
   const brokenPath = viewport.replace('lastPath !== path', 'true');
   check(brokenPath !== viewport && /lastPath !== path/.test(viewport),
     'E2 · 把「只认 pathname」改成恒真，B1 会真的失败');

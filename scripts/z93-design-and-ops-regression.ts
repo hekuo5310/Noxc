@@ -116,9 +116,10 @@ async function run() {
   const fontBin = 'public/fonts/MonaSansMonoVF.woff2';
   check(fs.existsSync(fontBin) && fs.statSync(fontBin).size > 30000 && fs.readFileSync(fontBin).subarray(0, 4).toString() === 'wOF2',
     'D1 · Mona Sans Mono VF 自托管 woff2 落盘且魔数正确（零外链）');
-  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+  check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
+    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
   check(/"morphicons"/.test(pkg) && page.includes("import { MorphIcon } from 'morphicons/react'")
     && page.includes('reducedMotion={reduce}') && page.includes('prefers-reduced-motion'),
     'D5 · morphicons 本地打包，图标形变随系统减少动效降级');

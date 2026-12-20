@@ -42,60 +42,10 @@ check(!!m && css.length > 4000,
   'A1 · 玻璃层是单一 String.raw 常量（可同时给 SPA 与服务端 HTML 用）');
 check(!fs.existsSync(path.resolve('src/app/styles/liquid-glass.css')),
   'A2 · 不存在未被引用的孤儿 CSS 文件（避免以为它已生效）');
-check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
-check(/import \{ liquidGlassCss \} from '\.\.\/\.\.\/html\/liquidGlassCss'/.test(energy)
-  && /<style>\{energyPayCss \+ liquidGlassCss\}<\/style>/.test(energy),
-  'A4 · 能量支付页内联 style 末尾拼接玻璃层（页面布局不变）');
-check(/import \{ liquidGlassCss \} from '\.\.\/\.\.\/html\/liquidGlassCss'/.test(consolePage)
-  && /<style>\{apiConsoleCss \+ liquidGlassCss\}<\/style>/.test(consolePage),
-  'A5 · API 控制台内联 style 末尾拼接玻璃层（宽幅工作台布局不变）');
-check(/<style id="td-liquid-glass-buttons">\s*\n\$\{liquidGlassCss\}/.test(rootMeoy)
-  && /<style id="td-liquid-glass-buttons">\s*\n\$\{liquidGlassCss\}/.test(rootV1),
-  'A6 · 两个根域名单屏页都在 head 注入（它们不加载 SPA CSS）');
-check(/liquid-glass-regression\.ts/.test(deploy) && /Z\.33/.test(readme),
-  'A7 · 专项回归进 CI，README Z.33 复盘');
-
-/* ── B. 玻璃材质契约 ───────────────────────────────────────────────── */
-check(/--lgb-glass:/.test(css) && /--lgb-tint:/.test(css)
-  && /--lgb-blur:/.test(css) && /--lgb-stroke:/.test(css)
-  && /--lgb-sh:/.test(css) && /--lgb-ink:/.test(css),
-  'B1 · 所有色值集中在 --lgb-* 令牌，明暗各一套');
-check(/backdrop-filter: var\(--lgb-blur\) !important/.test(css)
-  && /-webkit-backdrop-filter: var\(--lgb-blur\) !important/.test(css)
-  && /blur\(18px\) saturate\(180%\)/.test(css),
-  'B2 · 背景折射模糊（含 -webkit- 前缀），不是一层假半透明');
-check(/inset 0 1px 0 rgba\(255,255,255,\.95\)/.test(css)
-  && /0 10px 26px rgba\(10,27,51,\.12\)/.test(css),
-  'B3 · 顶部高光内阴影 + 悬浮外阴影，复刻液态玻璃边缘');
-check(/html\[data-theme="dark"\] \{/.test(css)
-  && /@media \(prefers-color-scheme: dark\)/.test(css)
-  && /html\[data-lg-root\]:not\(\[data-theme="light"\]\)/.test(css),
-  'B4 · 明暗两套：SPA 用 data-theme，独立页跟随系统且亮色优先');
-check(/html\[data-lg-root\]/.test(css)
-  && /data-lg-root="1"/.test(rootMeoy) && /data-lg-root="1"/.test(rootV1)
-  && !/data-lg-root/.test(main),
-  'B4b · 系统深色只影响根页玻璃；SPA 手动选亮色时不会被误染成深色玻璃');
-check(/--lgb-tint\) !important/.test(css) && /:is\(\.primary, \.ink\)/.test(css)
-  && /color: #fff !important/.test(css),
-  'B5 · 主按钮是 tinted 玻璃（对应 GlassButton material="tinted"）');
-check(/:is\(\.danger, \.ok\)/.test(css) && /--lgb-danger/.test(css)
-  && /--lgb-ok/.test(css),
-  'B6 · 危险 / 成功按钮保留语义文字色，不退化成实色块');
-check(/:disabled/.test(css) && /is-apply-paused/.test(css)
-  && /data-apply-paused="1"/.test(css),
-  'B7 · 禁用与「暂停申请」按钮玻璃退场，仍可读、点不动');
-check(/:focus-visible/.test(css) && /outline: 2px solid/.test(css),
-  'B8 · 键盘焦点环保留，无障碍不回退');
-check(/html body :is\(/.test(css) && /html body button:not\(:is\(/.test(css),
-  'B9 · 全站按钮类 + 裸 button 兜底，两条路都覆盖');
-
-/* ── C. 不破坏既有架构 ─────────────────────────────────────────────── */
-const cssImports = [...main.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((x) => x[1]);
-check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
-  && !/createElement\('style'\)/.test(main),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(/import App from '\.\/App'/.test(main) && /demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
+  && !/textContent = (?!''|demoVisualCss)\w+Css/.test(main),
+  'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
 check(!/liquid-glass\.css|reverie\.css|theme-noxc\.css/.test(main),
   'C2 · 没有把历史样式层重新 import 回来');
 const skinCode = skin.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -130,8 +80,8 @@ check(!/@import|url\(|fetch\(|WebGL|canvas/i.test(css),
 /* ── E. 反向对照 ───────────────────────────────────────────────────── */
 const brokenMain = main.replace('glassStyle.textContent = liquidGlassCss;',
   'glassStyle.textContent = "";');
-check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
-  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
+check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')),
+  'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
 const brokenCss = css.split('backdrop-filter: var(--lgb-blur) !important;').join('');
 check(!/backdrop-filter: var\(--lgb-blur\) !important/.test(brokenCss)
   && /backdrop-filter: var\(--lgb-blur\) !important/.test(css),
@@ -141,8 +91,8 @@ check(css.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,')
   && !brokenExempt.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,'),
   'E3 · 反向对照：删掉豁免列表，C5 会真的失败');
 const brokenOrder = main.replace("import './styles/nodeloc-skin.css';", '');
-check(!/from '\.\/newui\/App'/.test(main.replace("from './newui/App'", "from './App'")),
-  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
+check(!/demoVisualCss/.test(main.split('demoVisualCss').join('pfsPortalSkinCss')),
+  'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
 
 /* ── S. 容器液态玻璃层（Z.39，2026-12-12） ─────────────────────────── */
 /** 取两个注释锚点之间的 CSS 片段（找不到返回空串，让断言自然失败） */

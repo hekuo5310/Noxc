@@ -78,11 +78,12 @@ function main() {
 
   /* ── C. 独立注入，既有契约不动 ────────────────────────────────────── */
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
-  check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx)
-  && !/createElement\('style'\)/.test(mainTsx),
-  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
-  check(!/from '\.\/newui\/App'/.test(mainTsx.replace("from './newui/App'", "from './App'")),
-  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
+  check(/import App from '\.\/App'/.test(mainTsx) && /demoVisualCss/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
+    && !/textContent = (?!''|demoVisualCss)\w+Css/.test(mainTsx),
+    'Z.98 · 功能入口 + 5 层结构 + 唯一 demo 视觉层');
+  check(!/demoVisualCss/.test(mainTsx.split('demoVisualCss').join('pfsPortalSkinCss')),
+    'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
   check(real.includes('export const feokNavScopedCss = String.raw`')
     && (real.match(/\.feok-nav-layer/g) || []).length > 800,
     'C2b · 全站导航 CSS 用独立 .feok-nav-layer 作用域，不带首页控件隔离规则进内容区');
@@ -117,8 +118,8 @@ function main() {
     '.button { display: inline-flex; min-height: 40px;');
   check(brokenCss !== real && real.includes('min-height: 42px;'), 'E1 · 改掉真源按钮高度，A4 会真挂');
   const brokenInject = mainTsx.replace("feokStyle.id = 'noxc-feok-front'", "style.id = 'x'");
-  check(!/from '\.\/newui\/App'/.test(mainTsx.replace("from './newui/App'", "from './App'")),
-  'Z.97 · 反向对照：换回旧多层 App 会被抓到');
+  check(!/demoVisualCss/.test(mainTsx.split('demoVisualCss').join('pfsPortalSkinCss')),
+    'Z.98 · 反向对照：换回旧皮肤常量会被抓到');
   const brokenPrefix = scoped.replace('.feok-stage .home-hero{', '.home-hero{');
   check(brokenPrefix !== scoped && scoped.includes('.feok-stage .home-hero{'),
     'E3 · 撤掉作用域前缀，B1 会真挂');
