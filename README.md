@@ -6031,3 +6031,37 @@ health-check 1175 全绿；z87 四视口实拍与 z91 全站 UI 巡检零 JS 错
 进 CI 的 Node 24 段；`z93` 回归 E4 同步到新口径，接口清单面板加 420px 限高滚动。
 既有 api-console 58、z93 27、health-check 1176、app-api 134、z79 14、z87 38、
 Vite 构建与三视口实拍同步复跑无回退。
+
+#### Z.95 · 修「个人资料 → 外观风格点了没效果」（2026-12-20）
+
+**根因不是选择卡坏了，是层叠被后上的最终层压死**：Z.77 的五套风格（柔和 / 深邃 /
+石墨 / 极地 / 摩卡）定义在 `glisseSkinCss §16`，靠 `html[data-theme-style]` 覆盖
+`--fur-*`；但 Z.87 的 PFS 门户皮肤层**最后注入**，用 `@layer noxc-pfs-portal` +
+`!important` 把 `--fur-*` / `--m3-*` 全部重映射到 `--pfs-*`，组件规则也直接读
+`--pfs-*`。于是 dataset 与 localStorage 都正确写入、页面也确实重算了样式，
+最终渲染却永远是同一套纯黑 Vercel 口径 —— 看起来就是「没效果」。
+
+**修法：新增 `uiStyleBridgeCss.ts`，在 PFS 层之后再注入一层**
+
+- 按 `data-theme-style` 覆盖 `--pfs-*` 颜色令牌（4 套 × 9 组语义令牌），配色与
+  Z.77 §16 的 `--fur-bg` 等逐条对齐，不另发明一套颜色。
+- 级联依据：令牌是 unlayered normal，优先于 `@layer` 里的 normal；而 PFS 层那些
+  `!important` 的 `--fur-*: var(--pfs-xxx)` 别名与 `background: var(--pfs-background)`
+  会在运行时解析到新值，卡片 / 按钮 / 顶栏 / 文字一起跟着变。
+- **important 规则必须归属同名 `@layer noxc-pfs-portal`**：important 声明的层顺序
+  反转，unlayered important 压不过 layered important。sticky 顶栏的半透明底、
+  选中态描边、选择卡背景/文字这几条都写进该 layer 内（同层后注入 + 更高特异性胜出）。
+- `soft` 不写任何覆盖 → 默认仍是 Z.87 纯黑 / #141414 / 白主按钮，既有实拍与巡检零回退。
+- 顺手修选择卡可读性：PFS 的 `html body button` 通用规则原本把五张卡全刷成
+  `--pfs-primary`（切到彩色风格后是亮蓝底 + 低对比文字），改回卡面色 + 前景文字，
+  选中态描边继续跟 primary 走。
+- 只改颜色令牌：980px 窄容器 / 8px 圆角 / 32px 按钮 / BUG-GUARD 三条硬约束一字不动；
+  main.tsx 仍是 5 层样式 + 注入式形态层，PFS 层与 ThemePicker 点击逻辑均未改。
+
+**验证**：`z95-ui-style-bridge-regression.ts`（23 项静态：注入顺序、4 套令牌完整、
+与 Z.77 配色逐条一致、零形状属性、3 条反向对照）+ `z95-ui-style-bridge-render.py`
+（esbuild 打包**真 Profile.tsx** + 按 main.tsx 顺序拼全量皮肤层，Chromium
+1440/390 两视口 51 项：真点五套卡、dataset/localStorage 落盘、body/卡片/按钮/顶栏
+计算色 5 组各不相同且精确等于 Z.77 配色、形状硬约束不漂移、零 JS 错误；
+**并做「不注入桥接层」反向对照复现原 bug**）。两者进 CI；既有 z77 34、z87 38、
+z93 27、z94 29、health-check 1176、api-console 58 与 Vite 构建同步复跑无回退。

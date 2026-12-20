@@ -351,6 +351,11 @@ jobs:
       # Z.94：开放 API「可以改的就改」能力面（node:sqlite 真跑，须留在 Node 24 段）
       - name: 开放 API 能力面回归
         run: npx tsx scripts/z94-open-api-capabilities-regression.ts
+      # Z.95：外观风格桥接层（真 Profile.tsx 点五套风格看计算色）
+      - name: 外观风格桥接层回归
+        run: npx tsx scripts/z95-ui-style-bridge-regression.ts
+      - name: 外观风格真组件实拍
+        run: python3 scripts/z95-ui-style-bridge-render.py
 
 
       # Z.68：feok 后台门户三视口实拍（1440 桌面 / 1180 iPad / 390 手机）

@@ -27,6 +27,7 @@ import { feokMotionCss } from '../html/feokMotionCss';
 import { feokAdminScopedCss } from '../html/feokAdminCss';
 import { glisseSkinCss } from '../html/glisseSkinCss';
 import { pfsPortalSkinCss } from '../html/pfsPortalSkinCss';
+import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';
 import { selfHostFontCss } from '../html/selfHostFontCss';
 /* Z.93 · 自托管等宽字体 + 纯几何点阵（Mona Sans Mono / pattern-craft 思路）。
    注入而非 import：5 层样式契约与形态层顺序一字不动；删掉这段即可回滚。 */
@@ -168,6 +169,18 @@ try {
   portalStyle.textContent = pfsPortalSkinCss;
   document.head.appendChild(portalStyle);
 } catch { /* 注入失败时保持既有皮肤，页面功能不受影响 */ }
+
+/* Z.95 · 外观风格桥接层：必须排在 Z.87 PFS 最终层之后。
+   PFS 层用 @layer + !important 把 --fur-* 锁到 --pfs-*，Z.77 的
+   data-theme-style 覆盖段（在更早的 glisseSkinCss §16）因此完全失效 ——
+   个人资料页切五套风格看起来没反应。这一层只按风格覆盖 --pfs-* 颜色令牌，
+   形状 / BUG-GUARD / 默认 soft 口径一概不动。删掉这段即可回到 Z.87 纯黑。 */
+try {
+  const styleBridge = document.createElement('style');
+  styleBridge.id = 'noxc-ui-style-bridge';
+  styleBridge.textContent = uiStyleBridgeCss;
+  document.head.appendChild(styleBridge);
+} catch { /* 注入失败时保持 Z.87 皮肤，功能不受影响 */ }
 
 /* Z.77 · 外观风格（柔和 / 深邃 / 石墨 / 极地 / 摩卡）：在首屏渲染前就把上次选的
    风格写到 <html data-theme-style>，避免先黑一下再变；个人资料页可切换。 */
