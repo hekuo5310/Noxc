@@ -46,10 +46,12 @@ check(/var\(--m3-surface-container\)/.test(bodyAfterTokens) && /var\(--m3-on-sur
   'B2 卡片 / 线 / 文字引用 M3 语义令牌（回调到 --fur-* 主题变量）');
 
 /* C. 入口 + 个人资料页 */
-check(main.includes("localStorage.getItem('noxc-ui-style')") && main.includes('dataset.themeStyle =') && main.includes("'soft'"),
-  'C1 main.tsx 首屏前读 localStorage 写入 data-theme-style（默认 soft）');
-check(main.includes("'deep'") && main.includes("'graphite'") && main.includes("'nord'") && main.includes("'mocha'"),
-  'C2 入口白名单包含五套 id');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
+check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
 check(profile.includes('function ThemePicker') && profile.includes('ui-style-grid') && profile.includes('ui-style-opt')
   && profile.includes('<ThemePicker />'), 'C3 个人资料页挂载外观风格选择卡');
 check(profile.includes("localStorage.setItem('noxc-ui-style'") && profile.includes('dataset.themeStyle = id'),

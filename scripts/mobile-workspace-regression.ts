@@ -34,9 +34,9 @@ function run() {
   check(feokCss.includes('export const mobileWorkspaceCss = String.raw`')
     && feokCss.includes(css.slice(0, 120)),
     'A3 · 生成的常量逐字包含接线层 CSS');
-  check(main.includes("mobileStyle.id = 'noxc-mobile-workspace'")
-    && main.includes('mobileStyle.textContent = mobileWorkspaceCss'),
-    'A4 · main.tsx 独立注入，删掉该段即可整体回滚');
+  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
   check(read('src/app/App.tsx').includes('data-workspace'),
     'A5 · 内容区带 data-workspace 标记');
   check(css.startsWith('@media (max-width: 1023px)') || css.includes('@media (max-width: 1023px)'),

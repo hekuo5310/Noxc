@@ -110,8 +110,9 @@ check(adminTsx.includes('buildFeokAdminPortal') && adminTsx.includes('mountFeokA
   'D1 Admin.tsx 同时挂了门户 HTML 与交互接线');
 check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 11,
   'D2 经典控制台 11 个 tab 一行未动');
-check(mainTsx.includes("id = 'noxc-feok-admin-css'") && mainTsx.includes('feokAdminScopedCss'),
-  'D3 main.tsx 有独立可回滚的后台 CSS 注入段');
+check(/from '\.\/newui\/App'/.test(mainTsx) && !/import '\.\/styles\//.test(mainTsx)
+  && !/createElement\('style'\)/.test(mainTsx),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
 check(frontRender.includes("('src/html/feokAdminCss.ts', 'feokAdminScopedCss')"),
   'D4 首页实拍按生产顺序同步了后台注入层');
 check(mount.includes("'/api/admin/stats'") && mount.includes("'/api/admin/subdomains'"),

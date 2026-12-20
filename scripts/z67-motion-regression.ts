@@ -89,10 +89,9 @@ function run() {
     && /matches\) return;/.test(viewport)
     && viewport.includes("setAttribute('data-route-arrive', '')"),
     'C4 · 减少动效仍跳过；旧 data-route-arrive 链路原样保留');
-  check(main.includes("feokMotion.id = 'noxc-feok-motion'")
-    && main.indexOf("forcedDark.id = 'noxc-force-dark'") < main.indexOf("feokMotion.id = 'noxc-feok-motion'")
-    && main.includes('feokMotion.textContent = feokMotionCss'),
-    'C5 · 独立层最后注入，删掉即可回到全站无动画');
+  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
 
   /* ── D. 加载快：纯 CSS + 缓存口径 ─────────────────────────────────── */
   check(!motion.includes('fetch(') && !motion.includes('import ')

@@ -41,10 +41,9 @@ function run() {
     'A1 · 桌面层是独立常量，只在 >=1024px 生效，与手机层零重叠');
   check((desktop.match(/\[data-workspace\]/g) || []).length > 40,
     'A2 · 形状规则全部带工作区作用域，首页 .feok-stage 不受影响');
-  check(main.includes("desktopStyle.id = 'noxc-desktop-workspace'")
-    && main.includes('desktopStyle.textContent = desktopWorkspaceCss')
-    && main.indexOf("mobileStyle.id = 'noxc-mobile-workspace'") < main.indexOf("desktopStyle.id = 'noxc-desktop-workspace'"),
-    'A3 · main.tsx 独立注入，排在手机层之后，删掉即可回滚');
+  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
   for (const s of ['grid-template-columns: repeat(4, minmax(0, 1fr))',
     'border-radius: 22px', 'position: sticky', '.ws-page-actions',
     '.td-toolbar select', 'grid-template-columns: repeat(4, minmax(0, 1fr)) !important']) {

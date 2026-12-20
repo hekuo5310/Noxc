@@ -45,9 +45,9 @@ function run() {
   check(fs.existsSync('src/html/blueOrbitCss.ts')
     && orbit.includes('export const blueOrbitCss = String.raw`'),
     'B1 · 星空是独立可回滚的一层常量');
-  check(main.includes("orbitStyle.id = 'noxc-blue-orbit'")
-    && main.includes('orbitStyle.textContent = blueOrbitCss'),
-    'B2 · main.tsx 单独注入，删掉该段即回到静态首页');
+  check(/from '\.\/newui\/App'/.test(main) && !/import '\.\/styles\//.test(main)
+  && !/createElement\('style'\)/.test(main),
+  'Z.97 · 推倒重来：主入口单一新前端、零旧层叠 / 零注入皮肤');
   check(patch.includes('noxc-orbit-track') && patch.includes('蓝色星轨 + 信号点叠回真源 hero'),
     'B3 · 星轨 SVG 由显式 patch 注入首页真源舞台，原文 fixture 不动');
   check((orbit.match(/@keyframes orbit/g) || []).length >= 4,
