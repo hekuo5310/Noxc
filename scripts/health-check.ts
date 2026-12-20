@@ -441,7 +441,7 @@ try {
   const HTML_WHITELIST = new Set(['public/store.html', 'public/preview.html']);
   const trackedHtml = lines.filter((f) => f.endsWith('.html'));
   check(trackedHtml.every((f) => HTML_WHITELIST.has(f)),
-    '仓库只跟踪白名单内的 .html（独立页 store.html + 试运行页 preview.html；构建产物不入库）');
+    '仓库只跟踪白名单内的 .html（独立页 store.html + 试运行页 preview.html；构建产物 index.html 不入库）');
   check(trackedHtml.includes('public/store.html')
     && fs.existsSync(path.join(root, 'public/store.html')),
     '独立页 public/store.html 已入库');
