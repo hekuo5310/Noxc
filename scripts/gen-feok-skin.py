@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Z.100 · 从站长给的 feok.uk 真源编译 CSS 生成「唯一视觉源」。
 
-输入（站长提供的源码 / 线上真编译产物，逐字不改写）：
-  /data/workspace/_mirror_full/sites/feok.uk/_next/static/chunks/*.css
+输入（站长提供的 feok.uk 线上编译产物，逐字收录进仓库，CI 自洽）：
+  scripts/fixtures/feok-skin/*.css
+  来源：feok.uk 的 _next/static/chunks/ 三份编译 CSS，逐字不改。
 输出：
   src/html/feokSkinCss.ts
 
@@ -18,7 +19,7 @@
 from pathlib import Path
 import re, sys, json
 
-SRC = Path('/data/workspace/_mirror_full/sites/feok.uk/_next/static/chunks')
+SRC = Path(__file__).resolve().parents[1] / 'scripts/fixtures/feok-skin'
 DST = Path(__file__).resolve().parents[1] / 'src/html/feokSkinCss.ts'
 FILES = ['0d0y8r6oiucht.css', '0y_dx6kbukziw.css', '1lozs61hmk5is.css']
 

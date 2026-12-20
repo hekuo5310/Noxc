@@ -31,13 +31,13 @@ const register = read('src/app/legacy/register.ts');
 const homeFixture = read('scripts/fixtures/feok-front/home.html.txt');
 
 /* ── A. 真源单一视觉源（逐字，不是手写近似） ───────────────────────── */
-const realDir = '/data/workspace/_mirror_full/sites/feok.uk/_next/static/chunks';
+const realDir = path.join(root, 'scripts/fixtures/feok-skin');
 const srcCss = fs.existsSync(realDir)
   ? ['0d0y8r6oiucht.css', '0y_dx6kbukziw.css', '1lozs61hmk5is.css']
       .map((f) => fs.readFileSync(path.join(realDir, f), 'utf8')).join('\n') : '';
 const tokenLine = skin.split('\n').find((l) => l.startsWith('export const FEOK_TOKEN_BLOCK = ')) || '';
 const tokens = tokenLine ? JSON.parse(tokenLine.split(' = ')[1].replace(/;\s*$/, '')) : '';
-check(!!srcCss, 'A1 站长提供的 feok.uk 线上编译 CSS 可读');
+check(!!srcCss, 'A1 feok.uk 线上编译 CSS 已逐字收录进仓库 fixture');
 check(tokens.includes('--y-bg:6 9 18') && tokens.includes('--y-mint:127 179 255')
   && tokens.includes('--y-surface:13 19 34'), 'A2 真源 --y-* 设计令牌在唯一视觉层');
 check(srcCss && tokens.split('\n').every((l) => l.trim() === '' || srcCss.includes(l.trim())),
@@ -56,7 +56,7 @@ check((main.match(/textContent = ''/g) || []).length === 4
 check(!/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
   'A8 四层纯皮肤内容确实为空');
 check(skin.includes('body:not(.page-store)'), 'A9 首页真源舞台不被接线层覆盖（图 2 完整）');
-check(gen.includes('FEOK_TOKEN_BLOCK') && gen.includes('_mirror_full/sites/feok.uk'),
+check(gen.includes('FEOK_TOKEN_BLOCK') && gen.includes('scripts/fixtures/feok-skin'),
   'A10 视觉层由生成脚本从真源确定性产出');
 
 /* ── B. 语言切换器只留一个 ─────────────────────────────────────────── */
@@ -105,17 +105,21 @@ check(docsGen.includes('doc-side-link') && docsGen.includes('docSearch')
   && docsGen.includes('data-doc-lang'), 'E3 分组侧栏 / 搜索 / 单语言胶囊');
 check(ci.includes('校验 feok.uk 形态文档产物') && ci.includes('feok-ui-regression.ts'),
   'E4 CI 校验与专项回归进流水线');
-const docsDir = path.join(root, 'dist/client/docs');
-const docPages = fs.existsSync(docsDir)
-  ? fs.readdirSync(docsDir).filter((f) => f.endsWith('.html')) : [];
-check(docPages.length >= 15, `E5 文档站产物落地（${docPages.length} 页）`);
-const docHtml = docPages.length ? fs.readFileSync(path.join(docsDir, 'dnshe.html'), 'utf8') : '';
-check(docHtml.includes('/docs/img/fig1.png') && docHtml.includes('doc-side-link')
-  && docHtml.includes('docSearch') && docHtml.includes('data-doc-lang="zh"')
-  && !docHtml.includes('vitepress'), 'E6 文档页是真源形态、图片路径正确、无 VitePress 残留');
-check(fs.existsSync(path.join(docsDir, 'en/index.html'))
-  && fs.existsSync(path.join(docsDir, 'assets/docs.css'))
-  && fs.existsSync(path.join(docsDir, 'img/fig7.png')), 'E7 中英首页 / 样式 / 8 张截图齐全');
+/* 本回归跑在 CI 构建之前，产物由后面的「校验 feok.uk 形态文档产物」步骤验；
+   这里静态守住生成器本身，避免依赖 dist/ 造成 CI 早段假失败。 */
+const mdPages = fs.readdirSync(path.join(root, 'docs-src'), { recursive: true } as any)
+  .filter((f: any) => String(f).endsWith('.md'));
+check(mdPages.length >= 20 && /index\.html/.test(docsGen) && /404\.html/.test(docsGen)
+  && /assets\/docs\.css/.test(docsGen) && /rglob\('\*\.md'\)/.test(docsGen),
+  `E5 生成器扫描 docs-src（${mdPages.length} 篇 md）并产出首页 / 404 / 样式`);
+check(/\/docs\/img\//.test(docsGen) && /doc-side-link/.test(docsGen)
+  && /docSearch/.test(docsGen) && /data-doc-lang/.test(docsGen)
+  && !/vitepress\s+build|from\s+vitepress|vitepress\s+dev/.test(docsGen.toLowerCase()),
+  'E6 文档页模板是真源形态、图片路径归一化、生成器不调用 VitePress');
+const docImgs = exists('docs-src/img') ? fs.readdirSync(path.join(root, 'docs-src/img')) : [];
+check(docImgs.length >= 8 && ci.includes('dist/client/docs/en/index.html')
+  && ci.includes('dist/client/docs/quick-start.html'),
+  `E7 ${docImgs.length} 张截图源齐全，CI 校验中英文档产物`);
 
 /* ── F. 反向对照：断言不是恒真 ─────────────────────────────────────── */
 check(!/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss'))
