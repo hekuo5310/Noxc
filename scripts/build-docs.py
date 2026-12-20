@@ -22,8 +22,84 @@ SKIN = ROOT / 'src/html/feokSkinCss.ts'
 
 try:
     import mistune
+    HAS_MISTUNE = True
 except ImportError:
-    print('✗ 需要 mistune'); sys.exit(1)
+    HAS_MISTUNE = False
+
+import os
+FORCE_SIMPLE = os.environ.get('NOXC_DOCS_FORCE_SIMPLE') == '1'
+
+def inline(s: str) -> str:
+    """行内标记：先转义，再按 图片 → 链接 → 行内代码 → 粗体/斜体 替换。"""
+    s = html.escape(s, quote=False)
+    s = re.sub(r'!\[([^\]]*)\]\(([^)\s]+)\)', r'<img src="\2" alt="\1" />', s)
+    s = re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', r'<a href="\2">\1</a>', s)
+    s = re.sub(r'`([^`]+)`', r'<code>\1</code>', s)
+    s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
+    s = re.sub(r'(?<!\*)\*([^*]+)\*(?!\*)', r'<em>\1</em>', s)
+    return s
+
+def simple_md(text: str) -> str:
+    """零依赖 Markdown 渲染（CI 无 mistune 时回落）。
+
+    覆盖 docs-src 实际用到的语法子集：ATX 标题、围栏代码块、管道表格、
+    有序/无序列表、引用、分隔线、段落，以及 inline() 的行内标记。
+    VitePress ::: 容器按普通段落输出，与 mistune 行为一致。
+    """
+    lines = text.replace('\r\n', '\n').split('\n')
+    out, i, n = [], 0, len(lines)
+    def is_table_sep(s):
+        return s.startswith('|') and bool(re.fullmatch(r'[\s|:\-]+', s)) and '-' in s
+    while i < n:
+        l = lines[i]
+        s = l.strip()
+        if not s:
+            i += 1; continue
+        if s.startswith('```'):
+            i += 1; buf = []
+            while i < n and not lines[i].strip().startswith('```'):
+                buf.append(lines[i]); i += 1
+            i += 1
+            out.append('<pre><code>' + html.escape('\n'.join(buf), quote=False) + '</code></pre>')
+            continue
+        m = re.match(r'^(#{1,6})\s+(.+)$', s)
+        if m:
+            lv = len(m.group(1))
+            out.append(f'<h{lv}>' + inline(m.group(2).strip()) + f'</h{lv}>'); i += 1; continue
+        if re.fullmatch(r'-{3,}|\*{3,}|_{3,}', s):
+            out.append('<hr />'); i += 1; continue
+        if s.startswith('|') and i + 1 < n and is_table_sep(lines[i + 1].strip()):
+            def cells(row): return [c.strip() for c in row.strip().strip('|').split('|')]
+            head = cells(s); i += 2; rows = []
+            while i < n and lines[i].strip().startswith('|'):
+                rows.append(cells(lines[i].strip())); i += 1
+            th = ''.join('<th>' + inline(c) + '</th>' for c in head)
+            tb = ''.join('<tr>' + ''.join('<td>' + inline(c) + '</td>' for c in r) + '</tr>' for r in rows)
+            out.append('<table><thead><tr>' + th + '</tr></thead><tbody>' + tb + '</tbody></table>')
+            continue
+        if re.match(r'^(?:[-*+]\s+|\d+\.\s+)', s):
+            ordered = bool(re.match(r'^\d+\.\s+', s))
+            tag = 'ol' if ordered else 'ul'; items = []
+            pat = r'^\d+\.\s+' if ordered else r'^[-*+]\s+'
+            while i < n and re.match(pat, lines[i].strip()):
+                items.append('<li>' + inline(re.sub(pat, '', lines[i].strip())) + '</li>'); i += 1
+            out.append(f'<{tag}>' + ''.join(items) + f'</{tag}>')
+            continue
+        if s.startswith('>'):
+            buf = []
+            while i < n and lines[i].strip().startswith('>'):
+                buf.append(lines[i].strip().lstrip('>').strip()); i += 1
+            out.append('<blockquote><p>' + inline(' '.join(x for x in buf if x)) + '</p></blockquote>')
+            continue
+        buf = []
+        while i < n and lines[i].strip() and not re.match(r'^(?:#{1,6}\s|```|\||>|[-*+]\s|\d+\.\s)', lines[i].strip()):
+            buf.append(lines[i].strip()); i += 1
+        if buf: out.append('<p>' + inline(' '.join(buf)) + '</p>')
+        else: i += 1
+    return '\n'.join(out)
+
+def md_html(text: str) -> str:
+    return simple_md(text) if (FORCE_SIMPLE or not HAS_MISTUNE) else mistune.html(text)
 
 def token_block() -> str:
     t = SKIN.read_text(encoding='utf-8')
@@ -42,7 +118,7 @@ def pages():
         # 去掉 VitePress frontmatter 与首页 hero 块（::: 语法），保留正文
         text = re.sub(r'^---\n[\s\S]*?\n---\n', '', text)
         text = re.sub(r'^hero:[\s\S]*?\n\n', '', text)
-        body = mistune.html(text)
+        body = md_html(text)
         # 文档图片统一走 /docs/img/，中文 ./img/ 与英文 ../img/ 都归到同一处
         body = re.sub(r'(?:\./|\.\./)?img/([\w.-]+\.(?:png|webp|jpg|svg))', r'/docs/img/\1', body)
         lang = 'en' if rel.startswith('en/') else 'zh'

@@ -433,6 +433,8 @@ jobs:
       - name: 构建前端（Vite）
         run: |
           set +e
+          # Z.100.1：文档站优先用 mistune 渲染；装不上时 build-docs.py 自带零依赖回落
+          python3 -m pip install --quiet mistune==3.4.0 || true
           npm run build > /tmp/vite-build.log 2>&1
           code=$?
           cat /tmp/vite-build.log
