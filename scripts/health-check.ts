@@ -62,23 +62,22 @@ for (const p of srcFiles) {
   check(!/\b(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,})\b/.test(t), `${p} 无明文密钥`);
 }
 
-/* 4. 样式层架构：5 层，design-system.css 是颜色权威层，形态层最后加载。
-      历史 11 层（含 Reverie / 液态玻璃 / 节点 / 收口层）已按原顺序合并进 shell.css，
-      颜色全部令牌化；渐变、毛玻璃、阴影在源头删除，不再靠 !important 层层压盖。 */
+/* 4. 样式层架构：Z.97 推倒重来 —— 单一样式入口、零注入皮肤层。
+      旧 5 层契约与十余层运行时注入（feok / PFS / glisse / 桥接 …）全部移除，
+      一套 :root 令牌、组件自己管外观，不再依赖加载顺序与 !important 层层压盖。 */
 const main = read('src/app/main.tsx');
 const imports = [...main.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
-const ORDER = ['shell.css', 'captcha.css', 'oauth.css', 'design-system.css', 'nodeloc-skin.css'];
-check(imports.length === 5, `样式入口恰好 5 层（实际 ${imports.length}：${imports.join(', ')})`);
-check(imports.slice(0, 4).join(',') === ORDER.slice(0, 4).join(','),
-  '4 层加载顺序固定：结构 → 独立组件 → 设计系统（形态层另算）');
-check(imports.at(-1) === 'nodeloc-skin.css'
-  && imports.indexOf('design-system.css') < imports.indexOf('nodeloc-skin.css'),
-  'design-system.css 仍是颜色权威层；M3 形态层 nodeloc-skin.css 最后加载且不定义色值');
-check(
-  imports.indexOf('captcha.css') < imports.indexOf('design-system.css') &&
-  imports.indexOf('oauth.css') < imports.indexOf('design-system.css'),
-  'tdcap- / td-oauth- 独立组件先于设计系统，不被全站基线回压'
-);
+const uiCss = read('src/app/newui/style.css');
+const uiApp = read('src/app/newui/App.tsx');
+const uiCode = uiCss.replace(/\/\*[\s\S]*?\*\//g, '');
+check(imports.length === 0 && !/import '[^']*\.css'/.test(main), '主入口零 CSS import（样式只由 newui/App 引入）');
+check(/import '\.\/style\.css'/.test(uiApp), '唯一样式入口 newui/style.css 已挂载');
+check(/from '\.\/newui\/App'/.test(main) && !/from '\.\/App'/.test(main), '主入口渲染新前端 App，旧多层 App 不再挂载');
+check(!/createElement\('style'\)/.test(main), '零运行时注入皮肤层（推倒重来）');
+check(!/@layer/.test(uiCode) && !/!important/.test(uiCode), '单一样式入口无 @layer / !important 层叠补丁');
+check(/:root\{/.test(uiCss) && /--accent:#5b8cff/.test(uiCss), '一套 :root 设计令牌，蓝色主色');
+check(/mountEnergyDebtGate/.test(main) && /mountViewportRuntime/.test(main), '欠能量闸门与视口自愈仍在 React 之外');
+check(/PAGES/.test(uiApp) && /keyOf\(location\.pathname\)/.test(uiApp), '25 画面按真实 pathname 直达 / 刷新 / 后退');
 check(!/reverie\.css|liquid-glass\.css|theme-noxc\.css|noxc-node\.css|zerexa-simple\.css|components\.css|index\.css|responsive\.css|motion\.css/.test(main),
       'main.tsx 不再 import 任何历史层（8 层已合并进 shell.css）');
 check((designCss.match(/!important/g) || []).length <= 190,
@@ -322,9 +321,8 @@ check(!/--bl-jade:\s*#2f8f83/.test(bloom), '青瓷绿主色已换成 Noxc 蓝且
 check(/bl-petals/.test(bloom) && /prefers-reduced-motion/.test(bloom), '花瓣呼吸动效且尊重减少动态');
 check(/\.bgswitch button/.test(bloom), '壁纸切换器为圆形缩略点');
 check(/min-width:\s*620px/.test(bloom), '窄屏表格不再竖排断字');
-check(imports.includes('shell.css') && imports.indexOf('design-system.css') === 3
-  && imports.at(-1) === 'nodeloc-skin.css',
-  'design-system.css 为颜色权威层，结构 / 组件层在其之前，形态层在其之后');
+check(imports.length === 0 && /PAGES/.test(uiApp),
+  '推倒重来后无旧 5 层顺序，25 画面由唯一 PAGES 清单驱动');
 
 /* 12. 首屏一次性就绪：不再「一阶段 / 二阶段 / 三阶段慢慢加载出来」 */
 const gate = read('src/app/lib/runtime.ts');
@@ -435,19 +433,18 @@ try {
   const { execFileSync } = await import('node:child_process');
   const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' });
   const lines = tracked.split('\n').filter(Boolean);
-  /* SPA 由 Vite 生成 index.html，唔入庫；白名單內係两份刻意入庫嘅自包含靜態頁：
-     Z.21 嘅 public/store.html，同 Z.96 嘅新前端試運行頁 public/preview.html。
-     兩者都係單文件、零外鏈，唔係構建產物。 */
-  const HTML_WHITELIST = new Set(['public/store.html', 'public/preview.html']);
+  /* SPA 由 Vite 生成 index.html，唔入庫；唯一例外係 Z.21 嘅獨立頁
+     public/store.html —— 佢係自包含靜態頁，刻意入庫，唔係構建產物。
+     Z.96 嘅 /preview 試運行頁已喺 Z.97 推倒重來時移除：新前端直接做主站入口。 */
+  const HTML_WHITELIST = new Set(['public/store.html']);
   const trackedHtml = lines.filter((f) => f.endsWith('.html'));
   check(trackedHtml.every((f) => HTML_WHITELIST.has(f)),
-    '仓库只跟踪白名单内的 .html（独立页 store.html + 试运行页 preview.html；构建产物 index.html 不入库）');
+    '仓库只跟踪白名单内的 .html（独立页 public/store.html；构建产物 index.html 不入库）');
   check(trackedHtml.includes('public/store.html')
     && fs.existsSync(path.join(root, 'public/store.html')),
-    '独立页 public/store.html 已入库');
-  check(trackedHtml.includes('public/preview.html')
-    && fs.existsSync(path.join(root, 'public/preview.html')),
-    '新前端试运行页 public/preview.html 已入库');
+    '独立页 public/store.html 已入库（唯一允许的 .html）');
+  check(!fs.existsSync(path.join(root, 'public/preview.html')),
+    '/preview 试运行页已移除，新前端直接是主站入口');
   check(!lines.some((f) => /\.(m?js|cjs)$/.test(f)), '仓库不跟踪任何 .js/.mjs/.cjs');
   check(!lines.some((f) => f.startsWith('root-pages/')), 'root-pages/ 已移除');
 } catch {
@@ -726,7 +723,7 @@ check(/验证已过期/.test(cpComp) && /换一张/.test(cpComp), '挑战过期�
 check(/touch-action: none/.test(cpCss) && /min-height: 44px/.test(cpCss), '手机拖动不滚页面，触控目标 ≥44px');
 check(/prefers-reduced-motion/.test(cpCss) && /html\[data-theme="dark"\] \.tdcap/.test(cpCss), '深色与减少动态都覆盖');
 check(/^[\s\S]*\.tdcap/.test(cpCss) && !/\.btn[^-]/.test(cpCss), '组件层只用 tdcap- 前缀，不回压全站按钮');
-check(/import '\.\/styles\/captcha\.css'/.test(cpMain), '组件样式层已挂载');
+check(!/import '\.\/styles\//.test(cpMain), '新前端不再挂载旧组件样式层（推倒重来后无层叠）');
 check(cpServerDict.includes("'请先完成滑块验证'") && cpDict.includes("'安全验证'"), '服务端与前端英文词条齐，英文模式不夹生');
 
 /* 首页公开统计：注册人数 / 已开通域名，不新增首屏请求 */
@@ -2292,7 +2289,7 @@ check(!/#[0-9a-fA-F]{3,8}\b/.test(ynCode) && !/\brgba?\(/.test(ynCode) && !/\bhs
 check(!/--zx-(paper|ink|blue|body|muted|hair|danger|warn)\s*:/.test(ynCode),
   '形态层不重定义 --zx-* 颜色令牌');
 const ynImports = [...ynMain.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-check(ynImports.at(-1) === './styles/nodeloc-skin.css', '形态层最后加载，删掉即可回滚');
+check(ynImports.length === 0 && !/import '\.\/styles\//.test(ynMain), '推倒重来：主入口不再有任何 styles/ 层叠导入');
 check(/--nl-r-pill|var\(--nl-r-lg\)/.test(ynSkin) && /--zx-mono:\s*ui-monospace/.test(ynSkin)
   && /rv-ask[\s\S]{0,400}display: grid !important/.test(ynSkin),
   'NodeLoc 3.0 圆角收口 / 等宽字 / 两段式查询都保留在形态层');
