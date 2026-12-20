@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Noxc · 全画面前端重写演示</title>
+<style>
+/* 一套令牌、单一样式入口。组件自己管外观，无皮肤层、无层叠补丁。 */
+:root{
+  --bg:#0b0d12; --surface:#12151c; --surface-2:#171b23; --surface-3:#1d222c;
+  --border:#262c38; --border-strong:#333b4a;
+  --text:#eef1f6; --muted:#98a1b3; --faint:#6f788a;
+  --accent:#5b8cff; --accent-hover:#7ba2ff; --accent-soft:rgba(91,140,255,.12);
+  --on-accent:#08142c; --ok:#5ad6a6; --warn:#f0c05a; --danger:#ff8f93;
+  --r:10px; --r-lg:14px; --r-sm:6px;
+  --shell:1120px; --bar-h:60px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 var(--font);letter-spacing:.01em;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(circle at 78% 6%,rgba(91,140,255,.10),transparent 42%),
+    radial-gradient(rgba(160,185,240,.13) .7px,transparent .7px);
+  background-size:auto,26px 26px}
+[hidden]{display:none}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:var(--shell);margin:0 auto;padding:0 24px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;
+  border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface-2);color:var(--text);
+  font-size:14px;font-weight:500;transition:background .16s,border-color .16s}
+.btn:hover{background:var(--surface-3);border-color:#44506a}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn-ghost:hover{background:var(--surface-2);color:var(--text)}
+.btn-danger{background:rgba(255,143,147,.10);border-color:rgba(255,143,147,.35);color:var(--danger)}
+.btn-sm{min-height:32px;padding:0 12px;font-size:13px}
+.btn-block{width:100%}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-size:12px}
+.tag-ok{background:rgba(90,214,166,.10);border-color:rgba(90,214,166,.28);color:var(--ok)}
+.tag-warn{background:rgba(240,192,90,.10);border-color:rgba(240,192,90,.28);color:var(--warn)}
+.tag-danger{background:rgba(255,143,147,.10);border-color:rgba(255,143,147,.28);color:var(--danger)}
+.muted{color:var(--muted)} .faint{color:var(--faint)} .mono{font-family:var(--mono);font-size:13px}
+.field{display:block;margin-bottom:16px}
+.field-label{display:block;margin-bottom:7px;color:var(--muted);font-size:13px}
+.input,select.input,textarea.input{width:100%;height:44px;padding:0 13px;background:var(--bg);
+  border:1px solid var(--border-strong);border-radius:var(--r-sm);outline:none;transition:border-color .16s,box-shadow .16s}
+textarea.input{height:auto;min-height:96px;padding:11px 13px;resize:vertical}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.hr{height:1px;background:var(--border);border:0;margin:20px 0}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:13px 15px;background:var(--accent-soft);
+  border:1px solid rgba(91,140,255,.28);border-radius:var(--r-sm);color:var(--muted);font-size:13px;margin-bottom:18px}
+
+.site-nav{position:sticky;top:0;z-index:30;height:var(--bar-h);background:rgba(11,13,18,.94);border-bottom:1px solid var(--border)}
+.site-nav .wrap{height:100%;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:.02em}
+.brand-mark{width:26px;height:26px;border-radius:8px;object-fit:cover;display:block;flex:none}
+.nav-links{display:flex;gap:22px;flex:1}
+.nav-links a{color:var(--muted);font-size:13px}
+.nav-links a:hover,.nav-links a.on{color:var(--text)}
+.nav-right{display:flex;align-items:center;gap:10px}
+
+.hero{padding:86px 0 62px;border-bottom:1px solid var(--border)}
+.hero-kicker{color:var(--accent);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;margin:0 0 18px}
+.hero h1{margin:0 0 18px;font-size:clamp(32px,5vw,54px);line-height:1.14;letter-spacing:-.02em;font-weight:700}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero-desc{max-width:600px;margin:0 0 34px;color:var(--muted);font-size:16px;line-height:1.8}
+.search{display:grid;grid-template-columns:1fr auto auto;gap:10px;max-width:640px}
+.search .input{height:52px;font-size:15px}
+.search-suffix{display:flex;align-items:center;padding:0 14px;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-sm);color:var(--muted);white-space:nowrap}
+.search .btn{height:52px;padding:0 24px;font-size:15px}
+.try-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;color:var(--faint);font-size:13px}
+.chip{padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font-size:12px;transition:border-color .16s,color .16s}
+.chip:hover{border-color:var(--accent);color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;margin:0 0 64px}
+.stat{background:var(--surface);padding:24px 22px}
+.stat-val{font:600 30px/1.2 var(--mono)}
+.stat-lbl{margin-top:7px;color:var(--muted);font-size:13px}
+.section-head{margin:0 0 22px}
+.section-head h2{margin:0 0 7px;font-size:22px;font-weight:650}
+.section-head p{margin:0;color:var(--muted);font-size:14px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:72px}
+.feature-num{color:var(--accent);font:600 12px var(--mono)}
+.feature h3{margin:14px 0 8px;font-size:16px;font-weight:600}
+.feature p{margin:0;color:var(--muted);font-size:13px;line-height:1.75}
+.site-footer{border-top:1px solid var(--border);padding:28px 0 40px;color:var(--faint);font-size:13px}
+.site-footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+.auth{min-height:calc(100vh - var(--bar-h));display:grid;place-items:center;padding:56px 20px}
+.auth-card{width:100%;max-width:420px}
+.auth-card h1{margin:0 0 8px;font-size:26px;font-weight:650}
+.auth-sub{margin:0 0 28px;color:var(--muted);font-size:14px}
+.auth-alt{display:grid;gap:10px}
+.divider{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:12px;margin:22px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
+.auth-foot{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+.form-note{min-height:20px;margin:0 0 12px;color:var(--ok);font-size:13px}
+
+.ws{display:grid;grid-template-columns:228px 1fr;min-height:calc(100vh - var(--bar-h))}
+.ws-side{border-right:1px solid var(--border);padding:22px 14px;background:var(--surface)}
+.ws-group{margin-bottom:26px}
+.ws-group-t{padding:0 10px;margin:0 0 8px;color:var(--faint);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.ws-link{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:var(--r-sm);color:var(--muted);font-size:13px}
+.ws-link:hover{background:var(--surface-2);color:var(--text)}
+.ws-link.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.ws-user{display:flex;align-items:center;gap:10px;padding:12px 10px;border-top:1px solid var(--border);margin-top:8px}
+.ws-avatar{width:32px;height:32px;border-radius:50%;background:var(--surface-3);display:grid;place-items:center;color:var(--accent);font-weight:700;font-size:13px}
+.ws-user small{display:block;color:var(--faint);font-size:11px;line-height:1.3}
+.ws-main{padding:26px 28px 60px;min-width:0}
+.crumb{color:var(--faint);font-size:12px;margin:0 0 8px}
+.ws-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+.ws-head h1{margin:0 0 6px;font-size:26px;font-weight:650}
+.ws-head p{margin:0;color:var(--muted);font-size:13px}
+.ws-actions{display:flex;gap:8px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kpis-3{grid-template-columns:repeat(3,1fr)}
+.kpis-4{grid-template-columns:repeat(4,1fr)}
+.kpi{padding:18px}
+.kpi-lbl{color:var(--muted);font-size:12px}
+.kpi-val{margin-top:8px;font:600 27px/1.2 var(--mono)}
+.kpi-sub{margin-top:6px;color:var(--faint);font-size:12px}
+.panel{margin-bottom:20px;padding:0;overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--border)}
+.panel-head h2{margin:0;font-size:15px;font-weight:600}
+.panel-body{padding:18px 20px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters .input{width:auto;height:34px;min-width:130px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:13px 20px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--faint);font-size:12px;font-weight:500;background:var(--surface-2)}
+tbody tr:last-child td{border-bottom:0}
+td.right{text-align:right}
+.detail{padding:18px 20px;border-top:1px solid var(--border);background:var(--surface-2)}
+.detail h3{margin:0 0 8px;font-size:14px}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.detail-grid div{padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm)}
+.detail-grid div > span:first-child{display:block;color:var(--faint);font-size:11px;margin-bottom:4px}
+.detail-grid div > .mono{display:block;color:var(--text);font-size:13px}
+
+/* 通用页面组件 */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto}
+.tab{min-height:40px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-size:13px;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.stack{display:grid;gap:20px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:0;font-size:13px}
+.kv dt{padding:10px 0;color:var(--muted);border-bottom:1px solid var(--border)}
+.kv dd{padding:10px 0;margin:0;border-bottom:1px solid var(--border);word-break:break-all}
+.code{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:14px 16px;
+  font:12px/1.75 var(--mono);color:var(--muted);white-space:pre-wrap;word-break:break-all;overflow-x:auto}
+.row-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.row-item:last-child{border-bottom:0}
+.row-title{font-size:14px;font-weight:500}
+.row-sub{color:var(--faint);font-size:12px;margin-top:3px}
+.tile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{display:block;padding:16px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);transition:border-color .16s}
+.tile:hover{border-color:var(--accent)}
+.tile b{display:block;font-size:14px;font-weight:600;margin-bottom:5px}
+.tile span{color:var(--faint);font-size:12px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{padding:18px}
+.step-n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:600 13px var(--mono)}
+.step h3{margin:12px 0 6px;font-size:14px;font-weight:600}
+.step p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.progress{height:6px;background:var(--surface-3);border-radius:999px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.empty{padding:40px 20px;text-align:center;color:var(--faint);font-size:13px}
+.bubble{padding:14px 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:12px}
+.bubble-head{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.bubble-av{width:26px;height:26px;border-radius:50%;background:var(--surface-3);display:grid;place-items:center;font-size:11px;color:var(--accent)}
+.bubble p{margin:0;font-size:13px;color:var(--text)}
+.bubble time{color:var(--faint);font-size:11px}
+.doc-layout{display:grid;grid-template-columns:200px minmax(0,1fr) 180px;gap:32px}
+.doc-nav a{display:block;padding:6px 0;color:var(--muted);font-size:13px}
+.doc-nav a.on{color:var(--accent)}
+.doc-nav h4{margin:0 0 10px;color:var(--faint);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.doc-body h1{margin:0 0 10px;font-size:30px;font-weight:650}
+.doc-body h2{margin:32px 0 12px;font-size:19px;font-weight:600}
+.doc-body p{color:var(--muted);line-height:1.9;margin:0 0 14px}
+.doc-toc{color:var(--faint);font-size:12px;line-height:2}
+.doc-meta{color:var(--faint);font-size:12px;margin-bottom:24px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.cal-day{padding:12px 6px;text-align:center;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);font:600 13px var(--mono);color:var(--muted)}
+.cal-day.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.code-list{display:grid;gap:10px}
+.endpoint{display:flex;align-items:center;gap:10px;padding:10px 13px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);font:12px var(--mono)}
+.method{padding:2px 7px;border-radius:4px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.method.post{background:rgba(90,214,166,.12);color:var(--ok)}
+.method.del{background:rgba(255,143,147,.12);color:var(--danger)}
+.endpoint span:last-child{margin-left:auto;color:var(--faint)}
+.faq{border-bottom:1px solid var(--border);padding:14px 0}
+.faq b{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.faq p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+.price{font:600 30px var(--mono);color:var(--accent)}
+
+.demo-bar{position:relative;z-index:50;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:10px 20px;background:#05070b;border-bottom:1px solid #1c2330;color:#8d99ad;font-size:12px}
+.demo-bar b{color:#e6ecf7;font-weight:600}
+.demo-bar select{height:32px;padding:0 10px;background:#111722;border:1px solid #263044;border-radius:6px;color:#c7d2e4;font-size:12px}
+.demo-tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.demo-tabs button{padding:5px 12px;min-height:30px;background:#111722;border:1px solid #263044;border-radius:6px;color:#a8b3c7;font-size:12px}
+.demo-tabs button.on{background:#5b8cff;border-color:#5b8cff;color:#08142c;font-weight:600}
+.demo-hint{width:100%;color:#63708a;font-size:11px}
+
+.shell-site .ws{display:block}
+.shell-site .ws-side{display:none}
+.shell-site .ws-main{padding:0;max-width:none}
+.shell-site .site-nav .wrap{max-width:var(--shell)}
+@media (max-width:900px){
+  .stats,.kpis{grid-template-columns:repeat(2,1fr)}
+  .features,.tile-grid,.grid3{grid-template-columns:repeat(2,1fr)}
+  .split{grid-template-columns:1fr}
+  .doc-layout{grid-template-columns:170px minmax(0,1fr)}
+  .doc-toc{display:none}
+}
+@media (max-width:720px){
+  .wrap{padding:0 18px}
+  .nav-links{display:none}
+  .hero{padding:54px 0 44px}
+  .hero-desc{font-size:15px}
+  .search{grid-template-columns:1fr auto;gap:8px}
+  .search .input,.search .btn{grid-column:1 / -1}
+  .ws{grid-template-columns:1fr}
+  .ws-side{position:fixed;top:0;bottom:0;left:0;width:264px;z-index:60;transform:translateX(-100%);
+    transition:transform .22s;overflow-y:auto;border-right:1px solid var(--border)}
+  body.drawer-open .ws-side{transform:translateX(0)}
+  body.drawer-open::after{content:"";position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55)}
+  .ws-main{padding:20px 18px 50px}
+  .shell-site .ws-main{padding:0}
+  .kpis,.kpis-3,.kpis-4,.grid2,.grid3,.tile-grid,.steps{grid-template-columns:1fr}
+  .panel-head{padding:14px 16px}
+  .filters{width:100%}
+  .filters .input{flex:1;min-width:0}
+  thead{display:none}
+  tbody tr{display:block;padding:8px 16px;border-bottom:1px solid var(--border)}
+  tbody tr:last-child{border-bottom:0}
+  td{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border:0;text-align:right}
+  td::before{content:attr(data-label);color:var(--faint);font-size:12px;text-align:left;flex:none}
+  td.right{text-align:right}
+  .detail-grid{grid-template-columns:1fr}
+  .doc-layout{grid-template-columns:1fr}
+  .doc-nav{display:none}
+  .kv{grid-template-columns:110px 1fr}
+  .mobile-only{display:inline-flex}
+}
+@media (min-width:721px){.mobile-only{display:none}}
+.demo-bar[hidden],#yunamo-ref[hidden],#shell[hidden]{display:none}
+</style>
+</head>
+<body>
+
+
+<div id="yunamo-ref" hidden>
+  <div class="demo-bar" style="position:sticky;top:0">
+    <b>yunamo 真源对照</b><span>仓库常量逐字注入 · 青绿为对方原色，本站新前端仍是蓝</span>
+    <div class="demo-tabs">
+      <button id="ref-toggle">暂停动效</button>
+      <button id="ref-back">← 回到新前端</button>
+    </div>
+    <div class="demo-hint">对照视图只作参照：真源 CSS 仅在此时插入 head，产品模式仍是一套令牌、单一样式入口。零业务请求。</div>
+  </div>
+  <div class="noxc-yunamo home-page motion-enabled orbit-active motion-running" data-theme="yunamo" id="yunamo-stage">
+    <section data-v-14cfb57f="" data-theme="yunamo" class="home-hero relative isolate flex min-h-[720px] items-center overflow-hidden bg-y-bg text-y-text sm:min-h-[840px]"><img data-v-14cfb57f="" src="../brand/planet-horizon-2880x1800.jpg" alt="" aria-hidden="true" class="hero-planet pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_80%]" fetchpriority="high"><div data-v-14cfb57f="" aria-hidden="true" class="pointer-events-none absolute inset-0" style="background: linear-gradient(90deg, rgba(10, 11, 13, 0.35) 0%, rgba(10, 11, 13, 0) 50%, rgba(10, 11, 13, 0.2) 100%);"></div><div data-v-124d8496="" data-v-14cfb57f="" class="home-orbit" aria-hidden="true"><svg data-v-124d8496="" class="orbit-map" viewBox="0 0 1440 840" preserveAspectRatio="xMidYMid slice" fill="none"><defs data-v-124d8496=""><linearGradient id="home-orbit-line" x1="80" y1="610" x2="1380" y2="350" gradientUnits="userSpaceOnUse" data-v-124d8496=""><stop stop-color="#3ee6b4" stop-opacity="0" data-v-124d8496=""></stop><stop offset=".4" stop-color="#3ee6b4" stop-opacity=".3" data-v-124d8496=""></stop><stop offset=".8" stop-color="#7ab8ff" stop-opacity=".25" data-v-124d8496=""></stop><stop offset="1" stop-color="#3ee6b4" stop-opacity="0" data-v-124d8496=""></stop></linearGradient></defs><g stroke="url(#home-orbit-line)" stroke-width=".8" data-v-124d8496=""><path d="M-160 810C160 250 1010 210 1600 570" data-v-124d8496=""></path><path d="M-120 500C310 910 1180 730 1520 230" data-v-124d8496=""></path><path d="M200 920C370 210 1000 130 1330 650" data-v-124d8496=""></path></g><g stroke="#9af7dc" stroke-linecap="round" data-v-124d8496=""><path class="orbit-signal signal-one" pathLength="1000" d="M-160 810C160 250 1010 210 1600 570" data-v-124d8496=""></path><path class="orbit-signal signal-two" pathLength="1000" d="M-120 500C310 910 1180 730 1520 230" data-v-124d8496=""></path><path class="orbit-signal signal-three" pathLength="1000" d="M200 920C370 210 1000 130 1330 650" data-v-124d8496=""></path></g><g data-v-124d8496="" fill="#d7fff3"><circle data-v-124d8496="" class="orbit-star" cx="95" cy="125" r="1.2" style="--star-delay: -1s;"></circle><circle data-v-124d8496="" class="orbit-star" cx="345" cy="96" r="1" style="--star-delay: -3s;"></circle><circle data-v-124d8496="" class="orbit-star" cx="605" cy="188" r="1.4" style="--star-delay: -2s;"></circle><circle data-v-124d8496="" class="orbit-star" cx="885" cy="88" r="1.1" style="--star-delay: -5s;"></circle><circle data-v-124d8496="" class="orbit-star" cx="1190" cy="170" r="1.4" style="--star-delay: -4s;"></circle><circle data-v-124d8496="" class="orbit-star" cx="1330" cy="300" r="1" style="--star-delay: 0s;"></circle><circle data-v-124d8496="" class="orbit-star" cx="185" cy="355" r="1.3" style="--star-delay: -2.5s;"></circle><circle data-v-124d8496="" class="orbit-star" cx="1065" cy="320" r="1.1" style="--star-delay: -1.5s;"></circle></g></svg><div data-v-124d8496="" class="horizon-halo"></div></div><button data-v-14cfb57f="" type="button" class="motion-toggle" aria-pressed="false"><svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pause-icon" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"></rect><rect x="6" y="4" width="4" height="16" rx="1"></rect></svg> 暂停动效</button><div data-v-14cfb57f="" class="y-container relative flex flex-wrap items-center gap-x-16 gap-y-12 py-20 sm:py-24"><div data-v-14cfb57f="" class="hero-copy flex min-w-0 flex-1 flex-col gap-6" style="flex-basis: 420px;"><p data-v-14cfb57f="" class="hero-enter y-eyebrow flex items-center gap-2.5" style="--enter-delay: 0ms; text-shadow: rgba(0, 0, 0, 0.5) 0px 1px 12px;"><span data-v-14cfb57f="" class="brand-signal" aria-hidden="true"></span>Yunamo · 你的动力源</p><h1 data-v-14cfb57f="" class="hero-enter y-headline -mt-2 text-[clamp(2.5rem,4.6vw,4rem)] [&amp;:lang(zh)]:text-[clamp(2.25rem,4.6vw,3.75rem)]" style="--enter-delay: 100ms; text-shadow: rgba(0, 0, 0, 0.35) 0px 2px 30px;">你的动力源，<br data-v-14cfb57f=""> 从一个<em data-v-14cfb57f="">名字开始。</em></h1><p data-v-14cfb57f="" class="hero-enter max-w-[500px] text-lead text-y-text/85" style="--enter-delay: 200ms;">免费子域名，为副业项目、演示和开源作品提供动力。把 yourname.loc.cc 指向任何主机，几分钟就能上线，无需信用卡。</p></div><div data-v-14cfb57f="" class="hero-enter search-panel flex min-w-0 flex-1 flex-col gap-4" style="--enter-delay: 300ms; flex-basis: 420px; max-width: 560px;"><div data-v-14cfb57f="" class="domain-preview"><p data-v-14cfb57f="" class="preview-eyebrow">给下一个灵感，留一个位置</p><button data-v-14cfb57f="" type="button" class="preview-domain" aria-label="在搜索框中试试 hello-world.loc.cc"><svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-earth-icon shrink-0 text-y-mint" aria-hidden="true"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"></path><path d="M7 3.34V5a3 3 0 0 0 3 3a2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"></path><path d="M11 21.95V18a2 2 0 0 0-2-2a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"></path><circle cx="12" cy="12" r="10"></circle></svg><span data-v-14cfb57f="" class="preview-address"><span data-v-14cfb57f="" class="preview-name">hello-world</span><span data-v-14cfb57f="" class="text-y-muted">.loc.cc</span></span><svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right-icon ml-auto shrink-0 text-y-muted" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></button><p data-v-14cfb57f="" class="preview-hint">示例域名 · 点击试试</p></div><form data-v-14cfb57f="" class="flex flex-col gap-3.5"><label data-v-14cfb57f="" for="home-sub" class="font-mono text-[12px] font-semibold uppercase leading-4 tracking-[0.1em] text-y-muted">查询可用性</label><div data-v-14cfb57f="" class="domain-input flex items-stretch overflow-hidden rounded-md border border-y-line-strong bg-y-bg/80 backdrop-blur transition-colors focus-within:border-y-mint"><input data-v-14cfb57f="" id="home-sub" type="text" placeholder="yourname" class="h-[52px] min-w-0 flex-1 bg-transparent px-4 font-mono text-base text-y-text outline-none placeholder:text-y-faint" autocomplete="off" autocapitalize="off" spellcheck="false"><span data-v-14cfb57f="" class="relative flex shrink-0 items-center border-l border-y-line-strong"><select data-v-14cfb57f="" class="h-full max-w-[11rem] cursor-pointer appearance-none bg-transparent pl-3.5 pr-8 font-mono text-[15px] font-medium text-y-text outline-none sm:max-w-none" aria-label="域名后缀"><option data-v-14cfb57f="" disabled="" value="">域名后缀</option><option data-v-14cfb57f="" class="bg-y-surface" value="1">.loc.cc</option><option data-v-14cfb57f="" class="bg-y-surface" value="6">.abc.sd</option><option data-v-14cfb57f="" class="bg-y-surface" value="7">.vvpp.cc</option><option data-v-14cfb57f="" class="bg-y-surface" value="8">.vc.ci</option><option data-v-14cfb57f="" class="bg-y-surface" value="9">.gv.uy</option><option data-v-14cfb57f="" class="bg-y-surface" value="10">.zz.cd</option><option data-v-14cfb57f="" class="bg-y-surface" value="11">.hsk.sk</option><option data-v-14cfb57f="" class="bg-y-surface" value="12">.bee.al</option><option data-v-14cfb57f="" class="bg-y-surface" value="13">.cmd.gd</option><option data-v-14cfb57f="" class="bg-y-surface" value="14">.cmd.page</option><option data-v-14cfb57f="" class="bg-y-surface" value="15">.cnkmmk.win</option><option data-v-14cfb57f="" class="bg-y-surface" value="16">.com.cfd</option><option data-v-14cfb57f="" class="bg-y-surface" value="19">.dddns.me</option><option data-v-14cfb57f="" class="bg-y-surface" value="21">.evv.me</option><option data-v-14cfb57f="" class="bg-y-surface" value="22">.exp.dog</option><option data-v-14cfb57f="" class="bg-y-surface" value="24">.fr.sd</option><option data-v-14cfb57f="" class="bg-y-surface" value="38">.new.cd</option><option data-v-14cfb57f="" class="bg-y-surface" value="39">.qqc.me</option><option data-v-14cfb57f="" class="bg-y-surface" value="40">.qqs.me</option></select><svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon pointer-events-none absolute right-3 text-y-faint"><path d="m6 9 6 6 6-6"></path></svg></span></div><button data-v-14cfb57f="" type="submit" class="search-submit y-btn-ink-block gap-2.5 font-mono uppercase tracking-[0.12em]"><!----> 查询可用性 <svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right-icon" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button><div data-v-14cfb57f="" class="example-chips"><span data-v-14cfb57f="">试试：</span><button data-v-14cfb57f="" type="button" aria-label="在搜索框中试试 hello-world">hello-world<svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right-icon" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></button><button data-v-14cfb57f="" type="button" aria-label="在搜索框中试试 my-app">my-app<svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right-icon" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></button><button data-v-14cfb57f="" type="button" aria-label="在搜索框中试试 portfolio">portfolio<svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right-icon" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></button></div><!----></form></div></div><a data-v-14cfb57f="" href="#home-features" class="explore-link"><span data-v-14cfb57f="" class="scroll-track" aria-hidden="true"><span data-v-14cfb57f=""></span></span> 探索更多可能 <svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down-icon" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg></a><a data-v-14cfb57f="" href="#" data-reference-only="1" target="_blank" rel="noopener" class="group absolute bottom-6 right-6 z-10 inline-flex items-center gap-2.5 rounded-full bg-y-text py-2.5 pl-3 pr-4 text-sm font-bold text-y-bg transition-shadow hover:shadow-[0_0_0_4px_rgb(62_230_180_/_0.25)]"><span data-v-14cfb57f="" class="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-y-bg text-y-mint-text"><svg data-v-14cfb57f="" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send-icon" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"></path><path d="m21.854 2.147-10.94 10.939"></path></svg></span> 需要帮助？加入 Telegram</a></section>
+  </div>
+  <main class="wrap" style="padding:40px 24px 80px">
+    <div class="section-head"><h2>逐项对照</h2><p>左列数值直接由 yunamo 真源 CSS 正则提取，右列为本次 25 画面新前端。</p></div>
+    <section class="card panel" style="padding:0"><div class="panel-head"><h2>设计令牌与节奏</h2>
+      <span class="muted" style="font-size:12px">14 项</span></div>
+      <table><thead><tr><th>维度</th><th>yunamo 真源</th><th>Noxc 新前端</th></tr></thead>
+      <tbody><tr><td>主色 / 强调色</td><td class="mono">rgb(62 230 180) 青绿</td><td class="mono">rgb(91 140 255) 蓝</td></tr>
+<tr><td>页面底色</td><td class="mono">rgb(10 11 13)</td><td class="mono">rgb(11 13 18)</td></tr>
+<tr><td>正文色</td><td class="mono">rgb(10 11 13)</td><td class="mono">rgb(238 241 246)</td></tr>
+<tr><td>主标题字号</td><td class="mono">clamp(2.5rem,4.6vw,4rem)</td><td class="mono">clamp(32px, 5vw, 54px)</td></tr>
+<tr><td>区块标题字号</td><td class="mono">clamp(2rem,3.3vw,3.125rem)</td><td class="mono">22px / 26px</td></tr>
+<tr><td>标题字距</td><td class="mono">-.045em</td><td class="mono">-.02em</td></tr>
+<tr><td>卡片圆角</td><td class="mono">18 / 22px</td><td class="mono">14px（小卡 10px）</td></tr>
+<tr><td>按钮 / 输入框</td><td class="mono">10px 方角、52px 高</td><td class="mono">6px、40 / 44px 高</td></tr>
+<tr><td>入场动效</td><td class="mono">hero-arrive-14cfb57f .85s cubic-bezier(.16,1,.3,1) both</td><td class="mono">演示未接（线上另有 feok 动效层）</td></tr>
+<tr><td>星轨 / 光晕</td><td class="mono">orbit-travel-124d8496 16s linear infinite；horizon-breathe-124d8496 8s ease-in-out infinite alternate</td><td class="mono">静态点阵 + 蓝光晕，零 rAF</td></tr>
+<tr><td>星点 / 星球漂浮</td><td class="mono">star-breathe-124d8496 6s ease-in-out infinite；planet-drift-14cfb57f 36s ease-in-out infinite alternate</td><td class="mono">无</td></tr>
+<tr><td>字体</td><td class="mono">Geist / Geist Mono 自托管</td><td class="mono">系统字体栈 + 等宽数字</td></tr>
+<tr><td>首屏结构</td><td class="mono">min-h-[720px]，左文案 + 右预览卡</td><td class="mono">单列 hero + 查询框 + 数据带</td></tr>
+<tr><td>动效开关</td><td class="mono">.motion-toggle 切 orbit-active</td><td class="mono">演示外壳「手机 390」等非视觉开关</td></tr></tbody></table></section>
+    <div class="notice" style="margin-top:20px">可以吸收的是排版节奏、错峰入场与星轨层次；青绿主色和对方品牌图不搬。本站仍是「蓝色 + 强制黑夜 + 零注入皮肤层」。</div>
+  </main>
+</div>
+<template id="yunamo-css-tpl"><style>[data-theme=yunamo-light]{color-scheme:light;--p: 53.023% .106971 166.514907;--pc: 100% 0 0;--s: 95.1293% .003988 106.475025;--sc: 14.9339% .004614 264.473503;--a: 57.7613% .117044 166.421404;--ac: 100% 0 0;--n: 14.9339% .004614 264.473503;--nc: 94.6105% 0 0;--b1: 97.2589% .002645 106.448459;--b2: 100% 0 0;--b3: 93.8952% .005333 106.50175;--bc: 14.9339% .004614 264.473503;--in: 54.9496% .168869 256.330199;--inc: 100% 0 0;--su: 53.023% .106971 166.514907;--suc: 100% 0 0;--wa: 62.635% .124794 70.449794;--wac: 100% 0 0;--er: 58.8122% .19708 27.875822;--erc: 100% 0 0;--rounded-box: 16px;--rounded-btn: 10px;--rounded-badge: 9999px;--animation-btn: .15s;--animation-input: .15s;--btn-focus-scale: 1;--border-btn: 1px;--tab-border: 1px;--tab-radius: 8px}
+:root,[data-theme=yunamo]{--y-bg: 10 11 13;--y-surface: 17 19 22;--y-surface-2: 26 29 33;--y-line: 34 38 43;--y-line-strong: 42 46 53;--y-text: 237 237 237;--y-muted: 154 160 168;--y-faint: 128 134 142;--y-mint: 62 230 180;--y-mint-hover: 143 242 211;--y-mint-text: 62 230 180;--y-on-mint: 4 17 12;--y-mint-deep: 11 143 106;--y-node: 62 230 180;--y-ember: 255 138 92;--y-danger: 255 90 82;--y-danger-text: 255 138 132;--y-warn: 242 193 78;--y-info: 122 184 255;--y-dot: 255 255 255;--y-dot-alpha: .07}
+[data-theme=yunamo-light]{--y-bg: 246 246 244;--y-surface: 255 255 255;--y-surface-2: 239 239 236;--y-line: 227 227 223;--y-line-strong: 211 211 206;--y-text: 10 11 13;--y-muted: 79 85 93;--y-faint: 107 113 121;--y-mint: 10 127 94;--y-mint-hover: 11 143 106;--y-mint-text: 10 122 90;--y-on-mint: 255 255 255;--y-mint-deep: 11 143 106;--y-node: 11 143 106;--y-ember: 214 92 44;--y-danger: 217 58 50;--y-danger-text: 190 40 34;--y-warn: 160 104 20;--y-info: 31 111 209;--y-dot: 10 11 13;--y-dot-alpha: .08}
+
+.noxc-yunamo{--tw-bg-opacity: 1;background-color:rgb(var(--y-bg) / var(--tw-bg-opacity, 1));font-family:Geist,PingFang SC,HarmonyOS Sans SC,Hiragino Sans GB,Microsoft YaHei UI,Microsoft YaHei,Source Han Sans SC,Noto Sans CJK SC,Noto Sans SC,system-ui,-apple-system,Segoe UI,sans-serif;--tw-text-opacity: 1;color:rgb(var(--y-text) / var(--tw-text-opacity, 1));-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"ss01","cv11";text-rendering:optimizeLegibility}
+
+.home-orbit[data-v-124d8496]{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none}.orbit-map[data-v-124d8496]{width:100%;height:100%;opacity:.7}.orbit-signal[data-v-124d8496]{stroke-width:2;stroke-dasharray:2 998;animation:orbit-travel-124d8496 16s linear infinite;animation-play-state:paused;opacity:.85}.signal-two[data-v-124d8496]{animation-duration:22s;animation-delay:-9s}.signal-three[data-v-124d8496]{animation-duration:19s;animation-delay:-4s}.orbit-star[data-v-124d8496]{animation:star-breathe-124d8496 6s ease-in-out infinite;animation-delay:var(--star-delay);animation-play-state:paused;opacity:.35}.horizon-halo[data-v-124d8496]{position:absolute;width:38%;height:12%;left:60%;top:58%;border-radius:50%;background:radial-gradient(ellipse,rgb(62 230 180 / .12),transparent 70%);animation:horizon-breathe-124d8496 8s ease-in-out infinite alternate;animation-play-state:paused}.orbit-active .orbit-signal[data-v-124d8496],.orbit-active .orbit-star[data-v-124d8496],.orbit-active .horizon-halo[data-v-124d8496]{animation-play-state:running}@keyframes orbit-travel-124d8496{to{stroke-dashoffset:-1000}}@keyframes star-breathe-124d8496{50%{opacity:.9}}@keyframes horizon-breathe-124d8496{to{opacity:.4;transform:scale(1.2)}}@media(max-width:640px){.orbit-map[data-v-124d8496]{opacity:.4}.signal-three[data-v-124d8496]{display:none}}@media(prefers-reduced-motion:reduce){.orbit-signal[data-v-124d8496],.orbit-star[data-v-124d8496],.horizon-halo[data-v-124d8496]{animation:none!important}}.energy-art[data-v-8f6dc419]{position:relative;width:100%;aspect-ratio:1 / 1;min-width:0}.energy-art canvas[data-v-8f6dc419],.crystal-fallback[data-v-8f6dc419]{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}.power-source-panel[data-v-7dd306c5]{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;overflow:hidden;border:1px solid #263b35;border-radius:22px;background:radial-gradient(ellipse at 23% 44%,#10221c 0,#0d1512 38%,#0d1012 75%);color:#ededed}.power-visual[data-v-7dd306c5]{min-width:0;position:relative;padding:30px 0 48px}.power-art[data-v-7dd306c5]{position:relative;isolation:isolate}.power-motion-toggle[data-v-7dd306c5]{position:absolute;top:16px;left:20px;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;color:#9ab6ac;font-family:Geist Mono,monospace;font-size:10px;border-radius:999px;border:1px solid rgb(136 197 177 / .15);background:#0a110f4d;transition:color .2s,border-color .2s}.power-motion-toggle[data-v-7dd306c5]:hover:not(:disabled){color:#bfffe9;border-color:#3ee6b466}.power-motion-toggle[data-v-7dd306c5]:disabled{cursor:default}.power-caption[data-v-7dd306c5]{position:absolute;bottom:39px;left:16px;right:16px;display:flex;align-items:center;justify-content:center;gap:9px;font-family:Geist Mono,monospace;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:#91b2a5}.power-caption>span[data-v-7dd306c5]{width:4px;height:4px;background:#75edc5;border-radius:50%}.power-copy[data-v-7dd306c5]{display:flex;flex-direction:column;align-items:flex-start;gap:22px;padding:64px 52px 64px 20px;min-width:0}.power-title[data-v-7dd306c5]{font-weight:800;text-transform:uppercase;font-size:clamp(2rem,3.3vw,3.125rem);letter-spacing:-.045em;line-height:1.04}.power-title em[data-v-7dd306c5]{font-style:normal;color:rgb(var(--y-mint))}.power-description[data-v-7dd306c5]{font-size:16px;line-height:1.8;color:#b4c4be;max-width:420px}.power-detail[data-v-7dd306c5]{color:#8fa89d;font-size:14px;line-height:1.8;max-width:395px}.power-actions[data-v-7dd306c5]{display:flex;flex-wrap:wrap;gap:12px;margin-top:5px}.power-claim[data-v-7dd306c5]{min-height:46px;padding-inline:20px}.power-docs[data-v-7dd306c5]{min-height:46px;padding-inline:18px;border-color:#385046;color:#c0d8ca}.power-docs[data-v-7dd306c5]:hover{border-color:rgb(var(--y-mint));background:rgb(var(--y-mint) / .09);color:#e9fff2}.power-claim>svg[data-v-7dd306c5]:last-child{transition:transform .2s}.power-claim:hover>svg[data-v-7dd306c5]:last-child{transform:translate(2px,-2px)}.power-signature[data-v-7dd306c5]{font-family:Geist Mono,monospace;color:#789589;font-size:11px}@media(max-width:767px){.power-source-panel[data-v-7dd306c5]{grid-template-columns:1fr;border-radius:17px}.power-visual[data-v-7dd306c5]{padding:24px 12px 30px;max-width:470px;width:100%;margin-inline:auto}.power-motion-toggle[data-v-7dd306c5]{left:16px;top:16px}.power-caption[data-v-7dd306c5]{bottom:28px;font-size:8px;letter-spacing:.035em}.power-copy[data-v-7dd306c5]{padding:12px 26px 40px;gap:20px}.power-title[data-v-7dd306c5]{font-size:clamp(2rem,7.8vw,3.1rem)}.power-description[data-v-7dd306c5]{font-size:15px}}@media(prefers-reduced-motion:reduce){.power-source-panel[data-v-7dd306c5] *{transition:none!important}}.home-hero[data-v-14cfb57f]{--hero-edge: 24px}.hero-planet[data-v-14cfb57f]{transform:scale(1.035);animation:planet-drift-14cfb57f 36s ease-in-out infinite alternate;animation-play-state:paused}.motion-running .hero-planet[data-v-14cfb57f]{animation-play-state:running}.motion-toggle[data-v-14cfb57f]{position:absolute;z-index:2;top:var(--hero-edge);right:var(--hero-edge);display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 13px;border:1px solid rgb(255 255 255 / .14);border-radius:999px;background:#0a0b0d80;color:#c2cdc9;font-family:Geist Mono,monospace;font-size:10px;transition:color .2s,border-color .2s,background .2s}.motion-toggle[data-v-14cfb57f]:hover:not(:disabled){color:#ededed;border-color:#3ee6b480;background:#0a0b0dcc}.motion-toggle[data-v-14cfb57f]:disabled{cursor:default}.brand-signal[data-v-14cfb57f]{width:6px;height:6px;flex-shrink:0;border-radius:50%;background:#3ee6b4;box-shadow:0 0 14px #3ee6b473}.motion-enabled .hero-enter[data-v-14cfb57f]{animation:hero-arrive-14cfb57f .85s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--enter-delay, 0ms)}.search-panel[data-v-14cfb57f]{border:1px solid rgb(255 255 255 / .14);border-radius:18px;padding:26px;background:linear-gradient(135deg,#111918db,#0a0b0dbd);box-shadow:0 16px 80px #00000038,inset 0 1px #ffffff0a;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}.domain-preview[data-v-14cfb57f]{border-bottom:1px solid rgb(255 255 255 / .1);padding-bottom:19px;margin-bottom:3px}.preview-eyebrow[data-v-14cfb57f]{font-size:12px;color:#b1bdb8;margin-bottom:15px}.preview-domain[data-v-14cfb57f]{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;text-align:left}.preview-address[data-v-14cfb57f]{min-width:0;display:flex;align-items:baseline;overflow:hidden;font-family:Geist Mono,monospace;font-size:clamp(14px,1.45vw,20px);white-space:nowrap;letter-spacing:-.045em}.preview-name[data-v-14cfb57f]{display:inline-block;color:#ededed}.preview-domain>svg[data-v-14cfb57f]:last-child{transition:transform .2s,color .2s}.preview-domain:hover>svg[data-v-14cfb57f]:last-child{transform:translate(2px,-2px);color:#3ee6b4}.preview-hint[data-v-14cfb57f]{padding-left:30px;color:#8a9e95;font-family:Geist Mono,monospace;font-size:10px;margin-top:5px}.domain-input[data-v-14cfb57f]{transition:border-color .2s,box-shadow .2s}.domain-input[data-v-14cfb57f]:focus-within{box-shadow:0 0 0 3px #3ee6b41a}.search-submit[data-v-14cfb57f]{position:relative;overflow:hidden;transition:background .2s,box-shadow .2s}.search-submit[data-v-14cfb57f]:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(110deg,transparent 25%,rgb(62 230 180 / .22) 50%,transparent 75%);transform:translate(-110%)}.search-submit[data-v-14cfb57f]:hover:not(:disabled):after{transform:translate(110%);transition:transform .7s ease}.search-submit svg[data-v-14cfb57f]{transition:transform .2s}.search-submit:hover:not(:disabled) svg[data-v-14cfb57f]{transform:translate(3px)}.example-chips[data-v-14cfb57f]{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;color:#9aa8a2;font-size:11px}.example-chips button[data-v-14cfb57f]{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:3px 7px;border:1px solid transparent;border-radius:5px;font-family:Geist Mono,monospace;color:#b7c7bf;transition:border-color .2s,background .2s,color .2s}.example-chips button[data-v-14cfb57f]:hover{color:#3ee6b4;border-color:#3ee6b433;background:#3ee6b40f}.explore-link[data-v-14cfb57f]{position:absolute;bottom:25px;left:max(24px,calc((100% - 1160px)/2 + 24px));display:flex;align-items:center;gap:10px;min-height:44px;font-family:Geist Mono,monospace;font-size:10px;color:#b2c0ba;transition:color .2s}.explore-link[data-v-14cfb57f]:hover{color:#3ee6b4}.scroll-track[data-v-14cfb57f]{display:inline-block;position:relative;width:13px;height:21px;border:1px solid rgb(186 210 199 / .45);border-radius:8px}.scroll-track span[data-v-14cfb57f]{position:absolute;top:4px;left:5px;height:4px;width:1px;background:#3ee6b4;animation:scroll-hint-14cfb57f 2.5s ease-in-out infinite;animation-play-state:paused}.motion-running .scroll-track span[data-v-14cfb57f]{animation-play-state:running}#home-features[data-v-14cfb57f]{scroll-margin-top:80px}[data-reveal][data-v-14cfb57f]{transition:opacity .7s ease,transform .7s cubic-bezier(.16,1,.3,1),border-color .25s;transition-delay:var(--reveal-delay, 0ms)}.motion-observed.motion-enabled [data-reveal][data-v-14cfb57f]:not(.is-revealed){opacity:0;transform:translateY(24px)}.feature-card[data-v-14cfb57f]{position:relative}@media(hover:hover)and (pointer:fine){.feature-card[data-v-14cfb57f]:hover,.cta-card[data-v-14cfb57f]:hover{border-color:rgb(var(--y-mint) / .35);background-image:radial-gradient(380px circle at var(--spot-x, 50%) var(--spot-y, 50%),rgb(var(--y-mint) / .065),transparent 75%)}.motion-enabled .feature-card.is-revealed[data-v-14cfb57f]:hover{transform:translateY(-5px);transition-delay:0ms}}.motion-enabled .dns-card.is-revealed .dns-records>div[data-v-14cfb57f]{animation:record-arrive-14cfb57f .6s ease both}.motion-enabled .dns-card.is-revealed .dns-records>div[data-v-14cfb57f]:nth-child(2){animation-delay:.2s}.motion-enabled .dns-card.is-revealed .dns-records>div[data-v-14cfb57f]:nth-child(3){animation-delay:.4s}.motion-enabled .dns-card.is-revealed .dns-records>div[data-v-14cfb57f]:nth-child(4){animation-delay:.7s}.launch-steps>li[data-v-14cfb57f]{position:relative}.launch-steps>li[data-v-14cfb57f]:before{content:"";position:absolute;top:-1px;left:0;width:100%;height:1px;background:linear-gradient(90deg,rgb(var(--y-mint)),rgb(var(--y-mint) / .15));transform-origin:left}.motion-enabled .launch-steps.is-revealed>li[data-v-14cfb57f]:before{animation:connect-step-14cfb57f .8s ease both}.motion-enabled .launch-steps.is-revealed>li[data-v-14cfb57f]:nth-child(2):before{animation-delay:.3s}.motion-enabled .launch-steps.is-revealed>li[data-v-14cfb57f]:nth-child(3):before{animation-delay:.6s}.motion-enabled .y-faq details[open]>p[data-v-14cfb57f]{animation:record-arrive-14cfb57f .25s ease}.domain-swap-enter-active[data-v-14cfb57f],.domain-swap-leave-active[data-v-14cfb57f]{transition:opacity .25s ease,transform .25s ease}.domain-swap-enter-from[data-v-14cfb57f]{opacity:0;transform:translateY(9px)}.domain-swap-leave-to[data-v-14cfb57f]{opacity:0;transform:translateY(-9px)}@keyframes hero-arrive-14cfb57f{0%{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}@keyframes planet-drift-14cfb57f{0%{transform:scale(1.035) translateY(3px)}to{transform:scale(1.06) translateY(-7px)}}@keyframes scroll-hint-14cfb57f{0%,to{transform:translateY(0);opacity:.35}50%{transform:translateY(6px);opacity:1}}@keyframes record-arrive-14cfb57f{0%{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@keyframes connect-step-14cfb57f{0%{transform:scaleX(0)}to{transform:scaleX(1)}}@media(max-width:639px){.home-hero[data-v-14cfb57f]{min-height:900px;align-items:flex-start}.home-hero>.y-container[data-v-14cfb57f]{padding-top:96px;padding-bottom:130px;row-gap:32px}.home-hero .hero-copy[data-v-14cfb57f]{gap:20px}.home-hero h1[data-v-14cfb57f]{font-size:clamp(2.5rem,9vw,3.5rem)}.search-panel[data-v-14cfb57f]{padding:20px;border-radius:14px}.preview-address[data-v-14cfb57f]{font-size:clamp(12px,3.7vw,18px)}.example-chips[data-v-14cfb57f]{gap:0 2px}.example-chips button[data-v-14cfb57f]{font-size:10px;padding:3px 5px}.explore-link[data-v-14cfb57f]{bottom:73px;left:24px}.home-hero>a[data-v-14cfb57f]:last-child{bottom:22px;right:20px}}@media(prefers-reduced-motion:reduce){.home-page[data-v-14cfb57f] *,.home-page[data-v-14cfb57f] *:before,.home-page[data-v-14cfb57f] *:after{animation:none!important;transition:none!important}[data-reveal][data-v-14cfb57f]{opacity:1!important;transform:none!important}}.home-page[data-v-14cfb57f]:not(.motion-enabled) *,.home-page[data-v-14cfb57f]:not(.motion-enabled) *:before,.home-page[data-v-14cfb57f]:not(.motion-enabled) *:after{animation-play-state:paused!important}.home-page:not(.motion-enabled) .domain-swap-enter-active[data-v-14cfb57f],.home-page:not(.motion-enabled) .domain-swap-leave-active[data-v-14cfb57f]{transition:none}.result-enter-active[data-v-14cfb57f]{transition:all .25s cubic-bezier(.2,.8,.2,1)}.result-leave-active[data-v-14cfb57f]{transition:all .15s ease}.result-enter-from[data-v-14cfb57f],.result-leave-to[data-v-14cfb57f]{opacity:0;transform:translateY(-6px)}
+
+
+.noxc-yunamo .card.bordered{border-width:1px;--tw-border-opacity: 1;border-color:var(--fallback-b2,oklch(var(--b2)/var(--tw-border-opacity)))}
+.noxc-yunamo .y-container{margin-left:auto;margin-right:auto;width:100%;max-width:1160px;padding-left:1.25rem;padding-right:1.25rem}
+@media (min-width:640px){.noxc-yunamo .y-container{padding-left:1.5rem;padding-right:1.5rem}}
+.noxc-yunamo .y-eyebrow{font-family:Geist Mono,ui-monospace,SFMono-Regular,Menlo,Consolas,PingFang SC,Microsoft YaHei UI,Microsoft YaHei,Noto Sans CJK SC,Noto Sans SC,monospace;font-size:.75rem;line-height:1rem;letter-spacing:.08em;text-transform:uppercase;--tw-text-opacity: 1;color:rgb(var(--y-mint-text) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .y-headline{font-weight:900;text-transform:uppercase;--tw-text-opacity: 1;color:rgb(var(--y-text) / var(--tw-text-opacity, 1));letter-spacing:-.045em;line-height:.92}
+.noxc-yunamo .y-headline em, .noxc-yunamo .y-accent{font-style:normal;--tw-text-opacity: 1;color:rgb(var(--y-mint-text) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .y-btn-ink-block{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:9999px;--tw-bg-opacity: 1;background-color:rgb(var(--y-text) / var(--tw-bg-opacity, 1));padding-left:1.25rem;padding-right:1.25rem;font-size:.875rem;line-height:1.25rem;font-weight:700;--tw-text-opacity: 1;color:rgb(var(--y-bg) / var(--tw-text-opacity, 1));transition-property:box-shadow;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s;min-height:2.5rem}
+.noxc-yunamo .y-btn-ink-block:hover{box-shadow:0 0 0 4px rgb(var(--y-mint) / .25)}
+.noxc-yunamo .y-btn-ink-block{width:100%;border-radius:10px;min-height:3.25rem}
+.noxc-yunamo .pointer-events-none{pointer-events:none}
+.noxc-yunamo .absolute{position:absolute}
+.noxc-yunamo .relative{position:relative}
+.noxc-yunamo .inset-0{top:0;right:0;bottom:0;left:0}
+.noxc-yunamo .bottom-6{bottom:1.5rem}
+.noxc-yunamo .right-3{right:.75rem}
+.noxc-yunamo .right-6{right:1.5rem}
+.noxc-yunamo .isolate{isolation:isolate}
+.noxc-yunamo .z-10{z-index:10}
+.noxc-yunamo .-mt-2{margin-top:-.5rem}
+.noxc-yunamo .ml-auto{margin-left:auto}
+.noxc-yunamo .flex{display:flex}
+.noxc-yunamo .inline-flex{display:inline-flex}
+.noxc-yunamo .h-\[26px\]{height:26px}
+.noxc-yunamo .h-\[52px\]{height:52px}
+.noxc-yunamo .h-full{height:100%}
+.noxc-yunamo .min-h-\[720px\]{min-height:720px}
+.noxc-yunamo .w-\[26px\]{width:26px}
+.noxc-yunamo .w-full{width:100%}
+.noxc-yunamo .min-w-0{min-width:0px}
+.noxc-yunamo .max-w-\[11rem\]{max-width:11rem}
+.noxc-yunamo .max-w-\[500px\]{max-width:500px}
+.noxc-yunamo .flex-1{flex:1 1 0%}
+.noxc-yunamo .flex-\[0_1_5\.5rem\]{flex:0 1 5.5rem}
+.noxc-yunamo .flex-\[0_1_7\.5rem\]{flex:0 1 7.5rem}
+.noxc-yunamo .flex-\[0_1_7rem\]{flex:0 1 7rem}
+.noxc-yunamo .flex-\[1_1_20rem\]{flex:1 1 20rem}
+.noxc-yunamo .flex-\[1_1_8\.75rem\]{flex:1 1 8.75rem}
+.noxc-yunamo .flex-\[3_1_15rem\]{flex:3 1 15rem}
+.noxc-yunamo .flex-shrink{flex-shrink:1}
+.noxc-yunamo .shrink-0{flex-shrink:0}
+.noxc-yunamo .border-collapse{border-collapse:collapse}
+.noxc-yunamo .cursor-pointer{cursor:pointer}
+.noxc-yunamo .appearance-none{-webkit-appearance:none;-moz-appearance:none;appearance:none}
+.noxc-yunamo .flex-col{flex-direction:column}
+.noxc-yunamo .flex-col-reverse{flex-direction:column-reverse}
+.noxc-yunamo .flex-wrap{flex-wrap:wrap}
+.noxc-yunamo .flex-nowrap{flex-wrap:nowrap}
+.noxc-yunamo .items-center{align-items:center}
+.noxc-yunamo .items-stretch{align-items:stretch}
+.noxc-yunamo .justify-center{justify-content:center}
+.noxc-yunamo .gap-2\.5{gap:.625rem}
+.noxc-yunamo .gap-3\.5{gap:.875rem}
+.noxc-yunamo .gap-4{gap:1rem}
+.noxc-yunamo .gap-6{gap:1.5rem}
+.noxc-yunamo .gap-x-16{-moz-column-gap:4rem;column-gap:4rem}
+.noxc-yunamo .gap-y-12{row-gap:3rem}
+.noxc-yunamo .overflow-hidden{overflow:hidden}
+.noxc-yunamo .rounded-full{border-radius:9999px}
+.noxc-yunamo .rounded-md{border-radius:10px}
+.noxc-yunamo .border{border-width:1px}
+.noxc-yunamo .border-0{border-width:0px}
+.noxc-yunamo .border-b{border-bottom-width:1px}
+.noxc-yunamo .border-b-2{border-bottom-width:2px}
+.noxc-yunamo .border-l{border-left-width:1px}
+.noxc-yunamo .border-r{border-right-width:1px}
+.noxc-yunamo .border-t{border-top-width:1px}
+.noxc-yunamo .border-t-0{border-top-width:0px}
+.noxc-yunamo .border-dashed{border-style:dashed}
+.noxc-yunamo .border-transparent{border-color:transparent}
+.noxc-yunamo .border-y-danger-text\/70{border-color:rgb(var(--y-danger-text) / .7)}
+.noxc-yunamo .border-y-danger\/40{border-color:rgb(var(--y-danger) / .4)}
+.noxc-yunamo .border-y-line{--tw-border-opacity: 1;border-color:rgb(var(--y-line) / var(--tw-border-opacity, 1))}
+.noxc-yunamo .border-y-line-strong{--tw-border-opacity: 1;border-color:rgb(var(--y-line-strong) / var(--tw-border-opacity, 1))}
+.noxc-yunamo .border-y-line-strong\/70{border-color:rgb(var(--y-line-strong) / .7)}
+.noxc-yunamo .border-y-mint{--tw-border-opacity: 1;border-color:rgb(var(--y-mint) / var(--tw-border-opacity, 1))}
+.noxc-yunamo .border-y-mint\/25{border-color:rgb(var(--y-mint) / .25)}
+.noxc-yunamo .border-y-mint\/40{border-color:rgb(var(--y-mint) / .4)}
+.noxc-yunamo .border-y-warn\/40{border-color:rgb(var(--y-warn) / .4)}
+.noxc-yunamo .bg-transparent{background-color:transparent}
+.noxc-yunamo .bg-y-bg{--tw-bg-opacity: 1;background-color:rgb(var(--y-bg) / var(--tw-bg-opacity, 1))}
+.noxc-yunamo .bg-y-bg\/40{background-color:rgb(var(--y-bg) / .4)}
+.noxc-yunamo .bg-y-bg\/80{background-color:rgb(var(--y-bg) / .8)}
+.noxc-yunamo .bg-y-bg\/85{background-color:rgb(var(--y-bg) / .85)}
+.noxc-yunamo .bg-y-bg\/95{background-color:rgb(var(--y-bg) / .95)}
+.noxc-yunamo .bg-y-surface{--tw-bg-opacity: 1;background-color:rgb(var(--y-surface) / var(--tw-bg-opacity, 1))}
+.noxc-yunamo .bg-y-surface-2{--tw-bg-opacity: 1;background-color:rgb(var(--y-surface-2) / var(--tw-bg-opacity, 1))}
+.noxc-yunamo .bg-y-surface\/90{background-color:rgb(var(--y-surface) / .9)}
+.noxc-yunamo .bg-y-text{--tw-bg-opacity: 1;background-color:rgb(var(--y-text) / var(--tw-bg-opacity, 1))}
+.noxc-yunamo .object-cover{-o-object-fit:cover;object-fit:cover}
+.noxc-yunamo .object-\[50\%_80\%\]{-o-object-position:50% 80%;object-position:50% 80%}
+.noxc-yunamo .px-4{padding-left:1rem;padding-right:1rem}
+.noxc-yunamo .py-2\.5{padding-top:.625rem;padding-bottom:.625rem}
+.noxc-yunamo .py-20{padding-top:5rem;padding-bottom:5rem}
+.noxc-yunamo .pl-3{padding-left:.75rem}
+.noxc-yunamo .pl-3\.5{padding-left:.875rem}
+.noxc-yunamo .pr-4{padding-right:1rem}
+.noxc-yunamo .pr-8{padding-right:2rem}
+.noxc-yunamo .font-mono{font-family:Geist Mono,ui-monospace,SFMono-Regular,Menlo,Consolas,PingFang SC,Microsoft YaHei UI,Microsoft YaHei,Noto Sans CJK SC,Noto Sans SC,monospace}
+.noxc-yunamo .text-\[12px\]{font-size:12px}
+.noxc-yunamo .text-\[15px\]{font-size:15px}
+.noxc-yunamo .text-\[clamp\(2\.5rem\, .noxc-yunamo 4\.6vw\, .noxc-yunamo 4rem\)\]{font-size:clamp(2.5rem,4.6vw,4rem)}
+.noxc-yunamo .text-base{font-size:1rem;line-height:1.5rem}
+.noxc-yunamo .text-lead, .noxc-yunamo .text-lg{font-size:1.125rem;line-height:1.75rem}
+.noxc-yunamo .text-sm{font-size:.875rem;line-height:1.25rem}
+.noxc-yunamo .font-bold{font-weight:700}
+.noxc-yunamo .font-medium{font-weight:500}
+.noxc-yunamo .font-semibold{font-weight:600}
+.noxc-yunamo .uppercase{text-transform:uppercase}
+.noxc-yunamo .leading-4{line-height:1rem}
+.noxc-yunamo .tracking-\[0\.12em\]{letter-spacing:.12em}
+.noxc-yunamo .tracking-\[0\.1em\]{letter-spacing:.1em}
+.noxc-yunamo .text-y-bg{--tw-text-opacity: 1;color:rgb(var(--y-bg) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .text-y-faint{--tw-text-opacity: 1;color:rgb(var(--y-faint) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .text-y-mint{--tw-text-opacity: 1;color:rgb(var(--y-mint) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .text-y-mint-text{--tw-text-opacity: 1;color:rgb(var(--y-mint-text) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .text-y-muted{--tw-text-opacity: 1;color:rgb(var(--y-muted) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .text-y-text{--tw-text-opacity: 1;color:rgb(var(--y-text) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .text-y-text\/85{color:rgb(var(--y-text) / .85)}
+.noxc-yunamo .outline-none{outline:2px solid transparent;outline-offset:2px}
+.noxc-yunamo .backdrop-blur{--tw-backdrop-blur: blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}
+.noxc-yunamo .backdrop-blur-md{--tw-backdrop-blur: blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}
+.noxc-yunamo .transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}
+.noxc-yunamo .transition-shadow{transition-property:box-shadow;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}
+.noxc-yunamo :lang(zh) .y-headline{font-weight:800;line-height:1.16;letter-spacing:.02em}
+.noxc-yunamo :lang(zh) :is(.y-eyebrow, .noxc-yunamo .y-label){letter-spacing:.04em}
+.noxc-yunamo :lang(zh) :is(.y-headline, .noxc-yunamo .y-title){line-break:strict;text-wrap:balance}
+.noxc-yunamo .placeholder\:text-y-faint::-moz-placeholder{--tw-text-opacity: 1;color:rgb(var(--y-faint) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .placeholder\:text-y-faint::placeholder{--tw-text-opacity: 1;color:rgb(var(--y-faint) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .focus-within\:border-y-mint:focus-within{--tw-border-opacity: 1;border-color:rgb(var(--y-mint) / var(--tw-border-opacity, 1))}
+.noxc-yunamo .focus-within\:border-y-mint\/70:focus-within{border-color:rgb(var(--y-mint) / .7)}
+.noxc-yunamo .hover\:shadow-\[0_0_0_4px_rgb\(62_230_180_\/_0\.25\)\]:hover{--tw-shadow: 0 0 0 4px rgb(62 230 180 / .25);--tw-shadow-colored: 0 0 0 4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}
+.noxc-yunamo .group:hover .group-hover\:text-y-mint-text{--tw-text-opacity: 1;color:rgb(var(--y-mint-text) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .group:hover .group-hover\:text-y-muted{--tw-text-opacity: 1;color:rgb(var(--y-muted) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .group:hover .group-hover\:text-y-text{--tw-text-opacity: 1;color:rgb(var(--y-text) / var(--tw-text-opacity, 1))}
+.noxc-yunamo .group:hover .group-hover\:opacity-100{opacity:1}
+@media (min-width:640px){.noxc-yunamo .sm\:min-h-\[840px\]{min-height:840px}.noxc-yunamo .sm\:max-w-none{max-width:none}.noxc-yunamo .sm\:py-24{padding-top:6rem;padding-bottom:6rem}}
+
+
+
+/* ── 本站接线层（工程隔离，不改真源 CSS 本体） ───────────────────────
+   真源用 .orbit-active / .motion-running 开动效，Home.tsx 外层已挂这两个
+   class，因此星轨 / 光晕 / 星球漂浮 / 入场按真源规则直接运行，不再受本站
+   全局「动效默认关闭」影响（用户明确要动态首页）。这里只补：
+     1. 系统 prefers-reduced-motion 降级（真源那条带 data-v 属性选择器，
+        本站外层无 data-v，需等价补一条）；
+     2. 清掉本站首页的云壁纸 / 点阵，避免和 yunamo 的深色星球底打架；
+     3. 顶栏与公告条按真源 --y-* 令牌深色化，视觉与 yunamo header 一致；
+     4. 本站业务接线：价格行 / 查询结果容器。 */
+@media (prefers-reduced-motion: reduce) {
+  .noxc-yunamo .hero-planet,
+  .noxc-yunamo .orbit-signal,
+  .noxc-yunamo .orbit-star,
+  .noxc-yunamo .horizon-halo,
+  .noxc-yunamo .scroll-track span,
+  .noxc-yunamo .hero-enter {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+html.page-store body.page-home.page-store #bg,
+html.page-store body.page-home.page-store #bg canvas,
+html.page-store body.page-home.page-store #bg::before,
+html.page-store body.page-home.page-store #bg::after {
+  display: none !important;
+  background-image: none !important;
+}
+html.page-store body.page-home.page-store,
+html.page-store body.page-home.page-store .st-page,
+html.page-store body.page-home.page-store .rv-main {
+  background-image: none !important;
+  background-color: rgb(var(--y-bg)) !important;
+}
+html.page-store body.page-home.page-store .rv-head,
+html.page-store body.page-home.page-store .site-announcement {
+  background: rgb(var(--y-surface)) !important;
+  background-image: none !important;
+  color: rgb(var(--y-text)) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-color: rgb(var(--y-line)) !important;
+}
+html.page-store body.page-home.page-store .rv-head-in,
+html.page-store body.page-home.page-store .st-nav {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.page-store body.page-home.page-store .rv-nav a,
+html.page-store body.page-home.page-store .rv-brand b,
+html.page-store body.page-home.page-store .st-lang,
+html.page-store body.page-home.page-store .yn-motion {
+  color: rgb(var(--y-muted)) !important;
+}
+html.page-store body.page-home.page-store .rv-nav a:hover {
+  color: rgb(var(--y-text)) !important;
+}
+html.page-store body.page-home.page-store .site-announcement {
+  color: rgb(var(--y-faint)) !important;
+}
+.noxc-yunamo.home-hero { width: 100%; }
+.noxc-yunamo .y-container { position: relative; z-index: 1; }
+.noxc-yunamo .noxc-price-line {
+  font-family: Geist Mono, ui-monospace, monospace;
+  font-size: .9rem;
+  letter-spacing: .02em;
+  color: rgb(var(--y-mint-text));
+}
+.noxc-yunamo .noxc-price-line b { font-size: 1.15rem; }
+.noxc-yunamo .noxc-results {
+  font-size: .82rem;
+  color: rgb(var(--y-muted));
+  margin-top: 10px;
+}
+.noxc-yunamo .noxc-results .card { margin-top: 8px; padding: 12px 14px; }
+
+/* ── Z.59 · 本站全局控件规则隔离，让真源 CSS 本体接管 ─────────────────
+   本站 5 层 CSS 与液态玻璃层对 button / input / select 有全局 !important
+   （min-height:44px、border-radius:999px、font-family、玻璃底、墨色字），
+   特异性高于真源原子规则，会把真源的小 chip / 方角提交按钮 / 透明输入框
+   全拉成深墨色大胶囊。以下值逐项抄自 Home-BCdsfolD.css 与
+   index-BgcICWjj.css 的对应规则，只作用于 .noxc-yunamo 舞台，
+   本站其它页面的按钮形状与触控目标一概不受影响。
+   注意：真源 root font-size 是 16px，本站是 13px，故真源里用 rem 的
+   3.25rem / .875rem / 1.25rem 在这里按真源像素值写死为 52 / 14 / 20px，
+   否则按钮会从 52px 缩到 42px。 */
+html body .noxc-yunamo.home-page.orbit-active :is(button, input, select, textarea) {
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  color: inherit !important;
+  font-family: inherit !important;
+}
+/* .y-btn-ink-block（原子）+ .search-submit（Home CSS） */
+html body .noxc-yunamo.home-page.orbit-active button.search-submit {
+  min-height: 52px !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+  line-height: 20px !important;
+  border-radius: 10px !important;
+  width: 100% !important;
+  background: rgb(var(--y-text)) !important;
+  color: rgb(var(--y-bg)) !important;
+  font-family: Geist Mono, ui-monospace, monospace !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+  gap: 10px !important;
+}
+/* .example-chips button（Home CSS） */
+html body .noxc-yunamo.home-page.orbit-active .example-chips button {
+  min-height: 32px !important;
+  padding: 3px 7px !important;
+  border: 1px solid transparent !important;
+  border-radius: 5px !important;
+  color: #b7c7bf !important;
+  font-family: Geist Mono, monospace !important;
+  font-size: 10px !important;
+  gap: 4px !important;
+}
+/* .motion-toggle（Home CSS） */
+html body .noxc-yunamo.home-page.orbit-active button.motion-toggle {
+  min-height: 44px !important;
+  padding: 0 13px !important;
+  border: 1px solid rgb(255 255 255 / .14) !important;
+  border-radius: 999px !important;
+  background: #0a0b0d80 !important;
+  color: #c2cdc9 !important;
+  font-family: Geist Mono, monospace !important;
+  font-size: 10px !important;
+  gap: 7px !important;
+}
+/* .preview-domain（Home CSS）：本站 button 兜底会强制 inline-flex + 居中 */
+/* shell.css 的 button:not(...)×6 兜底特异性 (0,6,1)，这里叠类名把
+   特异性抬到 (0,6,3) 才能夺回 display:flex，且只作用于真源舞台。 */
+html body .noxc-yunamo.noxc-yunamo.home-page.orbit-active.motion-enabled button.preview-domain {
+  min-height: 44px !important;
+  display: flex !important;
+  text-align: left !important;
+  gap: 11px !important;
+}
+/* 输入框 / 后缀下拉：本站液态玻璃把它们改成浅色内凹面 */
+html body .noxc-yunamo.home-page.orbit-active input#qName {
+  height: 52px !important;
+  color: rgb(var(--y-text)) !important;
+  font-family: Geist Mono, ui-monospace, monospace !important;
+  font-size: 1rem !important;
+  outline: none !important;
+}
+html body .noxc-yunamo.home-page.orbit-active select#qRoot {
+  color: rgb(var(--y-text)) !important;
+  font-family: Geist Mono, ui-monospace, monospace !important;
+  font-size: 15px !important;
+  outline: none !important;
+}
+</style></template>
+
+<div class="demo-bar" id="demo-bar">
+  <b>全画面重写演示</b><span id="demo-count"></span>
+  <select id="demo-select" aria-label="选择画面"></select>
+  <div class="demo-tabs">
+    <button id="demo-prev">◀ 上一画面</button>
+    <button id="demo-next">下一画面 ▶</button>
+    <button id="demo-ref">☰ 对照 yunamo</button><button id="demo-phone">手机 390</button>
+  </div>
+  <div class="demo-hint">演示外壳，不属于产品界面。25 个画面对齐线上真实路由；一套令牌、单一样式入口、零外链零请求；页面内按钮、抽屉、表单、标签均可点，数据为示意值。</div>
+</div>
+<div id="shell" class="shell-workspace">
+  <header class="site-nav"><div class="wrap">
+    <button class="btn btn-ghost btn-sm mobile-only" id="drawer-open" aria-label="打开导航">☰ 菜单</button>
+    <a class="brand" href="#"><img class="brand-mark" alt="Noxc" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAN8ElEQVR4nO2bfZBedXXHP+fe+7zvS3ZXQiCSEiAJmgQpKiAt1aKirTrV4AvF0lE7jG1BnQFLUWlhHMuIQqR27Ggpf/CHbXGmCkgFQ01gIJ2qKAKpZAlJSDAlIcm+7/NyX36nf5zf3Wc3b/tks+1O25yZO/fu8zz3d3/f7++c8zsvdyWorFT+H0uw0BNYaDlJwEJPYKHlJAELPYGFlpMELPQEFlpOErDQE1hoiRZ6AvMiEoAI4INaBdR1dOs8EjBtAv9TImJndYc/WgJQnXVOcydAxB6CgnPtB+Wfq3a8CnN+vvpnnnE2etYaKPfB6Aiy4xfw6kv5DzkWCXMjIAgMtGbTRgoh86Dzz0VsAvNNRA6+1oV+9E/RtW8FahCH0ArRkQby9KPI43dB3JxJ1iFyfATkAzkHvb3o6vNg5SoYWAKlmhEwOgG/2ols+Rm89AKgEITgslmH73gOAJUK+ulb0XPeCAfGoTXhCQggLqBrr4JoCbLhs15D4UiaIB2nwzn4METf/g645FLo7YegABqiGgERSAmCIiQZMvgc8i/3wp4X548EP45+4A/R930M9o2Aq0AcGPhmYETUHUSnIU/egmz9Dkg4U2Pz4Y4LfLWKfvwT8K73QFSC8QaMNaAeI60YmglM1GFkDJoJuupi3LVfRy9+n4EPQswm5ygiNk65jL7xMhhugStBEkAS2pH5cxpBvYEu/T3vk45shp3HAWGIfvhKWLEKRschC7AVj4AQMgENQQoQmlYwMQGpoh+4EX3b1Z6E4ARI8Pf1nwrlAYjVgKZ+9VviTUAgiaDloLgECr2Y+h/+3NkJCMyj6yWXwLmrYWQCKIATO9QOpQCp2JAa2ncUIAPGJ9B3XItedo2RkDvHuYrT9konAbT8OQ29KfhzgpFxFAc4OwEi5kAqZbjoN6DeMvuW0EASGNBMDKiGoIFph4bgABfYZ+Oj6G9dg77zM6aOIm2H1rF4IMOvwqsHQEsGMPbgW4EREQvEQFqCsT2QjHK07XB2AgDOWgG9A5BiKu+8GqsH5wJbEQlMHXNSUowE9b8dG0EvvBp915+3bfJ4SFCFMIJWE3nmSdAKNDJIPODEm0ACpA6yIrL7PgMuR4bakQ/Q05eCRj7EDNvq7w9Nxb7LATu8TwhmHkQwPoz++kfQd/+lGYFy1MkdPtsQshSWrUXX/C5MtqDQb/beUGg6iB1kBQgGkF3fQfY95J3gkXegzuKAWg9krr3y4sEH2OqSBzz+bwn85945Ory/AIIIxobRNetwQRl55GYzs2N46inwLoNla3Af+SoU+2FkGNm2CX3NxRCdBlEEiUJjCNn5d8iuu/285hoJTt3n1ZzAwATe+aWejFIIYWDmkUXQok1IJtPGEhsnDGFiCF31XgiKyMOfgyw5Ogk5+DNW4668A6JeaLaQDbch2x5HqqegA2sgWgSNEWTvvwONmQnSnAiYIsI7Pc1ski4HEtmK7p6AAw0jaHEfnH6KOcLU35/5eThsNTIxssaH0OWXw7sLyIYbIWkdTsJ08Feth0I3xBny4M3Itsft+/p+pL6pfc+KC9A3XI7881e87zvRXCBnMndmTiAygLr5FdgxYrapKbAdzj4N3nq+xQMt1/Yb6jVIMbKCEOrD6Jm/DZevRx79LMSNNglT4F+P++idUOiBVorcPw18HmD55EsvuRJ9/43Its1+twk4lhZ05n1ye869exBBAvrYKOxWqPZA9yI7aj2w4yA8/DMDXyh5/8FUzGDmIbafU4DxEfT0S9F3/g0Uu2ziYWEa+K9ZMJOkyAM3Iy8cAt5lUCyhV9yKvufPoJVCo9URtE7drx2pQGi2r5sdjFSgpwcKXRDWIOyGqBu6+uBgDI/8BMZHIaoaCbkfUIFU25olEdRH0cUX4d7+Daj0mU947Wrc76/34B1y/18gg0cAv2QF7uN/j57/fhgd9gFZOI8EKB48EAv6kyJMdkFXFxRqUKxCqWrnYg2iGnQNwGiD4L7rYXg3FLshTc0vpJ4IJ20/ERSgMQKnvBl3yXp0xdtwV90BlQEP/mZk62Nt0D4v0LW/g7v6HuhfCeMj4HycknS+tLNL7snTCH12MTQGoFqDsOoJ6IZSl4HPCSlUoPs1MLST4LufgZFdZsNpOo1U1/YpToEImsPQfx765vVAHyQtU/utmzx4N1UC08uuR997O1CEVhNc0fubPFKdLwJCICug//Fr0BqArrKBrXRBueaBd5n9FruMjHIXRBUo9sDYPoLvXgsHt0Opx3YTneYUnQ+l84QqjWGsDi9XkYfWI89vhLDoV94cpF70SfTCT8LYuO39rmA7T+a35w6rc50RkJbRHashPQWqpbbKl6pQrkJl2nWpC0rdtl2VuvzWKTD+KsGD18HBbRD1QJK2naKDqeQo3yHCCOoJ2vshqJ0OWey9fQalbnTVhy0xm54UJeKvPQknToAfZP9ySPuhO4JyBcrl9lHKr6umDZUqVGp2XarZI9RXhSb3Ezx0HewfhOIir/b42AAfQnsWRMC1oH8N7sJvQHWJL6gIlBeB1qCJrwL5XCDOU+GgbbYnRoCXMIAqUALKDsoCJYFSAMUIikUoF6FUMkKKJSOkCLiGjeGcZZH1AwQ//BTsfdrXDaZVdPNQWr1JuAhaY1BdjnvTN6Fyuv1IQwOfSDsbzOsBiRgpcUfIOiSgAJQUShmUnB1lhbInJSejHFpYXBTo7UNGnoKsZcBRU9+wAJP7kS33WPEkTW1LnAqQ1DTD4c+h1fvKZ+Iu+BaUF0M85usA0j5iDz43hXnVgEIG5QyKnoBy/ndq51Jq3xUUCin0DcDE88jg3zKjKhyEfn8/H738iwY86PUptpu28swMnTWCeBzKZ+DesB6tLYPJhmWADezIScjT4vnxAdMIKGVe/Q8hYUojHBRj6OtD9j9BsOmPbEvLc96pbO583BV/DdVFUBbk6fUwut12EZe2s8YpDci3yBCSMaidg77+S9CKbeuLY0gyaKmZRUu8eXSErMNcoACUE9DEl8hydv3q5oFNTx/y9L3IE7dDlh0e0595AW7dnUAF0gx58lZk8PvIfz6Gu/RbUDwV0oaBRWcSIZlloa5usYbG0Ji0saOCncNwKjOfZwK8ursMJPfc/kmZMycYFJCNf4U89Q/2+SHg9awL0XVfgaAKsSAbvoAMPmL7+/gugs3X4d5yt98iW76Uhk9ovKMUb0qa2nWhCfUA4shqAUHBSCKBtLMS/CwlsZymDIqJP1Kz82ICQRO6ixBMIt+73sCLj8Cmg1/xFvSDd0BUBgfy8OeRrY94nxDbPaMvEvz4U14DIp9ATe/5KZAZ8MDvl6GDWhOSOjQnoTUJLX+ddLYNzOID/NPDzOy7kLYJCFrQV4OhFwnu/WNLP6OCaYjQBn/ub6Ifut2KqSnI9z+HDD46s1GimZEwvAX56Q2+ohz47327TbxJkPnf+9pbOYP+SUjrEE9CMglx3VpiJ06AlyiFKPHnFAoxDHQjLzxGcM+nYd9L9rs08aumNvnXXYqu+5J58UyRB25CBn905C6RJ0EO/hh59ibrMKk3o7zRKp4Q8ddhBi5DKiksHoPmODQmIJ6ApDljDY8KrSMCwsyASxPCElS6kI3fRh68px3N9fVbjzBV2LsbPftN6LovQlqA2CH334Rsf/LYLbKchH0/guBW9NxbIR3F7Ma1z5KBpN4xpuAc0pXC0jq6qwiUIWl0BK0zAqIMpGVBTkGR++5ENm+w7xafin7wD9CVF0DYC60I9g1B2O9r9SnyvZuQnf/WWX8wJ+GVByDqQs+5HrIh2sFB5v2LQpAhORmJg94YWTZpJHToAzojwMXQXUT2HUDu/joMbjEvv3QpesMt6KLTYDiGZmbBSGUJNBxkgjzweQMfRlY260RyEl7+NkTd6PJPQLbf9yhzLfBkBJnXiMSCqP4mwl7YUs8HO+ajOvMBvd3IwZeRu24x8GEIoaAf+xO0dwkcmPQNyYKv0WfQFMjK0P86T+Jxvj2iljvIzm8ie/7R9/dabdsPUlt90mkmkdgCDDRg2ZCNM0tAeGwC1Gdlzz+D3PYF2PuK7bdZBqtWo2edB8NN0LJX97xDG9l5IkFXXAml3nZa3DkDU0VNGfwasvcHVlDR2ECTMBU3i98WXWIkpSn0RG0MJ0SAKvLDH8DQkE9RbUBdthKyogFPIgtG4shIyHv0jRSyPuhe3tHjjkyCdXXll7cj+5+wGgMxMmUGqUWoeUvKebNojNsQs5De2YzyRuZ0NrVgDi+OfPrpO7JNn5rmb2s087bYXMU/02XIc19Ghp+1EpzGpvaoL8d7IjSBUJHdW/PJH3P0Douiergq7d7hc3APfgp4AM3QfEASQX0CJnb7m+b6rpBvbqZN5Oe3IQeeQUs9HlsLiE39RaFWg53Pwp6dbad5DDn+pXHW2pZtv4CXdlo629BpROQrnwK9yJ5/hdYB31I/Tkc4XfKWejKB/PQ25Jf/BK0h210KRYjEosAtm5CnNjJbTzCXzt8RmnmXTeiMtbgr7gJ67XWZprRXnkWw7zmCn1/j+/Mwdw2Y8XCmzKJQhp6lVoVKJmB0L8SdNUTaUOb6P0M5Caeei158A9p7HsQV24YmJ5E9G5HBr0IyPHPS8yJydPWerct82M9P5J+mpj+sfxVafa21r8a3Q/1X7cn+t71BKjO9fAdvhh42wgn/19jRGO/wVdWFlhN/V3jqVRf/8oR9eFxquJAyfy9L/y8BfKicSITyf0JOErDQE1hoOUnAQk9goeUkAQs9gYWW/wJ1eJJigl/O0gAAAABJRU5ErkJggg==">Noxc</a>
+    <nav class="nav-links" id="site-links"></nav>
+    <div class="nav-right" id="site-right"></div>
+  </div></header>
+  <div class="ws">
+    <aside class="ws-side" id="ws-side">
+      <button class="btn btn-ghost btn-sm mobile-only" id="drawer-close" style="margin:0 0 12px 8px">✕ 收起</button>
+      <div id="ws-groups"></div>
+      <div class="ws-user"><div class="ws-avatar">N</div><div><div>owner</div><small>owner@example.com</small></div></div>
+    </aside>
+    <main class="ws-main" id="view-content"></main>
+  </div>
+</div>
+<div id="templates" hidden></div>
+
+<script>window.__NOXC_PAGES__ = [{"id": "home", "title": "首页", "group": "站点", "shell": "site", "html": "\n<section class=\"hero\"><div class=\"wrap\">\n  <p class=\"hero-kicker\">Noxc · 二级域名分发<\/p>\n  <h1>给你的项目一个<br><em>好记的名字<\/em><\/h1>\n  <p class=\"hero-desc\">注册、解析、续期、转移，都收在一个清爽的控制台里。没有花哨的皮肤叠加，只有能用的东西。<\/p>\n  <form class=\"search\" id=\"search-form\">\n    <input class=\"input\" id=\"q-name\" placeholder=\"输入想要的域名前缀\" aria-label=\"域名前缀\">\n    <span class=\"search-suffix mono\">.noxc.uk<\/span>\n    <button class=\"btn btn-primary\" type=\"submit\">查询域名<\/button>\n  <\/form>\n  <div class=\"try-row\"><span>试试：<\/span>\n    <button class=\"chip\" data-try=\"hello-world\">hello-world<\/button>\n    <button class=\"chip\" data-try=\"my-blog\">my-blog<\/button>\n    <button class=\"chip\" data-try=\"api\">api<\/button>\n    <span id=\"search-note\" class=\"muted\"><\/span><\/div>\n<\/div><\/section>\n<main class=\"wrap\">\n  <div class=\"stats\" style=\"margin-top:42px\">\n    <div class=\"stat\"><div class=\"stat-val\">1,280<\/div><div class=\"stat-lbl\">已注册域名<\/div><\/div>\n    <div class=\"stat\"><div class=\"stat-val\">57<\/div><div class=\"stat-lbl\">开发者<\/div><\/div>\n    <div class=\"stat\"><div class=\"stat-val\">1<\/div><div class=\"stat-lbl\">可用后缀<\/div><\/div>\n    <div class=\"stat\"><div class=\"stat-val\">9<\/div><div class=\"stat-lbl\">记录类型<\/div><\/div>\n  <\/div>\n  <div class=\"section-head\"><h2>该有的都在<\/h2><p>把复杂留给后端，把干净留给界面。<\/p><\/div>\n  <div class=\"features\">\n    <div class=\"card feature\"><div class=\"feature-num\">01<\/div><h3>DNS 记录管理<\/h3>\n      <p>A / AAAA / CNAME / TXT / MX / NS 全类型，增删改查即时生效，与开放 API 同一套后端。<\/p><\/div>\n    <div class=\"card feature\"><div class=\"feature-num\">02<\/div><h3>一个「管理」按钮<\/h3>\n      <p>续期、改 NS、释放域名不再在列表里堆一排小按钮，点进去按标签分组，手机也不误触。<\/p><\/div>\n    <div class=\"card feature\"><div class=\"feature-num\">03<\/div><h3>开放 API<\/h3>\n      <p>服务端持密钥即可注册与管理域名，43 条端点，配额与归属校验和网页端完全一致。<\/p><\/div>\n  <\/div>\n<\/main>\n<footer class=\"site-footer\"><div class=\"wrap\"><span>© 2026 Noxc · 前端重写演示<\/span>\n  <span>文档 · 公告 · 用户案例 · GitHub<\/span><\/div><\/footer>\n"}, {"id": "login", "title": "登录", "group": "站点", "shell": "site", "html": "\n<div class=\"auth\"><div class=\"card auth-card\">\n  <h1>登录 Noxc<\/h1><p class=\"auth-sub\">管理你的域名、DNS 记录与账号设置<\/p>\n  <p class=\"form-note\" aria-live=\"polite\"><\/p>\n  <form data-demo-form>\n    <label class=\"field\"><span class=\"field-label\">邮箱<\/span><input class=\"input\" type=\"email\" placeholder=\"you@example.com\" required><\/label>\n    <label class=\"field\"><span class=\"field-label\">密码<\/span><input class=\"input\" type=\"password\" placeholder=\"••••••••\" required><\/label>\n    <button class=\"btn btn-primary btn-block\" type=\"submit\">登录<\/button>\n  <\/form>\n  <div class=\"divider\">或使用其他方式<\/div>\n  <div class=\"auth-alt\">\n    <button class=\"btn btn-block\" data-note=\"演示模式：邮箱验证码未接入。\">邮箱验证码登录<\/button>\n    <button class=\"btn btn-block\" data-note=\"演示模式：GitHub 登录未接入。\">使用 GitHub 登录<\/button>\n    <button class=\"btn btn-block\" data-note=\"演示模式：NodeLoc 登录未接入。\">使用 NodeLoc 登录<\/button>\n  <\/div>\n  <p class=\"form-note page-note\" style=\"margin-top:12px\"><\/p>\n  <div class=\"hr\"><\/div>\n  <p class=\"auth-foot\">还没有账号？<a href=\"#\" style=\"color:var(--accent)\">注册一个<\/a><\/p>\n  <div class=\"notice\" style=\"margin:20px 0 0\">忘记密码可用邮箱验证码重置。同一邮箱只对应一个账号，禁止批量注册或代他人囤积短域名；登录异常时先检查邮箱拼写与验证码有效期。<\/div>\n<\/div><\/div>\n"}, {"id": "announcements", "title": "公告", "group": "站点", "shell": "site", "html": "\n<main class=\"wrap\" style=\"padding-top:48px;padding-bottom:70px\">\n  <div class=\"section-head\"><h2>站点公告<\/h2><p>与全站顶部横幅同读一处配置，不编造历史公告。<\/p><\/div>\n  <div class=\"grid2\">\n    <div class=\"card\"><span class=\"tag tag-ok\">当前公告<\/span>\n      <h3 style=\"margin:16px 0 8px;font-size:17px\">欢迎使用 Noxc<\/h3>\n      <p class=\"muted\" style=\"font-size:13px;line-height:1.9;margin:0 0 18px\">\n        站长在线时间一般为晚间，域名审核与工单回复会在 24 小时内处理。DNS 记录即时生效，注册与续费前请先确认能量余额。<\/p>\n      <button class=\"btn btn-sm\" data-go=\"docs\">阅读文档<\/button><\/div>\n    <div class=\"card panel\" style=\"padding:0\">\n      <div class=\"panel-head\"><h2>公告列表<\/h2><span class=\"muted\" style=\"font-size:12px\">共 1 条<\/span><\/div>\n      <div class=\"panel-body\">\n        <div class=\"row-item\"><div><div class=\"row-title\">欢迎使用 Noxc<\/div><div class=\"row-sub\">站点公告 · 当前生效<\/div><\/div>\n          <button class=\"btn btn-sm\" data-note=\"演示模式：当前公告已在左侧展示。\">查看<\/button><\/div>\n        <div class=\"empty\">没有更多公告<\/div><\/div>\n      <div class=\"panel-body\"><p class=\"form-note page-note\" style=\"margin:0\"><\/p><\/div>\n    <\/div>\n  <\/div>\n<\/main>\n"}, {"id": "docs", "title": "文档", "group": "站点", "shell": "site", "html": "\n<main class=\"wrap\" style=\"padding-top:44px;padding-bottom:80px\">\n  <div class=\"doc-layout\">\n    <nav class=\"doc-nav\"><h4>资源<\/h4><a class=\"on\" href=\"#\">快速开始<\/a><a href=\"#\">DNS 记录<\/a><a href=\"#\">开放 API<\/a>\n      <h4 style=\"margin-top:24px\">关于我们<\/h4><a href=\"#\">服务条款<\/a><a href=\"#\">联系<\/a>\n      <h4 style=\"margin-top:24px\">政策<\/h4><a href=\"#\">隐私政策<\/a><a href=\"#\">滥用处理<\/a><\/nav>\n    <article class=\"doc-body\">\n      <h1>快速开始<\/h1><div class=\"doc-meta\">更新于 2026-12-20 · 约 4 分钟阅读<\/div>\n      <p>注册一个二级域名只需三步：查询前缀、选择年限、确认订单。注册成功后可在「我的域名」里管理 DNS 记录、NS 委派与续期。<\/p>\n      <div class=\"notice\">根域名由本站统一维护，用户无需自行配置权威 NS；接入自己的域名则走「接入外部域名」流程。<\/div>\n      <h2>1 · 查询并注册<\/h2>\n      <p>在首页输入前缀，系统会检查保留词、验证锁定与归属。可用时选择年限并提交，价格按后台配置结算。<\/p>\n      <div class=\"code\" style=\"margin:14px 0\">GET /api/subdomains/check?name=hello-world&amp;root=noxc.uk\nPOST /api/subdomains  { \"name\": \"hello-world\", \"years\": 1 }<\/div>\n      <h2>2 · 添加解析记录<\/h2>\n      <p>支持 A、AAAA、CNAME、TXT、MX、NS、SRV、CAA、PTR 共 9 类。记录变更即时同步到权威服务器。<\/p>\n      <div class=\"code\" style=\"margin:14px 0\">POST /api/dns/records\n{ \"type\": \"A\", \"name\": \"@\", \"value\": \"203.0.113.10\", \"ttl\": 600 }<\/div>\n      <h2>3 · 用开放 API 自动化<\/h2>\n      <p>在 API 控制台申请密钥后，可用 Bearer Token 调用 43 条端点；网页端与开放端共用同一套归属校验与审计。<\/p>\n      <div class=\"hr\"><\/div>\n      <div style=\"display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap\">\n        <button class=\"btn btn-sm\" data-go=\"terms\">上一篇：服务条款<\/button>\n        <button class=\"btn btn-sm\" data-go=\"api-console\">下一篇：开放 API<\/button><\/div>\n    <\/article>\n    <aside class=\"doc-toc\">快速开始<br>查询并注册<br>添加解析记录<br>开放 API<\/aside>\n  <\/div>\n<\/main>\n"}, {"id": "terms", "title": "服务条款", "group": "站点", "shell": "site", "html": "\n<main class=\"wrap\" style=\"padding-top:48px;padding-bottom:80px\">\n  <div class=\"doc-layout\">\n    <nav class=\"doc-nav\"><h4>资源<\/h4><a href=\"#\">快速开始<\/a><a href=\"#\">DNS 记录<\/a><a href=\"#\">开放 API<\/a>\n      <h4 style=\"margin-top:24px\">关于我们<\/h4><a class=\"on\" href=\"#\">服务条款<\/a><a href=\"#\">联系<\/a>\n      <h4 style=\"margin-top:24px\">政策<\/h4><a href=\"#\">隐私政策<\/a><a href=\"#\">滥用处理<\/a><\/nav>\n    <article class=\"doc-body\"><h1>服务条款<\/h1><div class=\"doc-meta\">更新于 2026-12-01 · 约 6 分钟阅读<\/div>\n      <p>使用 Noxc 即表示你同意以下条款。本站提供免费二级域名与 DNS 解析，不保证任何商业可用性承诺。<\/p>\n      <h2>1 · 账号与资格<\/h2><p>一个邮箱对应一个账号。禁止批量注册、转售配额、代他人囤积短域名；管理员可限制或回收违规账号。<\/p>\n      <h2>2 · 可接受使用<\/h2><p>不得用于钓鱼、恶意软件分发、垃圾邮件、绕过验证锁定或攻击第三方服务。收到有效举报后会暂停解析并通知所有者。<\/p>\n      <h2>3 · 域名与数据<\/h2><p>释放域名不可恢复，会同步删除 DNS 记录与合作方镜像。长期不续费的域名到期后进入回收队列。<\/p>\n      <h2>4 · 服务变更<\/h2><p>根域名、价格、配额与记录类型可能随后台配置调整；重大变更会通过站点公告提前告知。<\/p>\n      <div class=\"hr\"><\/div><button class=\"btn btn-sm\" data-go=\"report\">举报滥用<\/button>\n    <\/article><aside class=\"doc-toc\">账号与资格<br>可接受使用<br>域名与数据<br>服务变更<\/aside>\n  <\/div>\n<\/main>\n"}, {"id": "showcase", "title": "用户案例", "group": "站点", "shell": "site", "html": "\n<main class=\"wrap\" style=\"padding-top:48px;padding-bottom:80px\">\n  <div class=\"section-head\"><h2>用户案例<\/h2><p>由域名所有者在个人资料里自行选择是否展示。<\/p><\/div>\n  <div class=\"grid3\">\n    <div class=\"card\"><span class=\"tag\">个人博客<\/span><h3 style=\"margin:14px 0 6px;font-size:16px\">my-blog.noxc.uk<\/h3>\n      <p class=\"muted\" style=\"font-size:13px;margin:0 0 16px\">静态博客 + CNAME 到托管平台，一条记录搞定。<\/p>\n      <span class=\"mono faint\">A / CNAME · 3 条记录<\/span><\/div>\n    <div class=\"card\"><span class=\"tag\">API 服务<\/span><h3 style=\"margin:14px 0 6px;font-size:16px\">api.noxc.uk<\/h3>\n      <p class=\"muted\" style=\"font-size:13px;margin:0 0 16px\">自用接口网关，配 CAA 与 TXT 验证。<\/p>\n      <span class=\"mono faint\">A / TXT / CAA · 5 条记录<\/span><\/div>\n    <div class=\"card\"><span class=\"tag\">实验室<\/span><h3 style=\"margin:14px 0 6px;font-size:16px\">lab.noxc.uk<\/h3>\n      <p class=\"muted\" style=\"font-size:13px;margin:0 0 16px\">DNS 实验场，SRV 与 PTR 委托测试。<\/p>\n      <span class=\"mono faint\">SRV / PTR / NS · 9 条记录<\/span><\/div>\n  <\/div>\n  <div class=\"card\" style=\"margin-top:22px\"><h3 style=\"margin:0 0 8px;font-size:16px\">展示你的域名<\/h3>\n    <p class=\"muted\" style=\"font-size:13px;margin:0 0 16px\">在个人资料里开启「展示到用户案例」，可填一句简介与站点分类。<\/p>\n    <button class=\"btn btn-sm btn-primary\" data-go=\"profile\">去个人资料<\/button><\/div>\n<\/main>\n"}, {"id": "whois", "title": "WHOIS 查询", "group": "站点", "shell": "site", "html": "\n<main class=\"wrap\" style=\"padding-top:48px;padding-bottom:80px\">\n  <div class=\"section-head\"><h2>WHOIS 查询<\/h2><p>查本站名下后缀的注册状态与归属概览，不暴露所有者联系方式。<\/p><\/div>\n  <div class=\"card\" style=\"max-width:720px\">\n    <form data-demo-form><label class=\"field\"><span class=\"field-label\">完整域名<\/span>\n      <input class=\"input mono\" placeholder=\"hello-world.noxc.uk\" value=\"noxc.loc.cc\"><\/label>\n      <button class=\"btn btn-primary\" type=\"submit\">查询<\/button><\/form>\n    <p class=\"form-note\"><\/p><div class=\"hr\"><\/div>\n    <dl class=\"kv\">\n      <dt>域名<\/dt><dd class=\"mono\">noxc.loc.cc<\/dd>\n      <dt>状态<\/dt><dd><span class=\"tag tag-ok\">已注册<\/span><\/dd>\n      <dt>注册时间<\/dt><dd class=\"mono\">2026-12-16<\/dd>\n      <dt>到期时间<\/dt><dd class=\"mono\">2126-12-16 · 终身<\/dd>\n      <dt>权威 NS<\/dt><dd class=\"mono\">a.ns.fs5.net / b.ns.fs5.net<\/dd>\n      <dt>DNSSEC<\/dt><dd>已启用<\/dd>\n    <\/dl>\n  <\/div>\n<\/main>\n"}, {"id": "report", "title": "滥用举报", "group": "站点", "shell": "site", "html": "\n<main class=\"wrap\" style=\"padding-top:48px;padding-bottom:80px\">\n  <div class=\"section-head\"><h2>滥用举报<\/h2><p>提交后由管理员复核，处理期间可暂停相关解析。<\/p><\/div>\n  <div class=\"split\" style=\"max-width:900px\">\n    <div class=\"card\"><form data-demo-form>\n      <label class=\"field\"><span class=\"field-label\">被举报域名<\/span><input class=\"input mono\" placeholder=\"bad.example.uk\"><\/label>\n      <label class=\"field\"><span class=\"field-label\">滥用类型<\/span><select class=\"input\"><option>钓鱼 / 仿冒<\/option><option>恶意软件<\/option><option>垃圾邮件<\/option><option>其他<\/option><\/select><\/label>\n      <label class=\"field\"><span class=\"field-label\">证据与说明<\/span><textarea class=\"input\" placeholder=\"贴 URL、截图链接或描述\"><\/textarea><\/label>\n      <button class=\"btn btn-primary\" type=\"submit\">提交举报<\/button>\n      <p class=\"form-note\"><\/p><\/form><\/div>\n    <div class=\"card\"><h3 style=\"margin:0 0 10px;font-size:15px\">处理流程<\/h3>\n      <div class=\"row-item\"><div><div class=\"row-title\">提交<\/div><div class=\"row-sub\">记录证据与时间<\/div><\/div><span class=\"tag\">1<\/span><\/div>\n      <div class=\"row-item\"><div><div class=\"row-title\">复核<\/div><div class=\"row-sub\">管理员核验归属与内容<\/div><\/div><span class=\"tag\">2<\/span><\/div>\n      <div class=\"row-item\"><div><div class=\"row-title\">处置<\/div><div class=\"row-sub\">暂停 / 驳回 / 回复<\/div><\/div><span class=\"tag\">3<\/span><\/div>\n      <button class=\"btn btn-sm\" style=\"margin-top:14px\" data-go=\"tickets\">查看我的工单<\/button><\/div>\n  <\/div>\n<\/main>\n"}, {"id": "external-domains", "title": "接入外部域名", "group": "站点", "shell": "site", "html": "\n<main class=\"wrap\" style=\"padding-top:48px;padding-bottom:80px\">\n  <div class=\"section-head\"><h2>接入外部域名<\/h2><p>把你自己的域名交给本站管解析，用一条 TXT 验证归属。<\/p><\/div>\n  <div class=\"steps\" style=\"margin-bottom:26px\">\n    <div class=\"card step\"><div class=\"step-n\">1<\/div><h3>填写域名<\/h3><p>输入完整域名，系统生成专属验证 TXT 记录名与值。<\/p><\/div>\n    <div class=\"card step\"><div class=\"step-n\">2<\/div><h3>添加 TXT<\/h3><p>到原注册商处添加该 TXT，等待生效后点「检查 NS」。<\/p><\/div>\n    <div class=\"card step\"><div class=\"step-n\">3<\/div><h3>完成接入<\/h3><p>验证通过后即可在本站管理记录与委派，随时可移除。<\/p><\/div>\n  <\/div>\n  <div class=\"card\" style=\"max-width:760px\"><h3 style=\"margin:0 0 14px;font-size:15px\">验证记录<\/h3>\n    <div class=\"code\">记录名  _noxc-verify.example.com\n类型    TXT\n值      noxc-verify=8f3c21a9d4e<\/div>\n    <div style=\"display:flex;gap:8px;flex-wrap:wrap;margin-top:16px\">\n      <button class=\"btn btn-sm btn-primary\" data-note=\"演示模式：NS 检查未接入后端。\">检查 NS<\/button>\n      <button class=\"btn btn-sm\" data-note=\"演示模式：连接未接入后端。\">连接域名<\/button><\/div>\n    <p class=\"form-note page-note\" style=\"margin:12px 0 0\"><\/p><\/div>\n<\/main>\n"}, {"id": "energy", "title": "能量兑换", "group": "站点", "shell": "site", "html": "\n<main class=\"wrap\" style=\"padding-top:48px;padding-bottom:80px\">\n  <div class=\"section-head\"><h2>能量兑换<\/h2><p>用 NodeLoc 能量兑换本站额度，价格与注册页同源。<\/p><\/div>\n  <div class=\"split\" style=\"max-width:900px\">\n    <div class=\"card\"><span class=\"muted\" style=\"font-size:13px\">当前单价<\/span>\n      <div class=\"price\" style=\"margin:8px 0 4px\">10 NL / 个<\/div>\n      <p class=\"faint\" style=\"font-size:12px;margin:0 0 20px\">按后台配置实时变动<\/p>\n      <form data-demo-form>\n        <label class=\"field\"><span class=\"field-label\">兑换码 / 订单号<\/span><input class=\"input mono\" placeholder=\"输入兑换码\"><\/label>\n        <label class=\"field\"><span class=\"field-label\">数量<\/span><select class=\"input\"><option>1 个域名<\/option><option>3 个域名<\/option><option>6 个域名<\/option><\/select><\/label>\n        <button class=\"btn btn-primary btn-block\" type=\"submit\">发起兑换<\/button>\n        <p class=\"form-note\"><\/p><\/form><\/div>\n    <div class=\"stack\">\n      <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">余额<\/h3>\n        <div class=\"kpi-val\">0 NL<\/div><p class=\"faint\" style=\"font-size:12px;margin:6px 0 14px\">订单已结清<\/p>\n        <button class=\"btn btn-sm\" data-go=\"balance\">查看流水<\/button><\/div>\n      <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">说明<\/h3>\n        <p class=\"muted\" style=\"font-size:13px;line-height:1.8;margin:0\">兑换成功后额度即时到账；欠能量账号会先进入付回闸门，结清后再开放注册与管理。<\/p><\/div>\n    <\/div>\n  <\/div>\n<\/main>\n"}, {"id": "dashboard", "title": "仪表盘", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 仪表盘<\/p><div class=\"ws-head\"><div><h1>仪表盘<\/h1><p>域名、配额与最近操作一眼看完<\/p><\/div><div class=\"ws-actions\"><button class=\"btn btn-sm\" data-go=\"external-domains\">接入外部域名<\/button><button class=\"btn btn-primary btn-sm\" data-go=\"register\">＋ 注册域名<\/button><\/div><\/div>\n<div class=\"kpis\">\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">已用域名<\/div><div class=\"kpi-val\">2 / 16<\/div><div class=\"kpi-sub\">含额度券加成<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">DNS 记录<\/div><div class=\"kpi-val\">9<\/div><div class=\"kpi-sub\">全部记录类型<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">能量余额<\/div><div class=\"kpi-val\">0 NL<\/div><div class=\"kpi-sub\">订单已结清<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">账号等级<\/div><div class=\"kpi-val\">常规<\/div><div class=\"kpi-sub\">邮箱已验证<\/div><\/div>\n<\/div>\n<section class=\"card panel\">\n  <div class=\"panel-head\"><h2>我的域名<\/h2><div class=\"filters\">\n    <input class=\"input\" placeholder=\"搜索域名\" aria-label=\"搜索域名\">\n    <select class=\"input\" aria-label=\"全部来源\"><option>全部来源<\/option><option>本站注册<\/option><option>合作方镜像<\/option><\/select>\n    <select class=\"input\" aria-label=\"全部状态\"><option>全部状态<\/option><option>正常<\/option><option>已暂停<\/option><\/select><\/div><\/div>\n  <table><thead><tr><th>域名<\/th><th>状态<\/th><th>到期时间<\/th><th>记录数<\/th><th><\/th><\/tr><\/thead><tbody>\n    <tr><td data-label=\"域名\" class=\"mono\">noxc.loc.cc<\/td><td data-label=\"状态\"><span class=\"tag tag-ok\">正常<\/span><\/td>\n      <td data-label=\"到期时间\" class=\"muted\">2126-12-16 · 终身<\/td><td data-label=\"记录数\">4<\/td>\n      <td class=\"right\" data-label=\"操作\"><button class=\"btn btn-sm btn-primary\" data-go=\"domain\">管理 ›<\/button><\/td><\/tr>\n    <tr><td data-label=\"域名\" class=\"mono\">jf1.vvpp.cc<\/td><td data-label=\"状态\"><span class=\"tag tag-ok\">正常<\/span><\/td>\n      <td data-label=\"到期时间\" class=\"muted\">2032-11-25 · 6 年<\/td><td data-label=\"记录数\">5<\/td>\n      <td class=\"right\" data-label=\"操作\"><button class=\"btn btn-sm btn-primary\" data-go=\"domain\">管理 ›<\/button><\/td><\/tr>\n    <tr><td data-label=\"域名\" class=\"mono\">pending.example.uk<\/td><td data-label=\"状态\"><span class=\"tag tag-warn\">待审核<\/span><\/td>\n      <td data-label=\"到期时间\" class=\"muted\">—<\/td><td data-label=\"记录数\">0<\/td>\n      <td class=\"right\" data-label=\"操作\"><button class=\"btn btn-sm\" data-note=\"演示模式：移除未接入后端。\">移除<\/button><\/td><\/tr>\n  <\/tbody><\/table><\/section>\n<section class=\"card panel\"><div class=\"panel-head\"><h2>最近操作<\/h2><button class=\"btn btn-sm btn-ghost\" data-go=\"admin\">查看全部<\/button><\/div>\n  <table><thead><tr><th>时间<\/th><th>操作<\/th><th>对象<\/th><\/tr><\/thead><tbody>\n    <tr><td data-label=\"时间\" class=\"muted\">12-16 23:31<\/td><td data-label=\"操作\">创建 TXT 记录<\/td><td data-label=\"对象\" class=\"mono\">noxc.loc.cc<\/td><\/tr>\n    <tr><td data-label=\"时间\" class=\"muted\">12-16 22:08<\/td><td data-label=\"操作\">注册域名<\/td><td data-label=\"对象\" class=\"mono\">noxc.loc.cc<\/td><\/tr>\n    <tr><td data-label=\"时间\" class=\"muted\">11-25 09:14<\/td><td data-label=\"操作\">订单支付 −600 NL<\/td><td data-label=\"对象\" class=\"mono\">jf1.vvpp.cc<\/td><\/tr>\n  <\/tbody><\/table><\/section>\n<p class=\"form-note page-note\" style=\"margin:0\"><\/p>\n"}, {"id": "register", "title": "注册域名", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 注册域名<\/p><div class=\"ws-head\"><div><h1>注册域名<\/h1><p>查前缀、选年限、确认价格，三步完成<\/p><\/div><div class=\"ws-actions\"><button class=\"btn btn-sm\" data-go=\"dashboard\">我的域名<\/button><\/div><\/div>\n<div class=\"card\" style=\"margin-bottom:20px\">\n  <form id=\"search-form\">\n    <label class=\"field\"><span class=\"field-label\">域名前缀<\/span>\n      <div style=\"display:flex;gap:10px;flex-wrap:wrap\"><input class=\"input\" id=\"q-name\" style=\"flex:1;min-width:180px\" placeholder=\"例如 hello-world\">\n        <span class=\"search-suffix mono\">.noxc.uk<\/span><button class=\"btn btn-primary\" type=\"submit\">检查可用性<\/button><\/div><\/label>\n  <\/form>\n  <div class=\"try-row\"><span>试试：<\/span><button class=\"chip\" data-try=\"hello-world\">hello-world<\/button>\n    <button class=\"chip\" data-try=\"my-blog\">my-blog<\/button><span id=\"search-note\" class=\"muted\"><\/span><\/div>\n  <div class=\"notice\" style=\"margin:18px 0 0\">保留词与验证锁定前缀不可注册；短前缀按后台规则走审核。<\/div>\n<\/div>\n<div class=\"split\">\n  <section class=\"card panel\" style=\"padding:0\"><div class=\"panel-head\"><h2>订单确认<\/h2><span class=\"tag tag-ok\">可注册<\/span><\/div>\n    <div class=\"panel-body\">\n      <div class=\"row-item\"><div><div class=\"row-title mono\">hello-world.noxc.uk<\/div><div class=\"row-sub\">本站注册 · 1 个可用后缀<\/div><\/div>\n        <span class=\"price\" style=\"font-size:20px\">10 NL<\/span><\/div>\n      <label class=\"field\" style=\"margin-top:18px\"><span class=\"field-label\">年限<\/span>\n        <select class=\"input\"><option>1 年 · 10 NL<\/option><option>6 年 · 60 NL<\/option><option>终身 · 100 NL<\/option><\/select><\/label>\n      <label class=\"field\"><span class=\"field-label\">备注（可选）<\/span><input class=\"input\" placeholder=\"给自己看的备注\"><\/label>\n      <button class=\"btn btn-primary btn-block\" data-note=\"演示模式：订单未提交，不扣能量。\">确认注册<\/button>\n      <p class=\"form-note page-note\" style=\"margin:12px 0 0\"><\/p><\/div><\/section>\n  <div class=\"card\"><h3 style=\"margin:0 0 10px;font-size:15px\">当前额度<\/h3>\n    <div class=\"kpi-val\">2 / 16<\/div><p class=\"faint\" style=\"font-size:12px;margin:6px 0 14px\">基础 10 + 额度券 6<\/p>\n    <div class=\"progress\"><i style=\"width:13%\"><\/i><\/div>\n    <div class=\"hr\"><\/div>\n    <p class=\"muted\" style=\"font-size:13px;line-height:1.8;margin:0 0 14px\">额度不足可用能量兑换，或兑换额度券。<\/p>\n    <button class=\"btn btn-sm\" data-go=\"energy\">能量兑换<\/button>\n    <button class=\"btn btn-sm\" data-go=\"coupons\" style=\"margin-top:8px\">兑换优惠券<\/button><\/div>\n<\/div>\n"}, {"id": "domain", "title": "域名详情", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 我的域名 / 域名详情<\/p><div class=\"ws-head\"><div><h1>noxc.loc.cc<\/h1><p>概览 · DNS 解析 · 设置 · 证书<\/p><\/div><div class=\"ws-actions\"><button class=\"btn btn-sm\" data-go=\"dashboard\">返回列表<\/button><\/div><\/div>\n<div class=\"tabs\" data-tab-group=\"domain\">\n  <button class=\"tab on\" data-tab=\"overview\">概览<\/button><button class=\"tab\" data-tab=\"dns\">DNS 解析<\/button>\n  <button class=\"tab\" data-tab=\"settings\">设置与 NS<\/button><button class=\"tab\" data-tab=\"cert\">证书<\/button><\/div>\n<div data-panel=\"domain\" data-panel-tab=\"overview\">\n  <div class=\"kpis kpis-4\">\n    <div class=\"card kpi\"><div class=\"kpi-lbl\">状态<\/div><div class=\"kpi-val\" style=\"font-size:20px\">正常<\/div><\/div>\n    <div class=\"card kpi\"><div class=\"kpi-lbl\">记录数<\/div><div class=\"kpi-val\">4<\/div><\/div>\n    <div class=\"card kpi\"><div class=\"kpi-lbl\">到期<\/div><div class=\"kpi-val\" style=\"font-size:18px\">终身<\/div><\/div>\n    <div class=\"card kpi\"><div class=\"kpi-lbl\">DNSSEC<\/div><div class=\"kpi-val\" style=\"font-size:20px\">已启用<\/div><\/div>\n  <\/div>\n  <section class=\"card panel\"><div class=\"panel-head\"><h2>域名信息<\/h2><button class=\"btn btn-sm\" data-note=\"演示模式：续期未接入后端。\">续期<\/button><\/div>\n    <div class=\"panel-body\"><dl class=\"kv\"><dt>完整域名<\/dt><dd class=\"mono\">noxc.loc.cc<\/dd>\n      <dt>注册时间<\/dt><dd class=\"mono\">2026-12-16<\/dd><dt>到期时间<\/dt><dd class=\"mono\">2126-12-16<\/dd>\n      <dt>权威 NS<\/dt><dd class=\"mono\">a.ns.fs5.net / b.ns.fs5.net<\/dd>\n      <dt>所有者<\/dt><dd class=\"mono\">owner@example.com<\/dd><\/dl><\/div><\/section>\n<\/div>\n<div data-panel=\"domain\" data-panel-tab=\"dns\" hidden>\n  <section class=\"card panel\"><div class=\"panel-head\"><h2>DNS 记录<\/h2><button class=\"btn btn-sm btn-primary\" data-note=\"演示模式：新增记录未接入后端。\">＋ 添加记录<\/button><\/div>\n    <table><thead><tr><th>类型<\/th><th>名称<\/th><th>值<\/th><th>TTL<\/th><th><\/th><\/tr><\/thead><tbody>\n      <tr><td data-label=\"类型\"><span class=\"tag\">A<\/span><\/td><td data-label=\"名称\" class=\"mono\">@<\/td>\n        <td data-label=\"值\" class=\"mono\">203.0.113.10<\/td><td data-label=\"TTL\" class=\"mono\">600<\/td>\n        <td class=\"right\" data-label=\"操作\"><button class=\"btn btn-sm\" data-note=\"演示模式：编辑未接入后端。\">编辑<\/button><\/td><\/tr>\n      <tr><td data-label=\"类型\"><span class=\"tag\">CNAME<\/span><\/td><td data-label=\"名称\" class=\"mono\">www<\/td>\n        <td data-label=\"值\" class=\"mono\">noxc.loc.cc<\/td><td data-label=\"TTL\" class=\"mono\">600<\/td>\n        <td class=\"right\" data-label=\"操作\"><button class=\"btn btn-sm\" data-note=\"演示模式：编辑未接入后端。\">编辑<\/button><\/td><\/tr>\n      <tr><td data-label=\"类型\"><span class=\"tag\">TXT<\/span><\/td><td data-label=\"名称\" class=\"mono\">_verify<\/td>\n        <td data-label=\"值\" class=\"mono\">noxc-verify=8f3c21a9<\/td><td data-label=\"TTL\" class=\"mono\">600<\/td>\n        <td class=\"right\" data-label=\"操作\"><button class=\"btn btn-sm\" data-note=\"演示模式：编辑未接入后端。\">编辑<\/button><\/td><\/tr>\n    <\/tbody><\/table><div class=\"panel-body\"><p class=\"form-note page-note\" style=\"margin:0\"><\/p><\/div><\/section>\n<\/div>\n<div data-panel=\"domain\" data-panel-tab=\"settings\" hidden>\n  <div class=\"split\"><section class=\"card\"><h3 style=\"margin:0 0 14px;font-size:15px\">NS 委派<\/h3>\n    <div class=\"code\" style=\"margin-bottom:14px\">a.ns.fs5.net&#10;b.ns.fs5.net<\/div>\n    <div style=\"display:flex;gap:8px;flex-wrap:wrap\"><button class=\"btn btn-sm btn-primary\" data-note=\"演示模式：设置 NS 未接入后端。\">设置委派<\/button>\n      <button class=\"btn btn-sm\" data-note=\"演示模式：检查生效未接入后端。\">检查生效<\/button>\n      <button class=\"btn btn-sm\" data-note=\"演示模式：撤销委派未接入后端。\">撤销委派<\/button><\/div>\n    <p class=\"form-note page-note\" style=\"margin:12px 0 0\"><\/p><\/section>\n    <div class=\"card\"><h3 style=\"margin:0 0 10px;font-size:15px\">域名管理<\/h3>\n      <p class=\"muted\" style=\"font-size:13px;line-height:1.8;margin:0 0 14px\">释放域名不可恢复，需手输完整域名二次确认；合作镜像域名会同步删除对方记录。<\/p>\n      <button class=\"btn btn-sm btn-danger\" data-note=\"演示模式：释放未接入后端，需二次确认。\">释放域名<\/button><\/div><\/div>\n<\/div>\n<div data-panel=\"domain\" data-panel-tab=\"cert\" hidden>\n  <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">证书状态<\/h3>\n    <p class=\"muted\" style=\"font-size:13px;margin:0 0 16px\">本站不签发证书；HTTPS 由托管平台自行配置。可在此查看 CAA 与 DNSSEC 状态。<\/p>\n    <span class=\"tag tag-ok\">DNSSEC 已启用<\/span> <span class=\"tag\">CAA 未设置<\/span><\/div>\n<\/div>\n"}, {"id": "orders", "title": "订单", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 订单<\/p><div class=\"ws-head\"><div><h1>订单<\/h1><p>能量支付与兑换记录，全部有据可查<\/p><\/div><div class=\"ws-actions\"><\/div><\/div>\n<section class=\"card panel\"><div class=\"panel-head\"><h2>订单列表<\/h2><div class=\"filters\">\n  <select class=\"input\"><option>全部类型<\/option><option>域名注册<\/option><option>能量充值<\/option><\/select><\/div><\/div>\n  <table><thead><tr><th>订单号<\/th><th>项目<\/th><th>金额<\/th><th>时间<\/th><th>状态<\/th><\/tr><\/thead><tbody>\n    <tr><td data-label=\"订单号\" class=\"mono\">ORD17974297486afd2273<\/td><td data-label=\"项目\">noxc.loc.cc · 终身<\/td>\n      <td data-label=\"金额\" class=\"mono\">NL0.00<\/td><td data-label=\"时间\" class=\"muted\">12-16 22:08<\/td>\n      <td data-label=\"状态\"><span class=\"tag tag-ok\">已完成<\/span><\/td><\/tr>\n    <tr><td data-label=\"订单号\" class=\"mono\">ORD17956176861b46d3de<\/td><td data-label=\"项目\">jf1.vvpp.cc · 6 年<\/td>\n      <td data-label=\"金额\" class=\"mono\">NL600.00<\/td><td data-label=\"时间\" class=\"muted\">11-25 09:14<\/td>\n      <td data-label=\"状态\"><span class=\"tag tag-ok\">已完成<\/span><\/td><\/tr>\n  <\/tbody><\/table><\/section>\n"}, {"id": "balance", "title": "余额", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 余额<\/p><div class=\"ws-head\"><div><h1>余额<\/h1><p>能量收支与欠单<\/p><\/div><div class=\"ws-actions\"><\/div><\/div>\n<div class=\"kpis kpis-3\">\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">当前余额<\/div><div class=\"kpi-val\">0 NL<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">累计支出<\/div><div class=\"kpi-val\">600 NL<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">待付欠单<\/div><div class=\"kpi-val\">0<\/div><\/div>\n<\/div>\n<div class=\"split\">\n  <section class=\"card panel\" style=\"padding:0\"><div class=\"panel-head\"><h2>收支流水<\/h2><\/div>\n    <table><thead><tr><th>时间<\/th><th>项目<\/th><th>金额<\/th><\/tr><\/thead><tbody>\n      <tr><td data-label=\"时间\" class=\"muted\">11-25 09:14<\/td><td data-label=\"项目\">订单支付 · jf1.vvpp.cc<\/td><td data-label=\"金额\" class=\"mono\">−600 NL<\/td><\/tr>\n      <tr><td data-label=\"时间\" class=\"muted\">11-24 20:02<\/td><td data-label=\"项目\">能量充值<\/td><td data-label=\"金额\" class=\"mono\">+600 NL<\/td><\/tr>\n      <tr><td data-label=\"时间\" class=\"muted\">11-20 18:40<\/td><td data-label=\"项目\">券抵扣 · FREEDEC2026<\/td><td data-label=\"金额\" class=\"mono\">−1000 NL<\/td><\/tr>\n    <\/tbody><\/table><\/section>\n  <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">充值<\/h3>\n    <p class=\"muted\" style=\"font-size:13px;margin:0 0 16px\">用 NodeLoc 能量兑换，充值成功后额度即时到账。<\/p>\n    <button class=\"btn btn-sm btn-primary\" data-go=\"energy\">前往兑换<\/button><\/div>\n<\/div>\n"}, {"id": "coupons", "title": "优惠券", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 优惠券<\/p><div class=\"ws-head\"><div><h1>优惠券<\/h1><p>兑换码、已兑换记录与额度加成<\/p><\/div><div class=\"ws-actions\"><\/div><\/div>\n<div class=\"card\" style=\"margin-bottom:20px\"><form data-demo-form>\n  <label class=\"field\"><span class=\"field-label\">兑换码<\/span>\n    <div style=\"display:flex;gap:10px;flex-wrap:wrap\"><input class=\"input mono\" style=\"flex:1;min-width:180px\" placeholder=\"例如 FREEDEC2026\">\n      <button class=\"btn btn-primary\" type=\"submit\">兑换<\/button><\/div><\/label><p class=\"form-note\"><\/p><\/form><\/div>\n<div class=\"grid3\" style=\"margin-bottom:20px\">\n  <div class=\"card\"><span class=\"tag tag-ok\">已兑换<\/span><h3 style=\"margin:14px 0 6px;font-size:15px\" class=\"mono\">CHUSHUOGE<\/h3>\n    <p class=\"muted\" style=\"font-size:13px;margin:0\">域名额度增加 +3<\/p><\/div>\n  <div class=\"card\"><span class=\"tag tag-ok\">已兑换<\/span><h3 style=\"margin:14px 0 6px;font-size:15px\" class=\"mono\">KEVINADD<\/h3>\n    <p class=\"muted\" style=\"font-size:13px;margin:0\">域名额度增加 +3<\/p><\/div>\n  <div class=\"card\"><span class=\"tag tag-ok\">已兑换<\/span><h3 style=\"margin:14px 0 6px;font-size:15px\" class=\"mono\">FREEDEC2026<\/h3>\n    <p class=\"muted\" style=\"font-size:13px;margin:0\">终身订单折扣 1000.00<\/p><\/div>\n<\/div>\n<section class=\"card panel\"><div class=\"panel-head\"><h2>已兑换券<\/h2><span class=\"muted\" style=\"font-size:12px\">共 3 张<\/span><\/div>\n  <table><thead><tr><th>券码<\/th><th>效果<\/th><th>兑换时间<\/th><\/tr><\/thead><tbody>\n    <tr><td data-label=\"券码\" class=\"mono\">CHUSHUOGE<\/td><td data-label=\"效果\">额度 +3<\/td><td data-label=\"兑换时间\" class=\"muted\">12-14<\/td><\/tr>\n    <tr><td data-label=\"券码\" class=\"mono\">KEVINADD<\/td><td data-label=\"效果\">额度 +3<\/td><td data-label=\"兑换时间\" class=\"muted\">12-12<\/td><\/tr>\n    <tr><td data-label=\"券码\" class=\"mono\">FREEDEC2026<\/td><td data-label=\"效果\">折扣 1000.00<\/td><td data-label=\"兑换时间\" class=\"muted\">12-16<\/td><\/tr>\n  <\/tbody><\/table><\/section>\n"}, {"id": "invite", "title": "邀请", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 邀请<\/p><div class=\"ws-head\"><div><h1>邀请<\/h1><p>把 Noxc 推荐给朋友<\/p><\/div><div class=\"ws-actions\"><\/div><\/div>\n<div class=\"notice\">本站暂未开启邀请奖励：不显示邀请人数，也不发放 NL 奖励。下面仅是可分享的注册链接。<\/div>\n<div class=\"card\" style=\"max-width:720px\"><h3 style=\"margin:0 0 8px;font-size:15px\">你的邀请链接<\/h3>\n  <p class=\"muted\" style=\"font-size:13px;margin:0 0 14px\">朋友通过此链接访问，可直接进入注册页。<\/p>\n  <div class=\"code\">https://noxc.uk/register<\/div>\n  <div style=\"display:flex;gap:8px;flex-wrap:wrap;margin-top:16px\">\n    <button class=\"btn btn-sm btn-primary\" data-note=\"演示模式：链接已展示，可自行复制。\">复制链接<\/button>\n    <button class=\"btn btn-sm\" data-go=\"register\">预览注册页<\/button><\/div>\n  <p class=\"form-note page-note\" style=\"margin:12px 0 0\"><\/p><\/div>\n"}, {"id": "api-console", "title": "API 控制台", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / API 控制台<\/p><div class=\"ws-head\"><div><h1>API 控制台<\/h1><p>密钥、43 条端点与域名工作台<\/p><\/div><div class=\"ws-actions\"><button class=\"btn btn-sm btn-primary\" data-note=\"演示模式：未生成新密钥。\">＋ 申请密钥<\/button><\/div><\/div>\n<div class=\"card\" style=\"margin-bottom:20px\"><h3 style=\"margin:0 0 8px;font-size:15px\">访问密钥<\/h3>\n  <p class=\"muted\" style=\"font-size:13px;margin:0 0 14px\">Bearer Token 调用开放 API；密钥只在创建时完整显示一次。<\/p>\n  <div class=\"code\">noxc_sk_••••••••••••••••••••••••••••<\/div>\n  <div style=\"display:flex;gap:8px;flex-wrap:wrap;margin-top:14px\">\n    <button class=\"btn btn-sm\" data-note=\"演示模式：轮换未接入后端。\">轮换密钥<\/button>\n    <button class=\"btn btn-sm btn-danger\" data-note=\"演示模式：吊销未接入后端。\">吊销<\/button><\/div>\n  <p class=\"form-note page-note\" style=\"margin:12px 0 0\"><\/p><\/div>\n<div class=\"split\">\n  <section class=\"card panel\" style=\"padding:0\"><div class=\"panel-head\"><h2>接口清单<\/h2><span class=\"muted\" style=\"font-size:12px\">43 条端点 · 29 条写操作<\/span><\/div>\n    <div class=\"panel-body code-list\" style=\"max-height:420px;overflow-y:auto\">\n      <div class=\"endpoint\"><span class=\"method\">GET<\/span>/api/open/v1/domains<span>列出域名<\/span><\/div>\n      <div class=\"endpoint\"><span class=\"method post\">POST<\/span>/api/open/v1/domains<span>注册域名<\/span><\/div>\n      <div class=\"endpoint\"><span class=\"method\">GET<\/span>/api/open/v1/domains/{id}/records<span>查记录<\/span><\/div>\n      <div class=\"endpoint\"><span class=\"method post\">POST<\/span>/api/open/v1/domains/{id}/records<span>加记录<\/span><\/div>\n      <div class=\"endpoint\"><span class=\"method post\">POST<\/span>/api/open/v1/domains/{id}/renew<span>续费<\/span><\/div>\n      <div class=\"endpoint\"><span class=\"method post\">POST<\/span>/api/open/v1/domains/{id}/delegation<span>改 NS<\/span><\/div>\n      <div class=\"endpoint\"><span class=\"method del\">DEL<\/span>/api/open/v1/domains/{id}<span>释放域名<\/span><\/div>\n      <div class=\"endpoint\"><span class=\"method\">GET<\/span>/api/open/v1/notifications<span>通知<\/span><\/div>\n      <div class=\"endpoint\"><span class=\"method post\">POST<\/span>/api/open/v1/tickets<span>提交工单<\/span><\/div>\n    <\/div><\/section>\n  <div class=\"stack\">\n    <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">域名工作台<\/h3>\n      <p class=\"muted\" style=\"font-size:13px;margin:0 0 14px\">选域名后直接增删查改 DNS 记录、续费、改 NS、改备注、释放域名。<\/p>\n      <select class=\"input\" style=\"margin-bottom:10px\"><option>noxc.loc.cc<\/option><option>jf1.vvpp.cc<\/option><\/select>\n      <button class=\"btn btn-sm btn-primary\" data-note=\"演示模式：工作台已展开。\">展开工作台<\/button>\n      <p class=\"form-note page-note\" style=\"margin:12px 0 0\"><\/p><\/div>\n    <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">未开放<\/h3>\n      <p class=\"muted\" style=\"font-size:13px;line-height:1.8;margin:0\">管理后台、资金充值、券派发、改密码与邮箱，不由第三方站点密钥代操作。<\/p><\/div>\n  <\/div>\n<\/div>\n"}, {"id": "rewards", "title": "奖励中心", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 奖励中心<\/p><div class=\"ws-head\"><div><h1>奖励中心<\/h1><p>签到、任务与积分<\/p><\/div><div class=\"ws-actions\"><\/div><\/div>\n<div class=\"kpis kpis-3\">\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">我的积分<\/div><div class=\"kpi-val\">9,999<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">连续签到<\/div><div class=\"kpi-val\">7 天<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">单字域名兑换<\/div><div class=\"kpi-val\">35 分<\/div><\/div>\n<\/div>\n<section class=\"card panel\"><div class=\"panel-head\"><h2>每日任务<\/h2><button class=\"btn btn-sm btn-primary\" data-go=\"checkin\">去签到地<\/button><\/div>\n  <div class=\"panel-body\">\n    <div class=\"row-item\"><div><div class=\"row-title\">每日签到<\/div><div class=\"row-sub\">连续签到有额外积分<\/div><\/div><span class=\"tag tag-ok\">今日已完成<\/span><\/div>\n    <div class=\"row-item\"><div><div class=\"row-title\">完善个人资料<\/div><div class=\"row-sub\">昵称 + 头像<\/div><\/div><button class=\"btn btn-sm\" data-go=\"profile\">去完成<\/button><\/div>\n    <div class=\"row-item\"><div><div class=\"row-title\">添加第一条 DNS 记录<\/div><div class=\"row-sub\">任意类型<\/div><\/div><span class=\"tag tag-ok\">已完成<\/span><\/div>\n  <\/div><\/section>\n"}, {"id": "checkin", "title": "签到地", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 签到地<\/p><div class=\"ws-head\"><div><h1>签到地<\/h1><p>连续 7 天，明天继续<\/p><\/div><div class=\"ws-actions\"><\/div><\/div>\n<div class=\"card\" style=\"margin-bottom:20px\"><div class=\"row-item\"><div><div class=\"row-title\">今日签到<\/div>\n  <div class=\"row-sub\">连续 7 天 · 累计 7 次<\/div><\/div><button class=\"btn btn-sm btn-primary\" data-note=\"演示模式：签到未写入后端。\">签到<\/button><\/div>\n  <p class=\"form-note page-note\" style=\"margin:12px 0 0\"><\/p><\/div>\n<section class=\"card panel\" style=\"margin-bottom:20px\"><div class=\"panel-head\"><h2>本周签到<\/h2><span class=\"muted\" style=\"font-size:12px\">12-14 ~ 12-20<\/span><\/div>\n  <div class=\"panel-body\"><div class=\"calendar\">\n    <div class=\"cal-day on\">一<\/div><div class=\"cal-day on\">二<\/div><div class=\"cal-day on\">三<\/div>\n    <div class=\"cal-day on\">四<\/div><div class=\"cal-day on\">五<\/div><div class=\"cal-day on\">六<\/div><div class=\"cal-day on\">日<\/div>\n  <\/div><\/div><\/section>\n<section class=\"card\"><h3 style=\"margin:0 0 10px;font-size:15px\">签到规则<\/h3>\n  <p class=\"muted\" style=\"font-size:13px;line-height:1.9;margin:0\">每天可签到一次，连续天数越多单次积分越高；中断后从第一天重新累计。积分可在奖励中心兑换单字域名等权益，签到记录只保留最近 30 天。<\/p>\n<\/section>\n"}, {"id": "chat", "title": "聊天地", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 聊天地<\/p><div class=\"ws-head\"><div><h1>聊天地<\/h1><p>社区留言与站长回复<\/p><\/div><div class=\"ws-actions\"><\/div><\/div>\n<div class=\"split\">\n  <div class=\"stack\">\n    <div class=\"card\"><form data-demo-form><label class=\"field\"><span class=\"field-label\">说点什么<\/span>\n      <textarea class=\"input\" placeholder=\"分享你的域名用法或提问\"><\/textarea><\/label>\n      <button class=\"btn btn-sm btn-primary\" type=\"submit\">发布<\/button><p class=\"form-note\"><\/p><\/form><\/div>\n    <div class=\"bubble\"><div class=\"bubble-head\"><div class=\"bubble-av\">站<\/div><b>站长<\/b><time>12-16 21:02<\/time><\/div>\n      <p>晚间在线，工单和审核一般 24 小时内处理。DNS 记录是即时生效的。<\/p><\/div>\n    <div class=\"bubble\"><div class=\"bubble-head\"><div class=\"bubble-av\">A<\/div><b>AlotofSkymoon<\/b><time>12-16 20:41<\/time><\/div>\n      <p>用 CNAME 接到托管平台很顺，一条记录就够了。<\/p><\/div>\n    <div class=\"bubble\"><div class=\"bubble-head\"><div class=\"bubble-av\">K<\/div><b>Kevin<\/b><time>12-15 18:20<\/time><\/div>\n      <p>终身域名配合 DNSSEC 挺省心，感谢。<\/p><\/div>\n  <\/div>\n  <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">社区约定<\/h3>\n    <p class=\"muted\" style=\"font-size:13px;line-height:1.9;margin:0\">不发广告、不贴密钥、不重复刷屏。技术问题建议开工单，方便跟踪。<\/p>\n    <button class=\"btn btn-sm\" style=\"margin-top:14px\" data-go=\"tickets\">开个工单<\/button><\/div>\n<\/div>\n"}, {"id": "tickets", "title": "工单", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 工单<\/p><div class=\"ws-head\"><div><h1>工单<\/h1><p>提交、回复、关闭与附件<\/p><\/div><div class=\"ws-actions\"><button class=\"btn btn-sm btn-primary\" data-note=\"演示模式：新建工单未接入后端。\">＋ 新建工单<\/button><\/div><\/div>\n<div class=\"split\">\n  <section class=\"card panel\" style=\"padding:0\"><div class=\"panel-head\"><h2>我的工单<\/h2>\n    <select class=\"input\" style=\"width:auto;height:34px\"><option>全部状态<\/option><option>进行中<\/option><option>已关闭<\/option><\/select><\/div>\n    <table><thead><tr><th>编号<\/th><th>主题<\/th><th>状态<\/th><th>更新时间<\/th><\/tr><\/thead><tbody>\n      <tr><td data-label=\"编号\" class=\"mono\">#1042<\/td><td data-label=\"主题\">NS 委派生效咨询<\/td>\n        <td data-label=\"状态\"><span class=\"tag tag-warn\">进行中<\/span><\/td><td data-label=\"更新时间\" class=\"muted\">12-16<\/td><\/tr>\n      <tr><td data-label=\"编号\" class=\"mono\">#1031<\/td><td data-label=\"主题\">验证锁定解除<\/td>\n        <td data-label=\"状态\"><span class=\"tag tag-ok\">已关闭<\/span><\/td><td data-label=\"更新时间\" class=\"muted\">12-10<\/td><\/tr>\n    <\/tbody><\/table><\/section>\n  <div class=\"card\"><h3 style=\"margin:0 0 10px;font-size:15px\">#1042 · 回复<\/h3>\n    <div class=\"bubble\" style=\"margin-bottom:14px\"><div class=\"bubble-head\"><div class=\"bubble-av\">站<\/div><b>站长<\/b><time>12-16 21:10<\/time><\/div>\n      <p>委派已设置，等上级 NS 刷新即可，一般 10 分钟内。<\/p><\/div>\n    <form data-demo-form><label class=\"field\"><span class=\"field-label\">追加回复<\/span>\n      <textarea class=\"input\" placeholder=\"补充信息或上传截图\"><\/textarea><\/label>\n      <button class=\"btn btn-sm btn-primary\" type=\"submit\">发送回复<\/button><p class=\"form-note\"><\/p><\/form><\/div>\n<\/div>\n<p class=\"form-note page-note\" style=\"margin:0\"><\/p>\n"}, {"id": "transfer", "title": "域名转移", "group": "工作区", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 域名转移<\/p><div class=\"ws-head\"><div><h1>域名转移<\/h1><p>把域名转给另一个本站账号<\/p><\/div><div class=\"ws-actions\"><\/div><\/div>\n<div class=\"split\" style=\"max-width:900px\">\n  <div class=\"card\"><form data-demo-form>\n    <label class=\"field\"><span class=\"field-label\">要转移的域名<\/span>\n      <select class=\"input\"><option>noxc.loc.cc<\/option><option>jf1.vvpp.cc<\/option><\/select><\/label>\n    <label class=\"field\"><span class=\"field-label\">接收方邮箱<\/span><input class=\"input\" type=\"email\" placeholder=\"friend@example.com\"><\/label>\n    <label class=\"field\"><span class=\"field-label\">确认完整域名<\/span><input class=\"input mono\" placeholder=\"noxc.loc.cc\"><\/label>\n    <button class=\"btn btn-primary btn-block\" type=\"submit\">发起转移<\/button><p class=\"form-note\"><\/p><\/form><\/div>\n  <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">转移说明<\/h3>\n    <p class=\"muted\" style=\"font-size:13px;line-height:1.9;margin:0 0 14px\">转移后 DNS 记录、备注与到期时间一并跟随域名；原账号不再管理该域名。接收方需已有本站账号。<\/p>\n    <div class=\"notice\" style=\"margin:0\">操作前请确认接收方邮箱拼写，转移不可撤销。<\/div><\/div>\n<\/div>\n"}, {"id": "profile", "title": "个人资料", "group": "账户", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 账户 / 个人资料<\/p><div class=\"ws-head\"><div><h1>个人资料<\/h1><p>头像、昵称与账号安全<\/p><\/div><div class=\"ws-actions\"><\/div><\/div>\n<div class=\"split\">\n  <div class=\"stack\">\n    <section class=\"card panel\" style=\"padding:0\"><div class=\"panel-head\"><h2>基本资料<\/h2><\/div>\n      <div class=\"panel-body\"><div style=\"display:flex;align-items:center;gap:14px;margin-bottom:20px\">\n        <div class=\"ws-avatar\" style=\"width:52px;height:52px;font-size:20px\">N<\/div>\n        <div><div style=\"font-weight:600\">owner<\/div><div class=\"faint\" style=\"font-size:12px\">UID 2 · 邮箱已验证<\/div><\/div>\n        <button class=\"btn btn-sm\" style=\"margin-left:auto\" data-note=\"演示模式：更换头像未接入后端。\">更换头像<\/button><\/div>\n        <form data-demo-form>\n          <label class=\"field\"><span class=\"field-label\">昵称<\/span><input class=\"input\" value=\"owner\" maxlength=\"24\"><\/label>\n          <label class=\"field\"><span class=\"field-label\">邮箱<\/span><input class=\"input\" type=\"email\" value=\"owner@example.com\"><\/label>\n          <button class=\"btn btn-sm btn-primary\" type=\"submit\">保存资料<\/button><p class=\"form-note\"><\/p><\/form><\/div><\/section>\n    <section class=\"card panel\" style=\"padding:0\"><div class=\"panel-head\"><h2>账号安全<\/h2><\/div>\n      <div class=\"panel-body\">\n        <div class=\"row-item\"><div><div class=\"row-title\">修改密码<\/div><div class=\"row-sub\">需验证原密码<\/div><\/div>\n          <button class=\"btn btn-sm\" data-note=\"演示模式：改密未接入后端。\">修改<\/button><\/div>\n        <div class=\"row-item\"><div><div class=\"row-title\">第三方账号绑定<\/div><div class=\"row-sub\">GitHub / NodeLoc<\/div><\/div>\n          <button class=\"btn btn-sm\" data-note=\"演示模式：绑定未接入后端。\">管理绑定<\/button><\/div>\n      <\/div><div class=\"panel-body\"><p class=\"form-note page-note\" style=\"margin:0\"><\/p><\/div><\/section>\n  <\/div>\n  <div class=\"stack\">\n    <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">账号概览<\/h3>\n      <dl class=\"kv\"><dt>等级<\/dt><dd>常规<\/dd><dt>域名额度<\/dt><dd class=\"mono\">2 / 16<\/dd>\n        <dt>邮箱状态<\/dt><dd><span class=\"tag tag-ok\">已验证<\/span><\/dd><dt>注册时间<\/dt><dd class=\"mono\">2026-11-25<\/dd><\/dl><\/div>\n    <div class=\"card\"><h3 style=\"margin:0 0 8px;font-size:15px\">展示设置<\/h3>\n      <p class=\"muted\" style=\"font-size:13px;line-height:1.8;margin:0 0 14px\">开启后域名会出现在用户案例墙，附一句简介与分类。<\/p>\n      <button class=\"btn btn-sm\" data-go=\"showcase\">查看案例墙<\/button><\/div>\n  <\/div>\n<\/div>\n"}, {"id": "admin", "title": "管理后台", "group": "管理后台", "shell": "workspace", "html": "<p class=\"crumb\">工作区 / 管理后台<\/p><div class=\"ws-head\"><div><h1>平台概览<\/h1><p>站点数据与管理模块入口<\/p><\/div><div class=\"ws-actions\"><button class=\"btn btn-sm\" data-note=\"演示模式：导出未接入后端。\">导出数据<\/button><\/div><\/div>\n<div class=\"kpis\">\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">总用户<\/div><div class=\"kpi-val\">1,280<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">总域名<\/div><div class=\"kpi-val\">1,520<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">总收入<\/div><div class=\"kpi-val\">12,800<\/div><div class=\"kpi-sub\">NL<\/div><\/div>\n  <div class=\"card kpi\"><div class=\"kpi-lbl\">待审核<\/div><div class=\"kpi-val\">3<\/div><\/div>\n<\/div>\n<section class=\"card panel\" style=\"margin-bottom:20px\"><div class=\"panel-head\"><h2>管理模块<\/h2>\n  <span class=\"muted\" style=\"font-size:12px\">经典控制台 11 个功能页保留<\/span><\/div>\n  <div class=\"panel-body tile-grid\">\n    <button class=\"tile\" data-note=\"演示模式：待审核模块。\"><b>待审核域名<\/b><span>3 条待处理<\/span><\/button>\n    <button class=\"tile\" data-note=\"演示模式：全部子域名模块。\"><b>全部子域名<\/b><span>1,520 条<\/span><\/button>\n    <button class=\"tile\" data-note=\"演示模式：用户模块。\"><b>用户管理<\/b><span>编辑弹窗<\/span><\/button>\n    <button class=\"tile\" data-note=\"演示模式：验证锁定模块。\"><b>验证锁定<\/b><span>保留词与抢占<\/span><\/button>\n    <button class=\"tile\" data-note=\"演示模式：同 IP 模块。\"><b>同 IP 查询<\/b><span>关联账号<\/span><\/button>\n    <button class=\"tile\" data-note=\"演示模式：站点设置模块。\"><b>站点设置<\/b><span>失焦自动保存<\/span><\/button>\n    <button class=\"tile\" data-note=\"演示模式：合作方模块。\"><b>合作方接入<\/b><span>镜像同步<\/span><\/button>\n    <button class=\"tile\" data-note=\"演示模式：备份模块。\"><b>数据备份<\/b><span>导入与导出<\/span><\/button>\n    <button class=\"tile\" data-note=\"演示模式：审计日志模块。\"><b>审计日志<\/b><span>全部写操作<\/span><\/button>\n  <\/div><div class=\"panel-body\" style=\"border-top:1px solid var(--border)\"><p class=\"form-note page-note\" style=\"margin:0\"><\/p><\/div><\/section>\n<section class=\"card\"><h3 style=\"margin:0 0 14px;font-size:15px\">域名状态分布<\/h3>\n  <div class=\"grid3\" style=\"gap:12px\">\n    <div class=\"card kpi\"><div class=\"kpi-lbl\">正常<\/div><div class=\"kpi-val\">1,486<\/div><\/div>\n    <div class=\"card kpi\"><div class=\"kpi-lbl\">已暂停<\/div><div class=\"kpi-val\">21<\/div><\/div>\n    <div class=\"card kpi\"><div class=\"kpi-lbl\">待激活<\/div><div class=\"kpi-val\">13<\/div><\/div>\n  <\/div><\/section>\n"}];</script>
+<script>
+/* 演示接线：切画面、外壳、抽屉、标签、表单。零请求、零开关、零皮肤层。 */
+(function(){
+  var PAGES = window.__NOXC_PAGES__;
+  var tplBox = document.getElementById('templates');
+  var select = document.getElementById('demo-select');
+  var content = document.getElementById('view-content');
+  var shell = document.getElementById('shell');
+  var keys = PAGES.map(function(p){ return p.id; });
+  document.getElementById('demo-count').textContent = '共 ' + PAGES.length + ' 个画面';
+
+  /* 模板注入：每个画面一段真 HTML，切页只换内容区 */
+  tplBox.innerHTML = PAGES.map(function(p){
+    return '<template data-view="'+p.id+'">'+p.html+'</template>';
+  }).join('');
+
+  /* 下拉按分组列出全部画面 */
+  var groups = [];
+  PAGES.forEach(function(p){ if(groups.indexOf(p.group) < 0) groups.push(p.group); });
+  groups.forEach(function(g){
+    var og = document.createElement('optgroup'); og.label = g;
+    PAGES.filter(function(p){ return p.group === g; }).forEach(function(p){
+      var o = document.createElement('option'); o.value = p.id; o.textContent = p.title; og.appendChild(o);
+    });
+    select.appendChild(og);
+  });
+
+  function page(id){ return PAGES.filter(function(p){ return p.id === id; })[0]; }
+  function show(id){
+    var p = page(id) || PAGES[0];
+    select.value = p.id;
+    shell.className = 'shell-' + p.shell;
+    content.innerHTML = tplBox.querySelector('[data-view="'+p.id+'"]').innerHTML;
+    document.title = p.title + ' · Noxc 全画面演示';
+    /* 站点外壳顶栏：站点分组链接 + 登录/控制台 */
+    document.getElementById('site-links').innerHTML =
+      '<a href="#" class="on">首页</a><a href="#">文档</a><a href="#">公告</a><a href="#">用户案例</a>';
+    document.getElementById('site-right').innerHTML = p.shell === 'workspace'
+      ? '<button class="btn btn-ghost btn-sm" data-go="home">返回站点</button>'
+      : '<button class="btn btn-ghost btn-sm" data-go="login">登录</button><button class="btn btn-primary btn-sm" data-go="dashboard">控制台</button>';
+    /* 工作区侧栏：按分组，当前画面高亮 */
+    var wg = [];
+    PAGES.filter(function(q){ return q.shell === 'workspace'; }).forEach(function(q){
+      if(wg.indexOf(q.group) < 0) wg.push(q.group);
+    });
+    document.getElementById('ws-groups').innerHTML = wg.map(function(g){
+      return '<div class="ws-group"><p class="ws-group-t">'+g+'</p>' +
+        PAGES.filter(function(q){ return q.shell === 'workspace' && q.group === g; }).map(function(q){
+          return '<a class="ws-link'+(q.id === p.id ? ' on' : '')+'" href="#" data-go="'+q.id+'">'+q.title+'</a>';
+        }).join('') + '</div>';
+    }).join('');
+    document.body.classList.remove('drawer-open');
+    bind();
+    window.scrollTo(0,0);
+  }
+
+  function bind(){
+    /* 站内跳转（含侧栏 / 顶栏 / 页内按钮） */
+    content.querySelectorAll('[data-go]').forEach(function(el){
+      el.addEventListener('click', function(e){ e.preventDefault(); show(el.getAttribute('data-go')); });
+    });
+    [document.getElementById('site-links'), document.getElementById('site-right'),
+     document.getElementById('ws-groups')].forEach(function(box){
+      box.querySelectorAll('[data-go]').forEach(function(el){
+        el.addEventListener('click', function(e){ e.preventDefault(); show(el.getAttribute('data-go')); });
+      });
+    });
+    /* 标签页：同画面内切换面板 */
+    content.querySelectorAll('[data-tab-group]').forEach(function(bar){
+      bar.querySelectorAll('[data-tab]').forEach(function(t){
+        t.addEventListener('click', function(){
+          var g = bar.getAttribute('data-tab-group');
+          bar.querySelectorAll('[data-tab]').forEach(function(x){ x.classList.remove('on'); });
+          t.classList.add('on');
+          content.querySelectorAll('[data-panel="'+g+'"]').forEach(function(pn){
+            pn.hidden = pn.getAttribute('data-panel-tab') !== t.getAttribute('data-tab');
+          });
+        });
+      });
+    });
+    /* 通用表单：给中文反馈，不发请求 */
+    content.querySelectorAll('form[data-demo-form]').forEach(function(f){
+      f.addEventListener('submit', function(e){
+        e.preventDefault();
+        var n = f.querySelector('.form-note');
+        if(n) n.textContent = '演示模式：已填写，未发送任何请求。';
+      });
+    });
+    /* 通用按钮：带 data-note 的给中文反馈 */
+    content.querySelectorAll('[data-note]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var box = content.querySelector('.page-note');
+        if(box) box.textContent = b.getAttribute('data-note');
+      });
+    });
+    /* 管理按钮展开详情 */
+    content.querySelectorAll('[data-expand]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var d = content.querySelector('#detail');
+        if(d){ d.hidden = false; var t = d.querySelector('#detail-title'); if(t) t.textContent = b.getAttribute('data-expand'); }
+      });
+    });
+    /* 域名查询 / chip */
+    var q = content.querySelector('#q-name');
+    if(q){
+      content.querySelectorAll('[data-try]').forEach(function(c){
+        c.addEventListener('click', function(){ q.value = c.getAttribute('data-try');
+          var n = content.querySelector('#search-note'); if(n) n.textContent = '已填入 ' + q.value; });
+      });
+      var sf = content.querySelector('#search-form');
+      if(sf) sf.addEventListener('submit', function(e){ e.preventDefault();
+        var n = content.querySelector('#search-note');
+        if(n) n.textContent = q.value.trim() ? '「'+q.value.trim()+'.noxc.uk」可查询（演示不发请求）' : '请先填一个前缀';
+      });
+    }
+  }
+
+  select.addEventListener('change', function(){ show(select.value); });
+  document.getElementById('demo-prev').addEventListener('click', function(){
+    show(keys[(keys.indexOf(select.value) - 1 + keys.length) % keys.length]);
+  });
+  document.getElementById('demo-next').addEventListener('click', function(){
+    show(keys[(keys.indexOf(select.value) + 1) % keys.length]);
+  });
+  document.getElementById('drawer-open').addEventListener('click', function(){ document.body.classList.add('drawer-open'); });
+  document.getElementById('drawer-close').addEventListener('click', function(){ document.body.classList.remove('drawer-open'); });
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('#ws-side a.ws-link');
+    if(a){ e.preventDefault(); show(a.getAttribute('data-go')); }
+  });
+
+  /* 手机预览：390px iframe 真触发媒体查询，并把当前画面带进去 */
+  var phoneBtn = document.getElementById('demo-phone');
+  phoneBtn.addEventListener('click', function(){
+    if(document.getElementById('phone-frame')){
+      document.getElementById('phone-frame').remove();
+      document.getElementById('shell').hidden = false;
+      phoneBtn.classList.remove('on'); phoneBtn.textContent = '手机 390';
+      return;
+    }
+    var html = '<!doctype html>' + document.documentElement.outerHTML;
+    html = html.replace('<html', '<html data-demo-initial="' + select.value + '"', 1);
+    if(!document.getElementById('yunamo-ref').hidden) html = html.replace('<html', '<html data-demo-ref="1"', 1);
+    var box = document.createElement('div');
+    box.id = 'phone-frame';
+    box.style.cssText = 'position:relative;z-index:1;padding:16px 0;background:#05070b';
+    var f = document.createElement('iframe');
+    f.setAttribute('title','390px 手机预览');
+    f.style.cssText = 'display:block;width:390px;max-width:100%;height:844px;margin:0 auto;border:1px solid #263044;border-radius:12px;background:#0b0d12';
+    box.appendChild(f);
+    document.body.insertBefore(box, document.body.firstChild);
+    document.getElementById('shell').hidden = true;
+    f.srcdoc = html;
+    phoneBtn.classList.add('on'); phoneBtn.textContent = '还原宽度';
+  });
+
+  var initial = document.documentElement.dataset.demoInitial || 'home';
+  show(initial);
+})();
+</script>
+<script>
+/* yunamo 对照模式：真源 CSS 按需挂载；产品模式 DOM/CSS 一字不增。 */
+(function(){
+  var btn = document.getElementById('demo-ref');
+  var back = document.getElementById('ref-back');
+  var ref = document.getElementById('yunamo-ref');
+  var shell = document.getElementById('shell');
+  var bar = document.getElementById('demo-bar');
+  var tpl = document.getElementById('yunamo-css-tpl');
+  var styleNode = null;
+  function showRef(on){
+    ref.hidden = !on;
+    shell.hidden = on;
+    bar.hidden = on;
+    btn.classList.toggle('on', on);
+    if(on && !styleNode){
+      styleNode = tpl.content.firstElementChild.cloneNode(true);
+      document.head.appendChild(styleNode);
+    } else if(!on && styleNode){
+      styleNode.remove(); styleNode = null;
+    }
+    window.scrollTo(0,0);
+  }
+  btn.addEventListener('click', function(){ showRef(ref.hidden); });
+  back.addEventListener('click', function(){ showRef(false); });
+  /* 真源 .motion-toggle 的语义：切 orbit-active / motion-running */
+  var stage = document.getElementById('yunamo-stage');
+  var tg = document.getElementById('ref-toggle');
+  tg.addEventListener('click', function(){
+    var running = stage.classList.toggle('orbit-active');
+    stage.classList.toggle('motion-running', running);
+    tg.textContent = running ? '暂停动效' : '恢复动效';
+    tg.classList.toggle('on', !running);
+  });
+  /* 手机 iframe 重载时保留对照模式 */
+  var phoneBtn = document.getElementById('demo-phone');
+  var orig = phoneBtn.onclick;
+  document.addEventListener('click', function(e){
+    if(e.target !== phoneBtn) return;
+    setTimeout(function(){
+      var f = document.querySelector('#phone-frame iframe');
+      if(f && !ref.hidden) f.dataset.takeRef = '1';
+    }, 0);
+  }, true);
+  if(document.documentElement.dataset.demoRef === '1') showRef(true);
+})();
+</script>
+</body>
+</html>
