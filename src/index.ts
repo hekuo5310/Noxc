@@ -55,6 +55,7 @@ import { energyRoutes, energyAdminRoutes } from './routes/energy.js';
 import { userKeyRoutes, openApiRoutes } from './routes/apiKeys.js';
 import { userQuotaRequestRoutes, adminQuotaRequestRoutes } from './routes/quotaRequests.js';
 import { partnerAdminRoutes, partnerServiceRoutes } from './routes/partner.js';
+import { oauthProviderRoutes, oauthDiscoveryRoutes, oauthAdminRoutes, oauthPublicRoutes } from './routes/oauthProvider.js';
 import { partnerV2AdminRoutes } from './routes/partnerV2.js';
 import { partnerVisibleRoots, loadPartnerConfig } from './lib/partnerApi.js';
 
@@ -445,6 +446,12 @@ app.route('/oauth/nodeloc', nodelocRoutes);
 app.route('/api/auth/github', githubRoutes);
 app.route('/oauth/github', githubRoutes);
 app.route('/api/auth', authRoutes);
+/* Z.102 · Noxc OAuth Provider（本站作为授权服务器，不是 NodeLoc / GitHub 客户端）：
+   第三方站点用 Noxc 账号登录，授权码 + PKCE S256；挂在 /api/auth 之后、
+   /api/admin/* 鉴权之后。/.well-known 自动发现单独挂前缀。 */
+app.route('/oauth', oauthProviderRoutes);
+app.route('/.well-known', oauthDiscoveryRoutes);
+app.route('/api/oauth', oauthPublicRoutes);
 /* 第三方域名接入（外部域名）：独立表，不参与公开统计聚合 */
 app.route('/api/external-domains', externalDomainRoutes);
 // 第三方邮箱注册申请：公开，不需要登录（管理员审批接口在 /api/admin 下）
@@ -513,6 +520,8 @@ app.route('/api/energy', energyRoutes);
 app.route('/api/admin', adminQuotaRequestRoutes);
 /* 合作方深度接入后台：配置 / 联调 / 显示开关 / 专用服务账号 */
 app.route('/api/admin', partnerAdminRoutes);
+/* 站点设置里的「Noxc OAuth 应用」：登记 / 轮换 / 停用，受 /api/admin/* 的 requireAdmin 保护 */
+app.route('/api/admin/oauth', oauthAdminRoutes);
 /* 方向 B · 乐子Domain 协议 v2 客户端：管理员联调 / 对账 / 注册 / 改 NS。
    具名导入同 partner.ts，不进 App 契约扫描；key 只从 Worker 环境变量取。 */
 app.route('/api/admin', partnerV2AdminRoutes);

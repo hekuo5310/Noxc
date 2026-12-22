@@ -604,9 +604,13 @@ const agLoginCtrl = read('src/app/legacy/index.ts');
 const agHome = read('src/app/pages/Home.tsx');
 const agDict = read('src/app/lib/dict.en.ts');
 check(/__tdAuthProbe/.test(agShell) && /\/api\/auth\/me/.test(agShell), 'head 首屏脚本探测登录态');
-check(/p!=='\/login'/.test(agShell) && /location\.replace\('\/dashboard'\)/.test(agShell), '仅登录页探测，命中抢先去控制台（表单不闪）');
+/* Z.102：命中仍抢先去控制台；带 ?next= 时回站内授权页，不再无条件 /dashboard */
+check(/p!=='\/login'/.test(agShell) && /location\.replace\(/.test(agShell)
+  && /'\/dashboard'\)/.test(agShell) && /get\('next'\)/.test(agShell),
+  '仅登录页探测，命中抢先去控制台（表单不闪，支持站内 next 回跳）');
 check(/export function authProbe/.test(agRuntime) && /w\.__tdAuthProbe/.test(agRuntime), 'runtime 复用首屏探测，SPA 切页可补发');
-check(/authProbe\(\)/.test(agLoginCtrl) && /location\.replace\('\/dashboard'\)/.test(agLoginCtrl), '登录页 SPA 切页兜底：已登录不再停在登录页');
+check(/authProbe\(\)/.test(agLoginCtrl) && /nextAfterLogin\(\)/.test(agLoginCtrl)
+  && /'\/dashboard'/.test(agLoginCtrl), '登录页 SPA 切页兜底：已登录不再停在登录页（next 回跳）');
 check(/authProbe\(\)/.test(agHome) && /readUserCache\(\)/.test(agHome), '首页读缓存首帧切换，再以共享探测校正');
 check(/authed/.test(agHome) && /mountFeokNav/.test(read('src/app/App.tsx'))
   && /'\/dashboard'/.test(read('src/html/feokNav.ts'))

@@ -6,6 +6,15 @@ import { api, toast, loadBranding, applyBranding, authProbe } from '../lib/runti
 
 import type { LegacyCtx } from '../lib/types';
 
+/** Z.102 · /login?next= 站内回跳（Noxc OAuth 授权中途登录用）。
+    只认以单个 / 开头、不含反斜杠的相对路径，杜绝开放重定向。 */
+function nextAfterLogin(): string {
+  try {
+    const n = new URLSearchParams(location.search).get('next') || '';
+    return /^\/(?!\/)/.test(n) && !n.includes('\\') ? n : '/dashboard';
+  } catch { return '/dashboard'; }
+}
+
 export async function mountLogin(_root: HTMLElement | null): Promise<void> {
 
   /* 已登录不再停在登录页：整页直达 /login 由 head 脚本抢先 replace，
@@ -16,7 +25,7 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
      重试多少次都一样（工单 #5）。留在本页由下方 toast 显示原因。 */
   const oauthErr = new URLSearchParams(location.search).get('oauth');
   authProbe().then((me) => {
-    if (me && me.id && !oauthErr) location.replace('/dashboard');
+    if (me && me.id && !oauthErr) location.replace(nextAfterLogin());
   }).catch(() => {});
 
   // 登录页顶栏不再放壁纸切换器（新版式留白优先）。
@@ -64,7 +73,7 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     try {
       const d = await api.post('/api/auth/login/code', { email, code, remember: true });
       toast('登录成功' + (d?.user?.role === 'admin' ? '，管理员（不限配额）' : ''));
-      setTimeout(() => location.href = '/dashboard', 400);
+      setTimeout(() => location.href = nextAfterLogin(), 400);
     } catch (e: any) { toast(e.message || '验证码登录失败', 'err'); btnCodeLogin.disabled = false; }
   };
   document.getElementById('navReg').onclick = (e) => { e.preventDefault(); switchTo('reg'); };
@@ -80,7 +89,7 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     try {
       const d = await api.post('/api/auth/login', { email, password, remember });
       toast('登录成功' + (d.user.role === 'admin' ? '，管理员（不限配额）' : ''));
-      setTimeout(() => location.href = '/dashboard', 400);
+      setTimeout(() => location.href = nextAfterLogin(), 400);
     } catch (e: any) { toast(e.message, 'err'); btnLoginEl.disabled = false; }
   };
   
@@ -99,7 +108,7 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
       }
       const d = await api.post('/api/auth/register', body);
       toast(d.isFirstAdmin ? '注册成功，已设为管理员（不限配额）' : '注册成功');
-      setTimeout(() => location.href = '/dashboard', 400);
+      setTimeout(() => location.href = nextAfterLogin(), 400);
     } catch (e) { toast(e.message, 'err'); }
   };
   

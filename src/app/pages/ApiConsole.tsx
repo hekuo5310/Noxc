@@ -36,6 +36,12 @@ type Quota = {
   request: { id: number; reason: string; status: string; reviewNote: string; createdAt: number } | null;
   hasPending: boolean; canApply: boolean;
 };
+/* Z.102 · Noxc OAuth Provider：API 控制台里的「用 Noxc 账号登录你的站点」接入面板。
+   只下发端点 / scope，client_secret 由站长在站点设置里登记，绝不在控制台出现。 */
+type OAuthInfo = {
+  provider: string; version: string; scopes: string[];
+  endpoints: Record<string, string>; discovery: string; docs: string; note: string;
+};
 
 const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.3A9 9 0 0 1 9.7 3.3 9 9 0 1 0 20.7 14.3Z"/></svg>';
 const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m11.32 0 1.41 1.41M4.93 4.93l1.41 1.41M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>';
@@ -48,6 +54,7 @@ export default function ApiConsolePage() {
   const [authed, setAuthed] = useState(() => !!(readUserCache() && readUserCache().id));
   const [cfg, setCfg] = useState<Cfg | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
+  const [oauth, setOauth] = useState<OAuthInfo | null>(null);
   const [reason, setReason] = useState('');
   const [quotaBusy, setQuotaBusy] = useState(false);
   const [err, setErr] = useState<string>('');
@@ -145,6 +152,7 @@ export default function ApiConsolePage() {
       void load();
       void loadDomains();
       api.get('/api/delegation/providers').then((p) => setProviders(p.items || [])).catch(() => {});
+      api.get('/api/oauth/provider').then((d) => setOauth(d)).catch(() => setOauth(null));
       authProbe().then((u) => { if (alive) setAuthed(!!(u && u.id)); });
       if (alive) refreshRuntime();
     })();
@@ -607,6 +615,77 @@ export default function ApiConsolePage() {
               唯一区别是不需要滑块验证。审计会写明是哪把 key 代注册的。
             </div>
           </>
+        )}
+
+        {/* Z.102 · Noxc OAuth：让第三方站点用 Noxc 账号登录，
+            端点与 scope 由 /api/oauth/provider 下发，不含任何凭据 */}
+        {oauth && (
+          <div className="ak-ops" style={{ marginTop: 18 }}>
+            <div className="ak-sec-head">
+              <h2 data-en="NOXC OAUTH">Noxc OAuth · 用 Noxc 账号登录你的站点</h2>
+              <span className="ak-hint">authorization code + PKCE S256</span>
+            </div>
+            <div className="ak-hint" style={{ paddingBottom: 10 }}>
+              这是 <b>Noxc 自己</b>的 OAuth 授权服务，不是 NodeLoc / GitHub 登录。
+              应用由站长在「站点设置 → Noxc OAuth 应用」登记并给你 client_id / client_secret；
+              用户在本站确认授权后，你的站点拿授权码换 token，再用 token 读用户资料。
+            </div>
+            <div className="ak-panels">
+              <section className="ak-panel">
+                <div className="ak-panel-h"><span data-en="OAUTH ENDPOINTS">端点清单</span><span className="ak-hint">oauth2</span></div>
+                <div className="ak-panel-b">
+                  {Object.entries(oauth.endpoints).map(([k, v]) => (
+                <div className="ak-ep" key={k}>
+                  <span className="ak-method">{k === 'token' || k === 'revoke' ? 'POST' : 'GET'}</span>
+                  <code>{v}</code>
+                  <span>{({
+                    authorize: '登录态授权 + 确认页', token: '授权码 / refresh 换 token',
+                    userinfo: 'Bearer 读用户资料', revoke: '撤销 token',
+                    discovery: '自动发现元数据',
+                  } as Record<string, string>)[k] || k}</span>
+                </div>
+                  ))}
+                </div>
+              </section>
+              <section className="ak-panel">
+                <div className="ak-panel-h"><span data-en="AUTHORIZE URL">发起授权</span>
+                  <button className="ak-tab ak-copy" onClick={() => void copy(
+                `${base}/oauth/authorize?response_type=code&client_id=<CLIENT_ID>` +
+                `&redirect_uri=<CALLBACK>&scope=${encodeURIComponent('user:read')}` +
+                '&state=<RANDOM>&code_challenge=<PKCE_S256>&code_challenge_method=S256')}>复制</button>
+                </div>
+                <div className="ak-panel-b">
+                  <pre className="ak-term">{[
+                '$ # 1. 跳转到本站授权页（你的服务端生成 verifier / challenge）',
+                `$ GET ${base}/oauth/authorize`,
+                '$     ?response_type=code&client_id=<CLIENT_ID>',
+                '$     &redirect_uri=<CALLBACK>&scope=user:read',
+                '$     &state=<RANDOM>&code_challenge=<PKCE_S256>',
+                '$     &code_challenge_method=S256',
+                '',
+                '$ # 2. 用户确认后回调你的地址，带 code & state',
+                '$ # 3. 服务端用 code + code_verifier 换 token（client_secret_basic 或 body）',
+                `$ POST ${base}/oauth/token`,
+                '$     grant_type=authorization_code&code=<CODE>',
+                '$     &redirect_uri=<CALLBACK>&code_verifier=<VERIFIER>',
+                '',
+                '$ # 4. 用 Bearer 读用户（sub / email / role / quota，domains:read 附域名列表）',
+                `$ GET ${base}/oauth/userinfo`,
+                '$ Authorization: Bearer <ACCESS_TOKEN>',
+                  ].join('\n')}</pre>
+                </div>
+              </section>
+            </div>
+            <div className="ak-hint" style={{ paddingTop: 10 }}>
+              scope：{oauth.scopes.join(' · ')}（全只读）· PKCE S256 强制 · 授权码 5 分钟一次性 ·
+              自动发现 {oauth.discovery} · 完整文档 <a href={oauth.docs}>{oauth.docs}</a>
+            </div>
+            <div className="ak-note" style={{ marginTop: 10 }}>
+              <b data-en="Server-side only.">client_secret 只能放服务端。</b>{' '}
+              回调地址必须和登记值逐字一致；state 用于防 CSRF，请自行校验。
+              本站只给出最小必要的只读资料，不会给出密码、会话或改域名的权限。
+            </div>
+          </div>
         )}
 
         <div className="ak-foot">

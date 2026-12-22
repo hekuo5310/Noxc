@@ -25,6 +25,109 @@ function settingsFeedback(msg: string, type: 'ok' | 'err' = 'ok') {
     用 JSON 字符串而非模板字面量：内容里任何 ${} / 反引号都不会被 Vite 误解析。 */
 const PARTNER_CARD_HTML: string = "            <div class=\"field\" id=\"partnerCard\">\n              <label>合作方深度接入 · nic.fj.kg / zerexa（fj.kg · awa.bz）</label>\n              <div class=\"hint\" style=\"margin-bottom:10px\">\n                <b>契约真源 = 对方 <span class=\"mono\">/openapi.json</span></b>：点「同步 OpenAPI」由 Worker\n                直接读取规范、自动识别公开只读 WHOIS 端点（可查<b>任意</b> fj.kg / awa.bz 域名，\n                不需要所有者邮箱）。注册链路仍按 <span class=\"mono\">Bearer &lt;NOXC_API_TOKEN&gt;</span>\n                调 <span class=\"mono\">/api/noxc/*</span> 13 个端点。令牌只存服务端、只回掩码，\n                <b>绝不下发浏览器</b>。\n                <br><b>默认完全隐藏</b>：凭据没填、联调没通过时 <span class=\"mono\">fj.kg</span> /\n                <span class=\"mono\">awa.bz</span> 不出现在注册页、首页、/check 与开放 API /roots。\n                <b>顺序</b>：① 粘令牌 → ② 点「联调测试」（只读额度预检，不建号不注册）→ ③ 点「显示可注册」。\n                <br><b>要对面先配置</b>：联调要通，前提是 zerexa 站长已在自己 Worker 设置\n                <span class=\"mono\">NOXC_API_TOKEN</span>。对方尚未配置时返回\n                <span class=\"mono\">503 NOXC_NOT_CONFIGURED</span>，联调不通过、显示开关自动收回；\n                等对方配置好，同一串令牌重跑联调即可通过，本站不用改任何设置。\n                <br>改地址 / 令牌 / 端点 / NS 会清空联调结论并自动收回显示。\n              </div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">① 对方接口 Base URL</span><input id=\"pBase\" type=\"text\" autocomplete=\"off\" placeholder=\"https://nic.fj.kg\"></div>\n                <div><span class=\"dim\">② NOXC_API_TOKEN（Bearer，只存服务端）</span><input id=\"pToken\" type=\"password\" autocomplete=\"new-password\" placeholder=\"留空 = 不修改已保存的令牌\"><div class=\"hint\" id=\"pTokenHint\"></div></div>\n                <div><span class=\"dim\">③ 合作根域名（逗号分隔）</span><input id=\"pRoots\" type=\"text\" autocomplete=\"off\" placeholder=\"fj.kg, awa.bz\"></div>\n                <div><span class=\"dim\">④ 协议预设</span><select id=\"pProtocol\"><option value=\"zerexa-noxc-v1\">Zerexa /api/noxc/*（文档契约，推荐）</option><option value=\"generic\">通用 JSON 接口</option></select></div>\n                <div><span class=\"dim\">合作方名称</span><input id=\"pName\" type=\"text\" autocomplete=\"off\" placeholder=\"zerexa / nic.fj.kg\"></div>\n                <div><span class=\"dim\">对方控制台地址（DNS 管理外链）</span><input id=\"pConsole\" type=\"text\" autocomplete=\"off\" placeholder=\"https://nic.fj.kg\"></div>\n              </div>\n              <div class=\"field\" style=\"margin:10px 0;padding:10px;border:1px dashed var(--zx-hair);border-radius:8px\"><label>从 Zerexa 选择开放哪些后缀</label><div class=\"hint\" style=\"margin-bottom:8px\">点「从 Zerexa 加载后缀」拉取对方 <span class=\"mono\">/api/domains</span> 的实际可注册清单（<b>web3 / handshake 单标签后缀如 3fmc、mikufans 会标注类型</b>），勾选后点「应用所选后缀」。<b>对方若把本站自有后缀单方面上架，会标「本站自有 · 不可上架」并禁选，绝不会被写进合作配置</b>。<b>合作域名一律走 NodeLoc 能量收银台，必须 NL 支付</b>：<b>限时统一 <span class=\"mono\">50 NL / 个</span></b>（含 <span class=\"mono\">fj.kg</span> 与全部 web3 / handshake 单标签后缀），到 <b>12/31（北京时间）</b> 为止；<b>2027-01-01 00:00 起自动变 <span class=\"mono\">150 NL / 个</span></b>，服务端按时间切换，无需手动改价。价格框现在只有填 <span class=\"mono\">0</span> 会关闭该后缀，其它数值都会被统一价覆盖；积分 / 免费 / 优惠码都不可绕过。<b>未勾选的后缀不会出现在注册页</b>。</div><div class=\"row\" style=\"gap:8px;flex-wrap:wrap;margin-bottom:8px\"><button class=\"btn sm\" id=\"pRootsFetch\" type=\"button\">从 Zerexa 加载后缀</button><button class=\"btn sm primary\" id=\"pRootsApply\" type=\"button\">应用所选后缀</button></div><div id=\"pRootsList\" class=\"hint\">尚未加载。拉取后可逐个勾选。</div><input type=\"hidden\" id=\"pRootPrices\" value=\"\"></div><div class=\"hint\" style=\"margin:8px 0 4px\"><b>端点路径（高级，一般不用改）</b> · 其余 10 个管理端点按文档内置，可通过后台管理代理调用</div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">额度预检（只读）</span><input id=\"pEpQuota\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/noxc/quota\"></div>\n                <div><span class=\"dim\">注册域名</span><input id=\"pEpRegister\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/noxc/register\"></div>\n                <div><span class=\"dim\">删除域名</span><input id=\"pEpDelete\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/noxc/delete\"></div>\n              </div>\n              <div class=\"hint\" style=\"margin:8px 0 4px\"><b>公开 WHOIS 端点</b> · 由「同步 OpenAPI」自动填入，也可手填；留空则回退代查</div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">端点路径（支持 {domain} 占位）</span><input id=\"pWhoisLookup\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/whois\"></div>\n                <div><span class=\"dim\">查询参数名</span><input id=\"pWhoisParam\" type=\"text\" autocomplete=\"off\" placeholder=\"domain\"></div>\n              </div>\n              <div class=\"hint\" id=\"pWhoisApiHint\" style=\"margin:0 0 8px\"></div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">NS 主机名（2–10 台，逗号分隔）</span><input id=\"pNs\" type=\"text\" autocomplete=\"off\" placeholder=\"ns1.dns.zerexa.net, ns2.dns.zerexa.net\"></div>\n                <div><label style=\"display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-top:20px\"><input id=\"pWhois\" type=\"checkbox\" checked> 开启 WHOIS 隐私</label></div>\n              </div>\n              <div class=\"hint\" style=\"margin:0 0 8px\">\n                注册请求按文档带 <span class=\"mono\">email / subdomain / domain / nameservers / whoisPrivacy</span>。\n                <b>邮箱没在对方注册过会自动建「待激活影子账号」</b>，消耗对方账号额度\n                （普通免费 5 个、新账号 PSL 额度 0、Web3 上限 10）；额度错误会原样透传给用户，\n                不包装成「注册失败」。填 Zerexa 两台 NS 即由对方托管 DNS；用户在 Noxc「DNS 记录」页增删改时，本站 Worker 会带 Bearer 直接调对方 <span class=\"mono\">/api/noxc/dns/records</span>，不再跳对方控制台。\n              </div>\n              <label style=\"display:inline-flex;align-items:center;gap:6px;font-size:12.5px\"><input id=\"pEnabled\" type=\"checkbox\"> 启用合作方接入</label>\n              <label style=\"display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-left:14px\"><input id=\"pDisplay\" type=\"checkbox\"> 显示可注册（需先联调通过）</label>\n              <div class=\"hint\" id=\"pPriceHint\" style=\"margin:0 0 8px\"><b>合作后缀限时统一 50 NL / 个</b> · 12/31（北京时间）后自动 150 NL / 个，服务端按时间切换，无需手动改价</div><div class=\"hint\" id=\"pStatus\" style=\"margin:8px 0\">读取中…</div>\n              <div class=\"row\" style=\"gap:8px;flex-wrap:wrap;margin-bottom:10px\">\n                <button class=\"btn sm primary\" id=\"pSave\" type=\"button\">保存接口配置</button>\n                <button class=\"btn sm\" id=\"pOpenapi\" type=\"button\">同步 OpenAPI</button>\n                <button class=\"btn sm\" id=\"pTest\" type=\"button\">联调测试</button>\n                <button class=\"btn sm\" id=\"pVisible\" type=\"button\">应用显示开关</button>\n                <button class=\"btn sm\" id=\"pSvc\" type=\"button\">创建 / 查看专用服务账号</button>\n              </div>\n              <div id=\"pSvcBox\" class=\"hint\" style=\"padding:8px 10px;border:1px dashed var(--zx-hair);border-radius:8px\"></div>\n              <div class=\"hint\" style=\"margin-top:8px\">\n                注册成功后本站只留一条<b>镜像域名</b>挂到下单账号名下（配额 / 积分 / 审计与网页一致），\n                DNS 记录由对方托管，但<b>增删改都经本站 API 代理写入 /api/noxc/dns/records</b>；<b>域名托管 / NS 委派改走 /api/noxc/update</b>（不再往本站 Cloudflare Zone 写 NS 记录）。打开记录页会拉一次对方权威列表同步镜像，对方故障时保留本地镜像。\n                「单独开接口」是给对方服务器用的 <span class=\"mono\">/api/partner/v1/*</span>，\n                需专用服务账号的 Bearer key，普通用户 key 一律 403。\n              </div>\n            </div>";
 
+/* ── Z.102 · Noxc OAuth 应用（站点设置里的登记卡） ──────────────────
+   本站作为授权服务器，让第三方站点「用 Noxc 账号登录」；与 NodeLoc /
+   GitHub 那套「本站作为客户端」完全分开。client_secret 只在创建 / 轮换
+   这一刻回显一次，列表接口永远不给明文。 */
+const OAUTH_CARD_HTML: string = [
+  '<tr><td colspan="2" style="padding:0"><div class="field" id="oauthCard">',
+  '  <label>Noxc OAuth 应用 · 第三方站点用 Noxc 账号登录</label>',
+  '  <div class="hint" style="margin-bottom:10px">登记应用后，对方用授权码 + PKCE(S256) 调 /oauth/authorize → /oauth/token → /oauth/userinfo。这里是 Noxc 自己的 OAuth，不是 NodeLoc / GitHub 登录。</div>',
+  '  <div class="grid2" style="margin-bottom:10px">',
+  '    <div class="field" style="margin:0"><label>应用名称</label><input id="oxName" placeholder="My Site" maxlength="80"></div>',
+  '    <div class="field" style="margin:0"><label>主页（选填）</label><input id="oxHome" placeholder="https://site.example"></div>',
+  '  </div>',
+  '  <div class="field" style="margin-bottom:10px"><label>回调地址（https，逗号或换行分隔，最多 10 个）</label>',
+  '    <textarea id="oxRedirects" rows="2" style="width:100%;resize:vertical" placeholder="https://site.example/oauth/callback"></textarea>',
+  '    <div class="hint">本地联调可用 http://localhost；回调地址必须逐字匹配，前缀匹配一律拒绝。</div></div>',
+  '  <div class="field" style="margin-bottom:10px"><label>允许的资料范围（只读）</label>',
+  '    <label class="check" style="margin:0 14px 0 0"><input type="checkbox" id="oxScopeUser" checked> user:read · 账号标识/邮箱/角色</label>',
+  '    <label class="check" style="margin:0"><input type="checkbox" id="oxScopeDomains"> domains:read · 名下域名列表</label></div>',
+  '  <div class="row"><button class="btn primary" id="oxCreate" type="button">登记应用</button>',
+  '    <span class="hint" id="oxCount"></span></div>',
+  '  <div class="alert info" id="oxSecret" hidden style="margin-top:10px"></div>',
+  '  <div id="oxList" style="margin-top:12px"></div>',
+  '  <div class="hint" style="margin-top:10px" id="oxEndpoints"></div>',
+  '</div></td></tr>',
+].join('\n');
+
+async function mountOAuthCard(): Promise<void> {
+  const box = document.getElementById('oauthCard');
+  if (!box) return;
+  const $ = (id: string): any => document.getElementById(id);
+  const secretBox: any = $('oxSecret');
+  const listBox: any = $('oxList');
+  const showSecret = (label: string, clientId: string, secret: string) => {
+    secretBox.hidden = false;
+    secretBox.innerHTML = '<b>' + esc(label) + '</b> · client_id：<code class="mono">' + esc(clientId)
+      + '</code><br>client_secret：<code class="mono" style="word-break:break-all;user-select:all">' + esc(secret)
+      + '</code> <button class="btn sm" id="oxCopySecret" type="button">复制</button>'
+      + '<div class="hint">只显示这一次，请现在复制给对方；之后只能「轮换」生成新的。</div>';
+    const cp = $('oxCopySecret');
+    if (cp) cp.onclick = async () => {
+      try { await navigator.clipboard.writeText(secret); settingsFeedback('已复制 client_secret'); }
+      catch { settingsFeedback('复制失败，请手动选中', 'err'); }
+    };
+  };
+  const paint = (d: any) => {
+    const apps: any[] = d.apps || [];
+    if ($('oxCount')) $('oxCount').textContent = '已登记 ' + apps.length + ' 个应用';
+    const eps: any = d.endpoints || {};
+    if ($('oxEndpoints')) $('oxEndpoints').innerHTML = '端点：<span class="mono">GET ' + esc(eps.authorize || '/oauth/authorize')
+      + '</span> · <span class="mono">POST ' + esc(eps.token || '/oauth/token') + '</span> · <span class="mono">GET '
+      + esc(eps.userinfo || '/oauth/userinfo') + '</span> · <span class="mono">POST ' + esc(eps.revoke || '/oauth/revoke')
+      + '</span> · 自动发现 <span class="mono">' + esc(eps.discovery || '/.well-known/oauth-authorization-server')
+      + '</span> · ' + esc(d.pkce || 'PKCE S256 强制');
+    if (!apps.length) { listBox.innerHTML = '<div class="hint">还没有应用，填好上面几项点「登记应用」。</div>'; return; }
+    listBox.innerHTML = '<table class="table"><thead><tr><th>应用</th><th>client_id</th><th>回调</th><th>scope</th><th>状态</th><th></th></tr></thead><tbody>'
+      + apps.map((a: any) => '<tr><td>' + esc(a.name) + (a.homepage ? '<div class="hint">' + esc(a.homepage) + '</div>' : '')
+        + '</td><td><code class="mono">' + esc(a.clientId) + '</code></td>'
+        + '<td class="hint">' + (a.redirectUris || []).map((r: string) => esc(r)).join('<br>') + '</td>'
+        + '<td class="hint">' + (a.scopes || []).map((s: string) => esc(s)).join('<br>') + '</td>'
+        + '<td>' + (a.enabled ? '<span class="badge ok">启用</span>' : '<span class="badge off">停用</span>') + '</td>'
+        + '<td><div class="row"><button class="btn sm" data-ox-rotate="' + esc(String(a.id)) + '" type="button">轮换 secret</button>'
+        + '<button class="btn sm" data-ox-toggle="' + esc(String(a.id)) + '" data-ox-enabled="' + (a.enabled ? '1' : '0')
+        + '" type="button">' + (a.enabled ? '停用' : '启用') + '</button></div></td></tr>').join('')
+      + '</tbody></table>';
+    Array.from(listBox.querySelectorAll('[data-ox-rotate]')).forEach((b: any) => {
+      b.onclick = async () => {
+        const r: any = await api.post('/api/admin/oauth/apps/' + b.getAttribute('data-ox-rotate') + '/rotate', {});
+        const a: any = apps.find((x: any) => String(x.id) === b.getAttribute('data-ox-rotate'));
+        showSecret('已轮换（旧 secret 立即失效）', a?.clientId || '', r.clientSecret || '');
+      };
+    });
+    Array.from(listBox.querySelectorAll('[data-ox-toggle]')).forEach((b: any) => {
+      b.onclick = async () => {
+        const id = b.getAttribute('data-ox-toggle');
+        await api.post('/api/admin/oauth/apps/' + id + '/toggle', { enabled: b.getAttribute('data-ox-enabled') !== '1' });
+        settingsFeedback('应用状态已更新');
+        await load();
+      };
+    });
+  };
+  const load = async () => {
+    try { paint(await api.get('/api/admin/oauth/apps')); }
+    catch (e: any) { if ($('oxEndpoints')) $('oxEndpoints').textContent = '读取失败：' + (e?.message || e); }
+  };
+  const btn = $('oxCreate');
+  if (btn) btn.onclick = async () => {
+    const scopes: string[] = [];
+    if ($('oxScopeUser')?.checked) scopes.push('user:read');
+    if ($('oxScopeDomains')?.checked) scopes.push('domains:read');
+    try {
+      const r: any = await api.post('/api/admin/oauth/apps', {
+        name: $('oxName')?.value || '', homepage: $('oxHome')?.value || '',
+        redirectUris: $('oxRedirects')?.value || '', scopes,
+      });
+      $('oxName').value = ''; $('oxHome').value = ''; $('oxRedirects').value = '';
+      showSecret('应用已登记', r.app?.clientId || '', r.clientSecret || '');
+      settingsFeedback('已登记，请把 client_id / client_secret 交给对方站点');
+      await load();
+    } catch (e: any) { settingsFeedback(e?.message || '登记失败', 'err'); }
+  };
+  await load();
+}
+
 async function mountPartnerCard(): Promise<void> {
   const box = document.getElementById('partnerCard');
   if (!box) return;
@@ -1407,6 +1510,9 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             </div>
           </td>
         </tr>`;
+      /* Z.102 · Noxc OAuth 应用：站点设置里的独立卡片，不进大设置 payload */
+      tb.insertAdjacentHTML('beforeend', OAUTH_CARD_HTML);
+      void mountOAuthCard();
       /* AI 模型探测：填好地址 / Key → 拉 /models → 自动选定一个 → 下拉改选。
          useTyped=true 时把「还没保存」的 Key 临时带上去探测，但不写进数据库。 */
       const aiModelHint = document.getElementById('aiModelHint');

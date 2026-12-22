@@ -50,7 +50,10 @@ export const spaShellHtml = String.raw`<!doctype html>
           /* 带 oauth= 错误码时留在登录页显示原因，别把提示 replace 掉 */
           if(/[?&]oauth=/.test(location.search))return;
           try{sessionStorage.setItem('meoy_user',JSON.stringify(u));}catch(e){}
-          location.replace('/dashboard');
+          /* Z.102：/login?next= 只认站内相对路径，Noxc OAuth 授权中途登录
+             后要回到 /oauth/authorize？…，不能被无条件送去 /dashboard。 */
+          var n=new URLSearchParams(location.search).get('next')||'';
+          location.replace(/^\/(?!\/)/.test(n)&&n.indexOf('\\\\')<0?n:'/dashboard');
         });
       }catch(e){}
     })();

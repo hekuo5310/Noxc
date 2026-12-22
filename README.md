@@ -6099,3 +6099,16 @@ z93 27、z94 29、health-check 1176、api-console 58 与 Vite 构建同步复跑
 - **鉴权**：`partnerServiceRoutes` 中间件按 key 所属 user 匹配登记账号，`c.set('partnerAccount', acc)`；普通 open key 仍回 `403 partnerKeyMismatch`。`partnerOwned` 改用当前账号 userId，合作方之间域名与 DNS 权限互不串。
 - **四项自证**：`/status` 新增 `partnerId` / `points.unlimited` / `nlOnlyExempt` / `nlOnlyRoots` / `nsDelegationAllowed`；`/check` 恒回 `nlOnly:false + nlOnlyExempt:true`（B2B 代注册走 `source:'partner-api'`，本就不受 NL 专售限制）；`POST /nameservers` 对账号名下域名放行整体替换 2–10 台，暂停解析期与上游失败仍保留旧委派。
 - 文档 `docs-src/partner-api.md` 第 8 节逐项答复乐子；专项回归 `scripts/partner-lezi-regression.ts` 真跑 Hono + 内存 D1（32 项：开号 / 两账号隔离 / 普通 key 被拒 / status 四项 / check 豁免 / NS 委派落库 / 越权隔离 / 显式重建）进 CI。
+
+
+#### Z.102 · Noxc OAuth Provider（2026-12-22）
+
+站长口径：「写个 OAuth 系统，在站点设置 / API 控制台里面；Noxc 的 OAuth，不是 nodeloc 自己的那些，旨在为部分站点接入 Noxc 的 Oauth，使用 Noxc 账号登录该站点」。方向要分清：仓库里 `/oauth/nodeloc`、`/oauth/github` 是**本站作为客户端**去别家登录；这一轮是**本站作为授权服务器**，第三方站点用 Noxc 账号登录自己。
+
+- **数据层** `lib/oauthProvider.ts`：运行时建 `oauth_apps` / `oauth_codes` / `oauth_tokens` / `oauth_consents`（不动 schema.sql）。`client_secret` 只存 SHA-256 哈希、明文只在创建 / 轮换时回管理员一次；code 5 分钟一次性且绑定 redirect_uri；access 30 天 / refresh 90 天且一次性轮换；token 只存哈希。
+- **协议面** `routes/oauthProvider.ts`：`GET /oauth/authorize`（登录态 + 确认页）、`POST /oauth/authorize/decision`、`POST /oauth/token`（`client_secret_basic` / `client_secret_post`，授权码 + **PKCE S256 强制** / refresh）、`GET|POST /oauth/userinfo`、`POST /oauth/revoke`、`/.well-known/oauth-authorization-server`。第三方端点按标准 OAuth JSON，不套 `{success:true}`；错误 `{error,error_description}`。
+- **安全边界**：redirect_uri 逐字匹配（防开放重定向，非法时直接 400 不回跳）、state 原样回传、scope 只有 `user:read` / `domains:read` 两个只读项、授权页同站 Origin 校验、停用应用时其 token 一并作废。`sub` 是本站稳定用户 id，文档要求对方用 `(iss,sub)` 绑定账号。
+- **站点设置**：后台 settings 页新增「Noxc OAuth 应用」卡片（`OAUTH_CARD_HTML` / `mountOAuthCard`），登记 / 轮换 secret / 停用启用，端点清单直接展示。
+- **API 控制台**：新增「Noxc OAuth · 用 Noxc 账号登录你的站点」面板，端点清单 + 授权 URL / 换 token / userinfo 四步示例，数据来自公开 `GET /api/oauth/provider`（不含任何凭据）；未登录也能看到接入说明。
+- **登录回跳**：`/login?next=` 支持站内相对路径（head 脚本 + `nextAfterLogin()`），授权中途登录完自动回到 `/oauth/authorize`，不再被无条件送去 `/dashboard`；只允许单个 `/` 开头、不含反斜杠，杜绝开放重定向。健康巡检两条旧断言同步到新口径。
+- 文档 `docs-src/oauth-provider.md` + 英文版；专项回归 `scripts/oauth-provider-regression.ts` 真跑 Hono + 内存 D1（43 项：登记、PKCE、code 一次性、错误分支、token/userinfo/revoke/refresh、轮换与停用、UI 与登录回跳）进 CI。
