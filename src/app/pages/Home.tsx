@@ -3,6 +3,7 @@ import { mountHome } from '../legacy/home';
 import { refreshRuntime, cleanupPage, readUserCache, authProbe } from '../lib/runtime';
 import { currentLang } from '../lib/i18n';
 import { buildFeokFront } from '../../html/feokFrontHtml';
+import { buildNoxcLightHome, mountNoxcLightHome } from '../../html/noxcLightHome';
 
 /**
  * Home · Noxc 落地页（Z.60 · 1:1 照抄 feok.uk 前端源码）
@@ -97,6 +98,11 @@ export default function HomePage() {
     (async () => {
       try { await mountHome(ref.current); } catch (e) { console.error('[home] 页面初始化失败', e); }
       syncSample();
+      /* Z.103 · 新公开首页（Dotlo 形态），接真实 /api/config /stats /showcase /whois。
+         旧 feok 舞台由 noxcLightCss 视觉隐藏，mountHome 与 hidden hooks 一字未动。 */
+      let offHome = () => {};
+      try { offHome = await mountNoxcLightHome(ref.current); } catch (e) { console.error('[home] 新版首页初始化失败', e); }
+      (window as any).__noxcLightHomeOff = offHome;
       if (alive) refreshRuntime();
     })();
     return () => {
@@ -106,6 +112,7 @@ export default function HomePage() {
       tryBtns.forEach((b) => b.removeEventListener('click', onTry));
       rootObserver.disconnect();
       qRootEl?.removeEventListener('change', syncSample);
+      try { (window as any).__noxcLightHomeOff?.(); } catch { /* 卸载失败不影响切页 */ }
     };
   }, []);
 
@@ -119,6 +126,8 @@ export default function HomePage() {
         data-theme="dark"
         dangerouslySetInnerHTML={{ __html: buildFeokFront() }}
       />
+      {/* ══ Z.103 · Noxc 浅色公开首页（app.dotlo.org 形态） ══ */}
+      <div dangerouslySetInnerHTML={{ __html: buildNoxcLightHome() }} />
 
       {/* ══ 本站 legacy 承接点（hidden，零视觉） ══════════════════════
           mountHome / applyBranding / i18n / 回归契约仍需要这些 id 与 data-*；

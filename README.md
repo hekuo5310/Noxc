@@ -6140,3 +6140,17 @@ z93 27、z94 29、health-check 1176、api-console 58 与 Vite 构建同步复跑
 - `oauth-regression.ts` 的 `new URL(相对 location)` 在 Node 24 抛 Invalid URL，且末例用了跨 host 固定回调、与产品 `host_mismatch` 安全设计冲突：用站点 origin 作 base 解析，末例改同 host 并新增一条显式覆盖「跨 host 回调被拒」。
 
 验证：77 个脚本全绿（此前本地长期挂 2 个）、健康巡检 1186、OAuth 专项 59、Z.100 三视口 56、Z.102.1 界面真跑 27、完整构建通过。
+
+
+#### Z.103 · 全站统一浅色工作台 + Dotlo 形态 + Passkey（2026-12-22）
+
+站长提供 `noxc-subdomain-platform-demo.html`，要求「新界面大概想改成这样，像 app.dotlo.org 那样」，确认口径：**全站统一改版**（停用 feok 深色落地页皮肤）、**数据全部接真实 API**、优先要「公开统计与参数 / 简洁查询 + 域名目录 / Passkey 登录入口 / 页脚协议链接」。
+
+- **皮肤** `html/noxcLightCss.ts`：最后加载的生效层，色板 / 245px 固定侧栏 / 4 列统计 / 15px 圆角卡片 / 950 与 680 两档断点逐字取自 demo。旧 feok 真源 CSS / HTML 一字不改，仅在本层视觉隐藏；删掉 `id=noxc-light-skin` 即完整回滚（沿用项目「追加层 + 回滚锚点」惯例，健康巡检 1192 条零改断言）。
+- **导航** `html/noxcLightNav.ts`：左侧 3 组、13 个入口全部映射站内真实路由（含旧侧栏的 /whois、/tickets、/admin、/docs，避免改版丢功能），顶栏面包屑 / 语言 / 登录态 / 登出；侧栏配额条接 `/api/config` 的 `defaultQuota`，不写死 demo 的 8/20。
+- **首页** `html/noxcLightHome.ts`：「你的域名 自由解析」+ 查找域名 + 4 张统计卡 + 参数卡 + 域名目录 + 协议页脚。真实数据源：`/api/config`（后缀 / 有效期 / 记录类型 / 每账号配额 / 公告 / publicStats）、`/api/stats`（各后缀已开通数）、`/api/showcase`（仅主动开启展示的域名）、`/api/whois?name=`（公开查名，与网页 WHOIS 同源）。旧 `buildFeokFront()` / `mountHome()` / hidden hooks 全部保留。
+- **Passkey 真实现**（不是摆按钮）：`lib/passkey.ts`（精简 CBOR 解码、COSE→JWK、ES256 验签、DER→raw、challenge 原子消费、运行时建 `passkey_credentials` / `passkey_challenges`）+ `routes/passkey.ts`（注册 options/verify、登录 options/verify、凭据增删查、status 探针）+ `app/lib/passkeyClient.ts`（`navigator.credentials.create/get`）。登录成功复用 `createSession` / `setSessionCookie`，与密码登录同口径。rpId / origin 由请求 URL 推导、不信任客户端；rpIdHash、UP 标志、计数器回退、challenge 重放、凭据归属全挡。
+- **踩坑修正**：`app.route('/api/auth/passkey', ...)` 必须先于 `/api/auth` 子应用挂载，否则 Hono 会整条吞成 404（与 nodeloc / github 同一条坑）——真跑回归里用两种挂载顺序对照验证。
+- **回归** `scripts/noxc-light-regression.ts`：39 项（16 项静态契约 + Passkey 注册/登录/验签/重放/跨站/计数器/凭据权限 + 挂载顺序真跑对照）进 CI；`前端重写演示/verify_noxc_light.py` 三视口 45 项真跑 Chromium（浅色底、侧栏、统计数值、目录、查名交互、Passkey 入口、零溢出、零 JS 错误）。
+
+验证：78 脚本全绿、健康巡检 1192、Passkey 专项 39、界面真跑 45、Z.100 三视口 56、Z.102.1 界面 27、完整构建通过。

@@ -56,6 +56,7 @@ import { userKeyRoutes, openApiRoutes } from './routes/apiKeys.js';
 import { userQuotaRequestRoutes, adminQuotaRequestRoutes } from './routes/quotaRequests.js';
 import { partnerAdminRoutes, partnerServiceRoutes } from './routes/partner.js';
 import { oauthProviderRoutes, oauthDiscoveryRoutes, oauthAdminRoutes, oauthPublicRoutes } from './routes/oauthProvider.js';
+import { passkeyRoutes } from './routes/passkey.js';
 import { partnerV2AdminRoutes } from './routes/partnerV2.js';
 import { partnerVisibleRoots, loadPartnerConfig } from './lib/partnerApi.js';
 
@@ -453,6 +454,10 @@ app.route('/oauth/nodeloc', nodelocRoutes);
    回调地址在 GitHub OAuth App 里登记为 https://<域名>/oauth/github/callback。 */
 app.route('/api/auth/github', githubRoutes);
 app.route('/oauth/github', githubRoutes);
+/* Z.103 · Passkey（WebAuthn 真实现）：注册绑号需登录，登录两条公开。
+   ★ 必须先于 /api/auth 挂载：Hono 子应用会把它之后的 /api/auth/passkey/*
+   整条吞成 404（与 /api/auth/nodeloc、/api/auth/github 同一条踩坑）。 */
+app.route('/api/auth/passkey', passkeyRoutes);
 app.route('/api/auth', authRoutes);
 /* Z.102 · Noxc OAuth Provider（本站作为授权服务器，不是 NodeLoc / GitHub 客户端）：
    第三方站点用 Noxc 账号登录，授权码 + PKCE S256；挂在 /api/auth 之后、

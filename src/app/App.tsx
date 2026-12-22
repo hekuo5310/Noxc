@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 import { navigate, bumpPageGeneration, readUserCache, authProbe } from './lib/runtime';
 import { buildFeokNav, mountFeokNav } from '../html/feokNav';
+import { buildNoxcLightNav, mountNoxcLightNav } from '../html/noxcLightNav';
 import { startI18n } from './lib/i18n';
 import { prefetchRoute } from './lib/prefetch';
 import { UiProvider } from './ui/UiProvider';
@@ -137,8 +138,12 @@ function FeokShell({ children, workspace }: { children: ReactNode; workspace: bo
     return () => { alive = false; if (timer.id) window.clearTimeout(timer.id); };
   }, []);
   useEffect(() => mountFeokNav(ref.current, user), [user]);
+  /* Z.103：新浅色导航层与 feok 旧层并存（旧层 DOM / 回归契约原样保留） */
+  const nlRef = useRef<HTMLDivElement>(null);
+  useEffect(() => mountNoxcLightNav(nlRef.current, user), [user]);
   return <div className="feok-nav-stage">
     <div className="feok-nav-layer" ref={ref} dangerouslySetInnerHTML={{ __html: buildFeokNav() }} />
+    <div className="noxc-light-nav" ref={nlRef} dangerouslySetInnerHTML={{ __html: buildNoxcLightNav() }} />
     <div className="feok-nav-content" data-workspace={workspace ? '1' : undefined}>{children}</div>
   </div>;
 }

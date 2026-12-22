@@ -30,6 +30,7 @@ import { pfsPortalSkinCss } from '../html/pfsPortalSkinCss';
 import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';
 import { feokSkinCss } from '../html/feokSkinCss';
 import { selfHostFontCss } from '../html/selfHostFontCss';
+import { noxcLightCss } from '../html/noxcLightCss';
 /* Z.93 · 自托管等宽字体 + 纯几何点阵（Mona Sans Mono / pattern-craft 思路）。
    注入而非 import：5 层样式契约与形态层顺序一字不动；删掉这段即可回滚。 */
 try {
@@ -195,6 +196,19 @@ try {
   feokSkin.id = 'noxc-feok-skin';
   feokSkin.textContent = feokSkinCss;
   document.head.appendChild(feokSkin);
+} catch { /* 注入失败时保持既有外观，功能不受影响 */ }
+
+
+/* Z.103 · 全站统一浅色工作台（站长「像 app.dotlo.org 那样」）：最后加载的
+   生效层。旧 feok 真源 CSS / HTML 一字不改，只在本层视觉隐藏；删掉 id
+   =noxc-light-skin 这个 style 即可完整回滚，历史注入点全是锚点。 */
+try {
+  document.documentElement.classList.add('noxc-light');
+  document.documentElement.setAttribute('data-theme', 'light');
+  const lightSkin = document.createElement('style');
+  lightSkin.id = 'noxc-light-skin';
+  lightSkin.textContent = noxcLightCss;
+  document.head.appendChild(lightSkin);
 } catch { /* 注入失败时保持既有外观，功能不受影响 */ }
 
 

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { mountLogin } from '../legacy/index';
 import { refreshRuntime, cleanupPage } from '../lib/runtime';
 import { nodelocStartUrl, githubStartUrl } from '../lib/oauthUrl';
+import { mountPasskeyLogin } from '../lib/passkeyClient';
 
 /**
  * Login —— 登录 / 注册 / 找回密码三合一。
@@ -17,9 +18,14 @@ export default function LoginPage() {
     let alive = true;
     (async () => {
       try { await mountLogin(ref.current); } catch (e) { console.error('[index] 页面初始化失败', e); }
+      /* Z.103 · Passkey 登录入口（真实 WebAuthn，挂在第三方登录区之后） */
+      let offPk = () => {};
+      try { offPk = mountPasskeyLogin(ref.current); } catch (e) { console.error('[login] Passkey 入口初始化失败', e); }
+      (window as any).__noxcPasskeyOff = offPk;
       if (alive) refreshRuntime();
     })();
-    return () => { alive = false; cleanupPage(); };
+    return () => { alive = false; cleanupPage();
+      try { (window as any).__noxcPasskeyOff?.(); } catch { /* 卸载失败不影响切页 */ } };
   }, []);
   return (
     <div className="page-root" ref={ref}>
