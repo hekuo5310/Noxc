@@ -6154,3 +6154,24 @@ z93 27、z94 29、health-check 1176、api-console 58 与 Vite 构建同步复跑
 - **回归** `scripts/noxc-light-regression.ts`：39 项（16 项静态契约 + Passkey 注册/登录/验签/重放/跨站/计数器/凭据权限 + 挂载顺序真跑对照）进 CI；`前端重写演示/verify_noxc_light.py` 三视口 45 项真跑 Chromium（浅色底、侧栏、统计数值、目录、查名交互、Passkey 入口、零溢出、零 JS 错误）。
 
 验证：78 脚本全绿、健康巡检 1192、Passkey 专项 39、界面真跑 45、Z.100 三视口 56、Z.102.1 界面 27、完整构建通过。
+
+
+#### Z.103.1 · 「要改就改全部」：内页内容层彻底浅色化（2026-12-22）
+
+站长实机截图（nic.299282.xyz 的 /dashboard）指出首版改版没改干净：新浅色侧栏 + 顶栏已经生效，但内容区仍是深底浅字的 legacy 卡片（「晚上好」页头、四张 stat 卡、quick 入口、表格、面包屑），形成「浅色框 + 深色内容」的割裂。要求「要改就改全部」。
+
+**根因（两条，都不是漏写几个 class 那么简单）**
+1. 首版 4b/4c 的规则全挂在 `html.noxc-light[data-theme="light"]` 上，而 `runtime.ts` 的主题记忆逻辑对非 dark 值会 `removeAttribute('data-theme')` —— 属性在页面挂载后就没了，**整段规则失效**。改为只依赖 html 上稳定的 `noxc-light` class，并用 `html.noxc-light body` 提高特异性。
+2. 旧层（`desktopWorkspaceCss` / `feokFrontCss` / `design-system.css` / `apiConsoleCss`）大量 `html body .feok-nav-content[data-workspace] .xxx`（0,3,2 + `!important`）与 `html[data-page=...] body` 专属层把深色写死，普通覆盖压不住。补齐同级或更高特异性、且**最后加载**的收口段（4d / 4e / 4f）。
+
+**改动范围**
+- 令牌根源：`--y-*`、`--tech-glass`、`--glass`、`--card`、`--panel`、`--zx-*`、`--lg-glass` 等在 `html.noxc-light body` 上重定义为 demo 浅色，旧层所有 `var()` 取色自动变浅。
+- 组件写死：`.card` / `.welcome` / `.stat-card` / `.quick` / `.tablewrap` / `.pane` / `.alert` / `.td-crumbbar` / `.td-filter-select` / `input` / `select` / `.tab` / `.ak-term` / `.lang-switch` / `.nl-passkey-btn` / `.ed-sec` 等统一白底 + `#e8edf4` 边 + 15px 圆角。
+- 文字换向：深色卡里的 `#e8eefb` 浅字（尤其 `html body .feok-nav-content[data-workspace] .welcome .w-hi`，0,3,2 + `!important`）全部压回 `#182238`；水印圆点 `::after`、图标底 `.sc-ico/.q-ico`、渐变 stat 卡、按钮主蓝、pill 状态色一并换到浅色口径。
+- `api-console` / `energy` 的 `data-page` 专属层与「反色终端」`pre.ak-term` 也改成浅灰底深字，不留孤岛。
+- 修一个顺带发现的真 bug：`mountPasskeyLogin` 的 cleanup 只解绑监听、没移除插入的按钮与提示条，`#nlPasskeyLogin` 会跨页残留在 DOM 里；现在 `btn.remove()` / `hint.remove()`。
+
+**验证**：新增 `前端重写演示/verify_noxc_light_all.py`，逐页**独立**加载 25 条路由、等 JS 就绪后扫描全部可见元素的计算背景色，深色残留必须为 0（demo 主蓝按钮按设计豁免）；并核对 `/dashboard` 的 `.card/.welcome/.stat-card/.quick/.tablewrap/.td-crumbbar/.td-filter-select` 白底、`.w-hi/.sc-num` 深字、Passkey 入口不跨页残留。已登录态 mock 是关键：未登录时 `mountDashboard` 会送去 `/login`，首版验收就因此测不到内页卡片。结果 **116 通过，0 失败**。
+`scripts/noxc-light-regression.ts` 同步加 15 条静态契约断言（39 → 54 项）进 CI，钉住「不依赖 data-theme」「令牌收口」「各类高特异性收口」「cleanup 移除节点」。
+
+最终：78 脚本全绿、健康巡检 1192、Passkey/浅色专项 54、全站零深色残留 116、Z.103 三视口 45、Z.100 56、Z.102.1 27、完整构建通过。

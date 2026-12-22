@@ -275,6 +275,28 @@ async function main() {
     && /CREATE TABLE IF NOT EXISTS passkey_challenges/.test(read('src/lib/passkey.ts')),
     'A16 凭据表运行时建表，不动 schema.sql');
 
+  /* ── A2 组：Z.103.1「要改就改全部」内页全量浅色化 ── */
+  check(!/\[data-theme="light"\]/.test(css),
+    'A17 皮肤层不再依赖 data-theme=light（runtime 主题记忆会 removeAttribute，首版内页漏改的根因）');
+  check(/4c\. 内页内容层彻底浅色化/.test(css) && /--tech-glass:#ffffff/.test(css)
+    && /--glass:#ffffff/.test(css) && /--card:#ffffff/.test(css),
+    'A18 令牌根源收口：旧层 var() 取色全链路变浅');
+  for (const cls of ['.card', '.welcome', '.stat-card', '.quick', '.tablewrap',
+                     '.td-crumbbar', '.ak-term', '.nl-passkey-btn', '.td-filter-select']) {
+    check(new RegExp('html\\.noxc-light body[^{]*' + cls.replace('.', '\\.') + '[^{]*\\{').test(css),
+      `A19 组件白底收口覆盖 ${cls}`);
+  }
+  check(/4d · 顽固层收口/.test(css)
+    && /html\.noxc-light body \.feok-nav-content\[data-workspace\]/.test(css),
+    'A20 面包屑/筛选框等 0,3,2 高特异性层有同级后加载收口');
+  check(/html\.noxc-light\[data-page\] body/.test(css)
+    && /html\.noxc-light\[data-page="api-console"\] body pre\.ak-term/.test(css),
+    'A21 api-console / energy 的 data-page 专属层与反色终端一并收口');
+  check(/html\.noxc-light body \.feok-nav-content\[data-workspace\] \.welcome \.w-hi/.test(css),
+    'A22 页头大标题浅色字被最高特异性压回深字');
+  check(/btn\.remove\(\)/.test(pkClient) && /hint\.remove\(\)/.test(pkClient),
+    'A23 Passkey 入口切页时移除插入节点，不再跨页残留');
+
   /* ── B. Passkey 真跑：注册 ── */
   currentUser = { id: 7, email: 'alice@example.com', role: 'user' };
   const opt = await json(await req('/api/auth/passkey/register/options'));

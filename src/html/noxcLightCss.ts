@@ -190,20 +190,282 @@ html.noxc-light .modal{background:rgba(24,34,56,.42)!important}
    feok 真源的 [data-theme=light] 会把 --y-bg 换成 238 244 255，且历史
    page-store 工作台规则特异性更高，单靠上面的 var(--nl-bg) 压不住 body /
    .page-root。这里用更高特异性 + 写死色值收口，保证三视口一致。 */
-html.noxc-light[data-theme="light"]{
+html.noxc-light body{
   --y-bg:245 247 251;--y-surface:255 255 255;--y-surface-2:240 243 250;
   --y-line:232 237 244;--y-text:24 34 56;--y-muted:132 144 164;
 }
-html.noxc-light[data-theme="light"] body,
-html.noxc-light[data-theme="light"] body.page-home,
-html.noxc-light[data-theme="light"] body.page-home.page-reverie.has-cloud.page-store,
-html.noxc-light[data-theme="light"] body.page-home.page-reverie.has-cloud.page-store .page-root,
-html.noxc-light[data-theme="light"] body.page-home.page-reverie.has-cloud.page-store .st-page,
-html.noxc-light[data-theme="light"] body .page-root,
-html.noxc-light[data-theme="light"] body .main,
-html.noxc-light[data-theme="light"] body .main-in,
-html.noxc-light[data-theme="light"] body .wrap,
+html.noxc-light body,
+html.noxc-light body.page-home,
+html.noxc-light body.page-home.page-reverie.has-cloud.page-store,
+html.noxc-light body.page-home.page-reverie.has-cloud.page-store .page-root,
+html.noxc-light body.page-home.page-reverie.has-cloud.page-store .st-page,
+html.noxc-light body .page-root,
+html.noxc-light body .main,
+html.noxc-light body .main-in,
+html.noxc-light body .wrap,
 html.noxc-light #root{background:#f5f7fb!important}
+
+/* ══ 4c. 内页内容层彻底浅色化（Z.103.1「要改就改全部」） ══
+   Z.103 首版只把外壳（侧栏/顶栏）与首页换成浅色，dashboard 等内页的
+   legacy 卡片仍是深底浅字，实机截图出现「浅色框 + 深色内容」的割裂。
+   这里从**令牌根源** + **组件写死**两层一起收口，不留任何深色残留：
+     · 旧层用 var(--tech-glass)/var(--glass)/hsl(var(--card)) 等取色，
+       在 html.noxc-light[data-theme=light] 上重定义即全链路变浅；
+     · 旧层另有若干高特异性 !important 写死 rgba(14,20,35)/rgb(6,9,18)，
+       再对具体组件类写死白底深字，双保险。
+   深色卡里的浅色文字、水印圆点、图标底、渐变一并换向，否则白底会看不见字。 */
+
+html.noxc-light body,
+html.noxc-light body .feok-nav-stage,
+html.noxc-light body .feok-nav-content,
+html.noxc-light body .feok-stage,
+html.noxc-light body{
+  --bg:#f5f7fb;--surface:#ffffff;--raised:#ffffff;--ink:#182238;
+  --muted:#8490a4;--faint:#a3adbb;--accent:#4268ee;--button:#4268ee;
+  --on-button:#ffffff;--positive:#159a70;--danger:#c0392b;
+  --y-bg:245 247 251;--y-surface:255 255 255;--y-surface-2:240 243 250;
+  --y-line:232 237 244;--y-line-strong:205 219 245;
+  --y-text:24 34 56;--y-muted:132 144 164;--y-faint:163 173 187;
+  --y-mint:66 104 238;--y-mint-hover:49 84 220;--y-mint-text:66 104 238;
+  --y-on-mint:255 255 255;--y-mint-deep:37 71 200;
+  --y-node:66 104 238;--y-info:66 104 238;
+  --card:#ffffff;--panel:#ffffff;--panel-2:#f7f8ff;--panel-hi:#ffffff;
+  --line:#e8edf4;--glass:#ffffff;--lg-glass:#ffffff;--tech-glass:#ffffff;
+  --tech-glass-2:#f7f8ff;--tech-glass-line:#e8edf4;--tech-bg:#f5f7fb;
+  --ink-2:#39465b;--ink-3:#8490a4;--c1:#4268ee;--c2:#182238;
+  --zx-paper:#f5f7fb;--zx-ink:#182238;--zx-blue:#4268ee;--zx-surface:#ffffff;
+  --zx-blue-soft:#edf1ff;--zx-body:#39465b;--zx-muted:#8490a4;
+  --zx-hair:#e8edf4;--zx-hair-2:#e8edf4;--zx-ink-a30:rgba(24,34,56,.06);
+  --zx-blue-a8:rgba(66,104,238,.06);--zx-blue-a16:rgba(66,104,238,.12);
+  color-scheme:light;
+}
+
+/* 组件：白底 + demo 浅边框 + 圆角，压过 desktopWorkspace / M3 / feok 真源 */
+html.noxc-light body .card,
+html.noxc-light body .card.flat,
+html.noxc-light body .welcome,
+html.noxc-light body .stat-card,
+html.noxc-light body .quick,
+html.noxc-light body .tablewrap,
+html.noxc-light body .pane,
+html.noxc-light body .modal-card,
+html.noxc-light body .modal .box,
+html.noxc-light body .alert,
+html.noxc-light body .nk-suf,
+html.noxc-light body .nk-svc-card,
+html.noxc-light body .yn-panel,
+html.noxc-light body .yn-step,
+html.noxc-light body .showcase-card,
+html.noxc-light body .y-panel,
+html.noxc-light body .y-inset,
+html.noxc-light body .td-table-card,
+html.noxc-light body .ak-panel,
+html.noxc-light body .st-card{
+  background:#ffffff!important;background-image:none!important;
+  border:1px solid #e8edf4!important;border-radius:15px!important;
+  box-shadow:0 10px 30px #192a4e0d!important;
+  color:#182238!important;backdrop-filter:none!important;
+}
+/* 卡片内部文字：旧层把字锁成 #e8eefb，白底后必须换向 */
+html.noxc-light body .card :is(h1,h2,h3,h4,b,strong,.sc-num,.sc-lbl,.w-hi,.w-sub,.q-txt,.head-row h3),
+html.noxc-light body .welcome :is(h1,h2,h3,b,strong,.w-hi,.w-sub),
+html.noxc-light body .stat-card :is(h1,h2,h3,b,strong,.sc-num,.sc-lbl),
+html.noxc-light body .quick :is(b,strong,.q-txt),
+html.noxc-light body .alert,
+html.noxc-light body .td-cardhead h2,
+html.noxc-light body .head-row h3{
+  color:#182238!important;
+}
+html.noxc-light body .card :is(.sub,.hint,.dim,.muted,small,.td-cardhint,.td-count,.sc-lbl),
+html.noxc-light body .welcome :is(.sub,.hint,small),
+html.noxc-light body .stat-card :is(small,.sc-lbl),
+html.noxc-light body .alert small{color:#8490a4!important}
+html.noxc-light body .card a,
+html.noxc-light body .quick,
+html.noxc-light body .stat-card{color:#39465b!important}
+html.noxc-light body .card a{color:#4268ee!important}
+/* 「晚上好，xxx」大标题：旧层用 html body .welcome .w-hi 锁了浅色字 */
+html.noxc-light body .welcome .w-hi,
+html.noxc-light body .welcome .w-sub,
+html.noxc-light body .td-pagehead .w-hi,
+html.noxc-light body .td-pagehead .w-sub,
+html.noxc-light body .welcome b,
+html.noxc-light body .welcome .sub{color:#182238!important}
+
+/* 深色卡里的圆形水印、图标底、渐变残留（截图中四颗大圆点即此项） */
+html.noxc-light body .stat-card::after,
+html.noxc-light body .card::before,
+html.noxc-light body .card::after,
+html.noxc-light body .quick::after{background:transparent!important;opacity:0!important}
+html.noxc-light body .sc-ico,
+html.noxc-light body .q-ico,
+html.noxc-light body .symbol,
+html.noxc-light body .featureicon{
+  background:#edf1ff!important;background-image:none!important;color:#4268ee!important;
+  border:1px solid #e8edf4!important;
+}
+html.noxc-light body .sc-ico svg,
+html.noxc-light body .q-ico svg{fill:currentColor!important}
+html.noxc-light body .stat-card.sc-pink,
+html.noxc-light body .stat-card.sc-blue,
+html.noxc-light body .stat-card.sc-indigo,
+html.noxc-light body .stat-card.sc-amber{
+  background:#ffffff!important;background-image:none!important;
+}
+
+/* 面包屑 / 工具栏 / 表格 */
+html.noxc-light body .td-crumbbar{
+  background:#ffffff!important;background-image:none!important;
+  border-bottom:1px solid #e8edf4!important;color:#8490a4!important;
+}
+html.noxc-light body .td-crumb b{color:#39465b!important}
+html.noxc-light body .td-toolbar .td-field,
+html.noxc-light body .td-filter-select,
+html.noxc-light body .tablewrap,
+html.noxc-light body .ak-table,
+html.noxc-light body .ak-quota,
+html.noxc-light body .ak-alert{
+  background:#ffffff!important;border-color:#e8edf4!important;color:#182238!important;
+}
+html.noxc-light body .td-toolbar input,
+html.noxc-light body th,
+html.noxc-light body td{color:#182238!important;background:transparent!important}
+html.noxc-light body table th{background:#fafbfe!important;color:#98a3b3!important}
+html.noxc-light body td code,
+html.noxc-light body .card code{background:#f3f5fa!important;color:#39465b!important}
+
+/* 输入 / 选择 / 按钮 / tab：旧层写死 rgb(6,9,18) 与 rgb(21,30,50) */
+html.noxc-light body input,
+html.noxc-light body select,
+html.noxc-light body textarea,
+html.noxc-light body .input,
+html.noxc-light body .fieldbox input,
+html.noxc-light body .fieldbox select,
+html.noxc-light body .fieldbox textarea,
+html.noxc-light body .ak-input,
+html.noxc-light body .checkout-term,
+html.noxc-light body .docs-pre pre,
+html.noxc-light body .docs-copy,
+html.noxc-light body .ak-term,
+html.noxc-light body .ak-tab,
+html.noxc-light body button.tab,
+html.noxc-light body .tab,
+html.noxc-light body .btn-sm,
+html.noxc-light body .btn-ghost,
+html.noxc-light body .btn-outline,
+html.noxc-light body .np-pay,
+html.noxc-light body .np-theme,
+html.noxc-light body .ak-theme,
+html.noxc-light body .lang-switch,
+html.noxc-light body .ak-bar .lang-switch,
+html.noxc-light body .nl-passkey-btn{
+  background:#ffffff!important;background-image:none!important;
+  border:1px solid #e8edf4!important;color:#182238!important;
+  box-shadow:none!important;
+}
+html.noxc-light body .ak-term,
+html.noxc-light body .checkout-term,
+html.noxc-light body .docs-pre pre{background:#f7f8ff!important}
+html.noxc-light body .ak-tab.on,
+html.noxc-light body button.tab.active,
+html.noxc-light body .tab.active,
+html.noxc-light body .lang-switch button.on,
+html.noxc-light body .btn.primary,
+html.noxc-light body .ws-primary,
+html.noxc-light body .ak-btn.primary,
+html.noxc-light body .np-pay{
+  background:#4268ee!important;border-color:#4268ee!important;color:#ffffff!important;
+}
+html.noxc-light body .ws-ghost{background:#ffffff!important;border-color:#e8edf4!important;color:#536177!important}
+html.noxc-light body .pill,
+html.noxc-light body .nl-pill{background:#eaf8f2!important;color:#159a70!important}
+html.noxc-light body .pill.warn,
+html.noxc-light body .nl-pill.warn{background:#fff5e6!important;color:#c98728!important}
+html.noxc-light body .nl-bar,
+html.noxc-light body .bar{background:#e5e9f5!important}
+html.noxc-light body .nl-bar i,
+html.noxc-light body .bar i{background:#4268ee!important}
+
+/* 顶栏 / 工作区动作条残留的深色底 */
+html.noxc-light body .topbar,
+html.noxc-light body .rv-head,
+html.noxc-light body .st-nav,
+html.noxc-light body .ak-bar,
+html.noxc-light body .ws-page-actions,
+html.noxc-light body .feok-nav-content[data-workspace]{
+  background:#f5f7fb!important;background-image:none!important;
+}
+html.noxc-light body .modal{background:rgba(24,34,56,.42)!important}
+
+/* 4d · 顽固层收口：desktopWorkspaceCss / feok 真源用
+   html body .feok-nav-content[data-workspace] .xxx（0,3,2 + !important），
+   比 4c 的 0,2,1 更高。这里补齐完整前缀，把面包屑、筛选框、背景一并压回。 */
+html.noxc-light body .feok-nav-content[data-workspace] .td-crumbbar,
+html.noxc-light body .feok-nav-content .td-crumbbar{
+  background:#ffffff!important;background-image:none!important;
+  border:0!important;border-bottom:1px solid #e8edf4!important;
+  color:#8490a4!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+html.noxc-light body .feok-nav-content[data-workspace] .td-crumb,
+html.noxc-light body .feok-nav-content .td-crumb{color:#8490a4!important}
+html.noxc-light body .feok-nav-content[data-workspace] .td-toolbar select,
+html.noxc-light body .feok-nav-content .td-filter-select,
+html.noxc-light body .feok-nav-content[data-workspace] .td-toolbar .td-field,
+html.noxc-light body .feok-nav-content[data-workspace] .card,
+html.noxc-light body .feok-nav-content[data-workspace] .stat-card,
+html.noxc-light body .feok-nav-content[data-workspace] .quick,
+html.noxc-light body .feok-nav-content[data-workspace] .tablewrap,
+html.noxc-light body .feok-nav-content .card.ed-sec,
+html.noxc-light body .feok-nav-content .card.ed-toc{
+  background:#ffffff!important;background-image:none!important;
+  border-color:#e8edf4!important;color:#182238!important;backdrop-filter:none!important;
+}
+html.noxc-light body .feok-nav-content[data-workspace] .td-toolbar select,
+html.noxc-light body .feok-nav-content .td-filter-select,
+html.noxc-light body .feok-nav-content[data-workspace] .td-toolbar .td-field{
+  border:1px solid #e8edf4!important;border-radius:9px!important;
+}
+/* 注册页等专属 --tech-bg 底：统一回 demo 色板 */
+html.noxc-light body,
+html.noxc-light body .page-root,
+html.noxc-light body .main,
+html.noxc-light body .main-in,
+html.noxc-light body .wrap,
+html.noxc-light body #root{background-color:#f5f7fb!important}
+
+/* 4e · api-console / energy 的「干净页」专属层用
+   html[data-page=...] body（0,2,2 + !important）压过了 4b/4c，
+   补同级且后加载的规则，把底色与反色终端一并收口。 */
+html.noxc-light[data-page] body,
+html.noxc-light[data-page="api-console"] body,
+html.noxc-light[data-page="energy"] body{
+  background:#f5f7fb!important;background-image:none!important;
+}
+html.noxc-light[data-page="api-console"] body pre.ak-term{
+  background:#f7f8ff!important;color:#182238!important;
+  border:1px solid #e8edf4!important;border-radius:9px!important;
+}
+html.noxc-light[data-page="api-console"] body .ak-term,
+html.noxc-light[data-page] body .ak-term{background:#f7f8ff!important;color:#182238!important}
+
+/* 4f · 页头大标题：desktopWorkspace / feokFront 用
+   html body .feok-nav-content[data-workspace] .welcome .w-hi（0,3,2 + !important）
+   锁了 #e8eefb，补齐同结构前缀才压得住。 */
+html.noxc-light body .feok-nav-content[data-workspace] .welcome .w-hi,
+html.noxc-light body .feok-nav-content .welcome .w-hi,
+html.noxc-light body .feok-nav-content[data-workspace] .welcome .w-sub,
+html.noxc-light body .feok-nav-content .welcome .w-sub,
+html.noxc-light body .feok-nav-content[data-workspace] .welcome b,
+html.noxc-light body .feok-nav-content[data-workspace] .card :is(h1,h2,h3,b,strong),
+html.noxc-light body .feok-nav-content[data-workspace] .stat-card :is(.sc-num,.sc-lbl),
+html.noxc-light body .feok-nav-content[data-workspace] .quick .q-txt{
+  color:#182238!important;
+}
+html.noxc-light body .feok-nav-content[data-workspace] .welcome .w-sub,
+html.noxc-light body .feok-nav-content[data-workspace] .stat-card .sc-lbl,
+html.noxc-light body .feok-nav-content[data-workspace] .card :is(small,.sub,.hint,.dim,.muted){
+  color:#8490a4!important;
+}
 
 /* ══ 5. 响应式（与 demo 同断点） ══ */
 @media(max-width:950px){

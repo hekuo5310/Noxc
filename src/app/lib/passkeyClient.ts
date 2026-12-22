@@ -121,5 +121,11 @@ export function mountPasskeyLogin(root: HTMLElement | null): () => void {
   if (location.hash === '#passkey') {
     try { btn.scrollIntoView({ block: 'center' }); btn.focus({ preventScroll: true }); } catch { /* 忽略 */ }
   }
-  return () => btn.removeEventListener('click', fn);
+  /* 以前只解绑监听、没移除插入的节点：从 /login 切到任意内页后
+     #nlPasskeyLogin 与提示条会残留在 DOM 里，甚至跟着 React 复用节点跨页。 */
+  return () => {
+    btn.removeEventListener('click', fn);
+    btn.remove();
+    hint.remove();
+  };
 }
