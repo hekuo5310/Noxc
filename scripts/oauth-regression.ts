@@ -222,7 +222,9 @@ const CONFIG = { nodeloc_enabled: '1', nodeloc_client_id: 'CID-1', nodeloc_clien
 
 async function start() {
   const res = await call('/api/auth/nodeloc/start');
-  const url = new URL(loc(res));
+  /* /start 失败时回的是相对路径 /login?oauth=…，Node 24 下 new URL(相对路径)
+     直接抛 Invalid URL。用站点 origin 作 base 解析，并把这种情况显式交给用例。 */
+  const url = new URL(loc(res), 'https://nic.test');
   return { res, state: url.searchParams.get('state') || '', cookie: `td_oauth_state=${cookieVal(res, 'td_oauth_state')}`, url };
 }
 
@@ -448,11 +450,18 @@ check(loc(r) === '/dashboard'
   && S.users.find((u) => u.id === 11)?.email === 'taken@nodeloc.com',
   '真实邮箱已被别人占用时跳过回填，不覆盖、不接管');
 
-/* 固定回调地址确实传给 token 端点 */
-reset({ ...CONFIG, nodeloc_redirect_uri: 'https://fixed.test/oauth/nodeloc/callback' });
+/* 固定回调地址确实传给 token 端点（须与当前访问域名同 host） */
+const SAME_HOST_CB = 'https://nic.test/custom/oauth/callback';
+reset({ ...CONFIG, nodeloc_redirect_uri: SAME_HOST_CB });
 st = await start();
 r = await call(`/oauth/nodeloc/callback?code=X&state=${st.state}`, st.cookie);
-check(loc(r) === '/dashboard' && st.url.searchParams.get('redirect_uri') === 'https://fixed.test/oauth/nodeloc/callback', '自定义回调地址在授权与换 token 时一致');
+check(loc(r) === '/dashboard' && st.url.searchParams.get('redirect_uri') === SAME_HOST_CB,
+  '自定义回调地址在授权与换 token 时一致');
+/* 跨 host 固定回调必须被拒：多备用网址 OAuth 的防串域名设计 */
+reset({ ...CONFIG, nodeloc_redirect_uri: 'https://fixed.test/oauth/nodeloc/callback' });
+st = await start();
+check(loc(st.res).includes('oauth=host_mismatch') && st.state === '',
+  '固定回调跨 host 时 /start 回 host_mismatch，不发起授权');
 
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of bad) console.error('  ✗ ' + m);

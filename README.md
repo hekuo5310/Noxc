@@ -6112,3 +6112,31 @@ z93 27、z94 29、health-check 1176、api-console 58 与 Vite 构建同步复跑
 - **API 控制台**：新增「Noxc OAuth · 用 Noxc 账号登录你的站点」面板，端点清单 + 授权 URL / 换 token / userinfo 四步示例，数据来自公开 `GET /api/oauth/provider`（不含任何凭据）；未登录也能看到接入说明。
 - **登录回跳**：`/login?next=` 支持站内相对路径（head 脚本 + `nextAfterLogin()`），授权中途登录完自动回到 `/oauth/authorize`，不再被无条件送去 `/dashboard`；只允许单个 `/` 开头、不含反斜杠，杜绝开放重定向。健康巡检两条旧断言同步到新口径。
 - 文档 `docs-src/oauth-provider.md` + 英文版；专项回归 `scripts/oauth-provider-regression.ts` 真跑 Hono + 内存 D1（43 项：登记、PKCE、code 一次性、错误分支、token/userinfo/revoke/refresh、轮换与停用、UI 与登录回跳）进 CI。
+
+
+#### Z.102.1 · OAuth 全量查错与修复（2026-12-22）
+
+对 Z.102 的授权服务逐层复核后修掉 16 处问题，并把每一处都钉进真跑回归（43 → 59 项）：
+
+**安全 / 协议**
+- 确认页 `homepage` 未校验协议，老库脏数据可生成 `href="javascript:…"`：登记侧校验 http(s)（无 fragment / 账号密码），确认页再做一次二次防护，只把 http(s) 渲染成链接。
+- `rotateOAuthSecret` 会把已停用应用**重新启用**（止血失效），且不作废已发 token（secret 泄露后 30 天内仍能读资料）：改为只换哈希 + 一并作废该应用全部已发 token。
+- `refresh_token` 声称 90 天但代码无过期判定：用 token 对 `created_at` 判定年龄，无需给老库补列。
+- token / userinfo / 确认页 / 授权 302 / revoke 响应缺 `Cache-Control: no-store`（RFC 6749 §5.1）：统一 `noStore()`；`invalid_client` 补 `WWW-Authenticate: Basic`。
+- 授权确认 `POST /oauth/authorize/decision` 原来「缺 Origin 就跳过同站校验」：改为 Origin 必须存在且等于本站 origin。
+- 非法 scope 被 `normalizeScopes` **静默丢弃**（客户端以为申请了权限、实际只拿到子集）：改为明确回 `invalid_scope`；缺 `response_type` 改按标准回 `invalid_request`。
+
+**正确性 / 省流**
+- 写失效中间件把每次 `/oauth/token` 都计入统计快照失效、并清空配置与登录态 isolate 缓存（逼下个请求重读 settings 全表）：OAuth 协议端点只写自己的 token/consent/audit 表，直接跳过；统计失效收紧到真正会建用户的 nodeloc/github 回调。
+- `redirect_uri` 授权侧截到 500 字符而登记侧无上限，长回调永远匹配不上：统一 2000；`state` 放宽到 500。
+- `saveOAuthConsent` 用本次 scopes 覆盖历史同意记录，导致用户被反复弹确认：改合并。
+- `oauthAppPublic.secretHint` 实为 client_id 前缀（误导字段）：改名 `clientHint`。
+- 后台「轮换 / 停用」按钮的 `api.post` 失败会变成 unhandled rejection、用户看不到原因：补错误反馈。
+- 中英文档 `[站点设置](/settings.html)` / `/en/settings.html` 是死链：改指后台 `/admin`；并写明 Origin 要求、长度上限、refresh 90 天、轮换止血口径。
+- `POST /oauth/userinfo` 注册了却不读表单体，等于半个不可用端点：支持标准 `access_token` 表单参数。
+
+**回归脚本自身**
+- `d1-saver-regression.ts` 在无 `.git` 的沙盒里 `git status` 直接崩（CI 有仓库所以一直绿）：降级标注 `no-git-worktree`，CI 仍逐字检查。
+- `oauth-regression.ts` 的 `new URL(相对 location)` 在 Node 24 抛 Invalid URL，且末例用了跨 host 固定回调、与产品 `host_mismatch` 安全设计冲突：用站点 origin 作 base 解析，末例改同 host 并新增一条显式覆盖「跨 host 回调被拒」。
+
+验证：77 个脚本全绿（此前本地长期挂 2 个）、健康巡检 1186、OAuth 专项 59、Z.100 三视口 56、Z.102.1 界面真跑 27、完整构建通过。

@@ -101,7 +101,7 @@ export function parseRedirectUris(raw: unknown): string[] {
   const out: string[] = [];
   for (const p of parts) {
     const s = String(p || '').trim();
-    if (!s) continue;
+    if (!s || s.length > 2000) continue;
     try {
       const u = new URL(s);
       if (u.protocol !== 'https:' && u.protocol !== 'http:') continue;
@@ -145,7 +145,7 @@ export function oauthAppPublic(r: any) {
   return {
     id: Number(r.id),
     clientId: String(r.client_id || ''),
-    secretHint: String(r.client_id || '').slice(0, 12) + '…',
+    clientHint: String(r.client_id || '').slice(0, 12) + '…',
     name: String(r.name || ''),
     homepage: String(r.homepage || ''),
     redirectUris: Array.isArray(redirects) ? redirects : [],
@@ -177,6 +177,13 @@ export async function createOAuthApp(env: any, adminId: number, body: any = {}) 
   const secret = OAUTH_SECRET_PREFIX + randomToken(32);
   const hash = await sha256(secret);
   const homepage = safeReturn(body.homepage, 200).trim();
+  if (homepage) {
+    try {
+      const h = new URL(homepage);
+      if ((h.protocol !== 'https:' && h.protocol !== 'http:') || h.username || h.password || h.hash)
+        return { error: '主页必须是合法的 http(s) 地址（不含 #fragment / 账号密码）' };
+    } catch { return { error: '主页必须是合法的 http(s) 地址' }; }
+  }
   const res: any = await env.DB.prepare(
     `INSERT INTO oauth_apps
      (client_id, client_secret_hash, name, homepage, redirect_uris, scopes, owner_user_id, enabled, created_at)
@@ -188,14 +195,18 @@ export async function createOAuthApp(env: any, adminId: number, body: any = {}) 
   return { app: oauthAppPublic(row), clientSecret: secret };
 }
 
-/** 轮换：旧 secret 立即失效，新明文只回一次。 */
+/** 轮换：旧 secret 立即失效，新明文只回一次。
+    Z.102.1 修两处：不改 enabled / revoked_at（否则轮换会把已停用应用重新打开，
+    止血失效）；并作废该应用全部已发 token（secret 泄露后才能真正止损）。 */
 export async function rotateOAuthSecret(env: any, id: number) {
   await ensureOAuthTables(env);
   const row: any = await env.DB.prepare('SELECT * FROM oauth_apps WHERE id = ?').bind(id).first();
   if (!row) return { error: '应用不存在' };
   const secret = OAUTH_SECRET_PREFIX + randomToken(32);
-  await env.DB.prepare('UPDATE oauth_apps SET client_secret_hash = ?, revoked_at = NULL, enabled = 1 WHERE id = ?')
+  await env.DB.prepare('UPDATE oauth_apps SET client_secret_hash = ? WHERE id = ?')
     .bind(await sha256(secret), id).run();
+  await env.DB.prepare('UPDATE oauth_tokens SET revoked_at = ? WHERE app_id = ? AND revoked_at IS NULL')
+    .bind(now(), id).run().catch(() => {});
   return { clientSecret: secret };
 }
 
@@ -300,6 +311,9 @@ export async function rotateOAuthRefresh(env: any, refreshToken: string) {
   const row: any = await env.DB.prepare('SELECT * FROM oauth_tokens WHERE refresh_hash = ?')
     .bind(hash).first().catch(() => null);
   if (!row || row.revoked_at) return null;
+  /* refresh_token 90 天上限：token 对创建于 issueOAuthTokens 的同一时刻，
+     用 created_at 判定年龄，无需给老库补列。 */
+  if (now() - Number(row.created_at || 0) > OAUTH_REFRESH_TTL_MS) return null;
   const app: any = await env.DB.prepare('SELECT * FROM oauth_apps WHERE id = ?').bind(row.app_id).first().catch(() => null);
   if (!app || Number(app.enabled) !== 1 || app.revoked_at) return null;
   const upd: any = await env.DB.prepare('UPDATE oauth_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL')
@@ -359,8 +373,15 @@ export async function hasOAuthConsent(env: any, appId: number, userId: number, s
 
 export async function saveOAuthConsent(env: any, appId: number, userId: number, scopes: string[]) {
   await ensureOAuthTables(env);
+  /* 合并而非覆盖：先同意 user:read、后同意 domains:read，再只请求 user:read
+     时不能把之前的同意抹掉，否则用户会被反复弹确认页。 */
+  const old: any = await env.DB.prepare('SELECT scopes FROM oauth_consents WHERE app_id = ? AND user_id = ?')
+    .bind(appId, userId).first().catch(() => null);
+  const merged = Array.from(new Set([
+    ...String(old?.scopes || '').split(' ').filter(Boolean), ...scopes,
+  ])).filter((s) => OAUTH_SCOPES.includes(s as any));
   await env.DB.prepare(
     `INSERT INTO oauth_consents (app_id, user_id, scopes, created_at) VALUES (?,?,?,?)
      ON CONFLICT(app_id, user_id) DO UPDATE SET scopes = excluded.scopes, created_at = excluded.created_at`
-  ).bind(appId, userId, scopes.join(' '), now()).run().catch(() => {});
+  ).bind(appId, userId, merged.join(' '), now()).run().catch(() => {});
 }

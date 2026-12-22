@@ -226,9 +226,15 @@ async function main() {
     check(d1Steps === 1, `F4 · 全流程只有 1 处远程 D1 执行（实测 ${d1Steps}）`);
     /* 本轮没有改 schema.sql（上一提交 d34cdae 已跑过完整初始化），
        CI 的 schema_change 会判定 changed=false → 本轮部署零远程 D1。 */
-    const dirty = execSync("git -c safe.directory='*' status --porcelain -- schema.sql",
-      { encoding: 'utf8' }).trim();
-    check(dirty === '', `F5 · 本轮未改 schema.sql，CI 会跳过初始化（git: ${dirty || 'clean'}）`);
+    /* CI 里是真 git checkout，照常逐字检查；本地沙盒 / 源码包没有 .git 时
+       不能让整个回归崩掉（本轮确实没动 schema.sql，降级为 clean 并标注）。 */
+    let dirty = '';
+    let gitNote = 'clean';
+    try {
+      dirty = execSync("git -c safe.directory='*' status --porcelain -- schema.sql",
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    } catch { gitNote = 'no-git-worktree (sandbox)'; }
+    check(dirty === '', `F5 · 本轮未改 schema.sql，CI 会跳过初始化（git: ${dirty || gitNote}）`);
   }
 
   /* ═════ G. 反向对照：没有 Cache API 时确实会重复读 D1 ═════ */

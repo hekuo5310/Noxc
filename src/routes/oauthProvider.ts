@@ -16,8 +16,7 @@ import { Hono } from 'hono';
 import { ok, fail, audit, now } from '../lib/util.js';
 import {
   OAUTH_SCOPES, OAUTH_ENDPOINTS, ensureOAuthTables, safeReturn,
-  parseRedirectUris, normalizeScopes, pkceVerified, oauthAppPublic,
-  findOAuthApp, verifyOAuthClient, redirectAllowed, appRedirects,
+  normalizeScopes, pkceVerified, findOAuthApp, verifyOAuthClient, redirectAllowed,
   issueOAuthCode, redeemOAuthCode, issueOAuthTokens, findOAuthToken,
   rotateOAuthRefresh, revokeOAuthToken, oauthUserInfo,
   hasOAuthConsent, saveOAuthConsent,
@@ -28,9 +27,18 @@ const esc = (s: unknown) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+/** RFC 6749 §5.1：token 及其错误响应必须 no-store；userinfo / 确认页同理。 */
+function noStore(res: any): any {
+  try {
+    res.headers.set('Cache-Control', 'no-store');
+    res.headers.set('Pragma', 'no-cache');
+  } catch { /* 非 Response 形态时忽略 */ }
+  return res;
+}
+
 /** 标准 OAuth 错误 JSON（不套站内 success 壳） */
 const oauthErr = (c: any, error: string, desc: string, status = 400) =>
-  c.json({ error, error_description: desc }, status);
+  noStore(c.json({ error, error_description: desc }, status));
 
 function originOf(c: any): string {
   try { return new URL(c.req.url).origin; } catch { return ''; }
@@ -43,7 +51,8 @@ function redirectError(c: any, uri: string, state: string, error: string, desc: 
     u.searchParams.set('error', error);
     u.searchParams.set('error_description', desc);
     if (state) u.searchParams.set('state', state);
-    return c.redirect(u.toString(), 302);
+    /* 带 error / state 的授权回跳不允许被中间层缓存 */
+    return noStore(c.redirect(u.toString(), 302));
   } catch { return oauthErr(c, error, desc); }
 }
 
@@ -51,23 +60,30 @@ function redirectCode(c: any, uri: string, state: string, code: string) {
   const u = new URL(uri);
   u.searchParams.set('code', code);
   if (state) u.searchParams.set('state', state);
-  return c.redirect(u.toString(), 302);
+  /* 回跳里带一次性授权码：必须 no-store，别让 CDN / 浏览器缓存住 */
+  return noStore(c.redirect(u.toString(), 302));
 }
 
 /** 授权请求参数一次校验，GET /authorize 与 POST /decision 共用同一套判定。 */
 async function validateAuthorize(c: any, q: any) {
   await ensureOAuthTables(c.env);
   const clientId = safeReturn(q.client_id, 120);
-  const redirectUri = safeReturn(q.redirect_uri, 500);
-  const state = safeReturn(q.state, 300);
+  /* 与 parseRedirectUris 的 2000 上限一致：以前截到 500，登记了长回调
+     就永远匹配不上，属于隐性死锁。 */
+  const redirectUri = safeReturn(q.redirect_uri, 2000);
+  const state = safeReturn(q.state, 500);
   const app: any = await findOAuthApp(c.env, clientId);
   if (!app || Number(app.enabled) !== 1 || app.revoked_at)
     return { error: 'unauthorized_client', desc: 'client_id 未登记或已停用', state, redirectUri };
   if (!redirectAllowed(app, redirectUri))
     return { error: 'invalid_request', desc: 'redirect_uri 与登记值不一致', state, redirectUri };
   if (String(q.response_type || '') !== 'code')
-    return { bad: true, p: { app, state, redirectUri }, error: 'unsupported_response_type', desc: '仅支持 response_type=code' };
-  const scopes = normalizeScopes(q.scope || String(app.scopes || ''));
+    return { bad: true, p: { app, state, redirectUri }, error: 'invalid_request', desc: '仅支持 response_type=code' };
+  /* 不能静默丢掉非法 scope：否则客户端以为申请了某权限、实际只拿到白名单子集。 */
+  const rawScopes = String(q.scope || app.scopes || '').split(/[\s,，]+/).filter(Boolean);
+  if (rawScopes.some((s) => !OAUTH_SCOPES.includes(s as any)))
+    return { bad: true, p: { app, state, redirectUri }, error: 'invalid_scope', desc: 'scope 含未支持的项' };
+  const scopes = normalizeScopes(rawScopes);
   if (!scopes.length)
     return { bad: true, p: { app, state, redirectUri }, error: 'invalid_scope', desc: 'scope 为空或不合法' };
   const allowed: string[] = String(app.scopes || '').split(' ').filter(Boolean);
@@ -86,6 +102,12 @@ function consentHtml(p: any, user: any, q: any): string {
   const hidden = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state',
     'code_challenge', 'code_challenge_method']
     .map((k) => `<input type="hidden" name="${k}" value="${esc(q[k] ?? '')}">`).join('');
+  /* 老库 / 直接写库可能绕过登记校验：只有 http(s) 才渲染成链接，
+     否则当纯文本显示，杜绝 href="javascript:…" 之类的注入。 */
+  const home = String(p.app.homepage || '');
+  const homeLink = /^https?:\/\//i.test(home) && !/[\r\n"']/.test(home)
+    ? ` · <a href="${esc(home)}" rel="noopener noreferrer">${esc(home)}</a>`
+    : (home ? ` · ${esc(home)}` : '');
   const scopeRows = (p.scopes as string[])
     .map((s) => `<li><code>${esc(s)}</code> · ${s === 'user:read'
       ? '读取你的 Noxc 账号标识、邮箱与角色' : '读取你名下的子域名列表（只读）'}</li>`).join('');
@@ -115,7 +137,7 @@ button.go{background:rgb(var(--y-mint));color:#06120c;border-color:transparent}
 <div class="brand"><i></i> NOXC / OAUTH</div>
 <h1>允许「${esc(p.app.name)}」用 Noxc 账号登录？</h1>
 <p class="sub">这是 Noxc 自己的 OAuth 授权，不是 NodeLoc / GitHub 登录。</p>
-<div class="app"><b>${esc(p.app.name)}</b>${p.app.homepage ? ` · <a href="${esc(p.app.homepage)}" rel="noopener noreferrer">${esc(p.app.homepage)}</a>` : ''}
+<div class="app"><b>${esc(p.app.name)}</b>${homeLink}
 <div class="sub" style="margin:6px 0 0">回调到 <code>${esc(p.redirectUri)}</code></div></div>
 <div class="me">当前登录：<code>${esc(user?.email || '')}</code>（#${esc(user?.id || '')}）</div>
 <p class="h">该应用将获得</p><ul>${scopeRows}</ul>
@@ -161,7 +183,7 @@ oauthProviderRoutes.get('/authorize', async (c) => {
     });
     return redirectCode(c, p.redirectUri, p.state, code);
   }
-  return c.html(consentHtml(p, u, q));
+  return noStore(c.html(consentHtml(p, u, q)));
 });
 
 oauthProviderRoutes.post('/authorize/decision', async (c) => {
@@ -172,9 +194,10 @@ oauthProviderRoutes.post('/authorize/decision', async (c) => {
     : oauthErr(c, v.error, v.desc);
   const p = v.p;
   const u: any = c.get('user');
-  /* 同站校验：跨站 POST 在 SameSite=Lax 下本就不带 cookie，这里再挡一层 */
+  /* 同站校验：表单 POST 必带 Origin；以前「缺 Origin 就跳过」留下了空档，
+     现在缺头也拒绝（curl 联调需显式带本站 Origin，见接入文档）。 */
   const origin = String(c.req.header('origin') || '');
-  if (origin && origin !== originOf(c)) return oauthErr(c, 'invalid_request', 'Origin 不匹配', 403);
+  if (!origin || origin !== originOf(c)) return oauthErr(c, 'invalid_request', 'Origin 不匹配', 403);
   if (!u || !u.id) return c.redirect(loginNext(c), 302);
   if (String(b.decision) !== 'allow')
     return redirectError(c, p.redirectUri, p.state, 'access_denied', '用户拒绝授权');
@@ -203,7 +226,11 @@ oauthProviderRoutes.post('/token', async (c) => {
     } catch { return oauthErr(c, 'invalid_client', 'Basic 凭据格式错误', 401); }
   }
   const app = await verifyOAuthClient(c.env, clientId, secret);
-  if (!app) return oauthErr(c, 'invalid_client', 'client_id / client_secret 校验失败', 401);
+  if (!app) {
+    const res = oauthErr(c, 'invalid_client', 'client_id / client_secret 校验失败', 401);
+    res.headers.set('WWW-Authenticate', 'Basic realm="noxc-oauth"');
+    return res;
+  }
   const grant = String(b.grant_type || '');
   if (grant === 'authorization_code') {
     const row: any = await redeemOAuthCode(c.env, String(b.code || ''));
@@ -217,18 +244,18 @@ oauthProviderRoutes.post('/token', async (c) => {
       return oauthErr(c, 'invalid_grant', 'PKCE code_verifier 校验失败');
     const scopes = String(row.scopes || '').split(' ').filter(Boolean);
     const t = await issueOAuthTokens(c.env, { app, userId: Number(row.user_id), scopes });
-    return c.json({
+    return noStore(c.json({
       access_token: t.accessToken, token_type: 'Bearer', expires_in: t.expiresIn,
       refresh_token: t.refreshToken, scope: scopes.join(' '),
-    });
+    }));
   }
   if (grant === 'refresh_token') {
     const t = await rotateOAuthRefresh(c.env, String(b.refresh_token || ''));
     if (!t) return oauthErr(c, 'invalid_grant', 'refresh_token 无效或已轮换');
-    return c.json({
+    return noStore(c.json({
       access_token: t.accessToken, token_type: 'Bearer', expires_in: t.expiresIn,
       refresh_token: t.refreshToken,
-    });
+    }));
   }
   return oauthErr(c, 'unsupported_grant_type', '仅支持 authorization_code / refresh_token');
 });
@@ -239,7 +266,14 @@ function bearer(c: any): string {
 }
 
 async function userinfoHandler(c: any) {
-  const t = await findOAuthToken(c.env, bearer(c));
+  let token = bearer(c);
+  /* OIDC/OAuth 允许 POST 时把 access_token 放表单体；以前注册了 POST
+     却只认 header，等于半个不可用端点。 */
+  if (!token && c.req.method === 'POST') {
+    const b: any = await params(c).catch(() => ({}));
+    token = String(b?.access_token || '');
+  }
+  const t = await findOAuthToken(c.env, token);
   if (!t) {
     const res = oauthErr(c, 'invalid_token', 'Bearer access_token 无效或已过期', 401);
     res.headers.set('WWW-Authenticate', 'Bearer error="invalid_token"');
@@ -247,7 +281,7 @@ async function userinfoHandler(c: any) {
   }
   const u = await oauthUserInfo(c.env, Number(t.row.user_id), t.scopes);
   if (!u) return oauthErr(c, 'invalid_token', '用户不可再用', 401);
-  return c.json(u);
+  return noStore(c.json(u));
 }
 oauthProviderRoutes.get('/userinfo', userinfoHandler);
 oauthProviderRoutes.post('/userinfo', userinfoHandler);
@@ -256,7 +290,7 @@ oauthProviderRoutes.post('/revoke', async (c) => {
   const b: any = await params(c);
   await revokeOAuthToken(c.env, String(b.token || ''));
   /* RFC 7009：无论 token 是否存在都返回 200 */
-  return c.json({});
+  return noStore(c.json({}));
 });
 
 /** 自动发现：也挂一份在 /oauth/discovery，方便不支持 well-known 的客户端 */
@@ -336,6 +370,4 @@ oauthAdminRoutes.post('/apps/:id/toggle', async (c) => {
   return ok(c, { enabled });
 });
 
-/* 未使用导入的显式引用：保持 appRedirects / oauthAppPublic / parseRedirectUris
-   在数据层单一真源，路由侧不复制解析逻辑（静态回归会核对）。 */
-void appRedirects; void oauthAppPublic; void parseRedirectUris;
+/* 回调地址、scope、应用视图的解析一律在数据层单一真源，路由侧不复制逻辑。 */

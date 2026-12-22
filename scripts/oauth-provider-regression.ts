@@ -14,7 +14,10 @@ import { sha256 } from '../src/lib/crypto.js';
 import {
   oauthProviderRoutes, oauthDiscoveryRoutes, oauthAdminRoutes, oauthPublicRoutes,
 } from '../src/routes/oauthProvider.js';
-import { pkceChallenge, OAUTH_SCOPES } from '../src/lib/oauthProvider.js';
+import {
+  pkceChallenge, OAUTH_SCOPES, OAUTH_REFRESH_TTL_MS,
+  issueOAuthTokens, rotateOAuthRefresh, saveOAuthConsent, hasOAuthConsent,
+} from '../src/lib/oauthProvider.js';
 
 const root = path.resolve('.');
 const okList: string[] = [];
@@ -71,7 +74,8 @@ class MemDB {
       return [...this.apps].sort((x, y) => y.created_at - x.created_at || y.id - x.id);
     if (/^UPDATE OAUTH_APPS SET CLIENT_SECRET_HASH/.test(s)) {
       const r = this.apps.find((x) => x.id === Number(a[1]));
-      if (r) { r.client_secret_hash = a[0]; r.revoked_at = null; r.enabled = 1; }
+      /* 与真实 SQL 一致：只改 secret 哈希，绝不碰 enabled / revoked_at */
+      if (r) r.client_secret_hash = a[0];
       return done(r ? 1 : 0);
     }
     if (/^UPDATE OAUTH_APPS SET ENABLED/.test(s)) {
@@ -174,7 +178,7 @@ const json = async (r: Response): Promise<any> => await r.json().catch(() => ({}
 const form = (o: Record<string, any>) => {
   const b = new URLSearchParams();
   Object.entries(o).forEach(([k, v]) => b.set(k, String(v)));
-  return { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: b.toString() };
+  return { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: BASE }, body: b.toString() };
 };
 const basic = (id: string, secret: string) =>
   'Basic ' + Buffer.from(id + ':' + secret).toString('base64');
@@ -202,6 +206,19 @@ async function main() {
   });
   check(badApp.status === 400 && (await json(badApp)).success === false,
     'B1 外部 http 回调被拒（只允许 https / localhost）');
+  const xssApp = await req('/api/admin/oauth/apps', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'XSS', homepage: 'javascript:alert(1)',
+      redirectUris: CALLBACK, scopes: ['user:read'] }),
+  });
+  check(xssApp.status === 400 && (await json(xssApp)).success === false,
+    'B1b javascript: 主页被登记校验拒绝');
+  const longApp = await req('/api/admin/oauth/apps', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Long', redirectUris: 'https://site.example/' + 'a'.repeat(2100),
+      scopes: ['user:read'] }),
+  });
+  check(longApp.status === 400, 'B1c 超 2000 字符回调地址被拒（与授权侧上限一致）');
   const created = await req('/api/admin/oauth/apps', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: 'My Site', homepage: 'https://site.example',
@@ -219,6 +236,8 @@ async function main() {
     && !JSON.stringify(list).includes(secret), 'B4 列表不含明文 secret');
   check(list.pkce === 'S256 强制' && list.endpoints.token === '/oauth/token',
     'B5 管理端给出端点与 PKCE 口径');
+  check(list.apps[0].clientHint && !('secretHint' in list.apps[0]),
+    'B6 列表字段不含误导性的 secretHint');
 
   /* ── C. /oauth/authorize 参数与登录态 ── */
   const verifier = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~';
@@ -234,6 +253,13 @@ async function main() {
   const sj: any = await json(spoof);
   check(spoof.status === 400 && sj.error === 'invalid_request'
     && (spoof.headers.get('location') || '') === '', 'C2 未登记 redirect_uri 不回跳，直接 400 JSON');
+  const badScope = await req(authorizeQuery({ ...baseQ, scope: 'user:read admin' }));
+  const bsLoc = badScope.headers.get('location') || '';
+  check(badScope.status === 302 && bsLoc.includes('error=invalid_scope'),
+    'C3b 非法 scope 不再静默降权，明确回 invalid_scope');
+  const noRespType = await req(authorizeQuery({ ...baseQ, response_type: '' }));
+  check((noRespType.headers.get('location') || '').includes('error=invalid_request'),
+    'C3c 缺 response_type 按标准回 invalid_request');
   const noPkce = await req(authorizeQuery({ ...baseQ, code_challenge: '' }));
   check(noPkce.status === 302 && (noPkce.headers.get('location') || '').includes('error=invalid_request')
     && (noPkce.headers.get('location') || '').includes('state=random-state-123'),
@@ -246,8 +272,24 @@ async function main() {
     'C4 确认页展示应用 / 账号 / scope 并说明是 Noxc 自己的 OAuth');
   check(html.includes('name="code_challenge"') && html.includes('name="state"')
     && html.includes('decision'), 'C5 确认表单带齐隐藏参数与同意/拒绝');
+  check((consent.headers.get('cache-control') || '').includes('no-store'),
+    'C6 确认页带 Cache-Control: no-store（不缓存登录态信息）');
+  /* 老库脏数据：homepage 不是 http(s) 时不能渲染成链接 */
+  db.apps[0].homepage = 'javascript:alert(1)';
+  db.consents.length = 0;
+  const dirty = await req(authorizeQuery(baseQ));
+  const dirtyHtml = await dirty.text();
+  check(!dirtyHtml.includes('href="javascript:') && dirtyHtml.includes('javascript:alert(1)'),
+    'C7 脏 homepage 不生成 javascript: 链接（确认页二次防护）');
+  db.apps[0].homepage = 'https://site.example';
 
   /* ── D. 决策：拒绝 / 同意 ── */
+  const noOrigin = await req('/oauth/authorize/decision', {
+    ...form({ ...baseQ, decision: 'allow' }),
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  });
+  check(noOrigin.status === 403 && (await json(noOrigin)).error === 'invalid_request',
+    'D0 缺 Origin 的授权提交被拒（不再有空档）');
   const denied = await req('/oauth/authorize/decision', form({ ...baseQ, decision: 'deny' }));
   check(denied.status === 302 && (denied.headers.get('location') || '').includes('error=access_denied'),
     'D1 拒绝授权回跳 access_denied');
@@ -261,8 +303,9 @@ async function main() {
   const loc = allowed.headers.get('location') || '';
   const code = new URL(loc).searchParams.get('code') || '';
   check(allowed.status === 302 && /^nxcode_[0-9a-f]{64}$/.test(code)
-    && new URL(loc).searchParams.get('state') === 'random-state-123',
-    'D3 同意后回跳带 code + 原 state');
+    && new URL(loc).searchParams.get('state') === 'random-state-123'
+    && (allowed.headers.get('cache-control') || '').includes('no-store'),
+    'D3 同意后回跳带 code + 原 state，且 302 不缓存');
   check(db.consents.length === 1 && db.codes.length === 1,
     'D4 授权记忆与一次性授权码落库');
 
@@ -276,8 +319,9 @@ async function main() {
     ...form({ grant_type: 'authorization_code', code: code2, redirect_uri: CALLBACK, code_verifier: verifier }),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: basic(clientId, 'wrong') },
   });
-  check(badSecret.status === 401 && (await json(badSecret)).error === 'invalid_client',
-    'E1 错误 client_secret 回 401 invalid_client');
+  check(badSecret.status === 401 && (await json(badSecret)).error === 'invalid_client'
+    && (badSecret.headers.get('www-authenticate') || '').includes('Basic'),
+    'E1 错误 client_secret 回 401 invalid_client + WWW-Authenticate');
   const badVerifier = await req('/oauth/token', {
     ...form({ grant_type: 'authorization_code', code: code2, redirect_uri: CALLBACK, code_verifier: 'wrong-verifier' }),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: basic(clientId, secret) },
@@ -308,6 +352,9 @@ async function main() {
     'E5 正确 PKCE 换到标准 OAuth token（无 success 外壳）');
   check((await sha256(tj.access_token)) === db.tokens[db.tokens.length - 1].token_hash,
     'E6 access_token 只存哈希');
+  check((tok.headers.get('cache-control') || '').includes('no-store')
+    && (tok.headers.get('pragma') || '') === 'no-cache',
+    'E7 token 响应带 no-store / Pragma（RFC 6749 §5.1）');
 
   /* ── F. /oauth/userinfo ── */
   const ui = await req('/oauth/userinfo', { headers: { Authorization: 'Bearer ' + tj.access_token } });
@@ -316,9 +363,17 @@ async function main() {
     && uj.iss === 'noxc' && !('success' in uj), 'F1 userinfo 回标准 sub / email / iss');
   check(Array.isArray(uj.domains) && uj.domains[0]?.fqdn === 'demo.noxc.uk',
     'F2 domains:read 只回名下域名，只读');
+  const postUi = await req('/oauth/userinfo', {
+    ...form({ access_token: tj.access_token }),
+  });
+  const puj: any = await json(postUi);
+  check(postUi.status === 200 && puj.sub === '42',
+    'F3b POST userinfo 支持标准表单体 access_token');
   const noTok = await req('/oauth/userinfo');
   check(noTok.status === 401 && (noTok.headers.get('www-authenticate') || '').includes('Bearer'),
     'F3 无 token 回 401 + WWW-Authenticate');
+  check((ui.headers.get('cache-control') || '').includes('no-store'),
+    'F4 userinfo 响应带 no-store');
 
   /* ── G. refresh / revoke / 轮换 / 停用 ── */
   const rf = await req('/oauth/token', {
@@ -337,15 +392,26 @@ async function main() {
   check(oldAccess.status === 401, 'G3 refresh 后旧 access 作废');
 
   const rv = await req('/oauth/revoke', form({ token: rj.access_token }));
-  check(rv.status === 200, 'G4 revoke 恒 200（RFC 7009）');
+  check(rv.status === 200 && (rv.headers.get('cache-control') || '').includes('no-store'),
+    'G4 revoke 恒 200（RFC 7009）且不缓存');
   const afterRv = await req('/oauth/userinfo', { headers: { Authorization: 'Bearer ' + rj.access_token } });
   check(afterRv.status === 401, 'G5 撤销后 userinfo 401');
 
+  /* 轮换前先发一对有效 token，用来验证「轮换后已发 token 一并作废」 */
+  currentUser = { id: 42, role: 'user', email: 'someone@example.com', quota: 5 };
+  const preAuth = await req(authorizeQuery(baseQ));
+  const preCode = new URL(preAuth.headers.get('location') || '').searchParams.get('code') || '';
+  const preTok: any = await json(await req('/oauth/token', {
+    ...form({ grant_type: 'authorization_code', code: preCode, redirect_uri: CALLBACK, code_verifier: verifier }),
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: basic(clientId, secret) },
+  }));
   currentUser = { id: 1, role: 'admin', email: 'admin@noxc.local' };
   const rot = await json(await req('/api/admin/oauth/apps/' + db.apps[0].id + '/rotate', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
   }));
   check(rot.clientSecret && rot.clientSecret !== secret, 'G6 轮换 secret 回新明文一次');
+  const preDead = await req('/oauth/userinfo', { headers: { Authorization: 'Bearer ' + preTok.access_token } });
+  check(preDead.status === 401, 'G6b 轮换后此前已发 token 立即作废（泄露可止血）');
   const oldSecretTok = await req('/oauth/token', {
     ...form({ grant_type: 'refresh_token', refresh_token: rj.refresh_token }),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: basic(clientId, secret) },
@@ -373,6 +439,28 @@ async function main() {
   const stoppedAuth = await req(authorizeQuery(baseQ));
   check((await json(stoppedAuth)).error === 'unauthorized_client',
     'G10 停用后 authorize 回 unauthorized_client');
+  /* 轮换不能把已停用的应用重新启用 */
+  await req('/api/admin/oauth/apps/' + appId + '/rotate', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+  });
+  const still = await json(await req('/api/admin/oauth/apps'));
+  check(still.apps[0].enabled === false, 'G11 轮换 secret 不会重新启用已停用应用');
+
+  /* refresh 90 天上限（直接测数据层，避免路由层其它闸门掩盖）
+     与同意记录 scope 合并一并验证。 */
+  await req('/api/admin/oauth/apps/' + appId + '/toggle', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: true }),
+  });
+  const expPair = await issueOAuthTokens(env, { app: db.apps[0], userId: 42, scopes: ['user:read'] });
+  const expHash = await sha256(expPair.refreshToken);
+  const expRow: any = db.tokens.find((x) => x.refresh_hash === expHash);
+  if (expRow) expRow.created_at = expRow.created_at - OAUTH_REFRESH_TTL_MS - 1000;
+  check(await rotateOAuthRefresh(env, expPair.refreshToken) === null,
+    'G12 refresh_token 超 90 天后不可再轮换');
+  await saveOAuthConsent(env, db.apps[0].id, 77, ['user:read']);
+  await saveOAuthConsent(env, db.apps[0].id, 77, ['domains:read']);
+  check(await hasOAuthConsent(env, db.apps[0].id, 77, ['user:read', 'domains:read']),
+    'G13 授权记忆合并 scope，不被后一次同意覆盖');
 
   /* ── H. 静态守住 UI / 登录回跳 / 文档 ── */
   const adminUi = read('src/app/legacy/admin.ts');
@@ -387,6 +475,9 @@ async function main() {
   check(/app\.route\('\/oauth', oauthProviderRoutes\)/.test(idx)
     && /app\.route\('\/api\/admin\/oauth', oauthAdminRoutes\)/.test(idx),
     'H3 路由挂载到 Worker 主入口');
+  check(/\^\\\/oauth\\\/\(token\|revoke\|authorize\\\/decision\)/.test(idx)
+    && /\^\\\/oauth\\\/\(nodeloc\|github\)\\\//.test(idx),
+    'H3b OAuth 端点不触发无关的配置/登录态缓存失效与统计快照失效（省流）');
   check(/nextAfterLogin/.test(login) && shell.includes("get('next')")
     && shell.includes('location.replace(/^'),
     'H4 登录页与 head 脚本支持站内 next 回跳');

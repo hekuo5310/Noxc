@@ -28,7 +28,7 @@ new one.
 | Client auth | `client_secret_basic`, `client_secret_post` |
 | Scopes | `user:read`, `domains:read` (read-only) |
 | Auth code | one-time, 5 minutes, bound to redirect_uri |
-| Tokens | access 30 days; refresh 90 days, one-time rotation |
+| Tokens | access 30 days; refresh 90 days (expires, then re-authorize), one-time rotation |
 
 Endpoints: `GET /oauth/authorize`, `POST /oauth/authorize/decision`,
 `POST /oauth/token`, `GET|POST /oauth/userinfo`, `POST /oauth/revoke`.
@@ -53,6 +53,8 @@ GET /oauth/authorize
 - Otherwise a consent page shows app name, callback, signed-in account and scopes
 - Deny → `error=access_denied`; invalid params with a valid callback → redirect with `error`
 - Invalid `client_id` / `redirect_uri` → plain **400 JSON**, never an open redirect
+- The consent form `POST /oauth/authorize/decision` requires `Origin` to equal the site origin (same-site forms send it automatically; add it explicitly for curl)
+- `redirect_uri` / `state` are capped at 2000 / 500 chars, matching registration
 
 Callback: `302 <CALLBACK>?code=<CODE>&state=<RANDOM>`. **Verify `state` first.**
 
@@ -104,8 +106,8 @@ Revoke with `POST /oauth/revoke` and `token=…` (always 200 per RFC 7009).
 - **Read-only** scopes: no domain, DNS, or balance writes; no password/session
 - **PKCE S256 required**; **exact** redirect_uri matching; one-time codes and refresh tokens
 - Tokens and client secrets are stored only as SHA-256 hashes
-- Owner can disable an app (its tokens die with it) or rotate its secret
+- Owner can disable an app (its tokens die with it) or rotate its secret (old credentials **and** issued tokens die; rotating does not re-enable a disabled app)
 - Discovery endpoints publish endpoints only, never app credentials
 
 Chinese version: [Noxc OAuth](/oauth-provider.html) · App registration:
-[Site settings](/en/settings.html) · Endpoint list: [API Console](/api-console.html)
+[Site settings (admin)](/admin) · Endpoint list: [API Console](/api-console.html)

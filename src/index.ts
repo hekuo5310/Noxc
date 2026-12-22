@@ -207,6 +207,11 @@ app.use('*', async (c, next) => {
   await next();
   try {
     if (c.req.method === 'GET' || c.res.status >= 400) return;
+    const reqPath = new URL(c.req.url).pathname;
+    /* Z.102.1 省流：OAuth 协议端点只写自己的 token / consent / audit 表，
+       既不改 settings 也不改 sessions。以前每次换 token 都会把配置与登录态
+       isolate 缓存全清，逼下一个请求重读 settings 全表（D1 放大器）。 */
+    if (/^\/oauth\/(token|revoke|authorize\/decision)$/.test(reqPath)) return;
     invalidatePublicConfig();
     /* 统一配置层也要失效：后台改了任何 settings（暂停名单 / 根域名 / 公告 /
        积分规则…），本 isolate 的 30 秒缓存必须立刻作废，否则「保存即生效」会
@@ -215,10 +220,13 @@ app.use('*', async (c, next) => {
     /* 登录态 isolate 缓存同步失效：后台封禁 / 改角色 / 改配额 / 用户自己改资料
        后，下一次请求必须重新读 sessions JOIN users，不能拿 15 秒前的旧 user。 */
     clearSessionCache();
-    const p = new URL(c.req.url).pathname;
+    const p = reqPath;
     if (/^\/api\/(admin\/)?subdomains/.test(p)
       || /^\/api\/auth\/register/.test(p)
-      || /^\/oauth\//.test(p)
+      /* Z.102 的 /oauth/token、/oauth/userinfo 与公开统计无关：原来写 /^\/oauth\//
+         会让每次换 token 都白跑一次统计快照失效。只保留真正会建用户的
+         NodeLoc / GitHub 登录回调。 */
+      || /^\/oauth\/(nodeloc|github)\//.test(p)
       || /^\/api\/admin\/users/.test(p)
       || /^\/api\/admin\/backup\/import\/(users|subdomains)/.test(p)) {
       /* 备份汇入会新增用户 / 域名，公开统计快照必须同步失效，否则首页数字滞后 */

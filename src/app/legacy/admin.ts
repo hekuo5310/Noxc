@@ -91,17 +91,21 @@ async function mountOAuthCard(): Promise<void> {
       + '</tbody></table>';
     Array.from(listBox.querySelectorAll('[data-ox-rotate]')).forEach((b: any) => {
       b.onclick = async () => {
-        const r: any = await api.post('/api/admin/oauth/apps/' + b.getAttribute('data-ox-rotate') + '/rotate', {});
-        const a: any = apps.find((x: any) => String(x.id) === b.getAttribute('data-ox-rotate'));
-        showSecret('已轮换（旧 secret 立即失效）', a?.clientId || '', r.clientSecret || '');
+        try {
+          const r: any = await api.post('/api/admin/oauth/apps/' + b.getAttribute('data-ox-rotate') + '/rotate', {});
+          const a: any = apps.find((x: any) => String(x.id) === b.getAttribute('data-ox-rotate'));
+          showSecret('已轮换（旧 secret 与已发 token 立即失效）', a?.clientId || '', r.clientSecret || '');
+        } catch (e: any) { settingsFeedback(e?.message || '轮换失败', 'err'); }
       };
     });
     Array.from(listBox.querySelectorAll('[data-ox-toggle]')).forEach((b: any) => {
       b.onclick = async () => {
-        const id = b.getAttribute('data-ox-toggle');
-        await api.post('/api/admin/oauth/apps/' + id + '/toggle', { enabled: b.getAttribute('data-ox-enabled') !== '1' });
-        settingsFeedback('应用状态已更新');
-        await load();
+        try {
+          const id = b.getAttribute('data-ox-toggle');
+          await api.post('/api/admin/oauth/apps/' + id + '/toggle', { enabled: b.getAttribute('data-ox-enabled') !== '1' });
+          settingsFeedback('应用状态已更新');
+          await load();
+        } catch (e: any) { settingsFeedback(e?.message || '操作失败', 'err'); }
       };
     });
   };

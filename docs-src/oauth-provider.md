@@ -26,7 +26,7 @@
 | 认证方式 | `client_secret_basic`、`client_secret_post` |
 | scope | `user:read`、`domains:read`（全只读） |
 | 授权码 | 一次性、5 分钟过期、绑定 redirect_uri |
-| access_token | 30 天；refresh_token 90 天且一次性轮换 |
+| access_token | 30 天；refresh_token 90 天且一次性轮换（超期需重新授权） |
 
 端点清单：
 
@@ -40,7 +40,8 @@
 | GET | `/.well-known/oauth-authorization-server` | 自动发现 |
 
 `/token`、`/userinfo`、`/revoke` 按标准 OAuth 返回 JSON，**不套**本站
-`{success:true}` 外壳；错误是 `{error, error_description}`。
+`{success:true}` 外壳；错误是 `{error, error_description}`。token 与 userinfo
+响应带 `Cache-Control: no-store` / `Pragma: no-cache`（RFC 6749 §5.1）。
 
 ## 2. 发起授权
 
@@ -64,6 +65,8 @@ GET /oauth/authorize
 - 拒绝 → 回跳 `error=access_denied`
 - 参数错误但 `redirect_uri` 合法 → 回跳 `error=...`（带原 `state`）；
   `client_id` / `redirect_uri` 非法 → **直接 400 JSON**，绝不回跳到未登记地址
+- 确认页 `POST /oauth/authorize/decision` 要求 `Origin` 等于本站 origin（服务端渲染的同站表单天然带）；curl 联调请显式带上
+- `redirect_uri` 与 `state` 长度上限分别为 2000 / 500 字符；回调地址登记值同样不超过 2000 字符
 
 回跳：`302 <CALLBACK>?code=<CODE>&state=<RANDOM>`
 （若回调自带 query 会保留）。**先验 `state` 再换 token**。
@@ -144,8 +147,8 @@ token 无效 / 过期回 `401 invalid_token` 并带 `WWW-Authenticate: Bearer`�
 - **PKCE S256 强制**：不接受裸授权码流程
 - **精确回调**：登记清单逐字匹配，无通配、无前缀匹配，防开放重定向
 - **一次性**：授权码与 refresh_token 用过即废，token 只存 SHA-256 哈希
-- **可止血**：站长停用应用时，该应用已发 token 一并作废；轮换 secret 后旧凭据立即失效
+- **可止血**：站长停用应用时，该应用已发 token 一并作废；轮换 secret 后旧凭据与已发 token 同时失效（轮换不会把已停用的应用重新启用）
 - **最小披露**：`/api/oauth/provider` 与文档只给端点，不给任何应用凭据
 
 英文版：[Noxc OAuth](/en/oauth-provider.html) · 应用登记见
-[站点设置](/settings.html) · 端点速查见 [API 控制台](/api-console.html)
+[站点设置（后台）](/admin) · 端点速查见 [API 控制台](/api-console.html)
