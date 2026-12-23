@@ -467,6 +467,86 @@ html.noxc-light body .feok-nav-content[data-workspace] .card :is(small,.sub,.hin
   color:#8490a4!important;
 }
 
+/* ══ 4g. /admin 后台门户舞台彻底浅色化（Z.103.2） ══
+   实机截图里点「管理後台」出现一大块深蓝黑门户：buildFeokAdminPortal 的
+   <div class="feok-admin-stage" data-theme="dark"> 自带一整套真源 dark 令牌
+   （.feok-admin-stage{--bg:#080b14;...}），与 html/body 级覆盖完全隔离；
+   且 .gl-admin-search svg 被无尺寸约束撑成 651×651 的蓝色圆环，连带把
+   面板、平台数据区撑到十万像素高。这里从舞台令牌 + 组件 + 尺寸三层收口，
+   不改 Z.68 真源结构与回归契约（stage 的 data-theme 仍保留 dark）。 */
+html.noxc-light body .feok-admin-stage{
+  --bg:#f5f7fb;--surface:#ffffff;--raised:#f7f8ff;--line:#e8edf4;--line-strong:#d7e2f5;
+  --ink:#182238;--muted:#8490a4;--faint:#a3adbb;--accent:#4268ee;--button:#4268ee;
+  --button-hover:#3154dc;--on-button:#ffffff;--positive:#159a70;--danger:#c0392b;
+  --y-bg:245 247 251;--y-surface:255 255 255;--y-surface-2:240 243 250;
+  --y-line:232 237 244;--y-line-strong:205 219 245;--y-text:24 34 56;
+  --y-muted:132 144 164;--y-faint:163 173 187;--y-mint:66 104 238;
+  --y-mint-hover:49 84 220;--y-mint-text:66 104 238;--y-on-mint:255 255 255;
+  --y-mint-deep:37 71 200;--y-node:66 104 238;--y-info:66 104 238;
+  --y-warn:201 135 40;--y-danger:192 57 43;--y-danger-text:192 57 43;
+  --fur-bg:#f5f7fb;--fur-surface:#ffffff;--fur-surface-2:#f2f5fc;
+  --fur-line:#e8edf4;--fur-line-strong:#d7e2f5;--fur-text:#182238;
+  --fur-muted:#8490a4;--fur-faint:#a3adbb;--fur-accent:#4268ee;
+  --m3-on-surface:#182238;--m3-on-surface-variant:#8490a4;--m3-primary:#4268ee;
+  background:#f5f7fb!important;background-image:none!important;
+  color:#182238!important;color-scheme:light!important;
+  min-height:0!important;padding-inline:18px;overflow-x:clip;
+}
+html.noxc-light body .feok-admin-stage *{color-scheme:light}
+/* 门户卡片 / 状态卡 / 面板 / 标签条：真源用 --surface 等取色，令牌已变浅；
+   这里补边、圆角与个别写死深底（.tabs 的 rgb(26,35,51) 是最后一处残留）。 */
+html.noxc-light body .feok-admin-stage .metric-card,
+html.noxc-light body .feok-admin-stage .y-panel,
+html.noxc-light body .feok-admin-stage .domain-filters button,
+html.noxc-light body .feok-admin-stage .gl-admin-panel,
+html.noxc-light body .feok-admin-stage #stats .stat,
+html.noxc-light body .feok-admin-stage .panel,
+html.noxc-light body .feok-admin-stage .card{
+  background:#ffffff!important;background-image:none!important;
+  border:1px solid #e8edf4!important;border-radius:15px!important;
+  box-shadow:0 10px 30px #192a4e0d!important;color:#182238!important;
+}
+html.noxc-light body .feok-admin-stage .tabs,
+html.noxc-light body .feok-admin-stage .gl-admin-panel .tabs,
+html.noxc-light body .feok-admin-stage .domain-filters button[aria-pressed="true"]{
+  background:#ffffff!important;background-image:none!important;
+  border-color:#e8edf4!important;color:#182238!important;
+}
+html.noxc-light body .feok-admin-stage .gl-admin-panel .tabs .tab,
+html.noxc-light body .feok-admin-stage .feok-admin-classic,
+html.noxc-light body .feok-admin-stage .gl-section-title,
+html.noxc-light body .feok-admin-stage .y-label,
+html.noxc-light body .feok-admin-stage .gl-admin-crumb,
+html.noxc-light body .feok-admin-stage .feok-admin-crumb{color:#8490a4!important}
+html.noxc-light body .feok-admin-stage .gl-admin-panel .tabs .tab.active,
+html.noxc-light body .feok-admin-stage h1,
+html.noxc-light body .feok-admin-stage h2,
+html.noxc-light body .feok-admin-stage .metric-card .font-mono,
+html.noxc-light body .feok-admin-stage #stats .stat .v{color:#182238!important}
+/* 搜索图标被无尺寸 SVG 撑成整屏蓝圆环：锁死 16px，连带修掉面板高度崩坏 */
+html.noxc-light body .feok-admin-stage .gl-admin-search svg{
+  width:16px!important;height:16px!important;
+  max-width:16px!important;max-height:16px!important;flex:none!important;
+}
+html.noxc-light body .feok-admin-stage .gl-admin-search input,
+html.noxc-light body .feok-admin-stage input,
+html.noxc-light body .feok-admin-stage select,
+html.noxc-light body .feok-admin-stage textarea{
+  background:#ffffff!important;background-image:none!important;
+  border:1px solid #e8edf4!important;color:#182238!important;
+}
+html.noxc-light body .feok-admin-stage #stats .stat .v{overflow-wrap:anywhere}
+/* 深色舞台时看不见的两处观感：eyebrow 近白字、搜索行被压成 block 竖排 */
+html.noxc-light body .feok-admin-stage .gl-eyebrow{color:#4268ee!important}
+html.noxc-light body .feok-admin-stage .gl-admin-panel-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;flex-wrap:nowrap!important;
+}
+html.noxc-light body .feok-admin-stage .gl-admin-search{
+  flex:1 1 auto!important;max-width:420px!important;min-width:0;
+}
+html.noxc-light body .feok-admin-stage .gl-admin-count{color:#8490a4!important;white-space:nowrap}
+
 /* ══ 5. 响应式（与 demo 同断点） ══ */
 @media(max-width:950px){
   html.noxc-light .feok-nav-content{margin-left:62px!important}

@@ -120,7 +120,7 @@ function isInternal(href: string): boolean {
  * 导航交互与登录态入口由 mountFeokNav 统一接线；内容区保留本站真实功能，
  * 内页自带的旧 topbar / sidebar 由 wiring-nav.css 收掉。
  */
-function FeokShell({ children, workspace }: { children: ReactNode; workspace: boolean }) {
+function FeokShell({ children, workspace, routeKey }: { children: ReactNode; workspace: boolean; routeKey: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [user, setUser] = useState<any>(() => readUserCache());
   useEffect(() => {
@@ -140,7 +140,10 @@ function FeokShell({ children, workspace }: { children: ReactNode; workspace: bo
   useEffect(() => mountFeokNav(ref.current, user), [user]);
   /* Z.103：新浅色导航层与 feok 旧层并存（旧层 DOM / 回归契约原样保留） */
   const nlRef = useRef<HTMLDivElement>(null);
-  useEffect(() => mountNoxcLightNav(nlRef.current, user), [user]);
+  /* Z.103.2：以前只随 user 重接线，SPA 切页后面包屑 / 侧栏高亮永远停在首屏，
+     实机出现「/admin 深色后台 + 操作紀錄 面包屑」的串页。随路由 key 一起重挂，
+     再叠加 mountNoxcLightNav 内部的 popstate / hashchange 兜底。 */
+  useEffect(() => mountNoxcLightNav(nlRef.current, user), [user, routeKey]);
   return <div className="feok-nav-stage">
     <div className="feok-nav-layer" ref={ref} dangerouslySetInnerHTML={{ __html: buildFeokNav() }} />
     <div className="noxc-light-nav" ref={nlRef} dangerouslySetInnerHTML={{ __html: buildNoxcLightNav() }} />
@@ -220,5 +223,5 @@ export default function App() {
   // Z.53：统一 UI 状态层 + 路由级错误边界。两者都不接管 i18n / 主题 / 会话的
   // 既有真源，也不改页面 DOM；key 变化会卸载旧页面（cleanupPage 清事件与定时器），
   // 同时重置错误边界，不会把上一页的异常带到下一页。
-  return <FeokShell workspace={key !== '/'}><UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider></FeokShell>;
+  return <FeokShell workspace={key !== '/'} routeKey={key}><UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider></FeokShell>;
 }

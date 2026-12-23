@@ -6175,3 +6175,19 @@ z93 27、z94 29、health-check 1176、api-console 58 与 Vite 构建同步复跑
 `scripts/noxc-light-regression.ts` 同步加 15 条静态契约断言（39 → 54 项）进 CI，钉住「不依赖 data-theme」「令牌收口」「各类高特异性收口」「cleanup 移除节点」。
 
 最终：78 脚本全绿、健康巡检 1192、Passkey/浅色专项 54、全站零深色残留 116、Z.103 三视口 45、Z.100 56、Z.102.1 27、完整构建通过。
+
+
+#### Z.103.2 · 「改彻底点」：SPA 导航状态 + /admin 门户舞台（2026-12-23）
+
+Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域名後綴」后面包屑还写「操作紀錄」、侧栏两项高亮；再点「管理後台」出现一大块深蓝黑门户、左边文字贴边被裁、底下还有个巨大蓝圆环。结论是**上一轮只修了颜色，没修状态与舞台结构**，且上一轮验收口径本身不够真：逐页独立 goto、mock 角色是 user（/admin 被送去别页）、stats mock 是嵌套对象/数组（把 `[object Object],...` 塞进数卡，撑出五万像素），两处都测不到。
+
+**根因与改动**
+1. 导航状态不随路由：`mountNoxcLightNav` 只在 `[user]` 变化时重挂，SPA 切页（pushState + popstate）后面包屑 / 侧栏 active 永远停在首屏 → `FeokShell` 加 `routeKey` 并把 effect 依赖改成 `[user, routeKey]`；`mountNoxcLightNav` 内部再补 `popstate` / `hashchange` 兜底监听，统一走 `syncNavState()`。
+2. hash 锚点入口没参与高亮：`navKeyOf(pathname, hash)` 支持 `/#suffixes`→域名後綴、`/#directory`→域名目錄、`/#stats`→公開統計；SPA 的 pushState 不会触发浏览器自带锚点滚动，补一次 `scrollIntoView`。
+3. /admin 舞台自带一整套 dark 令牌：`buildFeokAdminPortal()` 返回 `<div class="feok-admin-stage" data-theme="dark">`，真源 CSS 在 `.feok-admin-stage` 上重定义 `--bg:#080b14` / `--y-*:6 9 18`，与 html/body 级浅色覆盖完全隔离。noxcLightCss 追加 4g 段：**舞台令牌**（含 `--fur-*` / `--m3-*` 一并收口）+ 卡片/状态卡/标签条白底深字 + eyebrow 可见 + 搜索行恢复 flex 横排；Z.68 真源结构与回归契约一字不动。
+4. 巨大蓝圆环与十万像素高度崩坏：`.gl-admin-search svg` 无尺寸约束被撑成 651×651，连带把面板、平台数据区撑高。锁死 16×16，stage 高度回到正常 1731px。
+
+**验收口径升级**（`前端重写演示/verify_noxc_light_all.py` 升级为 Z.103.2 深度验收）：admin 角色 mock + `/api/admin/stats` 真实顶层字段形态；25 路由逐页新增 pathname / 面包屑 / 高亮唯一 / 溢出断言；新增 SPA 点击序列（/profile → 域名後綴 → 管理後台 → 總覽 → 再进管理後台 → go_back/go_forward）、admin 舞台专属检查（令牌、SVG 16×16、舞台高度、数卡/标签条白底、eyebrow、搜索行 flex）、零 JS 错误。**259 通过，0 失败**。
+`scripts/noxc-light-regression.ts` 加 7 条静态契约（54 → 61 项）钉住 routeKey 依赖、hash 反查、popstate 兜底、4g 舞台收口、SVG 尺寸锁。
+
+最终：78 脚本全绿、健康巡检 1192、Passkey/浅色专项 61、全站深度验收 259、Z.103 三视口 45、Z.100 56、Z.102.1 27、完整构建通过。复现与诊断脚本留在 `前端重写演示/repro_1032.py`，两张修复后截图可对照站长原图。

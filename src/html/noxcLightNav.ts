@@ -85,11 +85,42 @@ export function buildNoxcLightNav(): string {
 </div>`;
 }
 
-/** 当前路径 → 导航项 id（供高亮与面包屑） */
-export function navKeyOf(pathname: string): string {
+/** 当前路径 → 导航项 id（供高亮与面包屑）
+ *  Z.103.2：带 hash 的首页锚点入口（/#suffixes、/#directory、/#stats）要按锚点
+ *  反查具体导航项，否则点「域名後綴」后面包屑仍停在上一页（实机截图串页根因）。 */
+export function navKeyOf(pathname: string, hash = ''): string {
   const p = pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
-  const hit = NOXC_LIGHT_NAV.flatMap((g) => g.items).find((it) => it.href.split('#')[0] === p);
+  const h = String(hash || '').replace(/^#/, '');
+  if (p === '/' && h) {
+    const byHash = NOXC_LIGHT_NAV.flatMap((g) => g.items)
+      .find((it) => it.href.startsWith('/#') && it.href.slice(2) === h);
+    if (byHash) return byHash.id;
+  }
+  const hit = NOXC_LIGHT_NAV.flatMap((g) => g.items)
+    .find((it) => it.href.split('#')[0] === p && !it.href.includes('#'));
   return hit?.id || (p === '/' ? 'stats' : 'overview');
+}
+
+/** 面包屑 / 高亮的唯一真源：任何切页方式都调它，杜绝「浅色框 + 上一页状态」。 */
+function syncNavState(root: HTMLElement) {
+  const key = navKeyOf(location.pathname, location.hash);
+  root.querySelectorAll<HTMLElement>('[data-nl-nav]').forEach((el) => {
+    el.classList.toggle('active', el.getAttribute('data-nl-nav') === key);
+  });
+  const crumb = NOXC_LIGHT_NAV.flatMap((g) => g.items).find((it) => it.id === key)?.label || '總覽';
+  const el = document.getElementById('nlCrumb');
+  if (el) el.textContent = crumb;
+  /* SPA pushState 不会触发浏览器自带的 hash 滚动，补一次；目标节点可能要等 React 这一帧渲染 */
+  const h = location.hash.replace(/^#/, '');
+  if (h) {
+    window.setTimeout(() => {
+      if (location.hash.replace(/^#/, '') !== h) return;
+      const target = document.getElementById(h);
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    }, 60);
+  }
 }
 
 /**
@@ -118,12 +149,17 @@ export function mountNoxcLightNav(root: HTMLElement | null, user: any): () => vo
     if (isAdmin) el.removeAttribute('hidden');
   });
 
-  const key = navKeyOf(location.pathname);
-  root.querySelectorAll<HTMLElement>('[data-nl-nav]').forEach((el) => {
-    el.classList.toggle('active', el.getAttribute('data-nl-nav') === key);
+  /* Z.103.2：mount 只在 [user, routeKey] 变化时重跑，但同一页内 hash 变化、
+     浏览器前进后退、legacy 控制器调 navigate() 都不经过 React。这里补
+     popstate / hashchange 两个兜底监听，保证面包屑与高亮永远跟 URL 一致。 */
+  syncNavState(root);
+  const onNav = () => syncNavState(root);
+  window.addEventListener('popstate', onNav);
+  window.addEventListener('hashchange', onNav);
+  off.push(() => {
+    window.removeEventListener('popstate', onNav);
+    window.removeEventListener('hashchange', onNav);
   });
-  const crumb = NOXC_LIGHT_NAV.flatMap((g) => g.items).find((it) => it.id === key)?.label || '總覽';
-  if ($('nlCrumb')) $('nlCrumb')!.textContent = crumb;
 
   const langBtn = $('nlLang');
   if (langBtn) {

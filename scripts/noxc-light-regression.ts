@@ -297,6 +297,30 @@ async function main() {
   check(/btn\.remove\(\)/.test(pkClient) && /hint\.remove\(\)/.test(pkClient),
     'A23 Passkey 入口切页时移除插入节点，不再跨页残留');
 
+  /* ── A3 组：Z.103.2「改彻底点」SPA 状态 + admin 舞台 ── */
+  const app = read('src/app/App.tsx');
+  check(/routeKey/.test(app) && /mountNoxcLightNav\(nlRef\.current, user\), \[user, routeKey\]/.test(app),
+    'A24 导航接线随路由 key 重挂（SPA 切页面包屑/高亮不再停在上页）');
+  check(/navKeyOf\(pathname: string, hash/.test(nav)
+    && /it\.href\.startsWith\('\/#'\)/.test(nav),
+    'A25 navKeyOf 按 hash 锚点反查导航项（/#suffixes → 域名後綴）');
+  check(/window\.addEventListener\('popstate', onNav\)/.test(nav)
+    && /window\.addEventListener\('hashchange', onNav\)/.test(nav)
+    && /function syncNavState/.test(nav),
+    'A26 popstate / hashchange 兜底 + 同步真源函数');
+  check(/syncNavState\(root\)/.test(nav) && /scrollIntoView/.test(nav),
+    'A27 SPA pushState 后补 hash 锚点滚动');
+  check(/4g\. \/admin 后台门户舞台彻底浅色化/.test(css)
+    && /html\.noxc-light body \.feok-admin-stage\{/.test(css)
+    && /--y-bg:245 247 251/.test(css),
+    'A28 admin 舞台自带 dark 令牌被浅色收口（不改 Z.68 真源结构）');
+  check(/html\.noxc-light body \.feok-admin-stage \.gl-admin-search svg\{/.test(css)
+    && /width:16px!important;height:16px!important/.test(css),
+    'A29 搜索 SVG 锁 16×16（修巨大蓝圆环与十万像素高度崩坏）');
+  check(/html\.noxc-light body \.feok-admin-stage \.gl-admin-panel-head\{/.test(css)
+    && /html\.noxc-light body \.feok-admin-stage \.gl-eyebrow/.test(css),
+    'A30 后台 eyebrow 可见 + 搜索行恢复横排');
+
   /* ── B. Passkey 真跑：注册 ── */
   currentUser = { id: 7, email: 'alice@example.com', role: 'user' };
   const opt = await json(await req('/api/auth/passkey/register/options'));
