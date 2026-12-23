@@ -451,6 +451,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
     ips: ['IP', '账号数', '邮箱', '最近注册', '状态', '操作'],
     emailreq: ['邮箱', '理由 / 联系方式', '状态', '时间', '操作'],
     quotareq: ['申请人', '当前配额', '已用域名', '申请理由', '状态', '时间', '操作'],
+    ads: ['广告', '投放者', '状态', '到期', '操作'],
     audit: ['时间', '用户', '动作', '对象', '详情'],
   };
   
@@ -2568,6 +2569,56 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
           load();
         } catch (e) { addBtn.disabled = false; settingsFeedback(e.message, 'err'); }
       };
+      return;
+    }
+
+    /* Z.104 · 广告管理：定价 / 开关 + 全部广告与强制下架 / 删除 */
+    if (tab === 'ads') {
+      const d = await api.get('/api/admin/ads');
+      const items = d.items || [];
+      const stateText = { active: '展示中', expired: '已到期', off: '已下架' };
+      const cfg = `<tr><td colspan="5" style="padding:12px">
+        <div class="grid2" style="margin-bottom:10px">
+          <div class="field" style="margin:0"><label>每月能量（NL / ${esc(String(d.periodDays || 30))} 天）</label>
+            <input id="adPrice" type="number" min="1" max="100000" step="1" value="${esc(String(d.priceNL || 500))}"></div>
+          <div class="field" style="margin:0"><label>推广位开关</label>
+            <label class="check" style="margin:0"><input id="adEnabled" type="checkbox" ${d.enabled !== false ? 'checked' : ''}> 开放打广告</label></div>
+        </div>
+        <button class="btn sm primary" id="adSaveCfg" type="button">保存设置</button>
+        <span class="hint" style="margin-left:10px">到期广告会自动暂停展示并弹出无法关闭的续期弹窗；用户选「不续期」即下架。</span>
+      </td></tr>`;
+      const rows = items.map((a) => `<tr>
+        <td><div style="display:flex;gap:8px;align-items:center">
+          <img src="${esc(a.logoUrl)}" alt="" style="width:30px;height:30px;border-radius:7px;object-fit:cover">
+          <div><b>${esc(a.title)}</b><div class="hint">${esc(a.copy)}</div></div></div></td>
+        <td class="mono" style="color:var(--muted)">${esc(a.ownerEmail || '')}</td>
+        <td><span class="badge ${a.status === 'active' ? 'ok' : ''}">${esc(stateText[a.status] || a.status)}</span></td>
+        <td class="nowrap" style="color:var(--muted)">${fmtTime(a.expiresAt)}</td>
+        <td class="right nowrap">
+          ${a.status !== 'off' ? `<button class="btn sm danger" data-ad-off="${a.id}">强制下架</button>` : ''}
+          <button class="btn sm danger" data-ad-del="${a.id}">删除</button>
+        </td></tr>`).join('');
+      tb.innerHTML = cfg + (rows || `<tr><td colspan="5" class="empty">暂无广告</td></tr>`);
+      const save = document.getElementById('adSaveCfg');
+      if (save) save.onclick = async () => {
+        try {
+          await api.post('/api/admin/ads/settings', {
+            priceNL: Number((document.getElementById('adPrice') as HTMLInputElement).value),
+            enabled: (document.getElementById('adEnabled') as HTMLInputElement).checked,
+          });
+          settingsFeedback('广告设置已保存'); load();
+        } catch (e) { settingsFeedback(e.message, 'err'); }
+      };
+      tb.querySelectorAll('[data-ad-off]').forEach((b) => b.onclick = async () => {
+        if (!confirm('强制下架这条广告？用户仍可自行重新开通。')) return;
+        try { await api.post('/api/admin/ads/' + b.dataset.adOff + '/off', {}); settingsFeedback('已下架'); load(); }
+        catch (e) { settingsFeedback(e.message, 'err'); }
+      });
+      tb.querySelectorAll('[data-ad-del]').forEach((b) => b.onclick = async () => {
+        if (!confirm('删除这条广告及其续期流水？不可恢复。')) return;
+        try { await api.del('/api/admin/ads/' + b.dataset.adDel); settingsFeedback('已删除'); load(); }
+        catch (e) { settingsFeedback(e.message, 'err'); }
+      });
       return;
     }
 

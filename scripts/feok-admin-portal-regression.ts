@@ -108,8 +108,11 @@ check(portalSrc.includes('1280'), 'C7 真源 fixture 原样保留演示数字（
 /* ───────────────── D. 接线链路 ───────────────── */
 check(adminTsx.includes('buildFeokAdminPortal') && adminTsx.includes('mountFeokAdminPortal'),
   'D1 Admin.tsx 同时挂了门户 HTML 与交互接线');
-check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 11,
-  'D2 经典控制台 11 个 tab 一行未动');
+const LEGACY_TABS = ['pending','subs','users','locks','ips','emailreq','quotareq','settings','partner','backup','audit'];
+check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 12
+  && LEGACY_TABS.every((t) => adminTsx.includes(`data-tab="${t}"`))
+  && adminTsx.includes('data-tab="ads"'),
+  'D2 经典控制台原有 11 个 tab 一行未动，另加 Z.104「广告管理」共 12 个');
 check(/import App from '\.\/App'/.test(mainTsx) && /feokSkinCss/.test(mainTsx)
   && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
   && (mainTsx.match(/textContent = ''/g) || []).length === 4

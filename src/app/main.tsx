@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { mountEnergyDebtGate } from './lib/runtime';
+import { mountEnergyDebtGate, mountAdRenewalGate } from './lib/runtime';
 
 /* ── 样式架构：5 层 import + 历史布局层 + Z.98 demo 外观层 ──────────────────────────────────────────────────────
    shell.css          唯一结构层：原 8 个样式文件按既有加载顺序合并，
@@ -29,6 +29,7 @@ import { glisseSkinCss } from '../html/glisseSkinCss';
 import { pfsPortalSkinCss } from '../html/pfsPortalSkinCss';
 import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';
 import { feokSkinCss } from '../html/feokSkinCss';
+import { adsCss } from '../html/adsCss';
 import { selfHostFontCss } from '../html/selfHostFontCss';
 /* Z.93 · 自托管等宽字体 + 纯几何点阵（Mona Sans Mono / pattern-craft 思路）。
    注入而非 import：5 层样式契约与形态层顺序一字不动；删掉这段即可回滚。 */
@@ -233,6 +234,18 @@ createRoot(host).render(
    服务端同时拦功能 API，删掉这一层也绕不过去。 */
 void mountEnergyDebtGate();
 
+/* Z.104 · 广告到期强制续期弹窗：同样挂在 React 之外，任何页面都生效。
+   服务端硬闸门同步拦功能 API，删掉这一层也绕不过决策。 */
+void mountAdRenewalGate();
+
 /* Z.54：导航级进场隔离 + iPad Safari 分屏宽度自愈，全局只挂一次。
    监听随卸载清理，零请求、零依赖、不改页面 DOM 结构。 */
 void mountViewportRuntime();
+
+/* Z.104 · 广告推广位形态层：只在 .ads-page 作用域生效，随时可删回滚。 */
+try {
+  const adsStyle = document.createElement('style');
+  adsStyle.id = 'noxc-ads-css';
+  adsStyle.textContent = adsCss;
+  document.head.appendChild(adsStyle);
+} catch { /* 注入失败不影响功能 */ }

@@ -26,6 +26,7 @@ import ApiConsolePage from './pages/ApiConsole';
 import RewardsPage from './pages/Rewards';
 import { OrdersPage, BalancePage, CouponsPage, InvitePage } from './pages/WorkspacePages';
 import AnnouncementsPage from './pages/Announcements';
+import AdsPage from './pages/Ads';
 
 /* 保留旧 URL，书签 / 站内链接 / Worker 重定向全部继续可用 */
 const ROUTES: Record<string, () => JSX.Element> = {
@@ -86,6 +87,8 @@ const ROUTES: Record<string, () => JSX.Element> = {
   '/invite': InvitePage,
   '/invite.html': InvitePage,
   /* Z.65：独立公告页，与全站公告横幅同读 /api/config 的 announcement */
+  '/ads': AdsPage,
+  '/ads.html': AdsPage,
   '/announcements': AnnouncementsPage,
   '/announcements.html': AnnouncementsPage,
 };

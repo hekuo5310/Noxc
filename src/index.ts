@@ -57,6 +57,8 @@ import { userQuotaRequestRoutes, adminQuotaRequestRoutes } from './routes/quotaR
 import { partnerAdminRoutes, partnerServiceRoutes } from './routes/partner.js';
 import { oauthProviderRoutes, oauthDiscoveryRoutes, oauthAdminRoutes, oauthPublicRoutes } from './routes/oauthProvider.js';
 import { passkeyRoutes } from './routes/passkey.js';
+import { adsRoutes, adsAdminRoutes } from './routes/ads.js';
+import { hasPendingRenewal, AD_RENEWAL_CODE, sweepExpiredAds } from './lib/ads.js';
 import { partnerV2AdminRoutes } from './routes/partnerV2.js';
 import { partnerVisibleRoots, loadPartnerConfig } from './lib/partnerApi.js';
 
@@ -444,6 +446,10 @@ app.get('/api/stats', async (c) => {
   return res;
 });
 
+/* Z.104 · 广告推广位：用户端自己判登录态（/active 与 /logo/:key 公开），
+   所以整个子应用必须在 requireAuth 段之前挂，内部按路径分别校验。 */
+app.route('/api/ads', adsRoutes);
+
 // 认证
 /* NodeLoc OAuth 必须先于 /api/auth 挂载：Hono 按注册顺序匹配，
    否则 /api/auth 子应用会先把 /nodeloc/start 吞成 404。
@@ -512,6 +518,28 @@ app.use('/api/profile/*', requireAuth);
 app.use('/api/tickets/*', requireAuth);
 app.use('/api/transfer/*', requireAuth);
 
+/* Z.104 · 广告到期「必须续期」服务端硬闸门。
+   前端的不可关闭弹窗由 /api/ads/renewal-gate 驱动；这里兜住绕过前端直接打
+   功能 API 的情况：名下有 expired 且 decision_pending 的广告时，所有非白名单
+   接口统一 403 + ADS_RENEWAL_REQUIRED，前端 api.req 见到就强制重挂遮罩。
+   白名单只放行弹窗自身、充值（余额不足时要能充 500 NL）、欠能量闸门与配置探针。 */
+const AD_GATE_PUBLIC = [
+  '/api/ads', '/api/ads/', '/api/energy/', '/api/admin/ads',
+  '/api/config', '/api/stats',
+  '/api/health', '/api/avatar/', '/api/auth/', '/api/oauth/', '/.well-known/',
+];
+app.use('/api/*', async (c, next) => {
+  let p = '/';
+  try { p = new URL(c.req.url).pathname; } catch { return next(); }
+  if (AD_GATE_PUBLIC.some((x) => p === x || p.startsWith(x))) return next();
+  const u = c.get('user');
+  if (!u) return next();
+  let blocked = false;
+  try { blocked = await hasPendingRenewal(c.env, u.id); } catch { return next(); }
+  if (!blocked) return next();
+  return fail(c, '广告已到期，请先完成续期选择', 403, { code: AD_RENEWAL_CODE });
+});
+
 // 独立前缀，且必须早于 recordRoutes 的 /subdomains/:id/verify：
 // 旧 /api/subdomains/captcha/verify 会被 :id 当成域名查库，回「子域名不存在」
 app.route('/api/captcha', captchaRoutes);
@@ -527,6 +555,7 @@ app.route('/api/delegation', delegationRoutes);
 app.route('/api/subdomains', delegationRoutes);
 /* NodeLoc 能量兑换：用户端 /api/energy（含公开回调），管理端 /api/admin/energy。
    管理端挂在 /api/admin/* 的 requireAdmin 之后、adminRoutes 之前。 */
+app.route('/api/admin/ads', adsAdminRoutes);
 app.route('/api/admin/energy', energyAdminRoutes);
 app.route('/api/energy', energyRoutes);
 /* 无限配额申请（后台审核）：具名导入，不进 App 契约扫描 */
@@ -636,5 +665,8 @@ export default {
   fetch: (request: Request, env: any, ctx: any) => app.fetch(request, env, ctx),
   async scheduled(_controller: any, env: any, ctx: any) {
     ctx.waitUntil(runAiReviewBatch(env, 'cron'));
+    /* Z.104：每小时把到期广告落库成 expired，立起「待决策」标记。
+       展示接口本身也带 expires_at > now，cron 晚跑不会漏出过期广告。 */
+    ctx.waitUntil(sweepExpiredAds(env).catch(() => 0));
   },
 };

@@ -7,6 +7,9 @@
 import type { LegacyCtx } from './types';
 import { startI18n, currentLang, translateText } from './i18n';
 import { takePrefetched, waitPrefetched, invalidatePrefetch } from './prefetch';
+import { mountAdRenewalGate } from './adRenewalGate';
+export { mountAdRenewalGate };
+import { mountAdPromo } from './adPromo';
 
 /* SPA 切页清理注册表：document / window 事件与定时器都登记在这里 */
 let cleanups: Array<() => void> = [];
@@ -94,6 +97,8 @@ export function refreshRuntime() {
   try { mountSiteFooter(); } catch {}
   try { mountIcpBadge(); } catch {}
   try { mountContactBadge(); } catch {}
+  /* Z.104：首页「新广告推广位」卡，只在有 #siteStats 的首页真源舞台生效 */
+  try { mountAdPromo(); } catch {}
   // 站点公告：每个页面都要出现。loadBranding 有缓存，切页不会重复发请求。
   try { void loadBranding().then((b) => mountAnnouncement(b.announcement)); } catch {}
   // 「暂停解析」迁移提示：同一份品牌配置（缓存命中零额外请求），只在 .main 页显示
@@ -295,6 +300,10 @@ export const api = {
     // （不能吃 5 分钟免查询凭证，否则刚产生的欠单会被旧 Cookie 盖住）
     if (res.status === 403 && data.code === 'ENERGY_DEBT_REQUIRED') {
       void mountEnergyDebtGate(true);
+    }
+    /* Z.104：广告到期硬闸门，绕过前端也会强制重挂不可关闭的续期弹窗 */
+    if (res.status === 403 && data.code === 'ADS_RENEWAL_REQUIRED') {
+      void mountAdRenewalGate(true);
     }
     if (!data.success) {
       // 保留 extra（如 captchaRequired），调用方可据此重新领图；
