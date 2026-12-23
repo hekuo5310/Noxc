@@ -6209,6 +6209,7 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - 其余五处写死上限一并去掉：`/audit` 200、`/ips` 300、`/external-domains` 200、`/email-requests` 200、`email_allowlist` 200，全部改成 `LIMIT ? OFFSET ?` 绑定参数。
 - 既有前端消费 `items` 的方式完全不变；`/stats` 的 `byStatus` 与列表 `total` 互为校验。
 - 新增 `scripts/admin-list-pagination-regression.ts`：内存 D1 真插 **700 用户 + 1200 域名**（超过任何 500 假设），真跑 Hono 路由验证默认给足、total 准确、status 过滤口径、分页边界、非法参数回落、七处列表参数化、/stats 交叉校验。**24 项通过**。CI 加对应步骤；`scripts/z78-fonts-login-admin-regression.ts` 的 D3 断言同步从「仍保留 500 上限」改成「已改真分页」。
+- 首次上 CI 时该脚本挂在 Node 20 上失败（本地 Node 24 有 `node:sqlite`，20 没有）；已改成纯 JS `MemDB` 解释路由实际发出的 SQL，与项目其它回归同款，跨 Node 版本一致。
 
 **三、验收**
 `前端重写演示/verify_rollback_1034.py`：构建产物真跑 Chromium，15 条路由逐页确认无 `noxc-light` 类 / 无浅色皮肤层 / 无浅色导航与首页、feok 真源导航回来、零 JS 错误零溢出；首页深色舞台、/dashboard 卡片非白底且深色大块回来、/admin 舞台存在、/login Passkey 入口与自包含样式保留且不跨页残留。**131 项通过**。

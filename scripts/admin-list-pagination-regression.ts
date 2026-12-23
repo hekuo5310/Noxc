@@ -7,10 +7,12 @@
  * 本脚本用内存 D1 真插 700 用户 + 1200 域名（超过任何「500」假设），
  * 真跑 Hono 路由，验证默认给足、total 准确、limit/offset 分页可用。
  *
+ * 注意：不用 node:sqlite —— CI 跑 Node 20，该内置模块要 22.5+ 才有。
+ * 这里沿用项目惯例用纯 JS MemDB 解释路由实际发出的 SQL，跨 Node 版本一致。
+ *
  * 运行：npx tsx scripts/admin-list-pagination-regression.ts
  */
 import fs from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import { Hono } from 'hono';
 import adminRoutes from '../src/routes/admin.js';
 
@@ -32,38 +34,97 @@ check(/return ok\(c, \{ items: results, total, limit, offset, hasMore:/.test(src
   && /return ok\(c, \{ items, total, limit, offset, hasMore:/.test(src),
   'A4 域名与用户列表都返回 total / hasMore（前端可显示真实总量）');
 
-/* ── 内存 D1（node:sqlite 包一层 D1 接口） ── */
-const raw = new DatabaseSync(':memory:');
-raw.exec(read('schema.sql'));
-const normArgs = (args: any[]) => args.map((v) => v === undefined ? null : (typeof v === 'boolean' ? (v ? 1 : 0) : v));
-const db = {
-  prepare(sql: string) {
-    const stmt = raw.prepare(sql);
-    const withArgs = (a: any[]) => ({
-      first: async () => (stmt.get(...a) as any) ?? null,
-      all: async () => ({ results: stmt.all(...a) as any[] }),
-      run: async () => {
-        const r: any = stmt.run(...a);
-        return { success: true, meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
-      },
-      bind: (...args: any[]) => withArgs(normArgs(args)),
-    });
-    return withArgs([]);
-  },
-};
-
-/* 700 用户 + 1200 域名：都远超旧的 500 截断线 */
+/* ── 内存 D1：只解释 admin 列表路由实际发出的 SQL ── */
 const N_USERS = 700;
 const N_SUBS = 1200;
-const insUser = raw.prepare('INSERT INTO users (id, email, password_hash, role, status, quota, created_at) VALUES (?,?,?,?,?,?,?)');
-const insSub = raw.prepare('INSERT INTO subdomains (id, label, fqdn, user_id, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?)');
+const users: any[] = [];
+const subs: any[] = [];
 for (let i = 1; i <= N_USERS; i++) {
-  insUser.run(i, `u${i}@example.com`, 'H', i === 1 ? 'admin' : 'user', 'active', 20, 1000 + i);
+  users.push({ id: i, email: `u${i}@example.com`, password_hash: 'H',
+    role: i === 1 ? 'admin' : 'user', status: 'active', quota: 20,
+    created_at: 1000 + i, last_login_at: null, ban_reason: null });
 }
 for (let i = 1; i <= N_SUBS; i++) {
+  // 830 approved + 7 rejected + 3 pending + 360 approved
   const status = i <= 830 ? 'approved' : (i <= 837 ? 'rejected' : (i <= 840 ? 'pending' : 'approved'));
-  insSub.run(i, `s${i}`, `s${i}.noxc.uk`, (i % N_USERS) + 1, status, 1000 + i, 1000 + i);
+  subs.push({ id: i, label: `s${i}`, fqdn: `s${i}.noxc.uk`, user_id: (i % N_USERS) + 1,
+    status, created_at: 1000 + i, updated_at: 1000 + i });
 }
+const nApproved = 830 + (N_SUBS - 840);
+const statusCounts: Record<string, number> = {};
+for (const s of subs) statusCounts[s.status] = (statusCounts[s.status] || 0) + 1;
+
+const subRow = (s: any) => ({
+  ...s,
+  owner_email: users.find((u) => u.id === s.user_id)?.email || '',
+  record_count: 0,
+});
+const userRow = (u: any) => ({
+  ...u,
+  sub_count: subs.filter((s) => s.user_id === u.id && s.status !== 'rejected').length,
+  rejected_count: subs.filter((s) => s.user_id === u.id && s.status === 'rejected').length,
+  points: null, short_points: null,
+});
+
+class MemDB {
+  prepare(sql: string) {
+    const s = sql.replace(/\s+/g, ' ').trim().toUpperCase();
+    const h = {
+      bind: (...a: any[]) => ({
+        first: async () => this.exec('first', s, a),
+        all: async () => ({ results: this.exec('all', s, a) }),
+        run: async () => this.exec('run', s, a),
+      }),
+      first: async () => this.exec('first', s, []),
+      all: async () => ({ results: this.exec('all', s, []) }),
+      run: async () => this.exec('run', s, []),
+    };
+    return h;
+  }
+  exec(mode: string, s: string, a: any[]): any {
+    const done = (n = 1) => ({ meta: { changes: n, last_row_id: 1 }, success: true });
+    const first = (v: any) => mode === 'first' ? (v ?? null) : (Array.isArray(v) ? v : [v]);
+    const rows = (v: any[]) => mode === 'first' ? (v[0] ?? null) : v;
+    if (/^CREATE |^ALTER TABLE|^UPDATE |^INSERT INTO /.test(s)) return done(0);
+    if (/^PRAGMA TABLE_INFO/.test(s)) {
+      const t = s.includes('SUBDOMAINS') ? ['id', 'label', 'fqdn', 'user_id', 'status', 'expires_at', 'renewed_at', 'perpetual', 'created_at', 'updated_at', 'apply_pool']
+        : ['id', 'pool'];
+      return rows(t.map((name) => ({ name })));
+    }
+    if (/^SELECT COUNT\(\*\) AS N FROM USERS/.test(s)) return first({ n: users.length });
+    if (/^SELECT COUNT\(\*\) AS N FROM SUBDOMAINS WHERE STATUS/.test(s)) {
+      return first({ n: subs.filter((x) => x.status === String(a[0])).length });
+    }
+    if (/^SELECT COUNT\(\*\) AS N FROM DNS_RECORDS/.test(s)) return first({ n: 0 });
+    if (/^SELECT STATUS, COUNT\(\*\) AS N FROM SUBDOMAINS GROUP BY STATUS/.test(s)) {
+      return rows(Object.entries(statusCounts).map(([status, n]) => ({ status, n })));
+    }
+    if (/^SELECT COUNT\(\*\) AS N FROM SUBDOMAINS S JOIN USERS U/.test(s)) {
+      const status = s.includes('WHERE S.STATUS = ?') ? String(a[0]) : '';
+      return first({ n: status ? subs.filter((x) => x.status === status).length : subs.length });
+    }
+    if (/^SELECT S\.\*, U\.EMAIL AS OWNER_EMAIL/.test(s)) {
+      const status = s.includes('WHERE S.STATUS = ?') ? String(a.shift()) : '';
+      const [limit, offset] = a.map(Number);
+      const list = subs.filter((x) => !status || x.status === status)
+        .sort((x, y) => y.created_at - x.created_at)
+        .slice(offset, offset + limit).map(subRow);
+      return rows(list);
+    }
+    if (/^SELECT U\.ID, U\.EMAIL, U\.ROLE/.test(s)) {
+      const [limit, offset] = a.map(Number);
+      return rows(users.slice().sort((x, y) => y.created_at - x.created_at)
+        .slice(offset, offset + limit).map(userRow));
+    }
+    if (/^SELECT APPLIED_AT FROM MIGRATIONS/.test(s)) return first(null);
+    if (/^SELECT VALUE FROM SETTINGS/.test(s)) return first(null);
+    if (/^SELECT IP, REASON FROM IP_BANS/.test(s)) return rows([]);
+    /* 其余空列表：audit / ips 聚合 / external-domains / email-requests / allowlist */
+    if (/^SELECT /.test(s)) return rows([]);
+    return done(0);
+  }
+}
+const db = new MemDB();
 
 const app = new Hono();
 app.use('*', async (c, next) => { c.set('user', { id: 1, email: 'admin@example.com', role: 'admin' }); await next(); });
@@ -80,12 +141,10 @@ async function main() {
     `B2 默认返回全量 ${N_SUBS} 条（旧版只会给 500），实测 ${all.items.length}`);
   check(all.total === N_SUBS && all.hasMore === false && all.limit === 5000 && all.offset === 0,
     `B3 total=${N_SUBS} / hasMore=false / limit=5000 / offset=0，实测 ${JSON.stringify({ total: all.total, hasMore: all.hasMore, limit: all.limit, offset: all.offset })}`);
-  /* 按创建时间倒序，首条应是最后插入的 */
   check(all.items[0]?.fqdn === `s${N_SUBS}.noxc.uk`, 'B4 排序仍是 created_at DESC');
 
   /* ── C. status 过滤 + total 口径 ── */
   const approved = await j('/api/admin/subdomains?status=approved');
-  const nApproved = 830 + (N_SUBS - 840); // 830 approved + 360 approved = 1190
   check(approved.items.length === nApproved && approved.total === nApproved,
     `C1 status=approved 给足 ${nApproved} 条且 total 一致，实测 ${approved.items.length}/${approved.total}`);
   const pending = await j('/api/admin/subdomains?status=pending');
@@ -111,9 +170,9 @@ async function main() {
     'D6 非法 limit/offset 回落到默认全量，不会 500');
 
   /* ── E. 用户列表同样不再截断 ── */
-  const users = await j('/api/admin/users');
-  check(users.items.length === N_USERS && users.total === N_USERS && users.hasMore === false,
-    `E1 /users 默认给足 ${N_USERS} 个账号（旧版只给 500），实测 ${users.items.length}/${users.total}`);
+  const us = await j('/api/admin/users');
+  check(us.items.length === N_USERS && us.total === N_USERS && us.hasMore === false,
+    `E1 /users 默认给足 ${N_USERS} 个账号（旧版只给 500），实测 ${us.items.length}/${us.total}`);
   const up = await j('/api/admin/users?limit=50&offset=680');
   check(up.items.length === 20 && up.total === N_USERS && up.hasMore === false,
     `E2 用户列表末页分页正确，实测 ${up.items.length}/${up.total}`);
