@@ -6282,3 +6282,15 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **自动审核（Z.106.1 修正）**：最初做成了「免审核直接放行」，站长指出「不调用 AI 那叫审核吗」后改为真调用 `aiReviewDetailed`：免费后缀强制送审（`forceRoot` 绕过 `ai_review_roots` 名单，custom 无 Key 时用 `[ai]` Workers AI binding 兜底）。AI 通过 → `approved`（`free-ai-pass`）；AI 驳回 → `rejected`（`free-ai-reject`）；AI 未配置/调用失败 → 降级免审核放行但审批来源标 `free-ai-unavailable`、审计与前端写明「本次未审」，绝不冒充已审。有效期照常按 `expiryRules` 起算（免费 ≠ 永久），滑块、配额、后缀注册次数、占用/保留名校验一个都没绕过。
 - **前端**：`/api/config` 新增 `freeRegister`，免费时 `nlFlatEnabled=false`、`rootNlPrices` 自有后缀为 0；首页价格行改「免费 / 个 · 自动审核即时开通」，注册页横幅 / FAQ / 后缀价签 / 确认卡 / 后缀规则提示全部切换，中英文积分文档同步；合作后缀的价签与兑换卡保持原样。
 - **守门**：`scripts/free-register-regression.ts` 46 项（H 段真跑 Workers AI mock 三态：通过 / 驳回 / 未配置降级）（真跑 createDomainCore、checkLabelFor、兑换单：免费即时 approved、不扣 NL/积分、不调 AI、合作后缀仍被硬闸拦、一键回滚恢复 10 NL + pending、反向对照）；`health-check` 1199、`nl-flat` 45、`points-retired` 43、`perf` 37 等既有回归按新口径同步更新（并发子项 14 个、config 免费字段、文档口径）。CI 加一步真跑（124 步），82 脚本全绿、完整构建通过。
+
+
+#### Z.107 · 全站进站广告浮层：多条轮流，10 秒一个（2026-12-23）
+
+站长口径：「广告可以在每个地方 或者改成进入站点 显示一会广告这样，只要有人投广告，有多个广告以上轮流，就是 10 秒一个一个」。
+
+- **两个诉求一起覆盖**：`src/app/lib/adSpotlight.ts` 挂在 React 之外的 `document.body`，SPA 切页不卸载，**每个页面都在**；进入站点自动展开「一会」，轮完一轮（条数 × 10 秒，最多 60 秒）收成常驻角标，点开继续轮播。
+- **只要有人投广告**：拉 `/api/ads/active`，0 条投放或后台关掉时零节点零样式；`sessionStorage` 保证一次进站只自动弹一次，主动收起后不再打扰。
+- **10 秒轮流**：`AD_SPOT_INTERVAL_MS = 10s`，`setInterval` 循环切下一条并回到第一条；进度条 10 秒走满，`prefers-reduced-motion` 下不做动画。
+- **不冲突**：Z.104 广告主到期续期弹窗（不可关闭）在场时浮层让位隐藏并暂停轮换，消失后自动恢复；首页推广卡、`/ads` 页、500 NL / 30 天计费与到期闸门一字未动。
+- **安全**：文案 esc 转义、href 与 logo 前端二次校验（挡 `javascript:` / SVG），接口失败静默降级；手机 390 不越屏，按钮 ≥28px。
+- **守门**：`scripts/ad-spotlight-render.py` 用 esbuild 打包**真模块** + Chromium 假时钟真跑 23 项（0/4 条投放、1→2→3→1 轮流、轮完自动收起、角标点开、SPA 切页不卸载、续期弹窗让位、脏数据拦截、390/1440 零溢出、零 JS 错误）；`scripts/ad-spotlight-regression.ts` 30 项静态契约 + `publicAd`/`safeLink`/`safeLogo` 真跑 + 5 条反向对照。CI 加两步（126 步），83 脚本全绿、完整构建通过。

@@ -113,7 +113,8 @@ export default function AdsPage() {
         <div className="ads-hero">
           <div>
             <h3>新广告推广位</h3>
-            <p>你的广告会出现在推广位列表与首页推广卡上，带「广告推广」标识。<br />
+            <p>你的广告会出现在推广位列表、首页推广卡与全站进站浮层上，带「广告推广」标识。<br />
+              多条广告每 10 秒轮流展示，进入站点展示一轮后收成常驻角标，随时可点开；<br />
               到期自动暂停展示，弹窗要求续期；选择不续期即下架。</p>
           </div>
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>

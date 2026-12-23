@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { mountEnergyDebtGate, mountAdRenewalGate } from './lib/runtime';
+import { mountAdSpotlight } from './lib/adSpotlight';
 
 /* ── 样式架构：5 层 import + 历史布局层 + Z.98 demo 外观层 ──────────────────────────────────────────────────────
    shell.css          唯一结构层：原 8 个样式文件按既有加载顺序合并，
@@ -237,6 +238,10 @@ void mountEnergyDebtGate();
 /* Z.104 · 广告到期强制续期弹窗：同样挂在 React 之外，任何页面都生效。
    服务端硬闸门同步拦功能 API，删掉这一层也绕不过决策。 */
 void mountAdRenewalGate();
+
+/* Z.107 · 全站进站广告浮层：多条轮流 10 秒一个，进站显示一会后收成角标。
+   挂在 React 之外，SPA 切页不卸载，每个页面都在；没广告投放时零节点。 */
+void mountAdSpotlight();
 
 /* Z.54：导航级进场隔离 + iPad Safari 分屏宽度自愈，全局只挂一次。
    监听随卸载清理，零请求、零依赖、不改页面 DOM 结构。 */
