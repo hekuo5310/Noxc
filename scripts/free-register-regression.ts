@@ -6,8 +6,9 @@
  * 覆盖：
  *   A 静态契约（开关、wrangler 默认、config 字段、后台开关、前端文案）
  *   B 报价层 nlOfferOf（自有后缀 free / 合作后缀仍 50 NL）
- *   C 真跑 createDomainCore（免费即时 approved、不扣 NL/积分、不调 AI、
- *     有效期照常、审批来源 free-auto；合作后缀仍被 NL 硬闸拦）
+ *   C 真跑 createDomainCore（不扣 NL/积分、有效期照常；合作后缀仍被 NL 硬闸拦）
+ *   H 真跑 AI 自动审核三态（真调用 aiReviewDetailed + Workers AI mock：
+ *     通过→approved / 驳回→rejected / 无 AI→免审核放行且明确标注）
  *   D /check 免费时 cost/pay=0、freeMode、无兑换卡
  *   E /api/energy/reserved/redeem 免费后缀被拒，不再收 10 NL
  *   F 一键回滚：后台写 free_register_enabled=0 → 恢复 10 NL 硬闸 + 原审核
@@ -46,10 +47,15 @@ check(/^NL_FLAT_PRICE = "10"$/m.test(wr), 'A3 旧的 10 NL 变量仍在（回滚
 check(/freeLocalRoot/.test(lib) && /partnerRoots\.includes/.test(lib),
   'A4 免费范围由合作方白名单排除，合作后缀不受影响');
 check(/const freeReg = !isAdmin && !paidNl && await freeLocalRoot/.test(core) &&
-  /const autoApprove = freeReg \|\|/.test(core) && /freeReg \? 'free-auto'/.test(core),
-  'A5 createDomainCore 免费分支：自动审核 + 可审计来源');
-check(/if \(!isAdmin && !paidNl && !freeReg\) \{\s*\n\s*try \{\s*\n\s*const out = await aiReviewDetailed/.test(core),
-  'A6 免费注册跳过 AI 审核（不会被模型驳回成 rejected）');
+  /const autoApprove = freeReg \? \(aiApproved \|\| freeAiUnavailable\)/.test(core),
+  'A5 createDomainCore 免费分支：AI 通过才叫自动审核通过');
+check(/\}, \{ forceRoot: freeReg \}\)/.test(core) && !/!freeReg\) \{\s*\n\s*try \{\s*\n\s*const out = await aiReviewDetailed/.test(core),
+  'A6 免费注册强制送审：真调用 aiReviewDetailed（forceRoot），不再跳过 AI');
+check(/free-ai-pass/.test(core) && /free-ai-reject/.test(core) && /free-ai-unavailable/.test(core),
+  'A6b 审批来源可枚举：AI 通过 / AI 驳回 / AI 未生效降级（不冒充已审）');
+check(/opts: \{ forceRoot\?: boolean \}/.test(read('src/lib/aiReview.ts'))
+  && /if \(!forced && \(!root \|\| !rootInAiList/.test(read('src/lib/aiReview.ts')),
+  'A6c 强制送审绕过 ai_review_roots 名单限制，本站自有后缀也能被审');
 check(/const payable = \(isAdmin \|\| paidNl \|\| freeReg\) \? 0 : dc\.payable;/.test(core) &&
   /const dc = !isAdmin && !freeReg && pool === POOL_NORMAL/.test(core),
   'A7 免费注册不扣积分、不消耗优惠码');
@@ -61,10 +67,10 @@ check(admin.includes('admin.free-register') && admin.includes('FREE_REGISTER_KEY
   'A10 后台设置可一键开/关，写审计 + 失效配置缓存');
 check(adminUi.includes('id="sFreeRegister"') && adminUi.includes('freeRegister:'),
   'A11 后台 UI 有免费注册勾选项并进保存 payload');
-check(home.includes('cfg.freeRegister') && /自动审核即时开通/.test(home),
+check(home.includes('cfg.freeRegister') && /AI 自动审核即时开通/.test(home),
   'A12 首页价格行在免费模式下显示「免费 · 自动审核即时开通」');
-check(reg.includes('cfg.freeRegister') && /免费注册 · 提交后自动审核即时开通/.test(reg),
-  'A13 注册页横幅 / FAQ / 后缀价签 / 确认卡都认免费开关');
+check(reg.includes('cfg.freeRegister') && /提交后 AI 自动审核，通过即开通/.test(reg),
+  'A13 注册页横幅 / FAQ / 后缀价签 / 确认卡都认免费开关，且写明 AI 自动审核');
 check(ci.includes('free-register-regression.ts'), 'A14 本回归进 CI 真跑');
 
 /* ── 内存 D1：settings 表 + subdomains 表 + 审计 ── */
@@ -195,16 +201,19 @@ async function main() {
   /* ── C. 真跑 createDomainCore ── */
   const r = await post({ label: 'hello', root: 'noxc.uk', note: 'test' });
   check(r.success === true, `C1 免费注册成功，实测 ${JSON.stringify(r).slice(0,300)}`);
-  check(r.status === 'approved' && r.approvalSource === 'free-auto',
-    `C2 自动审核即时开通，实测 ${r.status}/${r.approvalSource}`);
-  check(r.pay === 0 && r.cost === 0 && r.discount === 0 && !r.aiReviewed && !r.aiQueued,
-    `C3 不收 10 NL、不扣积分、不调用 AI，实测 pay=${r.pay} cost=${r.cost} ai=${r.aiReviewed}`);
+  check(r.status === 'approved' && r.approvalSource === 'free-ai-unavailable',
+    `C2 未配 AI 时降级免审核即时开通（诚实标注），实测 ${r.status}/${r.approvalSource}`);
+  check(r.pay === 0 && r.cost === 0 && r.discount === 0,
+    `C3 不收 10 NL、不扣积分，实测 pay=${r.pay} cost=${r.cost}`);
+  check(r.approvalSource === 'free-ai-unavailable' && !r.aiReviewed
+    && String(r.aiSkipText || '').length > 0,
+    `C3b 未配 AI 时降级免审核放行，但明确标注「AI 未生效」不冒充已审：${r.approvalSource} / ${r.aiSkipText}`);
   const row = subs.find((x) => x.fqdn === 'hello.noxc.uk');
   check(!!row && row.status === 'approved' && Number(row.expires_at) > Date.now(),
     'C4 落库 approved + 有效期照常起算（免费不等于永久）');
   check(audits.some((a) => a.action === 'subdomain.create' &&
-    /本站自有后缀免费注册 · 自动审核即时开通/.test(a.detail)),
-    'C5 审计留痕写明免费 + 自动审核来源');
+    /本站自有后缀免费注册/.test(a.detail)),
+    'C5 审计留痕写明免费与本次审批来源');
   const partnerTry = await post({ label: 'zdom', root: 'fj.kg' });
   check(!partnerTry.success && (partnerTry.nlRequired || partnerTry.partnerRequired),
     'C6 合作后缀仍被 NL 收银台硬闸拦住，不免费');
@@ -225,6 +234,32 @@ async function main() {
   check(!rd.success && /免费注册/.test(rd.message),
     `E1 免费后缀不再生成 10 NL 兑换单，实测 ${rd.message}`);
 
+  /* ── H. AI 自动审核三态真跑（真调 aiReviewDetailed + Workers AI mock） ── */
+  const aiEnv = { ...env, AI: { run: async (_m: string, _b: any) => '{"approve":true,"reason":"用途正常"}' } };
+  const savedEnv = (app as any);
+  /* 用同一个 app，但请求时换 env：Hono app.request 第三参数即 env */
+  const postAi = async (body: any, e: any) => await (await app.request('/create', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }, e)).json() as any;
+  const pass = await postAi({ label: 'ai-pass', root: 'noxc.uk', note: '个人博客' }, aiEnv);
+  check(pass.success === true && pass.status === 'approved'
+    && pass.approvalSource === 'free-ai-pass' && pass.aiReviewed === true,
+    `H1 AI 真调用且通过 → 自动审核即时开通，实测 ${pass.status}/${pass.approvalSource}/ai=${pass.aiReviewed}`);
+  check(/AI 自动审核通过/.test(audits.map((a) => a.detail).join(' | ')),
+    'H2 审计写明 AI 自动审核通过、模型与耗时');
+  const rejEnv = { ...env, AI: { run: async () => '{"approve":false,"reason":"用途违规"}' } };
+  const rej = await postAi({ label: 'ai-reject', root: 'noxc.uk', note: 'spam' }, rejEnv);
+  check(rej.success === true && rej.status === 'rejected'
+    && rej.approvalSource === 'free-ai-reject',
+    `H3 AI 驳回 → 不写入开通（rejected），实测 ${rej.status}/${rej.approvalSource}`);
+  check(!subs.some((x) => x.fqdn === 'ai-reject.noxc.uk' && x.status === 'approved'),
+    'H4 AI 驳回没有产生 approved 域名');
+  /* 无 AI binding + 无 Key：降级免审核放行，但绝不冒充已审 */
+  const noAi = await postAi({ label: 'ai-unavailable', root: 'noxc.uk' }, env);
+  check(noAi.approvalSource === 'free-ai-unavailable' && noAi.aiReviewed === false
+    && String(noAi.aiSkipText || '').length > 0,
+    `H5 AI 不可用降级放行且明确标注未审，实测 ${noAi.approvalSource}/${noAi.aiSkipText}`);
+
   /* ── F. 一键回滚 ── */
   setSetting(FREE_REGISTER_KEY, '0');
   check(await freeRegisterEnabled(env) === false, 'F1 后台取消勾选后开关关闭');
@@ -241,8 +276,10 @@ async function main() {
   check(await freeRegisterEnabled(env) === true, 'F5 再勾回去立即恢复免费');
 
   /* ── G. 反向对照 ── */
-  const broken = core.replace('const autoApprove = freeReg || ', 'const autoApprove = ');
-  check(!/const autoApprove = freeReg \|\|/.test(broken), 'G1 反向：撤掉免费自动审核会被 A5 抓到');
+  const broken = core.replace('const autoApprove = freeReg ? (aiApproved || freeAiUnavailable)',
+    'const autoApprove = freeReg ? true');
+  check(!/const autoApprove = freeReg \? \(aiApproved \|\| freeAiUnavailable\)/.test(broken),
+    'G1 反向：撤掉「AI 通过才算通过」会被 A5 抓到');
   const broken2 = wr.replace('FREE_REGISTER = "1"', 'FREE_REGISTER = "0"');
   check(!/^FREE_REGISTER = "1"$/m.test(broken2), 'G2 反向：部署变量改 0 会被 A2 抓到');
   const brokenScope = lib.replace('return !cfg.partnerRoots.includes(normalizeRoot(root));', 'return true;');

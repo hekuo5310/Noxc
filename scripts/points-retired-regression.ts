@@ -110,9 +110,9 @@ for (const f of ['showcase-reward-regression.ts', 'rewards-regression.ts',
 check(!/showcase-reward-regression|rewards-regression|discount-code-regression|point-pool-regression/.test(ci),
   'E2 · CI 不再跑积分专属回归');
 check(/points-retired-regression\.ts/.test(ci), 'E3 · 下线专项回归进 CI');
-check(/免费注册、自动审核即时开通/.test(read('docs-src/points.md'))
-  && /free with instant auto-approval/.test(read('docs-src/en/points.md')),
-  'E4b · Z.106 中英文积分文档同步免费注册口径');
+check(/免费注册、由 AI 自动审核/.test(read('docs-src/points.md'))
+  && /free with real AI auto-review/.test(read('docs-src/en/points.md')),
+  'E4b · Z.106 中英文积分文档同步「免费 + 真 AI 审核」口径');
 check(/积分制度已取消/.test(read('docs-src/points.md')) && /Points retired/i.test(read('docs-src/en/points.md')),
   'E4 · 中英旧积分文档改成下线说明，不再教人攒积分');
 check(/Z\.43/.test(readme), 'E5 · README Z.43 复盘');

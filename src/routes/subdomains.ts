@@ -564,12 +564,14 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   // 失败时返回带原因的诊断，前端与审计日志都会写明为什么没自动审核。
   let ai = null;
   let aiDiag: any = null;
-  /* 已付款 NL 兑换不再走 AI 审核：钱已经收了，不该被模型驳回后还得退款 */
-  if (!isAdmin && !paidNl && !freeReg) {
+  /* 已付款 NL 兑换不再走 AI 审核：钱已经收了，不该被模型驳回后还得退款。
+     Z.106.1：免费注册**必须真调用 AI**（强制把本站自有后缀纳入送审名单），
+     「自动审核」不再是免审核的遮羞布；AI 结论直接决定开通 / 驳回。 */
+  if (!isAdmin && !paidNl) {
     try {
       const out = await aiReviewDetailed(c.env, {
         fqdn, label: v.label, root: reqRoot, note: String(note || ''),
-      });
+      }, { forceRoot: freeReg });
       ai = out.verdict;
       aiDiag = out.diag;
     } catch { /* 失败即降级，不卡申请 */ }
@@ -583,16 +585,21 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   // approved 并写 reviewed_at，界面显示「审核通过，已即时开通」—— 但 AI
   // 可能压根没调用（没 Key / 名单外 / 网关失败）。用户看到「秒过」却以为
   // 是 AI 审的，就是这个语义混淆。现在来源可枚举、可审计、可显示耗时。
-  const approvalSource = aiRejected ? 'ai-reject'
-    : aiApproved ? 'ai-pass'
+  /* 免费 + AI 未生效（没配 Key / binding / 网关抖动）：不假装审过，
+     降级为「免审核即时放行」并在审批来源、审计和前端诊断里明写，
+     不把用户卡进人工队列；站长可在后台「AI 自动审核」看到未生效原因。 */
+  const freeAiUnavailable = freeReg && !ai;
+  const approvalSource = aiRejected ? (freeReg ? 'free-ai-reject' : 'ai-reject')
+    : aiApproved ? (freeReg ? 'free-ai-pass' : 'ai-pass')
       : isAdmin ? 'admin'
         : paidNl ? 'nl-paid'
-          : freeReg ? 'free-auto'
+          : freeAiUnavailable ? 'free-ai-unavailable'
             : noApprovalRequired ? 'no-approval-required'
               : 'pending-manual';
 
-  // 免审核：本站免费自动审核 / 全局关闭审核 / 管理员 / AI 判定通过 / NL 已付款
-  const autoApprove = freeReg || noApprovalRequired || isAdmin || aiApproved || paidNl;
+  // 免费：AI 通过才算「自动审核通过」；AI 未生效则诚实标注的免审核放行
+  const autoApprove = freeReg ? (aiApproved || freeAiUnavailable)
+    : (noApprovalRequired || isAdmin || aiApproved || paidNl);
   const status = aiRejected ? 'rejected' : autoApprove ? 'approved' : 'pending';
   const statusReason = aiRejected ? String(ai.reason || 'AI 审核未通过').slice(0, 200) : '';
 
@@ -689,7 +696,12 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
       : opts.source === 'partner-api' ? `合作方专用接口 ${String(opts.keyPrefix || '').slice(0, 24)} 代注册`
         : paidNl ? `NodeLoc 能量收银台已付款 ${String(opts.paidNlAmount || '')} NL 兑换` : '网页注册'];
   if (paidNl) detail.push('已付款 NL 兑换 · 不扣本站积分');
-  if (freeReg) detail.push('本站自有后缀免费注册 · 自动审核即时开通（不走 NL 收银台、不扣积分、不调用 AI 驳回）');
+  if (freeReg) {
+    detail.push('本站自有后缀免费注册 · 不走 NL 收银台、不扣积分');
+    if (aiApproved) detail.push(`AI 自动审核通过 → 即时开通 · 模型 ${ai.model || '自动探测'} · 耗时 ${aiElapsedMs}ms · ${ai.reason}`);
+    else if (aiRejected) detail.push(`AI 自动审核驳回，不写入开通 · 模型 ${ai.model || '自动探测'} · ${ai.reason}`);
+    else detail.push(`AI 自动审核未生效（${aiDiag?.skipText || '审核模块异常'}）：本次降级为免审核放行，未冒充已审`);
+  }
   if (visiblePartner) detail.push(`合作方 ${partnerResp?.partnerName || 'nic.fj.kg'} 接口代注册 · 本地仅镜像`);
   if (isAdmin) detail.push('管理员自建，免审核（AI 未调用）');
   else if (ai) detail.push(`AI 自动审核：${aiApproved ? '通过' : '驳回'} · 模型 ${ai.model || '自动探测'} · 耗时 ${aiElapsedMs}ms · ${ai.reason}`);
@@ -715,7 +727,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   /* 有新申请时自动审核「所有」待审域名，而不只是这一条：
      提交瞬间的同步 AI 判定可能因网关抖动失败，历史积压的 pending 也该一起重试。
      挂到 waitUntil，不拖慢接口响应；与整点 cron 靠 ai_claim_at 原子锁互斥。 */
-  const aiQueued = !isAdmin && !paidNl && !freeReg && queueAiBatch(c, 'new-request');
+  const aiQueued = !isAdmin && !paidNl && queueAiBatch(c, 'new-request');
   if (aiQueued) detail.push('已排队后台审核全部待审域名');
 
   await audit(c, u.id, 'subdomain.create', fqdn, detail.join(' · '));

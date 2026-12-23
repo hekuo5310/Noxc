@@ -804,9 +804,26 @@ export interface AiReviewOutcome {
  * 带诊断的审核。审核链路只打「后台已选定的模型」一次，
  * 不再遍历一串对当前网关无效的通用模型名；失败即回落人工并给出具体原因。
  */
-export async function aiReviewDetailed(env: any, input: ReviewInput): Promise<AiReviewOutcome> {
+export async function aiReviewDetailed(
+  env: any, input: ReviewInput, opts: { forceRoot?: boolean } = {},
+): Promise<AiReviewOutcome> {
   const root = normalizeDomain(input.root);
-  const cfg = await loadAiConfig(env).catch(() => null);
+  let cfg = await loadAiConfig(env).catch(() => null);
+  /* Z.106.1 · 免费自有后缀强制送审：
+     · ai_review_roots 原本只列了 v-1.top，本站自有后缀不在名单里，
+       不强制就会 skip('root-not-listed')，等于「自动审核」是空的。
+     · custom 网关没配 Key 但 [ai] binding 在（wrangler.toml 已挂），
+       就用 Workers AI 兜底，不要求站长再去填密钥。 */
+  const forced = opts.forceRoot === true;
+  if (forced && cfg) {
+    if (cfg.provider === 'custom' && !cfg.configured && !!env?.AI) {
+      cfg = { ...cfg, provider: 'workers-ai', model: DEFAULT_WORKERS_AI_MODEL,
+        configured: true, workersAiAvailable: true };
+    }
+    if (cfg.provider === 'workers-ai' && !cfg.model) {
+      cfg = { ...cfg, model: DEFAULT_WORKERS_AI_MODEL };
+    }
+  }
   const diag: AiDiag = {
     applies: false,
     endpoint: cfg?.provider === 'workers-ai'
@@ -834,8 +851,9 @@ export async function aiReviewDetailed(env: any, input: ReviewInput): Promise<Ai
   if (!cfg) return skip('no-key');
   if (!cfg.enabled) return skip('disabled');
   if (!cfg.configured) return skip(cfg.provider === 'workers-ai' ? 'no-binding' : 'no-key');
-  if (!root || !rootInAiList(cfg, root)) return skip('root-not-listed');
-  if (!cfg.model) return skip('no-model');
+  if (!forced && (!root || !rootInAiList(cfg, root))) return skip('root-not-listed');
+  /* forced 时不因 cfg.model 为空短路：reviewChat 有 FALLBACK_MODELS 兜底 */
+  if (!forced && !cfg.model) return skip('no-model');
   diag.applies = true;
   startedAt = Date.now();
 

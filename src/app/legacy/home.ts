@@ -191,13 +191,13 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
          与注册页 / 支付页同源；不新增任何请求，也不写死 10。 */
       const feokPrice = document.getElementById('feokPrice');
       if (feokPrice && cfg.freeRegister) {
-        /* Z.106：本站自有后缀免费 + 自动审核，覆盖真源里默认的「10 NL」价签。
+        /* Z.106：本站自有后缀免费 + AI 自动审核，覆盖真源里默认的「10 NL」价签。
            保留 <b id="feokPrice"> 节点，只换文字与它后面的说明，不动舞台结构。 */
         feokPrice.textContent = '免费';
         const line = feokPrice.parentElement;
         if (line) {
           for (const n of Array.from(line.childNodes)) {
-            if (n !== feokPrice && n.nodeType === 3) n.textContent = ' / 个 · 自动审核即时开通';
+            if (n !== feokPrice && n.nodeType === 3) n.textContent = ' / 个 · AI 自动审核即时开通';
           }
         }
       } else if (feokPrice && cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0) {

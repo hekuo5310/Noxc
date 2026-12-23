@@ -45,7 +45,7 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
     var bits = [];
     var inAi = AI_ROOTS.indexOf('*') >= 0 || AI_ROOTS.indexOf(d) >= 0;
     var isPartner = PARTNER_ROOTS.indexOf(d) >= 0;
-    if (FREE_REGISTER && !isPartner) bits.push('本站域名免费注册 · 自动审核即时开通');
+    if (FREE_REGISTER && !isPartner) bits.push('本站域名免费注册 · AI 自动审核通过后立即开通');
     else if (inAi) bits.push('该后缀由 AI 自动审核，通过后立即开通（无需人工同意）');
     else if (d && !isPartner) bits.push('该后缀不在 AI 自动审核名单内，申请会进入人工审核');
     if (DNS_UNLIMITED.indexOf(d) >= 0) bits.push('DNS 记录数不限');
@@ -288,9 +288,9 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       if (banner) {
         if (cfg.freeRegister) {
           banner.style.display = '';
-          banner.innerHTML = '<b>!</b> 本站域名<b>免费注册 · 自动审核即时开通</b>：输入前缀后点「提交注册」即可，'
+          banner.innerHTML = '<b>!</b> 本站域名<b>免费注册 · AI 自动审核</b>：输入前缀后点「提交注册」，通过后立即开通，'
             + '不需要 10 NL、不扣积分；合作方域名（fj.kg / awa.bz / 3fmc …）按合作方限时价另计。';
-          banner.setAttribute('data-en', 'Local domains are free with instant auto-approval: no NL payment, no points. Partner domains use the partner price instead.');
+          banner.setAttribute('data-en', 'Local domains are free with AI auto-review on submit: no NL payment, no points. Partner domains use the partner price instead.');
         } else if (cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0) {
           banner.style.display = '';
           banner.innerHTML = '<b>!</b> 本站域名统一 <b>' + Number(cfg.nlFlatPrice)
@@ -337,7 +337,7 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       if (faq) {
         var flatP = Number(cfg.nlFlatPrice) || 0;
         faq.textContent = cfg.freeRegister
-          ? '当前价格：本站域名免费注册，提交即自动审核开通 · 合作域名按合作方限时价另计'
+          ? '当前价格：本站域名免费注册，提交后由 AI 自动审核、通过即开通 · 合作域名按合作方限时价另计'
           : (flatP > 0
             ? '当前价格：本站域名统一 ' + flatP + ' NL / 个（NodeLoc 能量支付）'
               + ' · zerexa 合作域名按合作方限时价另计'
@@ -571,7 +571,7 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       } else if (r.available) {
         costBox.style.display = '';
         costBox.innerHTML = '<div class="alert a-info" style="margin-top:14px">'
-          + (r.freeMode ? '本站域名免费注册 · 提交后自动审核即时开通'
+          + (r.freeMode ? '本站域名免费注册 · 提交后 AI 自动审核，通过即开通'
             : (r.isAdmin ? '管理员申请不消耗积分' : (r.rootOverride ? '该后缀已设为 0 分，本次免费' : '本次不消耗积分')))
           + dcLine
           + (r.nlReserve && r.nlReserve.enabled ? nlCardHtml(r, true) : '')
@@ -678,10 +678,13 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
           + (Number(r.aiElapsedMs || 0) / 1000).toFixed(1) + 's），已自动开通'
         : r.approvalSource === 'admin'
           ? '管理员自建，免审核，已直接开通（AI 未调用）'
-          : r.approvalSource === 'no-approval-required'
-            ? '免审核模式，已直接开通（AI 未参与'
-              + (r.aiSkipText ? '：' + r.aiSkipText : '') + '）'
-            : '申请成功，已开通';
+          : r.approvalSource === 'free-ai-unavailable'
+            ? '免费注册已开通（AI 自动审核未生效，本次为免审核放行：'
+              + (r.aiSkipText || '审核模块异常') + '）'
+            : r.approvalSource === 'no-approval-required'
+              ? '免审核模式，已直接开通（AI 未参与'
+                + (r.aiSkipText ? '：' + r.aiSkipText : '') + '）'
+              : '申请成功，已开通';
       toast(rejected
         ? 'AI 审核未通过：' + (r.aiReason || '请修改用途说明后再试')
         : r.status === 'approved'

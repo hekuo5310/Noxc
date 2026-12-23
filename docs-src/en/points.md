@@ -2,8 +2,9 @@
 
 > Since 2026-12-13, points are no longer used to register domains.
 
-**Since 2026-12-23 local domains are free with instant auto-approval (Z.106)**:
-no 10 NL payment, no points; the root picker shows "Free". The site owner can turn
+**Since 2026-12-23 local domains are free with real AI auto-review (Z.106)**:
+submission calls the review model, which approves (instant opening) or rejects; no 10 NL, no points.
+If the AI service is unavailable, the request is clearly labelled "no review, auto-pass" instead of pretending to be reviewed; the root picker shows "Free". The site owner can turn
 it off under **Site settings → Free local registration** to restore the former flat
 NL price (10 NL each by default, configurable under **Domain price (NL each)**).
 
