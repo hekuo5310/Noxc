@@ -121,12 +121,36 @@ check(docImgs.length >= 8 && ci.includes('dist/client/docs/en/index.html')
   && ci.includes('dist/client/docs/quick-start.html'),
   `E7 ${docImgs.length} 张截图源齐全，CI 校验中英文档产物`);
 
+/* ── G. Z.103.5 后台搜索区尺寸锁 + 侧栏「域名转移」入口 ─────────────── */
+const wiring = read('scripts/fixtures/feok-front/admin-wiring.css');
+const adminCss = read('src/html/feokAdminCss.ts');
+const frontHtml = read('src/html/feokFrontHtml.ts');
+check(/Z\.103\.5/.test(wiring) && /html body \.feok-admin-stage \.gl-admin-search svg \{/.test(wiring)
+  && /width: 16px !important/.test(wiring) && /height: 16px !important/.test(wiring)
+  && /max-width: 16px !important/.test(wiring) && /position: absolute !important/.test(wiring),
+  'G1 真正注入的 admin-wiring 层锁死搜索图标 16×16 + 绝对定位（巨大蓝圆环不复现）');
+check(adminCss.includes(wiring.trim().slice(-400)),
+  'G2 生成物 feokAdminCss.ts 与 wiring fixture 一致（不会被下次生成覆盖掉修复）');
+check(/html body \.feok-admin-stage \.gl-admin-panel-head \{[\s\S]*?display: flex !important/.test(wiring),
+  'G3 搜索行恢复 flex 横排，计数不再被压到下一行');
+check(frontHtml.includes("['/transfer', '域名转移'")
+  && /'\/transfer': TransferPage/.test(app),
+  'G4 侧栏工作区分组补上「域名转移」，且 /transfer 路由真实存在');
+check(!/gl-admin-search svg[^}]*width:\s*100/.test(wiring),
+  'G5 wiring 里没有把搜索图标再撑成 100% 的规则');
+
 /* ── F. 反向对照：断言不是恒真 ─────────────────────────────────────── */
 check(!/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss'))
   && /feokSkinCss/.test(main), 'F1 换回手写近似皮会被 A6 抓到');
 check(!/if \(existing\) \{ syncButtons\(\); return; \}/.test(
   i18n.replace('if (existing) { syncButtons(); return; }', '/* removed */')),
   'F2 撤掉单实例去重会被 B1 抓到');
+check(/html body \.feok-admin-stage \.gl-admin-search svg \{/.test(wiring)
+  && !/html body \.feok-admin-stage \.gl-admin-search svg \{/.test(
+    wiring.replace('html body .feok-admin-stage .gl-admin-search svg {', 'html body .feok-admin-stage .gl-admin-search i {')),
+  'F3 反向：撤掉 svg 尺寸锁规则会被 G1 抓到');
+check(!/\['\/transfer', '域名转移'/.test(frontHtml.replace("['/transfer', '域名转移'", "['/transfer-x', '域名转移'")),
+  'F4 反向：侧栏撤掉域名转移入口会被 G4 抓到');
 
 for (const m of badList) console.log('  ✗ ' + m);
 console.log(`feok.uk 真源界面回归：${okList.length} 通过，${badList.length} 失败`);

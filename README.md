@@ -6216,3 +6216,21 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 最终：79 脚本全绿（含新增 2 个专项）、健康巡检、Passkey 32、后台分页 24、界面回滚 131、完整构建通过。
 
 > 上方 Z.103 / Z.103.1 / Z.103.2 三节保留作**历史档案**：它们描述的浅色工作台已整体回滚，当前界面以本节为准。
+
+
+#### Z.103.5 · 后台巨大蓝圆环修复 + 侧栏「域名转移」入口（2026-12-23）
+
+站长实机截图两句：「转移域名在哪」「然后你后台有点灾难」。截图里 /admin 中间压着一个占据整屏的浅蓝放大镜圆环、搜索框与计数被顶到上千像素高、右上角还露出一块浅色矩形。
+
+**一、巨大蓝圆环的根因（不是配色，是尺寸没锁）**
+`reorderForYunamo()` 插的 `.gl-admin-search svg` 是没有 width/height 属性的 `<svg viewBox="0 0 24 24">`。`glisseSkinCss.ts` 里其实有 `.gl-admin-search svg { width:16px; height:16px; position:absolute }`，但 **Z.100 起这层皮肤就被清空了**（main.tsx 里 glisse / PFS / 桥接三层都 `textContent = ''`），规则从未注入。Z.103.2 曾靠 noxcLightCss 的 4g 段用 `!important` 压住；Z.103.4 界面整体回滚把那层删掉，缺陷原样复现 —— 也就是说「原来的深色界面」本来就带这个坑。
+修法：在**真正会注入**的 `scripts/fixtures/feok-front/admin-wiring.css` 接线层追加 Z.103.5 段，跑 `gen-feok-admin.py` 同步生成物 `src/html/feokAdminCss.ts`：图标锁 16×16 + `max/min` 全锁 + 绝对定位回搜索框左侧，`.gl-admin-panel-head` 恢复 flex 横排，搜索输入与计数各归其位。只动尺寸和布局，真源配色 / 结构 / 业务逻辑一字不改。
+实测：svg 968×968 → 16×16，`.gl-admin-panel` 1256px → 283px，`.feok-admin-stage` 2627px → 1654px，右上角浅色块一并消失。
+
+**二、域名转移不是没了，是侧栏没入口**
+`/transfer` 路由、`Transfer.tsx` 页面、`/api/transfer/*` 全套接口一直都在，但 `WORKSPACE_LINKS`（feok 真源侧栏的工作区分组）从来没列它。已在「域名查询」之后补上真源 `.sheet-link` 结构的「域名转移」入口。
+
+**三、守门**
+`scripts/feok-ui-regression.ts` 加 G1~G5 + F3/F4 反向对照（wiring 尺寸锁、生成物一致性、flex 横排、侧栏入口与路由、禁止把图标再撑 100%），43 → 48 项；`前端重写演示/verify_rollback_1034.py` 加 /admin 的 svg 16×16 / flex / 无超大 SVG / 舞台高度 / 侧栏 transfer 断言，并把 `/transfer` 纳入逐页路由，131 → 144 项。
+
+最终：79 脚本全绿、feok 界面回归 48、界面回滚真跑 144、完整构建通过。

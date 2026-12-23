@@ -1851,4 +1851,69 @@ html body .feok-admin-stage .admin-grid .text-xs { font-size: 12px !important; }
   .feok-admin-stage .domain-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   html body .feok-admin-stage .domain-filters button { min-height: 72px !important; }
 }
+
+/* ───────────── Z.103.5 · 后台搜索区尺寸锁（实机截图：巨大浅蓝放大镜） ─────────────
+   glisseSkinCss 里那套 .gl-admin-search 规则自 Z.100 起就没有注入（四层纯皮肤
+   已清空），搜索图标这个无 width/height 的 <svg> 于是被父容器撑成整屏宽，
+   连带把 .gl-admin-panel-head / .gl-admin-panel 顶到上千像素高，实机看到
+   一个巨大的蓝色放大镜圆环压在后台中间。这里在真正注入的接线层收口：
+   锁死 16×16、绝对定位回搜索框左侧，并让搜索行恢复横排。只管尺寸与布局，
+   不改真源配色 / 结构 / 任何业务逻辑。 */
+html body .feok-admin-stage .gl-admin-panel-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: nowrap !important;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line, #22304a);
+}
+html body .feok-admin-stage .gl-admin-search {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  max-width: 420px;
+  min-width: 0;
+  margin: 0;
+}
+html body .feok-admin-stage .gl-admin-search svg {
+  position: absolute !important;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px !important;
+  height: 16px !important;
+  max-width: 16px !important;
+  max-height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  flex: none !important;
+  color: var(--faint, #8a9ab8) !important;
+  pointer-events: none;
+}
+html body .feok-admin-stage .gl-admin-search input {
+  display: block;
+  width: 100% !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  padding: 0 14px 0 38px !important;
+  border-radius: var(--radius, 10px) !important;
+  background-color: var(--bg, #080b14) !important;
+  background-image: none !important;
+  border: 1px solid var(--line-strong, #324563) !important;
+  color: var(--ink, #e8eefb) !important;
+  font-size: 14px !important;
+  box-shadow: none !important;
+}
+html body .feok-admin-stage .gl-admin-search input:focus {
+  border-color: var(--accent, #83b5ff) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+html body .feok-admin-stage .gl-admin-count {
+  font-family: var(--geist-mono), ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--faint, #8a9ab8);
+  white-space: nowrap;
+}
 `;
