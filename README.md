@@ -6294,3 +6294,15 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **不冲突**：Z.104 广告主到期续期弹窗（不可关闭）在场时浮层让位隐藏并暂停轮换，消失后自动恢复；首页推广卡、`/ads` 页、500 NL / 30 天计费与到期闸门一字未动。
 - **安全**：文案 esc 转义、href 与 logo 前端二次校验（挡 `javascript:` / SVG），接口失败静默降级；手机 390 不越屏，按钮 ≥28px。
 - **守门**：`scripts/ad-spotlight-render.py` 用 esbuild 打包**真模块** + Chromium 假时钟真跑 23 项（0/4 条投放、1→2→3→1 轮流、轮完自动收起、角标点开、SPA 切页不卸载、续期弹窗让位、脏数据拦截、390/1440 零溢出、零 JS 错误）；`scripts/ad-spotlight-regression.ts` 30 项静态契约 + `publicAd`/`safeLink`/`safeLogo` 真跑 + 5 条反向对照。CI 加两步（126 步），83 脚本全绿、完整构建通过。
+
+
+#### Z.108 · 「哪里是 logo 了」：开通表单 Logo 上传区（2026-12-23）
+
+站长实机截图：/ads 开通表单只有标题 / 文案 / 支付按钮，没有 Logo 上传控件，点提交才报「请上传 Logo（或填写有效的图片地址）」。截图里 hero 文案仍是 Z.104 两行版，说明浏览器跑的是旧缓存 bundle；但不靠「强清缓存」了事，直接把入口做防丢。
+
+- **第一行就是 Logo 区**：`ads-logo-field` 整行块，含 64px 预览框、「选择图片…」按钮（真 `#adLogoFile`）、「或粘贴 Logo 图片地址」输入、橙字「必填」标记；标题 / 文案 / 跳转链接顺带标了 ②③④。
+- **不再提交后才报错**：没 Logo 时支付按钮禁用并带 title 说明，区内就地提示「还没有 Logo：选一张图片或粘贴地址后才能开通」；`submit` 再兜一次并聚焦上传区。上传成功显示「Logo 已上传 ✓」并立刻出预览。
+- **防丢收口**：`adsCss` 加 `html body .ads-page .ads-form .ads-field.ads-wide{display:flex;grid-column:1/-1}` 与 Logo 区同名高特异性规则，任何真源 / 皮肤层的低特异性 `display:none` 都压不隐藏；`noxc-ads-css` 注入本就在所有皮肤层之后。
+- **R2 未绑定也能用**：上传返回 501 时明确写「…可改用图片地址」，引导到下方输入框；`file input` 用 1px 绝对定位而非 `display:none`，保证 label 点击可触发。
+- 计费、到期闸门、全站轮播浮层、服务端 `parseDraft` / `safeLogo` 校验一字未动。
+- **守门**：`scripts/ads-logo-form-render.py` 用真实 dist + Chromium 真跑 19 项（第一行位置、预览框 / 按钮尺寸、按钮禁用与就地提示、选图上传出预览并解禁、手填地址解禁、**故意注入低特异性 display:none 也压不隐藏**、501 降级引导、390/1440 零溢出、零 JS 错误）；`scripts/ads-logo-form-regression.ts` 25 项静态契约 + `parseDraft`/`safeLogo` 真跑 + 4 条反向对照。CI 加两步（128 步），84 脚本全绿、完整构建通过。

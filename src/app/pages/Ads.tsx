@@ -39,6 +39,8 @@ export default function AdsPage() {
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [logoMsg, setLogoMsg] = useState('');
+  const [fileName, setFileName] = useState('');
 
   const load = useCallback(async () => {
     const a = await api.get('/api/ads/active').catch(() => null) as any;
@@ -60,20 +62,31 @@ export default function AdsPage() {
   }, [load]);
 
   const upload = async (file: File) => {
-    setBusy(true); setMsg('正在上传 Logo…');
+    setBusy(true); setLogoMsg('正在上传 Logo…'); setMsg('');
+    setFileName(file.name);
     try {
       const fd = new FormData();
       fd.append('file', file);
       const res = await fetch('/api/ads/logo', { method: 'POST', body: fd, credentials: 'same-origin' });
       const d: any = await res.json().catch(() => ({}));
-      if (!d.success) { setMsg(d.message || '上传失败'); return; }
+      if (!d.success) {
+        /* R2 未绑定等：明确引导到下面的「Logo 地址」，不让用户卡在「哪里是 logo」 */
+        setLogoMsg((d.message || '上传失败') + '，可在下方粘贴图片地址');
+        return;
+      }
       setForm((f) => ({ ...f, logoUrl: d.url }));
-      setMsg('Logo 已上传');
-    } catch { setMsg('上传失败，请稍后重试'); }
+      setLogoMsg('Logo 已上传 ✓');
+    } catch { setLogoMsg('上传失败，请稍后重试，或直接在下方粘贴图片地址'); }
     finally { setBusy(false); }
   };
 
   const submit = async () => {
+    /* 前端先拦一次：没 Logo 就地提示并聚焦上传区，不等服务端报红字 */
+    if (!String(form.logoUrl || '').trim()) {
+      setLogoMsg('请先选择图片上传，或在下方粘贴 Logo 图片地址');
+      document.getElementById('adLogoFile')?.focus();
+      return;
+    }
     setBusy(true); setMsg('');
     try {
       const r: any = editing
@@ -81,7 +94,7 @@ export default function AdsPage() {
         : await api.post('/api/ads', form);
       setMsg(r?.message || (editing ? '素材已更新' : `已开通，扣 ${priceNL} NL`));
       if (r?.success) {
-        setForm(INIT_FORM); setEditing(null); setShowForm(false);
+        setForm(INIT_FORM); setEditing(null); setShowForm(false); setLogoMsg(''); setFileName('');
         await load();
       }
     } catch (e: any) { setMsg(e?.message || '提交失败'); }
@@ -100,7 +113,7 @@ export default function AdsPage() {
 
   const beginEdit = (a: Ad) => {
     setForm({ logoUrl: a.logoUrl, title: a.title, copy: a.copy, link: a.link });
-    setEditing(a.id); setShowForm(true); setMsg('');
+    setEditing(a.id); setShowForm(true); setMsg(''); setLogoMsg(''); setFileName('');
   };
 
   const stateLabel = (s?: string) => s === 'active' ? '展示中'
@@ -120,7 +133,7 @@ export default function AdsPage() {
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
             <div className="ads-price"><b>{priceNL}</b> NL / {periodDays} 天</div>
             <button className="ads-btn" disabled={!enabled || busy}
-              onClick={() => { setEditing(null); setForm(INIT_FORM); setShowForm((v) => !v); setMsg(''); }}>
+              onClick={() => { setEditing(null); setForm(INIT_FORM); setShowForm((v) => !v); setMsg(''); setLogoMsg(''); setFileName(''); }}>
               {showForm ? '收起表单' : '开通广告位 →'}
             </button>
           </div>
@@ -151,23 +164,39 @@ export default function AdsPage() {
           <>
             <div className="ads-head">{editing ? '编辑广告素材' : '开通推广位'}</div>
             <div className="ads-form">
-              <div className="ads-field ads-wide">
-                <span>上传 Logo（PNG / JPG / GIF / WebP，≤512 KB）</span>
-                <input type="file" accept="image/png,image/jpeg,image/gif,image/webp"
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
+              <div className="ads-field ads-wide ads-logo-field">
+                <span className="ads-logo-label">① 上传 Logo <b className="ads-req">必填</b>
+                  <em>PNG / JPG / GIF / WebP，≤512 KB</em></span>
+                <div className="ads-logo-row">
+                  <div className="ads-logo-preview" aria-label="Logo 预览">
+                    {form.logoUrl
+                      ? <img src={form.logoUrl} alt="Logo 预览" />
+                      : <span className="ads-logo-ph">LOGO</span>}
+                  </div>
+                  <div className="ads-logo-pick">
+                    <label className="ads-btn ads-file-label" htmlFor="adLogoFile">选择图片…</label>
+                    <input id="adLogoFile" className="ads-file" type="file"
+                      accept="image/png,image/jpeg,image/gif,image/webp"
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
+                    <span className="ads-logo-name">{fileName || '未选择文件'}</span>
+                  </div>
+                </div>
+                <div className="ads-logo-url">
+                  <span>或粘贴 Logo 图片地址（上传成功会自动填入）</span>
+                  <input value={form.logoUrl} placeholder="/api/ads/logo/ad-... 或 https://..."
+                    onChange={(e) => { setForm({ ...form, logoUrl: e.target.value }); setLogoMsg(''); }} />
+                </div>
+                {logoMsg && <span className="ads-logo-warn">{logoMsg}</span>}
+                {!form.logoUrl && !logoMsg &&
+                  <span className="ads-logo-warn">还没有 Logo：选一张图片或粘贴地址后才能开通</span>}
               </div>
-              <div className="ads-field ads-wide">
-                <span>Logo 地址（上传后自动填入，也可手填）</span>
-                <input value={form.logoUrl} placeholder="/api/ads/logo/ad-... 或 https://..."
-                  onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} />
-              </div>
-              <div className="ads-field"><span>广告标题（≤60 字）</span>
+              <div className="ads-field"><span>② 广告标题（≤60 字）</span>
                 <input value={form.title} maxLength={60} placeholder="例如：我的小站上线啦"
                   onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
-              <div className="ads-field"><span>文案（≤160 字）</span>
+              <div className="ads-field"><span>③ 文案（≤160 字）</span>
                 <input value={form.copy} maxLength={160} placeholder="一句话说清你提供什么"
                   onChange={(e) => setForm({ ...form, copy: e.target.value })} /></div>
-              <div className="ads-field ads-wide"><span>跳转链接（http(s) 或站内路径，可留空）</span>
+              <div className="ads-field ads-wide"><span>④ 跳转链接（http(s) 或站内路径，可留空）</span>
                 <input value={form.link} placeholder="https://example.com"
                   onChange={(e) => setForm({ ...form, link: e.target.value })} /></div>
               <div className="ads-preview">
@@ -179,7 +208,9 @@ export default function AdsPage() {
                   <a href="/balance" style={{ fontSize: 11.5, color: '#8bb6ff' }}>去充值 →</a>}
               </div>
               <div className="ads-actions">
-                <button className="ads-btn" disabled={busy} onClick={() => void submit()}>
+                <button className="ads-btn" disabled={busy || !String(form.logoUrl || '').trim()}
+                  title={!form.logoUrl ? '请先上传 Logo 或粘贴图片地址' : ''}
+                  onClick={() => void submit()}>
                   {editing ? '保存素材' : `支付 ${priceNL} NL 并上线`}
                 </button>
                 <button className="ads-btn ghost" onClick={() => { setShowForm(false); setEditing(null); setMsg(''); }}>取消</button>

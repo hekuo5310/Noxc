@@ -57,6 +57,37 @@ export const adsCss = `
 .ads-page .ads-state.active{color:#8ee0b0;border:1px solid rgba(142,224,176,.4)}
 .ads-page .ads-state.expired{color:#f2c14e;border:1px solid rgba(242,193,78,.45)}
 .ads-page .ads-state.off{color:var(--muted,#a5b2c9);border:1px solid var(--line-strong,#324563)}
+/* Z.108 · Logo 上传区：高特异性收口，绝不被真源/皮肤层隐藏。
+   站长实机反馈「哪里是 logo 了」——旧缓存下 ads-wide 三行被吃掉，
+   这里用 html body + 完整类名链钉死 display 与整行跨度。 */
+html body .ads-page .ads-form .ads-field.ads-wide{display:flex;grid-column:1/-1}
+html body .ads-page .ads-form .ads-field.ads-logo-field{display:flex;flex-direction:column;gap:10px;
+  grid-column:1/-1;padding:14px;border:1px dashed var(--line-strong,#324563);border-radius:12px;
+  background:rgba(131,181,255,.045)}
+.ads-page .ads-logo-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:12.5px;font-weight:700;color:var(--ink,#e8eefb)}
+.ads-page .ads-logo-label em{font-style:normal;font-weight:400;font-size:11px;color:var(--faint,#8a9ab8)}
+.ads-page .ads-req{font-size:10px;font-weight:700;color:#f2c14e;border:1px solid rgba(242,193,78,.45);
+  border-radius:999px;padding:2px 7px}
+.ads-page .ads-logo-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ads-page .ads-logo-preview{width:64px;height:64px;flex:none;border-radius:12px;object-fit:cover;
+  border:1px solid var(--line-strong,#324563);background:rgba(131,181,255,.08);
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ads-page .ads-logo-preview img{width:100%;height:100%;object-fit:cover}
+.ads-page .ads-logo-ph{font-size:10px;letter-spacing:.08em;color:var(--faint,#8a9ab8)}
+.ads-page .ads-logo-pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-width:0}
+.ads-page .ads-file-label{display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}
+.ads-page .ads-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.ads-page .ads-logo-name{font-size:11px;color:var(--faint,#8a9ab8);overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.ads-page .ads-logo-url{display:flex;flex-direction:column;gap:6px;font-size:11px;color:var(--muted,#a5b2c9)}
+.ads-page .ads-logo-url input{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;
+  border:1px solid var(--line-strong,#324563);background:var(--bg,#080b14);color:var(--ink,#e8eefb);
+  font-size:12.5px;font-family:inherit}
+.ads-page .ads-logo-warn{font-size:11.5px;color:#f2c14e;line-height:1.6}
+@media (max-width:640px){
+  .ads-page .ads-logo-preview{width:54px;height:54px}
+}
 @media (max-width:640px){
   .ads-page .ads-form{grid-template-columns:1fr}
   .ads-page .ads-hero{padding:14px}

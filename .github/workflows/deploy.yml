@@ -452,6 +452,12 @@ jobs:
       - name: 全站 UI 巡检（4 视口）
         run: python3 scripts/z91-full-ui-audit-render.py
 
+      # Z.108：「哪里是 logo 了」——开通表单 Logo 上传区真跑验收
+      - name: Logo 上传表单真跑实拍
+        run: python3 scripts/ads-logo-form-render.py
+      - name: Logo 上传表单回归
+        run: npx tsx scripts/ads-logo-form-regression.ts
+
       # Z.107：全站进站广告轮播（10 秒一条，多条轮流，轮完收成常驻角标）
       - name: 广告轮播真跑实拍
         run: python3 scripts/ad-spotlight-render.py
