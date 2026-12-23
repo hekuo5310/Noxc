@@ -132,8 +132,9 @@ async function main() {
 
   check(/^NL_FLAT_PRICE = "10"$/m.test(wr), 'D1 · 生产部署变量固定 10 NL/个');
   check(/nlFlatPrice: Number\(reservedNl\?\.flatPrice \|\| 0\)/.test(idx)
-    && /nlFlatEnabled: !!reservedNl\?\.flatChannelEnabled/.test(idx),
-    'D2 · /api/config 下发统一价与启用标记，与 /check 同源');
+    && /nlFlatEnabled: !freeRegister && !!reservedNl\?\.flatChannelEnabled/.test(idx)
+    && /freeRegister,/.test(idx),
+    'D2 · /api/config 下发统一价与启用标记（免费开关开启时不再宣称统一价），与 /check 同源');
   check(/const partnerApiSource = opts\.source === 'partner-api'/.test(sub)
     && /if \(nl\.flatMode && !partnerApiSource\)/.test(sub)
     && /nl\.enabled && nl\.exclusive && !partnerApiSource/.test(sub)

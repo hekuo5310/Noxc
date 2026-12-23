@@ -1332,6 +1332,8 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                 zerexa 合作域名（fj.kg / awa.bz / 3fmc …）按合作方限时价另计，不受此价影响。</div>
               <div><span class="dim">本站域名价格（NL / 个，默认 10）</span><input id="sNlFlatPrice" type="number" min="1" max="1000000" placeholder="10" value="${esc(s.nl_flat_price ?? '10')}"></div>
               <div class="hint" style="margin-top:6px">只接受正整数；不提供「0 = 关闭」入口，避免把旧支付渠道放回来。</div>
+              <label class="check" style="margin-top:10px"><input id="sFreeRegister" type="checkbox" ${String(s.free_register_enabled ?? '1') !== '0' ? 'checked' : ''}> <b>本站自有域名免费注册 · 自动审核</b></label>
+              <div class="hint" style="margin-top:6px">Z.106：开启后本站自有后缀不再需要 10 NL，注册提交即自动审核开通（不扣 NL / 积分、不调用 AI 驳回）；合作方后缀（fj.kg / awa.bz / 3fmc …）仍按合作方限时价走 NL 收银台。取消勾选可一键回滚到上面的统一价与原有审核口径。</div>
             </div>
             <div class="field">
               <label>保留域名</label>
@@ -1642,6 +1644,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             footerContactHtml: document.getElementById('sFooterContactHtml').value,
             reservedLabels: document.getElementById('sReservedLabels').value,
             nlFlatPrice: document.getElementById('sNlFlatPrice')?.value ?? '10',
+            freeRegister: (document.getElementById('sFreeRegister') as HTMLInputElement)?.checked ?? true,
             captchaEnabled: (document.getElementById('sCaptchaEnabled') as HTMLInputElement).checked,
             captchaImages: (document.getElementById('sCaptchaImages') as HTMLInputElement).value,
             nodelocEnabled: (document.getElementById('sNodelocEnabled') as HTMLInputElement).checked,

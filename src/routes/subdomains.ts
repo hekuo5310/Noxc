@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { ok, fail, now, audit } from '../lib/util.js';
 import { validateLabel } from '../lib/records.js';
 import { reservedLabelsOf } from '../lib/reserved.js';
-import { nlOfferOf } from '../lib/reservedNl.js';
+import { nlOfferOf, freeLocalRoot } from '../lib/reservedNl.js';
 import { cfDelete, cfErrorMessage } from '../lib/cf.js';
 import { UNLIMITED_POINTS, ensurePoints, addPoints, domainCost } from '../lib/points.js';
 import { pointRules } from './points.js';
@@ -194,6 +194,10 @@ export async function checkLabelFor(c, u, rawLabel, rawRoot, rawDc) {
      命中站长指定的后缀时整条后缀按 20 NL（≈60 积分）走收银台，
      其它后缀不受影响。/check、普通申请拦截、下单三处口径一致。 */
   const offerRoot = qRoot || defaultRoot(c.env);
+  /* Z.106：本站自有后缀免费 + 自动审核，前端据此显示「免费即时开通」，
+     不再显示积分消耗 / NL 兑换卡。合作后缀一律不走这条分支。 */
+  const freeReg = !isAdmin && !hiddenPartner && !visiblePartner
+    && await freeLocalRoot(c.env, offerRoot);
   const nlOffer = !isAdmin && r.ok
     ? await nlOfferOf(c.env, label, !!r.isReserved, !!r.available, offerRoot)
     : null;
@@ -210,7 +214,8 @@ export async function checkLabelFor(c, u, rawLabel, rawRoot, rawDc) {
     partnerQuota,
     fqdn: r.fqdn,
     status: r.status,
-    cost: isAdmin ? 0 : cost,
+    cost: isAdmin || freeReg ? 0 : cost,
+    freeMode: !!freeReg,
     short,
     rootOverride: !!rootOverride,
     pool,
@@ -219,12 +224,12 @@ export async function checkLabelFor(c, u, rawLabel, rawRoot, rawDc) {
     discountApplicable: pool === POOL_NORMAL,
     isAdmin: !!isAdmin,
     unlimited: isAdmin || u === null ? isAdmin : false,
-    pay: payable,
+    pay: isAdmin || freeReg ? 0 : payable,
     discount: dc.discount,
     discountCode: dc.code,
     discountReason: dc.reason,
     discountValid: !!dc.row,
-    enough: isAdmin || !u || points < 0 || points >= payable,
+    enough: isAdmin || !u || freeReg || points < 0 || points >= payable,
     /* ★ NL 指定域名：不再只服务系统保留名。后台价格表写了 `abc=20`，
        注册页输入 abc 就会拿到 20 NL（≈60 积分，按 1:3）的报价；
        保留名仍按默认价走。/check 与下单、查单确认共用 nlOfferOf，
@@ -389,6 +394,9 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   // 与 /check、/api/whois 使用同一套判定，避免「显示可注册、提交却说已注册」
   // 根域名：body.root 指定或取默认；非法则报错（提前声明，下面多处复用）
   const reqRoot = String(rootReq || defaultRoot(c.env)).toLowerCase().replace(/\.+$/, '');
+  /* Z.106 · 本站自有后缀免费 + 自动审核：合作方后缀（partnerRoots）不受影响，
+     仍走 NL 收银台。管理员自建 / NL 已付款旁路不参与（各自有自己的口径）。 */
+  const freeReg = !isAdmin && !paidNl && await freeLocalRoot(c.env, reqRoot);
   const visiblePartner = (await partnerVisibleRoots(c.env)).includes(reqRoot);
   const hiddenPartner = !visiblePartner && await isConfiguredPartnerRoot(c.env, reqRoot);
   if (hiddenPartner)
@@ -412,7 +420,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   /* ★ NL 专售：后台「指定域名」列出的名称必须走 NodeLoc 收银台，
      否则用户能用普通积分 / 免费渠道绕过站长定的 NL 价格。
      放在占用校验之前，提示更明确；管理员自建不受限。 */
-  if (!isAdmin && !paidNl) {
+  if (!isAdmin && !paidNl && !freeReg) {
     const nl = await nlOfferOf(c.env, v.label, !!lk.isReserved, !!lk.available, reqRoot);
     /* ★ 取消积分制度（2026-12-13）：全站 NL 统一价启用时，普通申请 /
        免费后缀 / 优惠码 / 用户 API key 一律不得拿走域名，只能走 NodeLoc
@@ -509,15 +517,15 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
     return fail(c, '单字域名使用独立的单字积分，积分优惠码（DC）不适用', 400,
       { discountInvalid: true, pool, short: true });
   }
-  const dc = !isAdmin && pool === POOL_NORMAL
+  const dc = !isAdmin && !freeReg && pool === POOL_NORMAL
     ? await resolveDiscountCode(c.env.DB, discountCode, u.id, cost)
     : { row: null, discount: 0, payable: cost, reason: '', code: '' };
   /* 「本次免费，券未使用」只是提示；其余不可用原因必须拦下，
      否则用户会以为用了券、实际却按原价扣分。 */
-  if (dcFilled && !isAdmin && !dc.row && !/不消耗积分/.test(dc.reason)) {
+  if (dcFilled && !isAdmin && !freeReg && !dc.row && !/不消耗积分/.test(dc.reason)) {
     return fail(c, dc.reason, 400, { discountInvalid: true });
   }
-  const payable = (isAdmin || paidNl) ? 0 : dc.payable;
+  const payable = (isAdmin || paidNl || freeReg) ? 0 : dc.payable;
   await ensurePoolSchema(c.env.DB);
   let points = UNLIMITED_POINTS;
   if (!isAdmin && !paidNl) {
@@ -557,7 +565,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   let ai = null;
   let aiDiag: any = null;
   /* 已付款 NL 兑换不再走 AI 审核：钱已经收了，不该被模型驳回后还得退款 */
-  if (!isAdmin && !paidNl) {
+  if (!isAdmin && !paidNl && !freeReg) {
     try {
       const out = await aiReviewDetailed(c.env, {
         fqdn, label: v.label, root: reqRoot, note: String(note || ''),
@@ -579,11 +587,12 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
     : aiApproved ? 'ai-pass'
       : isAdmin ? 'admin'
         : paidNl ? 'nl-paid'
-          : noApprovalRequired ? 'no-approval-required'
-            : 'pending-manual';
+          : freeReg ? 'free-auto'
+            : noApprovalRequired ? 'no-approval-required'
+              : 'pending-manual';
 
-  // 免审核：全局关闭审核 / 管理员 / AI 判定通过 / NL 已付款
-  const autoApprove = noApprovalRequired || isAdmin || aiApproved || paidNl;
+  // 免审核：本站免费自动审核 / 全局关闭审核 / 管理员 / AI 判定通过 / NL 已付款
+  const autoApprove = freeReg || noApprovalRequired || isAdmin || aiApproved || paidNl;
   const status = aiRejected ? 'rejected' : autoApprove ? 'approved' : 'pending';
   const statusReason = aiRejected ? String(ai.reason || 'AI 审核未通过').slice(0, 200) : '';
 
@@ -595,7 +604,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   /* 券的占位放在域名写入前：AI 驳回 / 管理员自建都不消耗。
      先写 log（本人去重凭据）再条件累加用量，并发下不会超发；
      域名唯一约束撞车时下面会完整回滚，绝不出现「券没了域名也没拿到」。 */
-  const useDiscount = !!dc.row && !isAdmin && !aiRejected;
+  const useDiscount = !!dc.row && !isAdmin && !freeReg && !aiRejected;
   if (useDiscount) {
     try {
       await consumeDiscountCode(c.env.DB, dc.row, u.id, dc.discount, now());
@@ -680,6 +689,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
       : opts.source === 'partner-api' ? `合作方专用接口 ${String(opts.keyPrefix || '').slice(0, 24)} 代注册`
         : paidNl ? `NodeLoc 能量收银台已付款 ${String(opts.paidNlAmount || '')} NL 兑换` : '网页注册'];
   if (paidNl) detail.push('已付款 NL 兑换 · 不扣本站积分');
+  if (freeReg) detail.push('本站自有后缀免费注册 · 自动审核即时开通（不走 NL 收银台、不扣积分、不调用 AI 驳回）');
   if (visiblePartner) detail.push(`合作方 ${partnerResp?.partnerName || 'nic.fj.kg'} 接口代注册 · 本地仅镜像`);
   if (isAdmin) detail.push('管理员自建，免审核（AI 未调用）');
   else if (ai) detail.push(`AI 自动审核：${aiApproved ? '通过' : '驳回'} · 模型 ${ai.model || '自动探测'} · 耗时 ${aiElapsedMs}ms · ${ai.reason}`);
@@ -705,7 +715,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   /* 有新申请时自动审核「所有」待审域名，而不只是这一条：
      提交瞬间的同步 AI 判定可能因网关抖动失败，历史积压的 pending 也该一起重试。
      挂到 waitUntil，不拖慢接口响应；与整点 cron 靠 ai_claim_at 原子锁互斥。 */
-  const aiQueued = !isAdmin && !paidNl && queueAiBatch(c, 'new-request');
+  const aiQueued = !isAdmin && !paidNl && !freeReg && queueAiBatch(c, 'new-request');
   if (aiQueued) detail.push('已排队后台审核全部待审域名');
 
   await audit(c, u.id, 'subdomain.create', fqdn, detail.join(' · '));
@@ -724,9 +734,9 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
     aiAttempts: aiDiag?.attempts || [],
     aiQueued,
     reserved: isReserved,
-    cost: isAdmin ? 0 : (aiRejected ? 0 : cost),
-    pay: isAdmin ? 0 : (aiRejected ? 0 : payable),
-    discount: isAdmin || aiRejected ? 0 : dc.discount,
+    cost: isAdmin || freeReg ? 0 : (aiRejected ? 0 : cost),
+    pay: isAdmin || freeReg ? 0 : (aiRejected ? 0 : payable),
+    discount: isAdmin || freeReg || aiRejected ? 0 : dc.discount,
     discountCode: dc.code,
     short,
     pool,

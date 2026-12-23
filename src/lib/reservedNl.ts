@@ -37,6 +37,7 @@
  * 订单金额、不重算报价，所以跨零点付款仍按锁定的 50 NL 发货。
  */
 import { readSetting } from './settingsCache.js';
+import { freeRegisterEnabled } from './freeRegister.js';
 import { NL_PAY_DEFAULTS } from './nodelocPay.js';
 
 export const RESERVED_NL_KEYS = {
@@ -292,7 +293,10 @@ export async function reservedNlConfig(env: any) {
   const flatSetting = await readSetting(env, NL_FLAT_PRICE_KEY);
   const flatPrice = parseFlatNlPrice(
     String(flatSetting ?? '').trim() || env?.NL_FLAT_PRICE);
+  /* Z.106：免费注册开关。读同一份 settingsCache，稳态 0 次额外 D1。 */
+  const freeRegister = await freeRegisterEnabled(env);
   return {
+    freeRegister,
     /** >0 = 全站 NL 统一价已启用（非 zerexa 域名一律这个价） */
     flatPrice,
     flatChannelEnabled: flatPrice > 0,
@@ -316,8 +320,10 @@ export type NlOffer = {
   price: number;
   defaultPrice: number;
   /** flat = 全站统一价；custom = 逐名指定；partner = 合作后缀限时统一价；
-      root = 指定后缀统一价；default = 保留名默认价 */
-  source: 'flat' | 'custom' | 'partner' | 'root' | 'default';
+      root = 指定后缀统一价；default = 保留名默认价；free = 本站免费注册（无报价） */
+  source: 'flat' | 'custom' | 'partner' | 'root' | 'default' | 'free';
+  /** 本站自有后缀已免费：前端据此隐藏 NL 兑换卡、显示免费即时开通 */
+  freeMode: boolean;
   /** 全站 NL 统一价已启用且该后缀不归 zerexa：注册链路据此硬闸 */
   flatMode: boolean;
   /** 当前名称是否命中「指定根域名用 NL 注册」 */
@@ -370,6 +376,20 @@ export async function nlOfferOf(
   /* ★ 「除 zerexa 域名之外」：只有不属于合作方开放后缀的域名吃统一价。
      哪怕合作通道被关掉（partnerEnabled=0 / 表里写 0），zerexa 后缀也不会
      掉进 10 NL 分支 —— 判定只看白名单，不看通道开关。 */
+  /* ★ Z.106 免费注册：本站自有后缀不再需要 10 NL，也不给任何 NL 报价；
+     合作方后缀（isPartnerRoot）原样走限时统一价，一字不动。 */
+  const localFree = !!cfg.freeRegister && !isPartnerRoot;
+  if (localFree) {
+    return {
+      enabled: false, configEnabled: false, price: 0,
+      defaultPrice: cfg.defaultPrice, source: 'free', flatMode: false,
+      rootMode: false, partnerMode: false, partnerPrice: 0,
+      partnerPhase: '', partnerPromoEndAt: 0, partnerNextPrice: 0,
+      rootDomain: cfg.rootDomain, listed: false, isReserved: !!isReserved,
+      exclusive: false, freeMode: true,
+      pointsPerEnergy: cfg.pointsPerEnergy, pointsEquivalent: 0,
+    };
+  }
   const flatMode = cfg.flatPrice > 0 && !isPartnerRoot;
   const tableHit = Object.prototype.hasOwnProperty.call(cfg.partnerPrices, partnerRootNorm);
   const tablePrice = tableHit ? cfg.partnerPrices[partnerRootNorm] : cfg.partnerDefaultPrice;
@@ -406,6 +426,7 @@ export async function nlOfferOf(
 
   return {
     enabled,
+    freeMode: false,
     configEnabled: flatMode || partnerMode || cfg.channelEnabled,
     flatMode,
     price: price > 0 ? price : 0,
@@ -450,4 +471,13 @@ export async function reservedNlPriceOf(env: any, label: string) {
     pointsPerEnergy: o.pointsPerEnergy,
     pointsEquivalent: o.pointsEquivalent,
   };
+}
+
+
+/** Z.106 · 该后缀是否为「免费 + 自动审核」的本站自有后缀。
+ *  合作方白名单直接取 reservedNlConfig 的同一份解析结果，不另读 settings。 */
+export async function freeLocalRoot(env: any, root: string): Promise<boolean> {
+  const cfg = await reservedNlConfig(env);
+  if (!cfg.freeRegister) return false;
+  return !cfg.partnerRoots.includes(normalizeRoot(root));
 }

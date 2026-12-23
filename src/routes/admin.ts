@@ -41,6 +41,7 @@ import { parseRootRegLimits, serializeRootRegLimits } from '../lib/rootLimits.js
 import { invalidatePublicConfig } from '../lib/configCache.js';
 import { parsePausedRoots, serializePausedRoots } from '../lib/applyGate.js';
 import { invalidateSettings } from '../lib/settingsCache.js';
+import { FREE_REGISTER_KEY, freeRegisterEnabled } from '../lib/freeRegister.js';
 import { clearAnynsConfigCache, anynsTokenSource,
          anynsAdminFetchDomains, anynsAdminAddRoots } from '../lib/anynsBackend.js';
 import { clearSeusBackendCache } from '../lib/seusBackend.js';
@@ -522,6 +523,8 @@ app.get('/settings', async (c) => {
   if (raw.nl_reserved_nl_all === undefined) items.nl_reserved_nl_all = '0';
   if (raw.nl_reserved_nl_exclusive === undefined) items.nl_reserved_nl_exclusive = '1';
   // 全站 NL 统一价（取消积分支付）：老库没写过就显示与部署变量一致的默认值
+  /* Z.106：免费注册开关。缺省由部署变量 FREE_REGISTER 决定（默认开启）。 */
+  items.free_register_enabled = (await freeRegisterEnabled(c.env)) ? '1' : '0';
   if (raw[NL_FLAT_PRICE_KEY] === undefined) {
     items[NL_FLAT_PRICE_KEY] = String(parseFlatNlPrice(c.env.NL_FLAT_PRICE)
       || NL_FLAT_DEFAULT_PRICE);
@@ -969,6 +972,15 @@ app.post('/settings', async (c) => {
     if (!price) return fail(c, '全站 NL 统一价需为 1–1000000 的整数（取消积分支付后不可关闭）');
     await set(NL_FLAT_PRICE_KEY, String(price));
     await audit(c, u.id, 'admin.nl-flat-price', 'site', `${price} NL / 个`);
+    invalidateSettings();
+    invalidatePublicConfig();
+  }
+  /* Z.106 · 本站自有域名免费注册 + 自动审核：后台可一键回滚到 10 NL 收银台。
+     只写 0/1；保存即失效配置缓存与公开配置缓存，注册页 /check 立即跟上。 */
+  if (body.freeRegister !== undefined) {
+    const on = !!body.freeRegister;
+    await set(FREE_REGISTER_KEY, on ? '1' : '0');
+    await audit(c, u.id, 'admin.free-register', 'site', on ? '免费注册 + 自动审核开启' : '恢复 NL 统一价 / 原审核口径');
     invalidateSettings();
     invalidatePublicConfig();
   }

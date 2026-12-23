@@ -105,10 +105,10 @@ export const homeExtraSections = `
 <div class="container home-faq" role="region" aria-label="常见问题">
 <h2>常见问题</h2>
 <div class="faq-list">
-<details class="faq-item"><summary>真的免费吗？</summary><p>免费。全站域名统一按 NL 计价（NodeLoc 能量支付），也可以用余额一次买断，不续费也没有到期日。</p></details>
+<details class="faq-item"><summary>真的免费吗？</summary><p>本站自有后缀免费注册，提交后自动审核即时开通，不需要 NL 能量、不扣积分；合作方后缀按合作方限时价用 NL 兑换。域名有有效期，可在到期窗口内续期。</p></details>
 <details class="faq-item"><summary>支持哪些 DNS 记录？</summary><p>A、AAAA、CNAME、TXT、MX、NS、SRV、CAA、HTTPS 等 9 种类型，可在控制台自助增删改。</p></details>
 <details class="faq-item"><summary>可以把域名指向自己的服务器吗？</summary><p>可以。添加 A / AAAA 记录指向你的 IP，或添加 CNAME 指向你的主机域名；也可以把整条域名的 NS 委派到其他 DNS 服务商。</p></details>
-<details class="faq-item"><summary>需要人工审核吗？</summary><p>多数后缀自动开通；少数后缀或敏感名称会进入审核队列，通常在 24 小时内处理。</p></details>
+<details class="faq-item"><summary>需要人工审核吗？</summary><p>不需要。本站自有域名免费注册、提交即自动审核开通；合作方域名在 NL 付款确认后也是自动开通。</p></details>
 <details class="faq-item"><summary>支持 HTTPS 吗？</summary><p>域名本身不签发证书；把域名接入 Cloudflare、Vercel、GitHub Pages 等支持自定义域名的平台即可获得自动 HTTPS。</p></details>
 <details class="faq-item"><summary>怎么用 API 管理域名和解析？</summary><p>登录后到「API 控制台」拿自己的密钥，即可在脚本里查名、注册域名、增删 DNS 记录。</p></details>
 </div>

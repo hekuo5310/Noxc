@@ -59,6 +59,7 @@ import { oauthProviderRoutes, oauthDiscoveryRoutes, oauthAdminRoutes, oauthPubli
 import { passkeyRoutes } from './routes/passkey.js';
 import { adsRoutes, adsAdminRoutes } from './routes/ads.js';
 import { hasPendingRenewal, AD_RENEWAL_CODE, sweepExpiredAds } from './lib/ads.js';
+import { freeRegisterEnabled } from './lib/freeRegister.js';
 import { partnerV2AdminRoutes } from './routes/partnerV2.js';
 import { partnerVisibleRoots, loadPartnerConfig } from './lib/partnerApi.js';
 
@@ -259,7 +260,7 @@ async function buildConfigData(c: any) {
      /api/config 的耗时从「若干次往返相加」压到「最慢的那一次」。
      各函数内部仍走 settingsCache，命中缓存时 0 次 D1，并发不会放大读取量。 */
   const [effectiveRoots, ai, emailRule, reserved, reservedNl, captcha, nodeloc, github,
-    expiry, quota, stats, partnerRootsVisible, partnerCfg] = await Promise.all([
+    expiry, quota, stats, partnerRootsVisible, partnerCfg, freeRegister] = await Promise.all([
     effectiveRootList(c.env).then((r) => r.map((x) => x.domain)),
     loadAiConfig(c.env).catch(() => null),
     emailRuleOf(c.env),
@@ -281,6 +282,8 @@ async function buildConfigData(c: any) {
     publicStats(c.env),
     partnerVisibleRoots(c.env).catch(() => []),
     loadPartnerConfig(c.env).catch(() => null),
+    /* Z.106：与 nlOfferOf / createDomainCore 同一份开关，走 settingsCache，0 次额外 D1 */
+    freeRegisterEnabled(c.env),
   ]);
 
   /* 合作方后缀：只有联调通过 + 站长打开显示才拼进 rootDomains。
@@ -335,7 +338,10 @@ async function buildConfigData(c: any) {
     /* 全站 NL 统一价（取消积分制度）：前端与第三方据此显示「10 NL/个」；
        与 /check、下单、查单确认共用同一份 reservedNlConfig，零额外 D1。 */
     nlFlatPrice: Number(reservedNl?.flatPrice || 0),
-    nlFlatEnabled: !!reservedNl?.flatChannelEnabled,
+    /* Z.106 · 本站自有域名免费注册 + 自动审核：前端据此切换价格行 / 兑换卡；
+       合作后缀的价格仍由 partnerNlPrices / rootNlPrices 单独下发，一字不动。 */
+    freeRegister,
+    nlFlatEnabled: !freeRegister && !!reservedNl?.flatChannelEnabled,
     // 注册滑块验证：前端据此决定是否渲染，后端注册接口用同一份判定
     captchaEnabled: captcha,
     // NodeLoc 第三方登录：只有后台开启且凭据齐备才显示按钮，不下发任何密钥
@@ -351,7 +357,7 @@ async function buildConfigData(c: any) {
     rootNlPrices: Object.fromEntries(effectiveRoots.map((d) => [
       d, (partnerRootsVisible.includes(d)
         ? Number((partnerEffectivePrices || {})[d] || partnerNow.price)
-        : Number(reservedNl?.flatPrice || 0)),
+        : (freeRegister ? 0 : Number(reservedNl?.flatPrice || 0))),
     ])),
     // 域名有效期 / 续期窗口（窗口留空时按有效期一半自动推算）：首页与注册须知据此渲染
     expiry,

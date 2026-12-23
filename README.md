@@ -6270,3 +6270,15 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **失败可重试**：UPDATE 抛错则删掉 marker，下个请求重试，绝不吞掉发放也不重复发放；发放写一条 `system.quota_gift` 审计留痕（含 affected 人数）。
 
 **守门**：`scripts/quota-gift-regression.ts` 36 项（真跑 bootstrap 链路、MemDB 并发抢锁、幂等、之后注册不获得、上限与不限量豁免、失败重试、反向对照）；`d1-read-phase3-regression.ts` 稳态 mock 补上 marker 与抢锁语义，新增「空投 marker 命中后零额外 D1」断言，29 项。81 脚本全绿、完整构建通过、CI 加一步真跑空投回归（123 步）。
+
+
+#### Z.106 · 本站自有域名免费注册 + 自动审核即时开通（2026-12-23）
+
+站长需求：「现在不需要10NL注册noxc域名 免费 自动审核」。
+
+- **开关**：`src/lib/freeRegister.ts` 的 `free_register_enabled` settings 键，缺省读部署变量 `FREE_REGISTER`（wrangler.toml 默认 `"1"`，部署即生效）。后台「站点设置 → 本站自有域名免费注册」可取消勾选一键回滚到 10 NL 收银台 + 原有审核口径；旧的 `NL_FLAT_PRICE = "10"` 变量原样保留供回滚。
+- **范围**：`reservedNl.ts` 的 `freeLocalRoot()` 用 `partner_api_config.roots` 排除合作方后缀。`fj.kg` / `awa.bz` / `3fmc` 等仍按合作方限时价（50 → 12/31 后 150 NL）走 NodeLoc 收银台，一字不动。
+- **免费**：`nlOfferOf` 对自有后缀直接返回 `source='free'` 的关闭报价（enabled / flatMode / exclusive 全 false），`/check` 的 `cost` / `pay` 归零并返回 `freeMode`；`createDomainCore` 跳过 NL 硬闸、积分扣费与优惠码消耗；`/api/energy/reserved/redeem` 明确拒绝「免费后缀还去兑换 10 NL」，不生成兑换单。
+- **自动审核**：免费分支强制 `status='approved'`、审批来源可枚举为 `free-auto`，并跳过 AI 审核（避免模型把申请驳回成 `rejected`）；不排队后台 AI 批处理，有效期照常按 `expiryRules` 起算（免费 ≠ 永久）。滑块、配额、后缀注册次数、占用/保留名校验一个都没绕过，审计留痕写明免费与自动审核来源。
+- **前端**：`/api/config` 新增 `freeRegister`，免费时 `nlFlatEnabled=false`、`rootNlPrices` 自有后缀为 0；首页价格行改「免费 / 个 · 自动审核即时开通」，注册页横幅 / FAQ / 后缀价签 / 确认卡 / 后缀规则提示全部切换，中英文积分文档同步；合作后缀的价签与兑换卡保持原样。
+- **守门**：`scripts/free-register-regression.ts` 38 项（真跑 createDomainCore、checkLabelFor、兑换单：免费即时 approved、不扣 NL/积分、不调 AI、合作后缀仍被硬闸拦、一键回滚恢复 10 NL + pending、反向对照）；`health-check` 1199、`nl-flat` 45、`points-retired` 43、`perf` 37 等既有回归按新口径同步更新（并发子项 14 个、config 免费字段、文档口径）。CI 加一步真跑（124 步），82 脚本全绿、完整构建通过。

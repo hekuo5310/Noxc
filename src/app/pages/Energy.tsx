@@ -259,7 +259,7 @@ export default function EnergyPage() {
             {payLabel}
           </button>
           <p className="np-note">
-            本站域名统一 <b>{site?.nlFlatPrice || 10} NL/个</b>（后台可改）；zerexa 合作域名按合作方限时价另计。<br />
+            本站自有域名<b>免费注册 · 自动审核即时开通</b>（Z.106）；zerexa 合作域名按合作方限时价另计，仍需 NL 兑换。<br />
             确认后跳转 <b>nodeloc.com</b> 官方收银台，能量立即扣除；<b>订单将在 30 分钟后过期</b>。<br />
             浏览器回跳不算到账，<b>服务端验签 + 主动查单确认后</b>才开通域名；中途关掉页面可回来点「检查支付」。
           </p>

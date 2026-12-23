@@ -35,6 +35,8 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
   var checkCache = Object.create(null);
   /* Z.76 · 余额（nl_wallet）缓存：够付时在 NL 卡片里多给一颗「用余额支付」 */
   var WALLET_BALANCE = -1;
+  /* Z.106：本站自有后缀免费 + 自动审核，后缀提示据此切换 */
+  var FREE_REGISTER = false;
 
   /* 当前后缀的规则提示：AI 自动审核 / DNS 记录不限 */
   function updateRootTip(d){
@@ -42,8 +44,10 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
     if (!el) return;
     var bits = [];
     var inAi = AI_ROOTS.indexOf('*') >= 0 || AI_ROOTS.indexOf(d) >= 0;
-    if (inAi) bits.push('该后缀由 AI 自动审核，通过后立即开通（无需人工同意）');
-    else if (d) bits.push('该后缀不在 AI 自动审核名单内，申请会进入人工审核');
+    var isPartner = PARTNER_ROOTS.indexOf(d) >= 0;
+    if (FREE_REGISTER && !isPartner) bits.push('本站域名免费注册 · 自动审核即时开通');
+    else if (inAi) bits.push('该后缀由 AI 自动审核，通过后立即开通（无需人工同意）');
+    else if (d && !isPartner) bits.push('该后缀不在 AI 自动审核名单内，申请会进入人工审核');
     if (DNS_UNLIMITED.indexOf(d) >= 0) bits.push('DNS 记录数不限');
     el.textContent = bits.length ? (inAi ? '' : '') + bits.join(' · ') : '';
     el.style.display = bits.length ? '' : 'none';
@@ -277,11 +281,17 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
         WALLET_BALANCE = Number(w && w.balance || 0);
       }).catch(function(){ WALLET_BALANCE = 0; });
       if (typeof cfg.captchaEnabled === 'boolean') CAPTCHA_ENABLED = cfg.captchaEnabled;
+      FREE_REGISTER = !!cfg.freeRegister;
       /* 全站 NL 统一价：把「10 NL/个」直接摆在注册页顶部，
          并说明 zerexa 合作域名按合作方价另计，避免用户以为没生效。 */
       var banner = document.getElementById('flatPriceBanner');
       if (banner) {
-        if (cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0) {
+        if (cfg.freeRegister) {
+          banner.style.display = '';
+          banner.innerHTML = '<b>!</b> 本站域名<b>免费注册 · 自动审核即时开通</b>：输入前缀后点「提交注册」即可，'
+            + '不需要 10 NL、不扣积分；合作方域名（fj.kg / awa.bz / 3fmc …）按合作方限时价另计。';
+          banner.setAttribute('data-en', 'Local domains are free with instant auto-approval: no NL payment, no points. Partner domains use the partner price instead.');
+        } else if (cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0) {
           banner.style.display = '';
           banner.innerHTML = '<b>!</b> 本站域名统一 <b>' + Number(cfg.nlFlatPrice)
             + ' NL / 个</b>（NodeLoc 能量支付，积分制度已取消）：输入前缀后点「用 '
@@ -326,10 +336,12 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       var faq = document.getElementById('faqPointRules');
       if (faq) {
         var flatP = Number(cfg.nlFlatPrice) || 0;
-        faq.textContent = flatP > 0
-          ? '当前价格：本站域名统一 ' + flatP + ' NL / 个（NodeLoc 能量支付）'
-            + ' · zerexa 合作域名按合作方限时价另计'
-          : '当前价格：请见注册页后缀菜单';
+        faq.textContent = cfg.freeRegister
+          ? '当前价格：本站域名免费注册，提交即自动审核开通 · 合作域名按合作方限时价另计'
+          : (flatP > 0
+            ? '当前价格：本站域名统一 ' + flatP + ' NL / 个（NodeLoc 能量支付）'
+              + ' · zerexa 合作域名按合作方限时价另计'
+            : '当前价格：请见注册页后缀菜单');
       }
       /* 有效期与续期窗口同样随站点设置变，不再写死 365 / 180 */
       var expiryFaq = document.getElementById('faqExpiry');
@@ -341,8 +353,10 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
          合作后缀按合作方限时价）。价格由 /api/config 的 rootNlPrices 下发，
          与 /check、下单、查单共用同一份判定，后台改价即时生效。 */
       function costLabel(d){
+        var isPartner = PARTNER_ROOTS.indexOf(d) >= 0;
         var has = Object.prototype.hasOwnProperty.call(ROOT_NL_PRICES, d);
         var n = has ? Number(ROOT_NL_PRICES[d]) : (Number(cfg.nlFlatPrice) || 0);
+        if (cfg.freeRegister && !isPartner) return '免费';
         if (!Number.isFinite(n) || n <= 0) return '';
         return n + ' NL';
       }
@@ -557,7 +571,8 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       } else if (r.available) {
         costBox.style.display = '';
         costBox.innerHTML = '<div class="alert a-info" style="margin-top:14px">'
-          + (r.isAdmin ? '管理员申请不消耗积分' : (r.rootOverride ? '该后缀已设为 0 分，本次免费' : '本次不消耗积分'))
+          + (r.freeMode ? '本站域名免费注册 · 提交后自动审核即时开通'
+            : (r.isAdmin ? '管理员申请不消耗积分' : (r.rootOverride ? '该后缀已设为 0 分，本次免费' : '本次不消耗积分')))
           + dcLine
           + (r.nlReserve && r.nlReserve.enabled ? nlCardHtml(r, true) : '')
           + '</div>';

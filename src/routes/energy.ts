@@ -20,6 +20,7 @@ import {
   applyPointsDelta, getAdminPoints, ADMIN_POINTS_LABEL,
 } from '../lib/points.js';
 import { reservedLabelsOf } from '../lib/reserved.js';
+import { freeLocalRoot } from '../lib/reservedNl.js';
 import { nlOfferOf, reservedNlConfig } from '../lib/reservedNl.js';
 import { validateLabel } from '../lib/records.js';
 import { defaultRoot, isAllowedRoot } from '../lib/roots.js';
@@ -881,6 +882,10 @@ app.post('/reserved/redeem', async (c) => {
   const partnerOk = (await partnerVisibleRoots(c.env)).includes(root);
   if (!isAllowedRoot(c.env, root) && !partnerOk) return fail(c, '该根域名不在可申请列表中');
   const fqdn = `${label}.${root}`;
+  /* Z.106：本站自有后缀已免费，不再需要 10 NL 兑换；合作后缀照旧走收银台。 */
+  if (!partnerOk && await freeLocalRoot(c.env, root)) {
+    return fail(c, '本站域名现已免费注册且自动审核，请直接到注册页提交，无需 NL 兑换');
+  }
 
   /* ★ 不再要求「必须是保留名」：后台价格表写 `abc=20` 就能用 20 NL
      买 abc（≈60 积分，按 1:3）。保留名仍按默认价走，两者共用 nlOfferOf，

@@ -1449,8 +1449,8 @@ check(!/showcaseRewardPoints:/.test(read('src/index.ts'))
    && !/sShowcaseReward/.test(read('src/app/legacy/admin.ts'))
    && !/showcaseRewardPoints: document/.test(read('src/app/legacy/admin.ts')),
   '积分制度下线：展示奖励积分的后台设置与公开下发已移除');
-check(/const \[effectiveRoots, ai, emailRule, reserved, reservedNl, captcha, nodeloc, github,[\s\S]{0,200}expiry, quota, stats, partnerRootsVisible, partnerCfg\] = await Promise\.all\(/.test(read('src/index.ts')),
-  '积分制度下线后 /api/config 冷缓存仍并发发起 13 个独立子项，不再串行累加 RTT');
+check(/const \[effectiveRoots, ai, emailRule, reserved, reservedNl, captcha, nodeloc, github,[\s\S]{0,200}expiry, quota, stats, partnerRootsVisible, partnerCfg, freeRegister\] = await Promise\.all\(/.test(read('src/index.ts')),
+  '积分制度下线后 /api/config 冷缓存仍并发发起 14 个独立子项（含免费开关），不再串行累加 RTT');
 check(read('src/app/lib/i18n.ts').includes('已开启展示，积分 \\+(\\d+)')
    && read('src/app/lib/dict.en.ts').includes('Showcase bonus points (once per account)'),
   '展示奖励提示有英文句式与新词条');

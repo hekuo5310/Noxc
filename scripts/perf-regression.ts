@@ -134,8 +134,8 @@ async function main() {
     'api.get 复用在飞预取，失败时才兜底重发');
   check(/if \(!e \|\| !e\.ok\) return null/.test(read('src/app/lib/prefetch.ts')),
     'takePrefetched 保留在飞条目，不提前丢弃');
-  check(/expiry, quota, stats, partnerRootsVisible, partnerCfg\] = await Promise\.all\(/.test(indexSrc),
-    '积分制度下线后 /api/config 冷缓存仍并发发起 13 个独立子项，不再串行累加 RTT');
+  check(/expiry, quota, stats, partnerRootsVisible, partnerCfg, freeRegister\] = await Promise\.all\(/.test(indexSrc),
+    '积分制度下线后 /api/config 冷缓存仍并发发起 14 个独立子项（含免费开关），不再串行累加 RTT');
   check(/max-age=31536000, immutable/.test(read('public/_headers')),
     '带内容 hash 的静态资源 immutable 长缓存');
 

@@ -136,6 +136,10 @@ jobs:
       - name: 后台列表分页回归
         run: npx tsx scripts/admin-list-pagination-regression.ts
 
+      # Z.106：本站自有域名免费注册 + 自动审核（真跑 createDomainCore / /check / 兑换单 / 一键回滚）
+      - name: 免费注册自动审核回归
+        run: npx tsx scripts/free-register-regression.ts
+
       # Z.105：一次性配额空投（现有账号 +50，之后注册的不获得，真 MemDB 幂等/并发抢锁）
       - name: 一次性配额空投回归
         run: npx tsx scripts/quota-gift-regression.ts
