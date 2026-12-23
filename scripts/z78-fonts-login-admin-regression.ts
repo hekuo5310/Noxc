@@ -52,8 +52,10 @@ check(loginTsx.includes('id="btnNodeloc"') && loginTsx.includes('id="btnGithub"'
 check(adminRoute.includes("GROUP BY status") && adminRoute.includes('byStatus,') && adminRoute.includes('byStatus.all'),
   'D1 /api/admin/stats 返回 byStatus（全库 GROUP BY 准确计数）');
 check(adminPortal.includes('stats.byStatus') && adminPortal.includes('byStatus.all') && adminPortal.includes('byStatus[k]'),
-  'D2 状态卡优先用 byStatus，不再被 /subdomains 的 LIMIT 500 截断');
-check(/LIMIT 500/.test(adminRoute), 'D3 /subdomains 仍保留 500 条上限（仅列表，不影响计数）');
+  'D2 状态卡优先用 byStatus，不受列表分页条数影响');
+check(adminRoute.includes('ADMIN_PAGE_MAX') && /LIMIT \? OFFSET \?/.test(adminRoute)
+  && !/ORDER BY[^\n`]*LIMIT 500/.test(adminRoute),
+  'D3 后台列表已去掉写死 500 上限，改真分页（Z.103.3）');
 check(skin.includes('.feok-admin-stage .gl-admin-panel .tabs .tab') && skin.includes('color: var(--fur-muted) !important;')
   && skin.includes('.gl-admin-panel .tabs .tab.active'), 'D4 后台标签条文字改成高对比的 muted/text');
 check(skin.includes('.feok-admin-stage .portal .admin-metrics { display: none !important; }')

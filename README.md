@@ -6191,3 +6191,27 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 `scripts/noxc-light-regression.ts` 加 7 条静态契约（54 → 61 项）钉住 routeKey 依赖、hash 反查、popstate 兜底、4g 舞台收口、SVG 尺寸锁。
 
 最终：78 脚本全绿、健康巡检 1192、Passkey/浅色专项 61、全站深度验收 259、Z.103 三视口 45、Z.100 56、Z.102.1 27、完整构建通过。复现与诊断脚本留在 `前端重写演示/repro_1032.py`，两张修复后截图可对照站长原图。
+
+
+#### Z.103.4 · 界面改回原来的深色版 + 后台列表去掉 500 上限（2026-12-23）
+
+站长实机两句反馈：「后台为什么是 500 行，你认为站点只有 500 个人用吗」「还有改回原来的界面吧」。确认口径为**回到 Z.100 的 feok.uk 真源深色界面**，撤销 Z.103 / Z.103.1 / Z.103.2 三轮浅色改版；Passkey、OAuth、后台分页等功能全部保留。
+
+**一、界面整体回滚（按提交 `cdc7b4a77` 的父版本 `ddb67f773` 取回原文）**
+- `src/app/App.tsx`、`src/app/main.tsx`、`src/app/pages/Home.tsx`、`src/app/pages/Login.tsx` 回到改版前：删掉 `noxcLightCss` 注入、`noxc-light-skin` / `html.noxc-light`、浅色导航层与 Dotlo 形态首页；`buildFeokNav` / `buildFeokFront` / `mountHome` 等真源结构复原。
+- 删除 `src/html/noxcLightCss.ts`、`src/html/noxcLightNav.ts`、`src/html/noxcLightHome.ts` 三个纯界面文件。
+- **Passkey 功能不随界面回滚**：`Login.tsx` 保留 `mountPasskeyLogin` 与 cleanup；按钮样式从已删的浅色皮肤层里抽出，改成 `passkeyClient.ts` 内 `ensurePasskeyStyle()` 自包含注入 `<style id="noxc-passkey-style">`（深色界面兼容配色），与任何全局皮肤解耦。后端 `routes/passkey.ts` / `lib/passkey.ts` / `index.ts` 挂载顺序一字未动。
+- 回归脚本拆分：删掉 `scripts/noxc-light-regression.ts`，拆出 `scripts/passkey-regression.ts`（A 组换成「界面已回滚 + Passkey 功能仍完整」静态契约，B/C/D 组 WebAuthn 真跑一条未删，32 项）；CI 对应步骤改名并指向新脚本。
+
+**二、后台列表不再被 500 条悄悄截断**
+`/api/admin/subdomains` 与 `/api/admin/users` 以前写死 `LIMIT 500`，站点已有 830+ 域名 / 628 用户 —— 是被上限截断，不是只有 500 个人。Z.78 虽然给状态卡加了 `byStatus` 全库 GROUP BY 计数，但列表本身仍看不到全量。这轮：
+- 新增 `pageOf(c)` 统一分页助手 + `ADMIN_PAGE_MAX = 5000` 兜底（**不是又拍一个「5000 人」的脑袋数**，只是保护 D1 单次查询），支持 `?limit=&offset=` 真分页；两个核心列表返回 `total / limit / offset / hasMore`。
+- 其余五处写死上限一并去掉：`/audit` 200、`/ips` 300、`/external-domains` 200、`/email-requests` 200、`email_allowlist` 200，全部改成 `LIMIT ? OFFSET ?` 绑定参数。
+- 既有前端消费 `items` 的方式完全不变；`/stats` 的 `byStatus` 与列表 `total` 互为校验。
+- 新增 `scripts/admin-list-pagination-regression.ts`：内存 D1 真插 **700 用户 + 1200 域名**（超过任何 500 假设），真跑 Hono 路由验证默认给足、total 准确、status 过滤口径、分页边界、非法参数回落、七处列表参数化、/stats 交叉校验。**24 项通过**。CI 加对应步骤；`scripts/z78-fonts-login-admin-regression.ts` 的 D3 断言同步从「仍保留 500 上限」改成「已改真分页」。
+
+**三、验收**
+`前端重写演示/verify_rollback_1034.py`：构建产物真跑 Chromium，15 条路由逐页确认无 `noxc-light` 类 / 无浅色皮肤层 / 无浅色导航与首页、feok 真源导航回来、零 JS 错误零溢出；首页深色舞台、/dashboard 卡片非白底且深色大块回来、/admin 舞台存在、/login Passkey 入口与自包含样式保留且不跨页残留。**131 项通过**。
+最终：79 脚本全绿（含新增 2 个专项）、健康巡检、Passkey 32、后台分页 24、界面回滚 131、完整构建通过。
+
+> 上方 Z.103 / Z.103.1 / Z.103.2 三节保留作**历史档案**：它们描述的浅色工作台已整体回滚，当前界面以本节为准。

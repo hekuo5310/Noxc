@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { mountLogin } from '../legacy/index';
 import { refreshRuntime, cleanupPage } from '../lib/runtime';
 import { nodelocStartUrl, githubStartUrl } from '../lib/oauthUrl';
+/* Z.103.4：界面回滚到 feok 真源后，Passkey（WebAuthn 真实现）作为功能保留 */
 import { mountPasskeyLogin } from '../lib/passkeyClient';
 
 /**
@@ -18,14 +19,17 @@ export default function LoginPage() {
     let alive = true;
     (async () => {
       try { await mountLogin(ref.current); } catch (e) { console.error('[index] 页面初始化失败', e); }
-      /* Z.103 · Passkey 登录入口（真实 WebAuthn，挂在第三方登录区之后） */
+      /* Passkey 登录入口：真实 WebAuthn，挂在第三方登录区之后；样式由
+         passkeyClient 自包含注入，不依赖任何浅色皮肤层。 */
       let offPk = () => {};
       try { offPk = mountPasskeyLogin(ref.current); } catch (e) { console.error('[login] Passkey 入口初始化失败', e); }
       (window as any).__noxcPasskeyOff = offPk;
       if (alive) refreshRuntime();
     })();
-    return () => { alive = false; cleanupPage();
-      try { (window as any).__noxcPasskeyOff?.(); } catch { /* 卸载失败不影响切页 */ } };
+    return () => {
+      alive = false; cleanupPage();
+      try { (window as any).__noxcPasskeyOff?.(); } catch { /* 卸载失败不影响切页 */ }
+    };
   }, []);
   return (
     <div className="page-root" ref={ref}>

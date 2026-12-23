@@ -48,6 +48,24 @@ import { EXTERNAL_DNS_PROVIDER, EXTERNAL_NS } from '../lib/externalDomainPolicy.
 
 const app = new Hono();
 
+/**
+ * 后台列表统一分页（Z.103.3）。
+ * 以前 /subdomains 与 /users 都写死 LIMIT 500，站点规模早就超过它：
+ * 830+ 域名、628 用户时列表被悄悄截断，状态卡与审计都看不到全量。
+ * 现在默认一次给足 ADMIN_PAGE_MAX（不是又拍一个「500 个人」的脑袋数，
+ * 而是兜底保护 D1 单次查询），并支持 ?limit=&offset= 真分页 + 返回 total / hasMore，
+ * 既有前端消费 items 的方式完全不变。
+ */
+const ADMIN_PAGE_MAX = 5000;
+function pageOf(c: any) {
+  const rawLimit = Number(c.req.query('limit'));
+  const rawOffset = Number(c.req.query('offset'));
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0
+    ? Math.min(Math.floor(rawLimit), ADMIN_PAGE_MAX) : ADMIN_PAGE_MAX;
+  const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? Math.floor(rawOffset) : 0;
+  return { limit, offset };
+}
+
 // 概览统计
 app.get('/stats', async (c) => {
   const q = async (sql, ...b) => (await c.env.DB.prepare(sql).bind(...b).first()) || {};
@@ -58,9 +76,10 @@ app.get('/stats', async (c) => {
     q('SELECT COUNT(*) AS n FROM dns_records'),
     q('SELECT COUNT(*) AS n FROM dns_records WHERE verify_lock = 1'),
   ]);
-  /* Z.78：状态卡的全部数量。旧版前端从 /api/admin/subdomains（LIMIT 500）
+  /* Z.78：状态卡的全部数量。旧版前端从 /api/admin/subdomains（当时 LIMIT 500）
      的 items 里现数，域名一多「全部域名」就永远停在 500 —— 截图里的
-     500 / 495 / 5 就是这么来的（真实 811）。这里一次 GROUP BY 给准确数。 */
+     500 / 495 / 5 就是这么来的（真实 811）。这里一次 GROUP BY 给准确数，
+     与列表分页的 total 互为校验，不受单次返回条数影响。 */
   const by: any = await c.env.DB.prepare('SELECT status, COUNT(*) AS n FROM subdomains GROUP BY status').all().catch(() => ({ results: [] }));
   const byStatus: Record<string, number> = { all: 0, approved: 0, pending: 0, suspended: 0, rejected: 0, expired: 0 };
   for (const row of (by.results || []) as any[]) {
@@ -82,17 +101,23 @@ app.get('/stats', async (c) => {
   });
 });
 
-// 子域名列表（可按状态过滤）
+// 子域名列表（可按状态过滤，支持 limit / offset 分页）
 app.get('/subdomains', async (c) => {
   const status = c.req.query('status') || '';
+  const { limit, offset } = pageOf(c);
+  const where = status ? 'WHERE s.status = ?' : '';
+  const countSql = `SELECT COUNT(*) AS n FROM subdomains s JOIN users u ON u.id = s.user_id ${where}`;
+  const countStmt = status ? c.env.DB.prepare(countSql).bind(status) : c.env.DB.prepare(countSql);
+  const totalRow: any = await countStmt.first().catch(() => ({ n: 0 }));
   const sql =
     `SELECT s.*, u.email AS owner_email, (SELECT COUNT(*) FROM dns_records r WHERE r.subdomain_id = s.id) AS record_count
      FROM subdomains s JOIN users u ON u.id = s.user_id
-     ${status ? 'WHERE s.status = ?' : ''}
-     ORDER BY s.created_at DESC LIMIT 500`;
-  const stmt = status ? c.env.DB.prepare(sql).bind(status) : c.env.DB.prepare(sql);
-  const { results } = await stmt.all();
-  return ok(c, { items: results });
+     ${where}
+     ORDER BY s.created_at DESC LIMIT ? OFFSET ?`;
+  const stmt = c.env.DB.prepare(sql);
+  const { results } = await (status ? stmt.bind(status, limit, offset) : stmt.bind(limit, offset)).all();
+  const total = Number(totalRow?.n || 0);
+  return ok(c, { items: results, total, limit, offset, hasMore: offset + results.length < total });
 });
 
 // 审核：通过 / 驳回 / 停用 / 恢复
@@ -197,14 +222,16 @@ app.get('/users', async (c) => {
   await ensureExpiryColumns(c.env);
   await migrateLegacyPerpetual(c.env);
   await ensurePoolSchema(c.env.DB);
+  const { limit, offset } = pageOf(c);
+  const totalRow: any = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users').first().catch(() => ({ n: 0 }));
   const { results } = await c.env.DB.prepare(
     `SELECT u.id, u.email, u.role, u.status, u.quota, u.ban_reason, u.created_at, u.last_login_at,
             (SELECT COUNT(*) FROM subdomains s WHERE s.user_id = u.id AND s.status <> 'rejected') AS sub_count,
             (SELECT COUNT(*) FROM subdomains s WHERE s.user_id = u.id AND s.status = 'rejected') AS rejected_count,
             (SELECT points FROM user_points p WHERE p.user_id = u.id) AS points,
             (SELECT points FROM short_points sp WHERE sp.user_id = u.id) AS short_points
-     FROM users u ORDER BY u.created_at DESC LIMIT 500`
-  ).all();
+     FROM users u ORDER BY u.created_at DESC LIMIT ? OFFSET ?`
+  ).bind(limit, offset).all();
   const items = results.map((r: any) => ({
     ...r,
     quotaUnlimited: r.role === 'admin' || Number(r.quota) < 0,
@@ -212,7 +239,8 @@ app.get('/users', async (c) => {
     shortPoints: r.role === 'admin' ? -1 : (r.short_points ?? 0),
     poolLabels: { normal: POOL_NORMAL, short: POOL_SHORT },
   }));
-  return ok(c, { items });
+  const total = Number(totalRow?.n || 0);
+  return ok(c, { items, total, limit, offset, hasMore: offset + items.length < total });
 });
 
 // 调整用户积分（delta 为增减，或设置 setPoints；-1 表示无限）
@@ -345,11 +373,12 @@ app.get('/locks', async (c) => {
 
 // 审计日志
 app.get('/audit', async (c) => {
+  const { limit, offset } = pageOf(c);
   const { results } = await c.env.DB.prepare(
     `SELECT a.*, u.email FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
-     ORDER BY a.id DESC LIMIT 200`
-  ).all();
-  return ok(c, { items: results });
+     ORDER BY a.id DESC LIMIT ? OFFSET ?`
+  ).bind(limit, offset).all();
+  return ok(c, { items: results, limit, offset });
 });
 
 // 手动对账：从 Cloudflare 拉取某子域名的记录，清理本地孤儿记录
@@ -372,6 +401,7 @@ app.post('/reconcile/:id', async (c) => {
 
 // 按 IP 聚合账号（用于发现同一网络下的批量注册）
 app.get('/ips', async (c) => {
+  const { limit, offset } = pageOf(c);
   const { results } = await c.env.DB.prepare(
     `SELECT r.ip AS ip,
             COUNT(DISTINCT r.user_id) AS accounts,
@@ -381,8 +411,8 @@ app.get('/ips', async (c) => {
      FROM registrations r LEFT JOIN users u ON u.id = r.user_id
      WHERE r.ip IS NOT NULL AND r.ip <> ''
      GROUP BY r.ip
-     ORDER BY accounts DESC, last_at DESC LIMIT 300`
-  ).all();
+     ORDER BY accounts DESC, last_at DESC LIMIT ? OFFSET ?`
+  ).bind(limit, offset).all();
   const limitRow = await c.env.DB.prepare("SELECT value FROM settings WHERE key = 'max_accounts_per_ip'").first();
   const bannedIps = await c.env.DB.prepare('SELECT ip, reason FROM ip_bans').all();
   const bannedMap = Object.fromEntries((bannedIps.results || []).map((b) => [b.ip, b.reason]));
@@ -1603,12 +1633,13 @@ app.get('/roots', async (c) => {
 
 /** 申请列表（待审核优先），站长在「站点设置」里一次看全 */
 app.get('/external-domains', async (c) => {
+  const { limit, offset } = pageOf(c);
   try {
     const { results } = await c.env.DB.prepare(
       `SELECT e.*, u.email AS user_email
          FROM external_domains e LEFT JOIN users u ON u.id = e.user_id
-        ORDER BY CASE e.status WHEN 'pending' THEN 0 ELSE 1 END, e.id DESC LIMIT 200`
-    ).all();
+        ORDER BY CASE e.status WHEN 'pending' THEN 0 ELSE 1 END, e.id DESC LIMIT ? OFFSET ?`
+    ).bind(limit, offset).all();
     return ok(c, {
       items: (results || []).map((r: any) => ({
         id: r.id, fqdn: r.fqdn, note: r.note || '', userEmail: r.user_email || '',
@@ -1699,15 +1730,16 @@ const normMail = (v: unknown) => String(v ?? '').trim().toLowerCase();
 
 /** 申请列表 + 当前白名单（一个请求渲染整个后台页签） */
 app.get('/email-requests', async (c) => {
+  const { limit, offset } = pageOf(c);
   try {
     const reqs = await c.env.DB.prepare(
       `SELECT id, email, reason, contact, status, ip, created_at, reviewed_at, reviewed_by, note
          FROM email_requests
-        ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, id DESC LIMIT 200`
-    ).all();
+        ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, id DESC LIMIT ? OFFSET ?`
+    ).bind(limit, offset).all();
     const allow = await c.env.DB.prepare(
-      'SELECT email, note, source, created_at FROM email_allowlist ORDER BY created_at DESC LIMIT 200'
-    ).all();
+      'SELECT email, note, source, created_at FROM email_allowlist ORDER BY created_at DESC LIMIT ? OFFSET ?'
+    ).bind(limit, offset).all();
     return ok(c, { items: reqs.results || [], allowlist: allow.results || [] });
   } catch {
     return ok(c, { items: [], allowlist: [], unavailable: true });

@@ -83,11 +83,35 @@ export async function loginWithPasskey(): Promise<any> {
   });
 }
 
+/**
+ * Z.103.4 · 界面回滚后，按钮样式自包含（不再依赖已删除的浅色皮肤层）。
+ * 配色按 feok 真源深色界面：透明底 + 细线 + 亮字，:hover 提亮到 accent 蓝。
+ * 幂等注入，切页不重复建节点；这段只管 Passkey 入口，不碰任何全局皮肤。
+ */
+function ensurePasskeyStyle(): void {
+  const id = 'noxc-passkey-style';
+  if (document.getElementById(id)) return;
+  const s = document.createElement('style');
+  s.id = id;
+  s.textContent = `
+#nlPasskeyLogin.nl-passkey-btn{display:flex;align-items:center;justify-content:center;gap:9px;
+  width:100%;box-sizing:border-box;margin-top:10px;padding:11px 14px;
+  border:1px solid rgba(131,181,255,.28);background:rgba(255,255,255,.04);
+  color:#e8eefb;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;
+  font-family:inherit;transition:border-color .18s,color .18s,background-color .18s}
+#nlPasskeyLogin.nl-passkey-btn:hover{border-color:#83b5ff;color:#a9cbff;background:rgba(131,181,255,.08)}
+#nlPasskeyLogin.nl-passkey-btn:disabled{opacity:.6;cursor:wait}
+#nlPasskeyHint.nl-passkey-hint{font-size:10px;color:#a5b2c9;text-align:center;margin-top:7px;min-height:15px;line-height:1.6}
+`;
+  document.head.appendChild(s);
+}
+
 /** 登录页 / 顶栏入口接线：按钮 + 提示条，零框架依赖。 */
 export function mountPasskeyLogin(root: HTMLElement | null): () => void {
   if (!root) return () => {};
   const anchor = root.querySelector('.td-oauth-wrap') || root.querySelector('#paneLogin');
   if (!anchor) return () => {};
+  try { ensurePasskeyStyle(); } catch { /* 样式注入失败不影响功能 */ }
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'nl-passkey-btn';

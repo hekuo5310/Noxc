@@ -243,8 +243,8 @@ export function mountFeokAdminPortal(root: HTMLElement | null): () => void {
       const pending = stage.querySelector('[data-admin-status="pending"]');
       if (pending && stats.pending != null) pending.textContent = String(stats.pending);
     }
-    /* Z.78：优先用 /stats 的 byStatus（全库 GROUP BY 的准确数）；
-       /subdomains 有 LIMIT 500，只作为老接口没有 byStatus 时的兜底。 */
+    /* 优先用 /stats 的 byStatus（全库 GROUP BY 的准确数，与列表分页无关）；
+       /subdomains 的 items 只作为老接口没有 byStatus 时的兜底。 */
     const byStatus = stats && stats.byStatus && typeof stats.byStatus === 'object' ? stats.byStatus : null;
     const list = unwrap(d)?.items;
     let counts: Record<string, number> | null = null;

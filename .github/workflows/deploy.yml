@@ -128,9 +128,13 @@ jobs:
       - name: feok.uk 真源界面回归
         run: npx tsx scripts/feok-ui-regression.ts
 
-      # Z.103：全站浅色工作台 + Passkey 真跑回归（WebAuthn 验签 + 内存 D1）
-      - name: 浅色工作台与 Passkey 回归
-        run: npx tsx scripts/noxc-light-regression.ts
+      # Z.103.4：界面已回滚到 feok 真源，Passkey 功能保留（WebAuthn 验签 + 内存 D1）
+      - name: Passkey 真跑回归
+        run: npx tsx scripts/passkey-regression.ts
+
+      # Z.103.3：后台列表真分页，不再被 500 条悄悄截断（真 Hono + 内存 D1）
+      - name: 后台列表分页回归
+        run: npx tsx scripts/admin-list-pagination-regression.ts
 
       # Z.102：Noxc OAuth Provider（授权码 + PKCE，真 Hono + 内存 D1）
       - name: Noxc OAuth 授权服务回归

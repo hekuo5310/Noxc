@@ -1,16 +1,10 @@
 /**
- * Z.103 · 全站浅色工作台 + Passkey 真跑回归
+ * Z.103.4 · Passkey 真跑回归（界面回滚后保留的功能契约）
  *
- * 站长要「新界面改成 demo 那样、像 app.dotlo.org 那样」，并确认：全站统一
- * 改版、数据接真实 API、要公开统计与参数 / 简洁查询 + 域名目录 / Passkey
- * 登录入口 / 页脚协议链接。
- *
- * 这里真跑两件事：
- *   A. Hono + 内存 D1 + Node WebCrypto 模拟 authenticator，完整走通
- *      Passkey 注册 → 登录 → 验签 → 建会话，并覆盖 challenge 重放 / 错误签名 /
- *      跨站 origin / rpIdHash / 计数器 / 凭据归属等红线；
- *   B. 静态核对新皮肤 / 导航 / 首页 / 登录页 / 路由挂载 / 页脚入口，
- *      以及「旧真源一字未改、可回滚」的锚点契约。
+ * 站长 2026-12-23 要求「改回原来的界面」，Z.103 / Z.103.1 / Z.103.2 三轮
+ * 浅色改版整体撤销，回到 feok.uk 真源深色界面；Passkey 真实现作为功能保留。
+ * 本脚本由原 noxc-light-regression.ts 拆出：静态 A 组换成回滚后契约，
+ * B/C/D 组的 WebAuthn 真跑一条未删。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -225,101 +219,40 @@ async function assertion(challenge: string, signCount: number, org = origin) {
 async function main() {
   awaitShaRp = await sha(rpId);
 
-  /* ── A. 静态：新皮肤 / 导航 / 首页 / 登录页 / 路由 ── */
-  const css = read('src/html/noxcLightCss.ts');
-  const nav = read('src/html/noxcLightNav.ts');
-  const home = read('src/html/noxcLightHome.ts');
+  /* ── A. 静态：界面已回滚 + Passkey 功能仍完整 ── */
   const mainTs = read('src/app/main.tsx');
   const appTs = read('src/app/App.tsx');
   const homeTs = read('src/app/pages/Home.tsx');
   const loginTs = read('src/app/pages/Login.tsx');
   const idx = read('src/index.ts');
   const pkClient = read('src/app/lib/passkeyClient.ts');
+  const cssExists = fs.existsSync(path.join(root, 'src/html/noxcLightCss.ts'));
+  const navExists = fs.existsSync(path.join(root, 'src/html/noxcLightNav.ts'));
+  const homeExists = fs.existsSync(path.join(root, 'src/html/noxcLightHome.ts'));
 
-  check(/noxcLightCss/.test(mainTs) && /id = 'noxc-light-skin'/.test(mainTs)
-    && /classList\.add\('noxc-light'\)/.test(mainTs), 'A1 main.tsx 最后注入浅色皮肤并挂 html.noxc-light');
-  check(/html\.noxc-light .feok-stage[\s\S]*display:none!important/.test(css)
-    && /html\.noxc-light .feok-nav-layer/.test(css), 'A2 旧 feok 深色舞台与导航被视觉停用（DOM/锚点保留）');
-  check(/--nl-bg:#f5f7fb/.test(css) && /--nl-blue:#4268ee/.test(css)
-    && /\.nl-side\{position:fixed/.test(css) && /width:245px/.test(css), 'A3 色板与 245px 侧栏取自站长 demo');
-  check(/@media\(max-width:950px\)/.test(css) && /@media\(max-width:680px\)/.test(css),
-    'A4 响应式断点与 demo 一致');
-  check(/buildNoxcLightNav/.test(appTs) && /mountNoxcLightNav/.test(appTs)
-    && /buildFeokNav/.test(appTs), 'A5 App 壳并存新导航与旧 feok 锚点');
-  check(/NOXC_LIGHT_NAV/.test(nav) && /NOXC_LIGHT_FOOTER/.test(nav)
-    && /\/dashboard/.test(nav) && /\/register/.test(nav) && /\/api-console/.test(nav),
-    'A6 导航入口全部映射站内真实路由');
-  check(/\/api\/config/.test(nav) && /defaultQuota/.test(nav), 'A7 侧栏配额接真实 /api/config，不写死 demo 的 8/20');
-  check(/buildNoxcLightHome/.test(homeTs) && /mountNoxcLightHome/.test(homeTs)
-    && /buildFeokFront/.test(homeTs) && /mountHome/.test(homeTs),
-    'A8 首页追加新公开层，旧 feok 舞台与 mountHome 契约不动');
-  check(/\/api\/config/.test(home) && /\/api\/stats/.test(home)
-    && /\/api\/showcase/.test(home) && /\/api\/whois\?name=/.test(home),
-    'A9 首页统计 / 参数 / 目录 / 查名全部接真实 API');
-  check(/你的域名/.test(home) && /自由解析/.test(home) && /剩餘域名名額/.test(home)
-    && /記錄上限/.test(home) && /註冊期限/.test(home) && /名稱長度/.test(home),
-    'A10 Dotlo 公开统计与参数文案齐全');
-  check(/域名目錄/.test(home) && /nlDirShowcase/.test(home), 'A11 域名目录（按后缀 + 用户展示）');
-  check(/nlHomePasskey/.test(home) && /\/login#passkey/.test(home), 'A12 首页 Passkey 登录入口');
-  check(/NOXC_LIGHT_FOOTER/.test(home) && /下載源碼/.test(nav) && /舉報濫用/.test(nav)
-    && /用戶協議/.test(nav) && /服務條款/.test(nav), 'A13 页脚协议链接齐全且指向真实页面');
-  check(/mountPasskeyLogin/.test(loginTs) && /registerPasskey/.test(pkClient)
-    && /loginWithPasskey/.test(pkClient), 'A14 登录页 Passkey 入口接真实 WebAuthn');
-  check(/passkeyRoutes/.test(idx) && /app\.route\('\/api\/auth\/passkey', passkeyRoutes\)/.test(idx),
-    'A15 Passkey 路由挂到 Worker 主入口');
+  check(!cssExists && !navExists && !homeExists,
+    'A1 三个浅色界面文件已移除（改回 feok 真源深色界面）');
+  check(!/noxcLightCss|noxc-light-skin|classList\.add\('noxc-light'\)/.test(mainTs),
+    'A2 main.tsx 不再注入浅色皮肤层');
+  check(!/noxcLightNav|noxc-light-nav|routeKey/.test(appTs),
+    'A3 App.tsx 回到 feok 导航单一真源（无浅色导航层）');
+  check(!/noxcLightHome|__noxcLightHomeOff/.test(homeTs),
+    'A4 Home.tsx 回到 feok 真源首页');
+  check(/buildFeokNav/.test(appTs) && /buildFeokFront/.test(homeTs),
+    'A5 feok 真源导航 / 首页结构仍在');
+  check(/mountPasskeyLogin/.test(loginTs) && /__noxcPasskeyOff/.test(loginTs),
+    'A6 登录页 Passkey 入口与 cleanup 保留（功能不随界面回滚）');
+  check(/ensurePasskeyStyle/.test(pkClient) && /noxc-passkey-style/.test(pkClient),
+    'A7 Passkey 按钮样式自包含，不再依赖已删除的浅色皮肤层');
+  check(/btn\.remove\(\)/.test(pkClient) && /hint\.remove\(\)/.test(pkClient),
+    'A8 cleanup 移除插入节点，不跨页残留');
   /* Hono 的 /api/auth 子应用会把后挂的 /api/auth/passkey/* 整条吞成 404 */
   check(idx.indexOf("app.route('/api/auth/passkey', passkeyRoutes)")
     < idx.indexOf("app.route('/api/auth', authRoutes)"),
-    'A15b Passkey 必须先于 /api/auth 子应用挂载（否则 404）');
+    'A9 Passkey 必须先于 /api/auth 子应用挂载（否则 404）');
   check(/CREATE TABLE IF NOT EXISTS passkey_credentials/.test(read('src/lib/passkey.ts'))
     && /CREATE TABLE IF NOT EXISTS passkey_challenges/.test(read('src/lib/passkey.ts')),
-    'A16 凭据表运行时建表，不动 schema.sql');
-
-  /* ── A2 组：Z.103.1「要改就改全部」内页全量浅色化 ── */
-  check(!/\[data-theme="light"\]/.test(css),
-    'A17 皮肤层不再依赖 data-theme=light（runtime 主题记忆会 removeAttribute，首版内页漏改的根因）');
-  check(/4c\. 内页内容层彻底浅色化/.test(css) && /--tech-glass:#ffffff/.test(css)
-    && /--glass:#ffffff/.test(css) && /--card:#ffffff/.test(css),
-    'A18 令牌根源收口：旧层 var() 取色全链路变浅');
-  for (const cls of ['.card', '.welcome', '.stat-card', '.quick', '.tablewrap',
-                     '.td-crumbbar', '.ak-term', '.nl-passkey-btn', '.td-filter-select']) {
-    check(new RegExp('html\\.noxc-light body[^{]*' + cls.replace('.', '\\.') + '[^{]*\\{').test(css),
-      `A19 组件白底收口覆盖 ${cls}`);
-  }
-  check(/4d · 顽固层收口/.test(css)
-    && /html\.noxc-light body \.feok-nav-content\[data-workspace\]/.test(css),
-    'A20 面包屑/筛选框等 0,3,2 高特异性层有同级后加载收口');
-  check(/html\.noxc-light\[data-page\] body/.test(css)
-    && /html\.noxc-light\[data-page="api-console"\] body pre\.ak-term/.test(css),
-    'A21 api-console / energy 的 data-page 专属层与反色终端一并收口');
-  check(/html\.noxc-light body \.feok-nav-content\[data-workspace\] \.welcome \.w-hi/.test(css),
-    'A22 页头大标题浅色字被最高特异性压回深字');
-  check(/btn\.remove\(\)/.test(pkClient) && /hint\.remove\(\)/.test(pkClient),
-    'A23 Passkey 入口切页时移除插入节点，不再跨页残留');
-
-  /* ── A3 组：Z.103.2「改彻底点」SPA 状态 + admin 舞台 ── */
-  const app = read('src/app/App.tsx');
-  check(/routeKey/.test(app) && /mountNoxcLightNav\(nlRef\.current, user\), \[user, routeKey\]/.test(app),
-    'A24 导航接线随路由 key 重挂（SPA 切页面包屑/高亮不再停在上页）');
-  check(/navKeyOf\(pathname: string, hash/.test(nav)
-    && /it\.href\.startsWith\('\/#'\)/.test(nav),
-    'A25 navKeyOf 按 hash 锚点反查导航项（/#suffixes → 域名後綴）');
-  check(/window\.addEventListener\('popstate', onNav\)/.test(nav)
-    && /window\.addEventListener\('hashchange', onNav\)/.test(nav)
-    && /function syncNavState/.test(nav),
-    'A26 popstate / hashchange 兜底 + 同步真源函数');
-  check(/syncNavState\(root\)/.test(nav) && /scrollIntoView/.test(nav),
-    'A27 SPA pushState 后补 hash 锚点滚动');
-  check(/4g\. \/admin 后台门户舞台彻底浅色化/.test(css)
-    && /html\.noxc-light body \.feok-admin-stage\{/.test(css)
-    && /--y-bg:245 247 251/.test(css),
-    'A28 admin 舞台自带 dark 令牌被浅色收口（不改 Z.68 真源结构）');
-  check(/html\.noxc-light body \.feok-admin-stage \.gl-admin-search svg\{/.test(css)
-    && /width:16px!important;height:16px!important/.test(css),
-    'A29 搜索 SVG 锁 16×16（修巨大蓝圆环与十万像素高度崩坏）');
-  check(/html\.noxc-light body \.feok-admin-stage \.gl-admin-panel-head\{/.test(css)
-    && /html\.noxc-light body \.feok-admin-stage \.gl-eyebrow/.test(css),
-    'A30 后台 eyebrow 可见 + 搜索行恢复横排');
+    'A10 凭据表运行时建表，不动 schema.sql');
 
   /* ── B. Passkey 真跑：注册 ── */
   currentUser = { id: 7, email: 'alice@example.com', role: 'user' };
@@ -419,6 +352,6 @@ async function main() {
 
 main().then(() => {
   for (const m of badList) console.log('  ✗ ' + m);
-  console.log(`Z.103 浅色工作台 + Passkey 真跑回归：${okList.length} 通过，${badList.length} 失败`);
+  console.log(`Z.103.4 Passkey 真跑回归：${okList.length} 通过，${badList.length} 失败`);
   if (badList.length) process.exit(1);
 }).catch((e) => { console.error(e); process.exit(1); });
