@@ -47,6 +47,10 @@ function makeEnv() {
     ['root_domains_extra', ''], ['cf_zone_ids_extra', ''],
     ['root_domains_disabled', ''], ['root_dns_backends', ''],
     ['runtime_migrations_v3', '1'],
+    /* Z.105：一次性配额空投上线后首个请求即完成发放，生产稳态 marker 已落库。
+       本回归测的是「每个 isolate 首屏只花几次 D1」的稳态成本；首次发放的
+       真跑覆盖在 quota-gift-regression.ts 的 G 段。 */
+    ['quota_gift_v1_plus50', '1'],
     ['nodeloc_energy_schema_v2', '1'],
     [ENERGY_DEBT_GATE_KEY, '1'],
     ['domain_cost', '60'], ['short_domain_cost', '300'],
@@ -95,6 +99,10 @@ function makeEnv() {
         'refund_of', 'target_fqdn', 'target_label', 'target_root', 'status']) {
         rows.push({ name });
       }
+    } else if (/^INSERT INTO settings\(key, value\) VALUES \(\?, '1'\) ON CONFLICT\(key\) DO NOTHING/.test(s)) {
+      /* Z.105 抢锁语义：已存在就不写、changes=0，不重复发放 */
+      const k = String(args[0]);
+      if (!settings.has(k)) { settings.set(k, '1'); changes = 1; }
     } else if (/^INSERT INTO settings\(key, value\) VALUES \(\?, '1'\)/.test(s)) {
       settings.set(String(args[0]), '1'); changes = 1;
     } else if (/^INSERT INTO settings\(key,value\) VALUES \(\?,\?\)/.test(s)) {
@@ -156,6 +164,8 @@ async function main() {
     check(freshKey === 0, `迁移 marker 不再 fresh 直查（实测 ${freshKey}）`);
     check(pointIn === 0, `积分规则不再单独 SELECT ... IN（实测 ${pointIn}）`);
     check(calls.length <= 5, `12 请求总 D1 调用 ≤5 次（实测 ${calls.length}）`);
+    check(calls.filter((q) => /ON CONFLICT\(key\) DO NOTHING/i.test(q)).length === 0,
+      '配额空投 marker 命中后稳态零额外 D1（readSetting 走同一份 settingsCache）');
 
     /* 反向对照：每请求清掉会话缓存，立刻回到 6 次 JOIN */
     calls.length = 0;

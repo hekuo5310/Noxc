@@ -17,6 +17,7 @@
 import { mergeRootEnv } from '../lib/rootStore.js';
 import { ensureMigrations } from '../lib/runtimeMigrations.js';
 import { invalidateSettings } from '../lib/settingsCache.js';
+import { applyQuotaGift } from '../lib/quotaGift.js';
 import { spaFallbackPaths } from '../lib/spaRoutes.js';
 import { loadUser, clearSessionCache } from './auth.js';
 
@@ -73,6 +74,14 @@ export async function bootstrap(c: any, next: () => Promise<void>): Promise<any>
   if (fresh) { invalidateSettings(); clearSessionCache(); }
 
   await ensureMigrations(c.env);
+
+  /* Z.105 · 一次性配额空投（现有账号 +50）：首页首屏的 /api/config 就会
+     触发，所以是「即时生效」。marker 命中后走 settingsCache 零额外 D1。
+     发放成功立刻清登录态缓存，避免 5 分钟 session 缓存里的旧 quota 拖住生效。 */
+  try {
+    const gift = await applyQuotaGift(c.env);
+    if (gift.granted) clearSessionCache();
+  } catch { /* 空投失败不阻断任何请求，下个请求会重试 */ }
 
   if (needsUser(path)) await loadUser(c);
   else c.set('user', null);

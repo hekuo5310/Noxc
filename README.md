@@ -6257,3 +6257,16 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 
 **守门**
 `scripts/ads-regression.ts` 65 项（内存 D1 真跑 Hono：素材校验、余额不足不扣钱、扣 500 流水、到期 sweep、续期 / 不续期两条路径、闸门缓存失效、管理端、反向对照）；`前端重写演示/verify_ads_104.py` 24 项 Chromium 真跑（Esc / 点击遮罩关不掉、两个出口服务端确认、首页与 /ads 推广卡、侧栏入口、零 JS 错误）；`verify_rollback_1034.py` 纳入 `/ads` 路由 → 152 项；两个后台 tab 计数回归同步更新为 12。80 脚本全绿、完整构建通过。
+
+
+#### Z.105 · 一次性配额空投：现有账号每人 +50（2026-12-23）
+
+站长需求：「现在给每个人50个配额 即时生效 之后注册的用户不会获得」，口径确认为**每人 +50 发放**（不是保底补到 50，也不是统一改成 50）。
+
+- **一次性**：`src/lib/quotaGift.ts` 用 settings 表 `quota_gift_v1_plus50` 做跨 isolate 原子锁（`INSERT ... ON CONFLICT DO NOTHING`），全局只发放一次；marker 命中后走 settingsCache，与 /api/config 共用同一份全表读，稳态零额外 D1。
+- **即时生效**：挂在 `bootstrap` 的非静态请求链上，首页首屏的 `/api/config` 就会触发；发放成功后 `clearSessionCache()`，登录态 5 分钟缓存里的旧 quota 当场失效，不用重新登录。
+- **之后注册的用户不获得**：只 UPDATE 已存在的 users 行，完全不碰 `default_quota` 设置与注册路由。marker 保证 UPDATE 不重跑，后来新建的账号天然不在这一批里。
+- **不破坏无限配额**：管理员（`role='admin'`）与 `quota < 0` 跳过；用 `MIN(quota + 50, 10000)` 封顶，不写出超过 `validQuota` 上限的脏值。
+- **失败可重试**：UPDATE 抛错则删掉 marker，下个请求重试，绝不吞掉发放也不重复发放；发放写一条 `system.quota_gift` 审计留痕（含 affected 人数）。
+
+**守门**：`scripts/quota-gift-regression.ts` 36 项（真跑 bootstrap 链路、MemDB 并发抢锁、幂等、之后注册不获得、上限与不限量豁免、失败重试、反向对照）；`d1-read-phase3-regression.ts` 稳态 mock 补上 marker 与抢锁语义，新增「空投 marker 命中后零额外 D1」断言，29 项。81 脚本全绿、完整构建通过、CI 加一步真跑空投回归（123 步）。

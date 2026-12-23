@@ -136,6 +136,10 @@ jobs:
       - name: 后台列表分页回归
         run: npx tsx scripts/admin-list-pagination-regression.ts
 
+      # Z.105：一次性配额空投（现有账号 +50，之后注册的不获得，真 MemDB 幂等/并发抢锁）
+      - name: 一次性配额空投回归
+        run: npx tsx scripts/quota-gift-regression.ts
+
       # Z.102：Noxc OAuth Provider（授权码 + PKCE，真 Hono + 内存 D1）
       - name: Noxc OAuth 授权服务回归
         run: npx tsx scripts/oauth-provider-regression.ts
