@@ -46,7 +46,7 @@ check(/^FREE_REGISTER = "1"$/m.test(wr), 'A2 生产部署变量默认开启，�
 check(/^NL_FLAT_PRICE = "10"$/m.test(wr), 'A3 旧的 10 NL 变量仍在（回滚用，不删）');
 check(/freeLocalRoot/.test(lib) && /partnerRoots\.includes/.test(lib),
   'A4 免费范围由合作方白名单排除，合作后缀不受影响');
-check(/const freeReg = !isAdmin && !paidNl && await freeLocalRoot/.test(core) &&
+check(/const freeReg = !isAdmin && !paidNl && await freeRegistrationRoot/.test(core) &&
   /const autoApprove = freeReg \? \(aiApproved \|\| freeAiUnavailable\)/.test(core),
   'A5 createDomainCore 免费分支：AI 通过才叫自动审核通过');
 check(/\}, \{ forceRoot: freeReg \}\)/.test(core) && !/!freeReg\) \{\s*\n\s*try \{\s*\n\s*const out = await aiReviewDetailed/.test(core),
@@ -185,6 +185,10 @@ async function main() {
   }));
   setSetting('nl_partner_nl_enabled', '1');
   setSetting('nl_partner_nl_prices', JSON.stringify({ 'fj.kg': 0 }));
+  /* Z.111：本回归守的是 Z.106「合作后缀仍走 NL 收银台」的历史契约，
+     把合作后缀单独限时免费窗口的截止时间设成过去，按原口径测；
+     窗口内行为由 scripts/fjkg-free-window-regression.ts 真跑覆盖。 */
+  setSetting('nl_partner_free_end', '1');
 
   /* ── B. 报价层 ── */
   check(await freeRegisterEnabled(env) === true, 'B1 开关默认开启（部署变量 FREE_REGISTER=1）');
@@ -286,9 +290,9 @@ async function main() {
   check(brokenScope !== lib && !/return !cfg\.partnerRoots\.includes\(normalizeRoot\(root\)\)/.test(brokenScope),
     'G3 反向：放开合作后缀范围会被 A4 抓到');
   const brokenCore = core.replace(
-    'const freeReg = !isAdmin && !paidNl && await freeLocalRoot(c.env, reqRoot);',
+    'const freeReg = !isAdmin && !paidNl && await freeRegistrationRoot(c.env, reqRoot);',
     'const freeReg = false;');
-  check(brokenCore !== core && !/const freeReg = !isAdmin && !paidNl && await freeLocalRoot/.test(brokenCore),
+  check(brokenCore !== core && !/const freeReg = !isAdmin && !paidNl && await freeRegistrationRoot/.test(brokenCore),
     'G4 反向：撤掉范围判定会被 A5 抓到');
 
   for (const m of badList) console.log('  ✗ ' + m);

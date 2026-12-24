@@ -897,6 +897,11 @@ app.post('/reserved/redeem', async (c) => {
   /* 传 root：指定后缀模式下按该后缀的统一价（默认 20 NL ≈ 60 积分）下单，
      与注册页 /check 显示的价格逐字一致，不允许「页面 20、下单 100」。 */
   const offer = await nlOfferOf(c.env, label, isReservedLabel, !taken0, root);
+  /* Z.111：合作后缀单独限时免费窗口内不生成任何 NL 兑换单，
+     直接引导到注册页。判定来自 nlOfferOf 同一份窗口配置，不再另算时间。 */
+  if (offer.partnerFreeMode) {
+    return fail(c, `${root} 限时免费中（至 12/25 23:59 UTC），请直接到注册页提交，无需 NL 兑换`);
+  }
   if (!offer.configEnabled || !offer.enabled || offer.price <= 0) {
     return fail(c, offer.configEnabled
       ? '该域名未开放 NL 兑换（可在后台「指定域名 NL 定价」里添加）'

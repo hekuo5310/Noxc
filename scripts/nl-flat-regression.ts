@@ -53,6 +53,10 @@ async function main() {
   /* ═════════ A. 真跑：全站统一价（后面 = 10 NL/个） ═════════ */
   setSetting('partner_api_config', JSON.stringify({ roots: PARTNER_ROOTS }));
   setSetting('nl_partner_nl_enabled', '1');
+  /* Z.111：本回归守「合作后缀走限时价、不落 10 NL 分支」的历史契约，
+     把 fj.kg 单独限时免费窗口设成已过期；窗口行为另由
+     scripts/fjkg-free-window-regression.ts 真跑覆盖。 */
+  setSetting('nl_partner_free_end', '1');
   const cfg = await reservedNlConfig(env);
   check(cfg.flatPrice === 10 && cfg.flatChannelEnabled === true,
     'A1 · 生产部署变量 NL_FLAT_PRICE=10 生效，统一价通道开启');

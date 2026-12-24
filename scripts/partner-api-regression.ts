@@ -450,6 +450,13 @@ const saveCfg = (extra: any = {}) => post('/api/admin/partner/config', {
 async function run() {
   await ensurePartnerTables(env);
 
+  /* Z.111：本回归守的是「合作后缀一律 50 NL 专售」的历史契约。
+     把 fj.kg 单独限时免费窗口的截止设成过去，按原口径测；
+     窗口内行为由 scripts/fjkg-free-window-regression.ts 真跑覆盖。 */
+  raw.prepare('INSERT INTO settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value')
+    .run('nl_partner_free_end', '1');
+  invalidateSettings();
+
   /* ── A. 默认配置：真实契约，完全隐藏 ───────────────────────────── */
   const cfg0 = await loadPartnerConfig(env);
   check(cfg0.enabled === false && cfg0.displayRoots === false
@@ -1816,8 +1823,10 @@ async function run() {
     && /partnerNlPrice: partnerNow\.price/.test(tIndex)
     && /partnerNlPhase: partnerNow\.phase/.test(tIndex)
     && /partnerNlPromoEndAt: partnerNow\.endsAt/.test(tIndex)
-    && /partnerEffectivePrices\[d\] = tablePrice === 0 \? 0 : partnerNow\.price/.test(tIndex),
-    'T14 · /api/config 一次算好当前价并规范化整张价格表，注册页与下单同源');
+    && /partnerEffectivePrices\[d\] = tablePrice === 0 \? 0\s*\n\s*: partnerFreeRoots\.includes\(d\) \? 0 : partnerNow\.price/.test(tIndex)
+    && /partnerFreeMeta\(Date\.now\(\)/.test(tIndex)
+    && /partnerFreeRoots,/.test(tIndex),
+    'T14 · /api/config 一次算好当前价并规范化整张价格表（Z.111 免费窗口单独置 0），注册页与下单同源');
   check(/cfg\.partnerNlPrice/.test(tReg) && /PARTNER_NL_PHASE === 'promo'/.test(tReg)
     && /限时/.test(tReg) && /50 NL/.test(tAdmin) && /150 NL/.test(tAdmin),
     'T15 · 注册页显示当前价 + 限时标记，后台文案写明 50 → 150');

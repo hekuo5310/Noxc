@@ -456,6 +456,10 @@ jobs:
       - name: DNS 记录类型实拍对齐回归
         run: npx tsx scripts/z110-record-types-regression.ts
 
+      # Z.111：fj.kg 单独限时免费（至 12/25 23:59 UTC）
+      - name: Z.111 fj.kg 限时免费窗口真跑回归
+        run: npx tsx scripts/fjkg-free-window-regression.ts
+
       # Z.109：公开 WHOIS API（无需 key / 可跨域）+ 独立 HTML 工具页
       - name: 公开 WHOIS API 回归
         run: npx tsx scripts/public-whois-api-regression.ts

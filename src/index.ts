@@ -9,7 +9,8 @@ import { DEFAULT_FOOTER_ICP_HTML } from './lib/footerIcp.js';
 import { DEFAULT_FOOTER_CONTACT_HTML } from './lib/footerContact.js';
 import { reservedLabelsOf } from './lib/reserved.js';
 import { reservedNlConfig, RESERVED_NL_DEFAULT_PRICE, PARTNER_NL_DEFAULT_PRICE,
-  PARTNER_NL_DEFAULT_PRICES, partnerScheduledPrice, DEFAULT_PARTNER_PRICE_SCHEDULE } from './lib/reservedNl.js';
+  PARTNER_NL_DEFAULT_PRICES, partnerScheduledPrice, DEFAULT_PARTNER_PRICE_SCHEDULE,
+  partnerFreeMeta, PARTNER_FREE_END_MS } from './lib/reservedNl.js';
 import { publicStats, invalidatePublicStats } from './lib/publicStats.js';
 import { publicCors } from './lib/publicCors.js';
 import { getConfigCache, setConfigCache, CONFIG_CACHE_CONTROL, configCacheControl, invalidatePublicConfig } from './lib/configCache.js';
@@ -286,10 +287,18 @@ async function buildConfigData(c: any) {
   /* 合作后缀一律按「此刻」的限时统一价，覆盖老库里残留的
      fj.kg=500 / 其它=100 定价表；表里显式 0 仍表示关闭该后缀。 */
   const partnerNow = partnerScheduledPrice(reservedNl.partnerSchedule, Date.now());
+  /* Z.111 · 合作后缀单独限时免费（fj.kg，至 12/25 23:59 UTC）。
+     与 nlOfferOf / freeRegistrationRoot 用同一份 reservedNlConfig 里的
+     partnerFreeEndsAt，服务端按当前时刻判定，切换瞬间全链路同步。 */
+  const partnerFree = partnerFreeMeta(Date.now(),
+    Number(reservedNl?.partnerFreeEndsAt) || PARTNER_FREE_END_MS);
+  const partnerFreeRoots = partnerFree.active
+    ? partnerFree.roots.filter((d) => partnerRootsVisible.includes(d)) : [];
   const partnerEffectivePrices: Record<string, number> = {};
   for (const d of partnerRootsVisible) {
     const tablePrice = (reservedNl.partnerPrices || {})[d];
-    partnerEffectivePrices[d] = tablePrice === 0 ? 0 : partnerNow.price;
+    partnerEffectivePrices[d] = tablePrice === 0 ? 0
+      : partnerFreeRoots.includes(d) ? 0 : partnerNow.price;
   }
 
   return {
@@ -322,6 +331,11 @@ async function buildConfigData(c: any) {
     partnerNlNextPrice: partnerNow.nextPrice,
     partnerNlPromoEndAt: partnerNow.endsAt,
     partnerNlPromoEndIso: partnerNow.endsAtIso,
+    /* Z.111 · 单独限时免费后缀清单与截止（UTC），前端据下标「限时免费」 */
+    partnerFreeRoots,
+    partnerFreeActive: partnerFreeRoots.length > 0,
+    partnerFreeEndAt: partnerFree.endsAt,
+    partnerFreeEndIso: partnerFree.endsAtIso,
     partnerConsoleUrl: partnerCfg ? partnerCfg.consoleUrl : '',
     partnerName: partnerCfg ? partnerCfg.partnerName : '',
     // 系统保留名称：公开名单，注册页 / WHOIS 可即时提示；管理员仍可自建
@@ -349,7 +363,8 @@ async function buildConfigData(c: any) {
        与 /check、下单、查单共用同一份 reservedNlConfig，零额外 D1。 */
     rootNlPrices: Object.fromEntries(effectiveRoots.map((d) => [
       d, (partnerRootsVisible.includes(d)
-        ? Number((partnerEffectivePrices || {})[d] || partnerNow.price)
+        ? (partnerFreeRoots.includes(d) ? 0
+          : Number((partnerEffectivePrices || {})[d] || partnerNow.price))
         : (freeRegister ? 0 : Number(reservedNl?.flatPrice || 0))),
     ])),
     // 域名有效期 / 续期窗口（窗口留空时按有效期一半自动推算）：首页与注册须知据此渲染

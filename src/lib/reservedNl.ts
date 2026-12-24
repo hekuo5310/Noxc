@@ -135,6 +135,61 @@ export function parsePartnerPromoEnd(v: unknown): number {
   return Number.isFinite(t) ? t : PARTNER_PROMO_END_MS;
 }
 
+/* ── Z.111 · 合作后缀单独限时免费（fj.kg，至 12/25 23:59 UTC） ───────────
+   站长口径（2026-12-24）：「把 fj.kg 单独改为免费 直至 12/25 23:59 UTC」。
+
+   · 与「合作后缀限时统一价」互不覆盖：窗口内该后缀报价 0，且走免费注册
+     通道（不走 NL 收银台、不扣分、不消耗优惠码）；窗口结束那一瞬间自动
+     回落到 partnerScheduledPrice 的当前阶段价（12/31 前 50 NL，之后 150 NL）。
+   · 按 UTC 判定：截止（不含）2026-12-26T00:00:00Z，即含 12/25 23:59 这一分钟，
+     北京时间 12/26 08:00 起恢复原价。服务端按 Date.now() 判定，不写库、
+     不需定时任务、不需站长手动改价，也没有跨零点的缓存冻结。
+   · 0 在合作后缀定价表里仍表示「关闭该后缀」，免费**不是**把表写成 0，
+     而是由本窗口单独给出，避免与既有口径混淆。
+   · 截止时间允许 settings 覆盖（nl_partner_free_end，毫秒数或 ISO），
+     同一份 settingsCache，稳态 0 次额外 D1；合法值才接受，非法回落内置默认。 */
+export const PARTNER_FREE_ROOTS: readonly string[] = ['fj.kg'];
+export const PARTNER_FREE_END_ISO = '2026-12-26T00:00:00Z';
+export const PARTNER_FREE_END_MS = Date.parse(PARTNER_FREE_END_ISO);
+export const PARTNER_FREE_END_KEY = 'nl_partner_free_end';
+
+export function parsePartnerFreeEnd(v: unknown): number {
+  const raw = String(v ?? '').trim();
+  if (!raw) return PARTNER_FREE_END_MS;
+  const n = Number(raw);
+  if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  const t = Date.parse(raw);
+  return Number.isFinite(t) ? t : PARTNER_FREE_END_MS;
+}
+
+/** 此刻该后缀是否在限时免费窗口内（纯函数，/check / 下单 / config 共用）。 */
+export function isPartnerFreeRoot(
+  root: unknown,
+  now: number = Date.now(),
+  endsAt: number = PARTNER_FREE_END_MS,
+): boolean {
+  const r = normalizeRoot(root);
+  return !!r && (PARTNER_FREE_ROOTS as readonly string[]).includes(r)
+    && Number.isFinite(endsAt) && endsAt > 0 && now < endsAt;
+}
+
+/** 此刻生效的免费后缀清单（供 /api/config 下发，不泄漏配置细节）。 */
+export function partnerFreeRootsAt(
+  now: number = Date.now(), endsAt: number = PARTNER_FREE_END_MS,
+): string[] {
+  return isPartnerFreeRoot('fj.kg', now, endsAt) ? [...PARTNER_FREE_ROOTS] : [];
+}
+
+export function partnerFreeMeta(now: number = Date.now(), endsAt: number = PARTNER_FREE_END_MS) {
+  const roots = partnerFreeRootsAt(now, endsAt);
+  return {
+    active: roots.length > 0,
+    roots,
+    endsAt,
+    endsAtIso: new Date(endsAt).toISOString(),
+  };
+}
+
 export type PartnerEffectivePrice = {
   price: number;
   phase: 'promo' | 'regular';
@@ -295,8 +350,14 @@ export async function reservedNlConfig(env: any) {
     String(flatSetting ?? '').trim() || env?.NL_FLAT_PRICE);
   /* Z.106：免费注册开关。读同一份 settingsCache，稳态 0 次额外 D1。 */
   const freeRegister = await freeRegisterEnabled(env);
+  /* Z.111：合作后缀单独限时免费的截止时刻（可 settings 覆盖）。
+     配置层只返回「配置」不算「此刻是否免费」，各调用点用自己的 Date.now()
+     调 isPartnerFreeRoot()，避免缓存把时间冻结。 */
+  const partnerFreeEndsAt = parsePartnerFreeEnd(await readSetting(env, PARTNER_FREE_END_KEY));
   return {
     freeRegister,
+    partnerFreeEndsAt,
+    partnerFreeEndsAtIso: new Date(partnerFreeEndsAt).toISOString(),
     /** >0 = 全站 NL 统一价已启用（非 zerexa 域名一律这个价） */
     flatPrice,
     flatChannelEnabled: flatPrice > 0,
@@ -322,8 +383,12 @@ export type NlOffer = {
   /** flat = 全站统一价；custom = 逐名指定；partner = 合作后缀限时统一价；
       root = 指定后缀统一价；default = 保留名默认价；free = 本站免费注册（无报价） */
   source: 'flat' | 'custom' | 'partner' | 'root' | 'default' | 'free';
-  /** 本站自有后缀已免费：前端据此隐藏 NL 兑换卡、显示免费即时开通 */
+  /** 本站自有后缀 / 限时免费合作后缀已免费：前端据此隐藏 NL 兑换卡 */
   freeMode: boolean;
+  /** Z.111：该后缀命中「合作后缀单独限时免费」窗口，前端据此给限时文案 */
+  partnerFreeMode: boolean;
+  /** 限时免费截止时间戳（毫秒，非窗口为 0） */
+  partnerFreeEndsAt: number;
   /** 全站 NL 统一价已启用且该后缀不归 zerexa：注册链路据此硬闸 */
   flatMode: boolean;
   /** 当前名称是否命中「指定根域名用 NL 注册」 */
@@ -376,10 +441,14 @@ export async function nlOfferOf(
   /* ★ 「除 zerexa 域名之外」：只有不属于合作方开放后缀的域名吃统一价。
      哪怕合作通道被关掉（partnerEnabled=0 / 表里写 0），zerexa 后缀也不会
      掉进 10 NL 分支 —— 判定只看白名单，不看通道开关。 */
-  /* ★ Z.106 免费注册：本站自有后缀不再需要 10 NL，也不给任何 NL 报价；
-     合作方后缀（isPartnerRoot）原样走限时统一价，一字不动。 */
+  /* ★ Z.106 免费注册：本站自有后缀不再需要 10 NL，也不给任何 NL 报价。
+     ★ Z.111 单独例外：限时免费窗口内的合作后缀（只有 fj.kg）同样走免费分支，
+       窗口结束即刻回到下面的限时统一价，不需要任何人改后台。
+     其它合作方后缀（isPartnerRoot）原样走限时统一价，一字不动。 */
   const localFree = !!cfg.freeRegister && !isPartnerRoot;
-  if (localFree) {
+  const partnerFree = isPartnerRoot
+    && isPartnerFreeRoot(partnerRootNorm, Date.now(), cfg.partnerFreeEndsAt);
+  if (localFree || partnerFree) {
     return {
       enabled: false, configEnabled: false, price: 0,
       defaultPrice: cfg.defaultPrice, source: 'free', flatMode: false,
@@ -387,6 +456,8 @@ export async function nlOfferOf(
       partnerPhase: '', partnerPromoEndAt: 0, partnerNextPrice: 0,
       rootDomain: cfg.rootDomain, listed: false, isReserved: !!isReserved,
       exclusive: false, freeMode: true,
+      partnerFreeMode: !!partnerFree,
+      partnerFreeEndsAt: partnerFree ? Number(cfg.partnerFreeEndsAt) : 0,
       pointsPerEnergy: cfg.pointsPerEnergy, pointsEquivalent: 0,
     };
   }
@@ -427,6 +498,8 @@ export async function nlOfferOf(
   return {
     enabled,
     freeMode: false,
+    partnerFreeMode: false,
+    partnerFreeEndsAt: 0,
     configEnabled: flatMode || partnerMode || cfg.channelEnabled,
     flatMode,
     price: price > 0 ? price : 0,
@@ -480,4 +553,17 @@ export async function freeLocalRoot(env: any, root: string): Promise<boolean> {
   const cfg = await reservedNlConfig(env);
   if (!cfg.freeRegister) return false;
   return !cfg.partnerRoots.includes(normalizeRoot(root));
+}
+
+/** Z.111 · 该后缀此刻是否走「免费注册 + AI 自动审核」通道。
+ *  两个来源互不依赖：本站自有后缀（Z.106 开关）+ 合作后缀单独限时免费窗口。
+ *  与 nlOfferOf 读同一份 reservedNlConfig、同一个 isPartnerFreeRoot，
+ *  /check、createDomainCore、/api/config 不会出现「页面免费、下单收 NL」。 */
+export async function freeRegistrationRoot(
+  env: any, root: string, now: number = Date.now(),
+): Promise<boolean> {
+  const cfg = await reservedNlConfig(env);
+  const r = normalizeRoot(root);
+  if (cfg.freeRegister && !cfg.partnerRoots.includes(r)) return true;
+  return isPartnerFreeRoot(r, now, cfg.partnerFreeEndsAt);
 }

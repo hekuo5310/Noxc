@@ -16,6 +16,7 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
   
   var ROOTS = [];
   var PARTNER_ROOTS = [];
+  var PARTNER_FREE_ROOTS = [];
   var PARTNER_ROOT_KINDS: any = {};
   var PARTNER_NL_PRICES: any = {};
   var PARTNER_NL_DEFAULT_PRICE_FALLBACK = 50;
@@ -321,6 +322,8 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       ROOTS = list;
       AI_ROOTS = Array.isArray(cfg.aiReviewRoots) ? cfg.aiReviewRoots : [];
       PARTNER_ROOTS = Array.isArray(cfg.partnerRoots) ? cfg.partnerRoots : [];
+      /* Z.111：服务端按 UTC 当前时刻下发的单独限时免费后缀，前端不自己判时 */
+      PARTNER_FREE_ROOTS = Array.isArray(cfg.partnerFreeRoots) ? cfg.partnerFreeRoots : [];
       PARTNER_ROOT_KINDS = (cfg.partnerRootKinds && typeof cfg.partnerRootKinds === 'object') ? cfg.partnerRootKinds : {};
       PARTNER_NL_PRICES = (cfg.partnerNlPrices && typeof cfg.partnerNlPrices === 'object') ? cfg.partnerNlPrices : {};
       /* 服务端已按当前时刻算好统一价，前端直接显示，不自己判 12/31 */
@@ -337,7 +340,9 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       if (faq) {
         var flatP = Number(cfg.nlFlatPrice) || 0;
         faq.textContent = cfg.freeRegister
-          ? '当前价格：本站域名免费注册，提交后由 AI 自动审核、通过即开通 · 合作域名按合作方限时价另计'
+          ? '当前价格：本站域名免费注册，提交后由 AI 自动审核、通过即开通'
+            + (PARTNER_FREE_ROOTS.length ? ' · ' + PARTNER_FREE_ROOTS.join(' / ') + ' 限时免费至 12/25 23:59 UTC'
+              : ' · 合作域名按合作方限时价另计')
           : (flatP > 0
             ? '当前价格：本站域名统一 ' + flatP + ' NL / 个（NodeLoc 能量支付）'
               + ' · zerexa 合作域名按合作方限时价另计'
@@ -356,6 +361,7 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
         var isPartner = PARTNER_ROOTS.indexOf(d) >= 0;
         var has = Object.prototype.hasOwnProperty.call(ROOT_NL_PRICES, d);
         var n = has ? Number(ROOT_NL_PRICES[d]) : (Number(cfg.nlFlatPrice) || 0);
+        if (PARTNER_FREE_ROOTS.indexOf(d) >= 0) return '限时免费';
         if (cfg.freeRegister && !isPartner) return '免费';
         if (!Number.isFinite(n) || n <= 0) return '';
         return n + ' NL';
@@ -571,7 +577,9 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       } else if (r.available) {
         costBox.style.display = '';
         costBox.innerHTML = '<div class="alert a-info" style="margin-top:14px">'
-          + (r.freeMode ? '本站域名免费注册 · 提交后 AI 自动审核，通过即开通'
+          + (r.freeMode ? (r.partnerFreeMode
+              ? '该后缀限时免费（至 12/25 23:59 UTC）· 提交后 AI 自动审核，通过即开通'
+              : '本站域名免费注册 · 提交后 AI 自动审核，通过即开通')
             : (r.isAdmin ? '管理员申请不消耗积分' : (r.rootOverride ? '该后缀已设为 0 分，本次免费' : '本次不消耗积分')))
           + dcLine
           + (r.nlReserve && r.nlReserve.enabled ? nlCardHtml(r, true) : '')

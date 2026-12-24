@@ -6329,3 +6329,15 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **前端下拉**（`TYPE_NAMES` / `/api/config.recordTypes`）取三图并集 13 种（上面 12 种 + PTR），移除任何图内都没有的 `SOA` / `NAPTR` / `DS`；`buildRecord` 真补 HTTPS / SVCB / TLSA / SSHFP 的构造与空值校验，不是只改下拉文字；`/soa` 只读端点的说明改成本地常量，不再引用删掉的 SOA spec。历史数据的 `formatDisplay` 分支保留，展示不受影响。
 - **工具页改为文件交付**：`public/whois-api.html` 从仓库移除、侧栏入口删除、CI 实拍步骤与健康巡检 / 导航回归白名单同步回退；线上**公开 API 端点 `/api/public/whois` 保留**，只是不再挂工具页。交付文件 `公开WHOIS查询工具.html` 双击即可用，默认连 `https://noxc.uk/api/public/whois`，nav 改绝对地址、logo 失效兜底保留。中英文文档改为「工具页单独交付（不随站点部署）」章节。
 - **守门**：新增 `scripts/z110-record-types-regression.ts` 21 项（真跑三处常量、`buildRecord` 四种新类型的构造与空值拒绝、图外 5 种被拒、CI 挂载、反向对照）；`seus-dns-regression` 写记录样本由 ALIAS 换成图内 HTTPS，`anyns-api-regression` 文案同步；`public-whois-api-regression` 改为校验交付文件而非入库页。交付 HTML 仍由 `whois-api-html-render.py` 真跑 Chromium 24 项（本地验，不进 CI）。85+1 脚本全绿、完整构建通过。
+
+
+#### Z.111 · fj.kg 单独限时免费（至 12/25 23:59 UTC，2026-12-24）
+
+站长口径：「把 fj.kg 单独改为免费 直至 12/25 23:59 UTC」。
+
+- **单一真源**：`src/lib/reservedNl.ts` 新增 `PARTNER_FREE_ROOTS=['fj.kg']` 与 `PARTNER_FREE_END_ISO='2026-12-26T00:00:00Z'`（截止不含，即含 12/25 23:59 UTC 这一分钟；北京时间 12/26 08:00 起恢复）。`isPartnerFreeRoot(root, now, endsAt)` / `partnerFreeMeta` 纯函数按 `Date.now()` 判定，不写库、不需定时任务、不需站长改价；截止可 settings `nl_partner_free_end`（毫秒或 ISO）覆盖，走同一份 settingsCache。
+- **全链路同一判定**：`nlOfferOf` 在窗口内给 fj.kg 返回 `source:'free'` / `partnerFreeMode:true`；`freeRegistrationRoot` 让 `/check` 与 `createDomainCore` 都走免费通道（不收 NL、不扣分、不消耗优惠码、AI 审核照常 forceRoot），合作后缀 NL 收银台双保险在窗口内豁免但仍调对方 `partnerCreate`（域名本体仍在对方，本地只是镜像）；`/api/energy/reserved/redeem` 窗口内不生成兑换单并明确引导注册页。
+- **自动恢复**：窗口结束那一瞬间报价回到 `partnerScheduledPrice` 当前阶段价（12/31 前 50 NL，之后 150 NL），/check、下单、注册页价签同时切回，无缓存冻结。
+- **其它后缀一字不动**：`awa.bz` / `3fmc` 等仍 50 NL 专售；本站自有后缀仍按 Z.106 免费开关；B2B 合作方专用接口本就 nlOnly 豁免、无限额，不参与这次窗口。
+- **前端**：`/api/config` 下发 `partnerFreeRoots` / `partnerFreeActive` / `partnerFreeEndAt` / `partnerFreeEndIso`，`partnerNlPrices` 与 `rootNlPrices` 对免费后缀置 0；注册页价签显示「限时免费」、确认卡用 `partnerFreeMode` 给限时文案，不自己判时。
+- **守门**：`scripts/fjkg-free-window-regression.ts` 43 项（纯函数 UTC 边界、settings 覆盖、真跑 `nlOfferOf` / `checkLabelFor` / `createDomainCore` / 兑换单、过期自动恢复、独立于免费注册开关、4 条反向对照）；用相对当前时间的未来/过去截止时间复现两种状态，12/26 之后重跑 CI 仍稳定。Z.106 / nl-flat / partner-api 三个历史回归用过期截止时间按原契约口径测，并同步 T14 静态断言。CI 加一步（131 步），87 脚本全绿、完整构建通过。

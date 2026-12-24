@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { ok, fail, now, audit } from '../lib/util.js';
 import { validateLabel } from '../lib/records.js';
 import { reservedLabelsOf } from '../lib/reserved.js';
-import { nlOfferOf, freeLocalRoot } from '../lib/reservedNl.js';
+import { nlOfferOf, freeRegistrationRoot } from '../lib/reservedNl.js';
 import { cfDelete, cfErrorMessage } from '../lib/cf.js';
 import { UNLIMITED_POINTS, ensurePoints, addPoints, domainCost } from '../lib/points.js';
 import { pointRules } from './points.js';
@@ -195,9 +195,11 @@ export async function checkLabelFor(c, u, rawLabel, rawRoot, rawDc) {
      其它后缀不受影响。/check、普通申请拦截、下单三处口径一致。 */
   const offerRoot = qRoot || defaultRoot(c.env);
   /* Z.106：本站自有后缀免费 + 自动审核，前端据此显示「免费即时开通」，
-     不再显示积分消耗 / NL 兑换卡。合作后缀一律不走这条分支。 */
-  const freeReg = !isAdmin && !hiddenPartner && !visiblePartner
-    && await freeLocalRoot(c.env, offerRoot);
+     不再显示积分消耗 / NL 兑换卡。
+     Z.111：合作后缀单独限时免费窗口内也走这条分支（只有 fj.kg、
+     截止 12/25 23:59 UTC），窗口结束自动恢复 NL 兑换卡。 */
+  const freeReg = !isAdmin && !hiddenPartner
+    && await freeRegistrationRoot(c.env, offerRoot);
   const nlOffer = !isAdmin && r.ok
     ? await nlOfferOf(c.env, label, !!r.isReserved, !!r.available, offerRoot)
     : null;
@@ -394,9 +396,11 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   // 与 /check、/api/whois 使用同一套判定，避免「显示可注册、提交却说已注册」
   // 根域名：body.root 指定或取默认；非法则报错（提前声明，下面多处复用）
   const reqRoot = String(rootReq || defaultRoot(c.env)).toLowerCase().replace(/\.+$/, '');
-  /* Z.106 · 本站自有后缀免费 + 自动审核：合作方后缀（partnerRoots）不受影响，
-     仍走 NL 收银台。管理员自建 / NL 已付款旁路不参与（各自有自己的口径）。 */
-  const freeReg = !isAdmin && !paidNl && await freeLocalRoot(c.env, reqRoot);
+  /* Z.106 · 本站自有后缀免费 + 自动审核。
+     Z.111 · 合作后缀单独限时免费窗口：窗口内 fj.kg 同样走免费分支，
+     窗口结束立刻恢复 NL 收银台（不写库、不需定时任务）。
+     管理员自建 / NL 已付款旁路不参与（各自有自己的口径）。 */
+  const freeReg = !isAdmin && !paidNl && await freeRegistrationRoot(c.env, reqRoot);
   const visiblePartner = (await partnerVisibleRoots(c.env)).includes(reqRoot);
   const hiddenPartner = !visiblePartner && await isConfiguredPartnerRoot(c.env, reqRoot);
   if (hiddenPartner)
@@ -444,7 +448,9 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
     }
     /* 双保险：合作后缀一律必须走 NL 收银台。万一报价链路异常没给出
        exclusive，也不能让用户用积分 / 免费 / 优惠码把域名拿走。 */
-    if (visiblePartner) {
+    /* Z.111：免费窗口内的合作后缀不走 NL 收银台，由上面的 freeReg 分支
+       直接用免费通道开通；窗口结束后这条双保险原样生效。 */
+    if (visiblePartner && !freeReg) {
       return fail(c,
         `合作方域名必须使用 NodeLoc 能量收银台兑换（${nl.price || nl.partnerPrice || 100} NL / 个），请在注册页点「用 NL 兑换」`,
         409, { nlRequired: true, nlPrice: nl.price || nl.partnerPrice || 100, partnerRequired: true });
@@ -697,7 +703,11 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
         : paidNl ? `NodeLoc 能量收银台已付款 ${String(opts.paidNlAmount || '')} NL 兑换` : '网页注册'];
   if (paidNl) detail.push('已付款 NL 兑换 · 不扣本站积分');
   if (freeReg) {
-    detail.push('本站自有后缀免费注册 · 不走 NL 收银台、不扣积分');
+    /* Z.111：合作后缀限时免费与本站自有后缀免费共用通道，文案要能区分 */
+    const freeDetail = visiblePartner
+      ? `${reqRoot} 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分`
+      : '本站自有后缀免费注册 · 不走 NL 收银台、不扣积分';
+    detail.push(freeDetail);
     if (aiApproved) detail.push(`AI 自动审核通过 → 即时开通 · 模型 ${ai.model || '自动探测'} · 耗时 ${aiElapsedMs}ms · ${ai.reason}`);
     else if (aiRejected) detail.push(`AI 自动审核驳回，不写入开通 · 模型 ${ai.model || '自动探测'} · ${ai.reason}`);
     else detail.push(`AI 自动审核未生效（${aiDiag?.skipText || '审核模块异常'}）：本次降级为免审核放行，未冒充已审`);
