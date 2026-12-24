@@ -6318,3 +6318,14 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **独立工具页 `public/whois-api.html`** → 线上 `/whois-api.html`：单文件、零外链、零依赖，真 `fetch` 连 API。API 地址可改成任意部署，支持 JSON / 纯文本、字段卡、外部链接、原始响应、curl 与请求 URL 复制、错误/超时中文排障；所有渲染走 esc 与安全 URL 判定；`?domain=` 预填自动查询。侧栏「WHOIS API」有入口，且刻意不进 `spaRoutes`，由 ASSETS 直出真实 HTML 而非 React 外壳。
 - **文档**：`docs-src/whois-api.md` / `en/whois-api.md`（端点、参数、字段、CORS、示例、边界），文档站自动收录为第 15 组中英各一篇。
 - **守门**：`scripts/public-whois-api-regression.ts` 42 项（真跑 `publicCors` OPTIONS/Origin/无凭据、`whoisRoutes` 四条参数别名、错误形状、元数据、no-store、text 格式、`isEnergyDebtAllowed` 白名单，5 条反向对照）；`scripts/whois-api-html-render.py` 真 Chromium 24 项（真 fetch 计数、字段/链接/JSON 渲染、空域名不发请求、502/非法 JSON/网络失败提示、format=text、自定义 host、XSS 拦截、预填自动查、390/1440 零溢出、零 JS 错误）。CI 加两步（130 步），86 脚本全绿、完整构建通过。
+
+
+#### Z.110 · DNS 记录类型按面板实拍对齐 + HTML 交付方式纠正（2026-12-24）
+
+站长给三张下拉实拍：图1 是 AnyNS，图2+图3 是 Spaceship；要求「anyns 支持那些 dns 记录」「移除那些不在图内的」，并纠正上一轮「做一个 html」是**给一份 HTML 文件**，不是 push 上线。
+
+- **AnyNS**（`ANYNS_RECORD_TYPES`）按图1 从 8 种补到 12 种：A AAAA CNAME MX TXT NS SRV CAA HTTPS SVCB TLSA SSHFP。
+- **Spaceship / SEUS**（`SEUS_RECORD_TYPES`）按图2+图3 逐字收成 12 种，移除不在图内的 `ALIAS` / `DNAME`，顺序照菜单。
+- **前端下拉**（`TYPE_NAMES` / `/api/config.recordTypes`）取三图并集 13 种（上面 12 种 + PTR），移除任何图内都没有的 `SOA` / `NAPTR` / `DS`；`buildRecord` 真补 HTTPS / SVCB / TLSA / SSHFP 的构造与空值校验，不是只改下拉文字；`/soa` 只读端点的说明改成本地常量，不再引用删掉的 SOA spec。历史数据的 `formatDisplay` 分支保留，展示不受影响。
+- **工具页改为文件交付**：`public/whois-api.html` 从仓库移除、侧栏入口删除、CI 实拍步骤与健康巡检 / 导航回归白名单同步回退；线上**公开 API 端点 `/api/public/whois` 保留**，只是不再挂工具页。交付文件 `公开WHOIS查询工具.html` 双击即可用，默认连 `https://noxc.uk/api/public/whois`，nav 改绝对地址、logo 失效兜底保留。中英文文档改为「工具页单独交付（不随站点部署）」章节。
+- **守门**：新增 `scripts/z110-record-types-regression.ts` 21 项（真跑三处常量、`buildRecord` 四种新类型的构造与空值拒绝、图外 5 种被拒、CI 挂载、反向对照）；`seus-dns-regression` 写记录样本由 ALIAS 换成图内 HTTPS，`anyns-api-regression` 文案同步；`public-whois-api-regression` 改为校验交付文件而非入库页。交付 HTML 仍由 `whois-api-html-render.py` 真跑 Chromium 24 项（本地验，不进 CI）。85+1 脚本全绿、完整构建通过。

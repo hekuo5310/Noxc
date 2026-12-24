@@ -509,7 +509,7 @@ app.get('/soa', async (c) => {
   const res = await cfSoa(c.env);
   if (!res.ok) return fail(c, cfErrorMessage(res), 502);
   const list = Array.isArray(res.result) ? res.result : [];
-  return ok(c, { soa: list[0] || null, note: RECORD_TYPES.SOA.note });
+  return ok(c, { soa: list[0] || null, note: 'Cloudflare 不允许通过 API 新增或修改区域 SOA 记录，此处仅可查看系统自动生成的 SOA 信息。' });
 });
 
 export default app;

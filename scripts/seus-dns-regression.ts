@@ -129,15 +129,15 @@ async function main() {
   /* ── A2. 写记录：JSON 响应，区顶点 + 子域 ── */
   reset('json');
   const apex: any = await addRecord('seus', TOKEN, DOMAIN, 'zone-seus-uuid', {
-    type: 'ALIAS', name: '@', content: 'worker.example.net', ttl: 3600,
+    type: 'HTTPS', name: '@', content: '1 . alpn="h2,h3"', ttl: 3600,
   });
-  check(apex?.ok === true && String(apex.id) === 'rec-seus-1', 'SEUS 写入 ALIAS 记录成功并返回记录 id');
+  check(apex?.ok === true && String(apex.id) === 'rec-seus-1', 'Z.110 SEUS 写入图内 HTTPS 记录成功并返回记录 id');
   const create = requests.find((r) => r.body?.params?.name === 'dns_record_create');
   check(create?.body?.params?.arguments?.name === '@',
     '区顶点传相对名称 @（不是完整 FQDN，避免 SEUS 再拼一次后缀）');
   check(create?.body?.params?.arguments?.zoneId === 'zone-seus-uuid'
-    && create?.body?.params?.arguments?.type === 'ALIAS'
-    && create?.body?.params?.arguments?.content === 'worker.example.net'
+    && create?.body?.params?.arguments?.type === 'HTTPS'
+    && create?.body?.params?.arguments?.content === '1 . alpn="h2,h3"'
     && create?.body?.params?.arguments?.ttl === 3600,
     'tools/call 参数：zoneId / type / name / content / ttl 一一对应');
   check(/a\.ns\.fs5\.net/.test(String(apex?.note || '')), '写记录后的提示仍带官方 NS 前提');
@@ -202,11 +202,17 @@ async function main() {
     '任何返回值里都不含 mbt_ Token');
 
   /* ── A6. 记录类型集 ── */
-  check(recordTypesFor('seus').includes('ALIAS')
+  /* Z.110：按 Spaceship 面板两张实拍（图2+图3）逐字对齐 12 种，
+     移除不在图内的 ALIAS / DNAME。 */
+  check(recordTypesFor('seus').length === 12
     && recordTypesFor('seus').includes('HTTPS')
     && recordTypesFor('seus').includes('SVCB')
+    && recordTypesFor('seus').includes('PTR')
+    && recordTypesFor('seus').includes('TLSA')
+    && !recordTypesFor('seus').includes('ALIAS')
+    && !recordTypesFor('seus').includes('DNAME')
     && !recordTypesFor('cloudflare').includes('ALIAS'),
-    'SEUS 扩展类型集（ALIAS/HTTPS/SVCB），Cloudflare / DNSHE 保持原集合');
+    'Z.110 SEUS 类型集按 Spaceship 实拍 12 种，移除图外 ALIAS/DNAME，Cloudflare 保持原集合');
   check(SEUS_RECORD_TYPES.includes('TXT') && SEUS_RECORD_TYPES.includes('MX'),
     'SEUS 类型集覆盖 TXT 所有权验证与常见 MX');
 

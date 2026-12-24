@@ -4,16 +4,14 @@
 > 和 [API 控制台](/api-console.html) 里需要 `Bearer nk_...` 的 `/api/open/v1/*` 是两套东西：
 > 那一套能注册、改 DNS、续期；这一套**只能查**。
 
-## 0. 现成工具页
+## 0. 工具页单独交付（不随站点部署）
 
-打开 [公开 WHOIS API 查询工具](/whois-api.html) 就能直接用：默认连本站
-`/api/public/whois`，也可以在「API 地址」里填任意部署的地址（例如
-`https://noxc.uk/api/public/whois`、自托管的 `https://your.site/api/whois`），
-支持 JSON / 纯文本两种响应，并给出可复制的 curl 与请求 URL。
-
-该页是 `public/whois-api.html`，单文件、零外链、零依赖、不发任何写请求，
-可以直接复制到自己的静态站点上改地址使用。也支持查询串预填：
-`/whois-api.html?domain=example.com` 会自动发起一次查询。
+站长要求的是**给一份 HTML 文件**，不是把工具页 push 上线，所以线上站点不挂
+这个页面。已单独交付 `公开WHOIS查询工具.html`：双击即可打开，默认连
+`https://noxc.uk/api/public/whois`（CORS 已放行）；单文件、零外链、零依赖、
+不发任何写请求，可直接复制到自己的静态站点改「API 地址」使用。支持 JSON /
+纯文本两种响应、可复制的 curl 与请求 URL，以及 `?domain=example.com`
+预填自动查询。
 
 ## 1. 端点
 

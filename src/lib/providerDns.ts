@@ -32,7 +32,7 @@ import {
 const CF = 'https://api.cloudflare.com/client/v4';
 export const RECORD_TYPES = ['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CAA'] as const;
 
-/** 各供应商可写的记录类型：SEUS DNS 支持 ALIAS / HTTPS / SVCB 等本站其它两家没有的类型 */
+/** 各供应商可写的记录类型：SEUS / Spaceship 面板支持 PTR / HTTPS / SVCB / TLSA 等扩展类型 */
 export function recordTypesFor(provider: string): readonly string[] {
   const k = String(provider).toLowerCase();
   if (k === 'seus') return SEUS_RECORD_TYPES;

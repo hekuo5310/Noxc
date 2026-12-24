@@ -71,14 +71,6 @@ export const RECORD_TYPES = {
     fields: [],
     example: 'ns1.example.com',
   },
-  SOA: {
-    label: 'SOA',
-    desc: '起始授权记录（区域主 NS、管理员邮箱、序列号等）',
-    valueLabel: '—',
-    readonly: true,
-    fields: [],
-    note: 'Cloudflare 不允许通过 API 新增或修改区域 SOA 记录，此处仅可查看系统自动生成的 SOA 信息。',
-  },
   PTR: {
     label: 'PTR',
     desc: '反向解析记录，把 IP 地址映射回域名',
@@ -115,37 +107,43 @@ export const RECORD_TYPES = {
     ],
     example: 'letsencrypt.org',
   },
-  NAPTR: {
-    label: 'NAPTR',
-    desc: '命名权威指针，常用于电话号码映射（ENUM）与服务发现',
-    valueLabel: '替换域名 (Replacement)',
-    placeholder: 'sip.example.com',
-    struct: true,
-    fields: [
-      { key: 'order', label: '顺序 (Order)', type: 'number', required: true, default: 100 },
-      { key: 'preference', label: '偏好 (Preference)', type: 'number', required: true, default: 100 },
-      { key: 'flags', label: '标志 (Flags)', type: 'text', required: true, default: 'U', placeholder: 'S / U / A / P' },
-      { key: 'service', label: '服务 (Service)', type: 'text', required: true, default: 'SIP+D2U', placeholder: 'E2U+sip' },
-      { key: 'regexp', label: '正则 (Regexp)', type: 'text', default: '', placeholder: '!^.*$!sip:info@example.com!' },
-    ],
-    example: 'sip.example.com',
+  /* Z.110 · 按站长给的面板下拉实拍补齐：AnyNS 图1 后半段四种。
+     值走 content 直通（AnyNS / SEUS 后端都是 {name,type,value,ttl}），
+     Cloudflare 后端若要求 data 结构会返回可读错误，不会前端白屏。 */
+  HTTPS: {
+    label: 'HTTPS',
+    desc: 'HTTPS 服务绑定（SVCB 的 HTTPS 专用形式）',
+    valueLabel: '服务参数 / 目标',
+    placeholder: '1 . alpn="h2,h3"',
+    example: '1 . alpn="h2,h3"',
   },
-  DS: {
-    label: 'DS',
-    desc: '委托签名者记录，用于 DNSSEC：把子区域的密钥信息放到父区域',
-    valueLabel: '摘要 (Digest)',
-    placeholder: '2BB183AF5F22588179A53B0A98631FAD1A292118',
-    struct: true,
-    multiline: true,
-    fields: [
-      { key: 'key_tag', label: '密钥标签 (Key Tag)', type: 'number', required: true, default: 2371 },
-      { key: 'algorithm', label: '算法 (Algorithm)', type: 'number', required: true, default: 13, placeholder: '5/7/8/10/13/14/15/16' },
-      { key: 'digest_type', label: '摘要类型', type: 'select', required: true, default: 2, options: [1, 2, 3, 4] },
-    ],
-    example: '2BB183AF5F22588179A53B0A98631FAD1A292118',
+  SVCB: {
+    label: 'SVCB',
+    desc: '通用服务绑定记录',
+    valueLabel: '服务参数 / 目标',
+    placeholder: '1 svc.example.com port=53',
+    example: '1 svc.example.com port=53',
   },
+  TLSA: {
+    label: 'TLSA',
+    desc: 'TLS 证书关联（DANE）',
+    valueLabel: '证书关联数据',
+    placeholder: '3 1 1 2bb183af5f22588179a53b0a98631fad1a292118',
+    example: '3 1 1 2bb183af5f22588179a53b0a98631fad1a292118',
+  },
+  SSHFP: {
+    label: 'SSHFP',
+    desc: 'SSH 主机密钥指纹',
+    valueLabel: '算法 / 指纹类型 / 指纹',
+    placeholder: '4 2 9d1f2a...',
+    example: '4 2 9d1f2a',
+  },
+
 };
 
+/* Z.110 · 下拉清单 = 站长三张面板实拍的并集（AnyNS 图1 + Spaceship 图2/3）：
+   A AAAA CNAME MX TXT NS SRV CAA HTTPS SVCB TLSA SSHFP PTR —— 13 种。
+   SOA / NAPTR / DS 不在任何一张图内，已移除；SOA 仍只由 /soa 只读端点展示。 */
 export const TYPE_NAMES = Object.keys(RECORD_TYPES);
 
 // 根域名（平台域名）验证常用预设
@@ -310,6 +308,13 @@ export function buildRecord(type, input, fqdn) {
         return { ok: false, error: 'iodef 需填写 mailto: 或 http(s) 地址' };
       data = { flags, tag, value: content };
       payload.data = data;
+      break;
+    }
+    case 'HTTPS':
+    case 'SVCB':
+    case 'TLSA':
+    case 'SSHFP': {
+      if (content.length > 2048) return { ok: false, error: '记录值过长（最多 2048 字符）' };
       break;
     }
     case 'NAPTR': {

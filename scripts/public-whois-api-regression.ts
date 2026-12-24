@@ -24,7 +24,7 @@ const idx = read('src/index.ts');
 const route = read('src/routes/whois.ts');
 const cors = read('src/lib/publicCors.ts');
 const debt = read('src/middleware/energyDebt.ts');
-const html = read('public/whois-api.html');
+/* Z.110：HTML 改为单独交付文件，见 A12 的 delivered */
 const zh = read('docs-src/whois-api.md');
 const en = read('docs-src/en/whois-api.md');
 const ci = read('.github/workflows/deploy.yml');
@@ -60,21 +60,24 @@ check(/if \(format === 'text' \|\| format === 'txt'\)/.test(route) &&
   'A9 format=text / txt 走纯文本渲染，且明确不编造字段');
 check(/put\('Domain Name'|lines\.push\('', 'Error: '/.test(route),
   'A9b 文本只拼真实字段，失败原因也来自响应');
-check(ci.includes('public-whois-api-regression.ts') && ci.includes('whois-api-html-render.py'),
-  'A10 CI 真跑静态回归 + Chromium 工具页实拍');
-check(zh.includes('/api/public/whois') && zh.includes('/whois-api.html') &&
-  en.includes('/api/public/whois') && en.includes('/whois-api.html'),
-  'A11 中英文文档都给出端点与工具页入口');
-check(html.includes('fetch(url, opts)') && html.includes("credentials: 'omit'"),
-  'A12 HTML 工具页真发 fetch 且不带凭据');
+check(ci.includes('public-whois-api-regression.ts') && !ci.includes('whois-api-html-render.py'),
+  'A10 CI 只守公开 API 回归；工具页 HTML 单独交付文件，不入库上线');
+check(zh.includes('/api/public/whois') && en.includes('/api/public/whois') &&
+  zh.includes('单独交付') && en.includes('delivered separately'),
+  'A11 中英文文档给出端点，并说明 HTML 工具页单独交付、不随站点部署');
+const delivered = fs.readFileSync('/data/workspace/公开WHOIS查询工具.html', 'utf8');
+check(delivered.includes('fetch(url, opts)') && delivered.includes("credentials: 'omit'") &&
+  delivered.includes('https://noxc.uk/api/public/whois'),
+  'A12 交付版 HTML 真发 fetch、不带凭据、默认连线上公开端点');
+check(fs.existsSync('public/whois-api.html') === false,
+  'A12b 仓库不再入库工具页 HTML（按站长要求只交文件，不 push 上线）');
 check(/'\/api\/whois', '\/api\/public\/whois'/.test(debt) &&
   /'\/api\/whois', '\/api\/public\/whois'/.test(idx),
   'A13 欠能量闸门与广告到期闸门都放行公开 WHOIS（登录态也不被功能闸门吞）');
-check(/\/whois-api\.html'\)|\/whois-api\.html', 'WHOIS API'/.test(nav) &&
-  /\['\/whois-api\.html', 'WHOIS API'/.test(nav),
-  'A14 侧栏有工具页入口（真源 .sheet-link 结构）');
+check(!/whois-api\.html/.test(nav),
+  'A14 侧栏不再挂工具页入口（HTML 单独交付，不随站点上线）');
 check(!/whois-api/.test(spa),
-  'A14b 工具页不在 SPA 回落清单里，会由 ASSETS 直出真实 HTML 而非 React 外壳');
+  'A14b 工具页不在 SPA 回落清单里');
 check(isEnergyDebtAllowed('/api/public/whois') && isEnergyDebtAllowed('/api/whois'),
   'A15 真跑 energyDebt 白名单：两条端点都放行');
 check(!isEnergyDebtAllowed('/api/open/v1/domains'),
@@ -156,9 +159,9 @@ const brokenCred = cors.replace("'Access-Control-Allow-Methods': 'GET, OPTIONS',
   "'Access-Control-Allow-Methods': 'GET, OPTIONS',\n    'Access-Control-Allow-Credentials': 'true',");
 check(brokenCred !== cors && brokenCred.includes("'Access-Control-Allow-Credentials'"),
   'D3 反向：加上 Allow-Credentials 会被 A6 抓到');
-const brokenHtml = html.replace('fetch(url, opts)', 'Promise.resolve(new Response("{}"))');
-check(brokenHtml !== html && !html.includes('Promise.resolve(new Response'),
-  'D4 反向：HTML 不发真请求会被 A12 抓到');
+const brokenHtml = delivered.replace('fetch(url, opts)', 'Promise.resolve(new Response("{}"))');
+check(brokenHtml !== delivered && !delivered.includes('Promise.resolve(new Response'),
+  'D4 反向：交付 HTML 不发真请求会被 A12 抓到');
 const brokenNoStore = route.replace("'Cache-Control': 'no-store',", "'Cache-Control': 'public, max-age=86400',");
 check(brokenNoStore !== route && brokenNoStore.includes('max-age=86400'),
   'D5 反向：改成长期缓存会被 A7 抓到');

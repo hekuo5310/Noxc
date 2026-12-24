@@ -82,7 +82,7 @@ async function main() {
   /* ═════════ A1. 令牌与错误码 ═════════ */
   check(ANYNS_API_BASE === 'https://anyns.io' && ANYNS_TOKEN_PREFIX === 'nhtdns_'
     && ANYNS_DEFAULT_NS.length === 2 && ANYNS_RECORD_TYPES.includes('CAA'),
-    '官方基址 / nhtdns_ 前缀 / 默认 NS / 8 类记录类型常量正确');
+    '官方基址 / nhtdns_ 前缀 / 默认 NS / 图1 的 12 类记录类型常量正确');
   try { assertAnynsToken('cf_xxx'); check(false, '非 nhtdns_ 令牌被拒绝'); }
   catch (e: any) { check(e instanceof AnynsDnsError && e.message.includes('管理令牌'), '非 nhtdns_ 令牌被拒绝且提示去面板建管理令牌'); }
   try { assertAnynsToken(''); check(false, '空令牌被拒绝'); }
@@ -264,7 +264,7 @@ async function main() {
 
   /* ═════════ A6. 第三方域名接入：connectProvider / addRecord ═════════ */
   check(recordTypesFor('anyns') === ANYNS_RECORD_TYPES && recordTypesFor('seus').length > 8,
-    'recordTypesFor(anyns) 用 AnyNS 的 8 类，不影响 SEUS 扩展类型');
+    'recordTypesFor(anyns) 用 AnyNS 图1 的 12 类，不影响 SEUS 类型集');
   handler = (u, init) => {
     if (init.method === 'GET') return { status: 200, body: { code: 200, data: { zones: [] } } };
     return { status: 200, body: { code: 200, data: { zone: createdZone } } };

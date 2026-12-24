@@ -26,9 +26,12 @@
 
 export const SEUS_MCP_URL = 'https://s.eus/api/mcp';
 export const SEUS_NS = ['a.ns.fs5.net', 'b.ns.fs5.net'] as const;
+/* Z.110 · 按站长给的 Spaceship 下拉实拍（图2 + 图3 合起来）逐字对齐：
+   A AAAA MX CNAME SRV TXT CAA NS PTR TLSA SVCB HTTPS —— 12 种。
+   移除不在图内的 ALIAS / DNAME；顺序照面板菜单。 */
 export const SEUS_RECORD_TYPES = [
-  'A', 'AAAA', 'CNAME', 'ALIAS', 'MX', 'TXT', 'SRV', 'CAA', 'NS',
-  'PTR', 'SVCB', 'HTTPS', 'TLSA', 'DNAME',
+  'A', 'AAAA', 'MX', 'CNAME', 'SRV', 'TXT', 'CAA', 'NS',
+  'PTR', 'TLSA', 'SVCB', 'HTTPS',
 ] as const;
 
 const PROTOCOL_VERSION = '2025-06-18';

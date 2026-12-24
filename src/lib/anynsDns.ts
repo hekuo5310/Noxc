@@ -34,8 +34,12 @@
 export const ANYNS_API_BASE = 'https://anyns.io';
 export const ANYNS_TOKEN_PREFIX = 'nhtdns_';
 export const ANYNS_DEFAULT_NS = ['ns1.anyns.io', 'ns2.anyns.io'] as const;
+/* Z.110 · 按站长给的 AnyNS 面板下拉实拍（图1）逐字对齐：
+   A AAAA CNAME MX TXT NS SRV CAA HTTPS SVCB TLSA SSHFP —— 12 种。
+   旧版只列前 8 种，漏了后半段四种新类型。 */
 export const ANYNS_RECORD_TYPES = [
-  'A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CAA',
+  'A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV', 'CAA',
+  'HTTPS', 'SVCB', 'TLSA', 'SSHFP',
 ] as const;
 
 const TIMEOUT_MS = 10_000;

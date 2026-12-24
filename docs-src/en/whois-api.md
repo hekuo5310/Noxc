@@ -5,18 +5,15 @@
 > `/api/open/v1/*` in the [API Console](/api-console.html), which requires
 > `Bearer nk_...` and can register domains, edit DNS, and renew.
 
-## 0. Ready-to-use tool page
+## 0. Tool page delivered separately (not deployed on the site)
 
-Open the [Public WHOIS API Tool](/whois-api.html). It connects to
-`/api/public/whois` by default; the API address field accepts any deployment
-(e.g. `https://noxc.uk/api/public/whois`, or a self-hosted `/api/whois`).
-Both JSON and plain-text responses are supported, with copyable curl and
-request URL examples.
-
-The page is a single `public/whois-api.html` file: no external assets, no
-dependencies, no write requests. Copy it to your own static site and change
-the API address. Query-string presets work too:
-`/whois-api.html?domain=example.com` fires a lookup on load.
+The owner asked for **a standalone HTML file**, not a page pushed to the live
+site, so the tool page is not deployed. `公开WHOIS查询工具.html` is delivered
+separately: open it locally and it connects to
+`https://noxc.uk/api/public/whois` by default (CORS enabled). Single file,
+no external assets, no dependencies, no write requests; copy it to your own
+static site and change the API address field. JSON / plain-text responses,
+copyable curl and request URL, and `?domain=example.com` presets are supported.
 
 ## 1. Endpoints
 

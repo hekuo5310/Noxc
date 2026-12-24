@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Z.109 · 公开 WHOIS API 工具页真跑实拍（真实 HTML + 真 fetch + Chromium）
+"""Z.109/Z.110 · 交付版 WHOIS 工具页真跑实拍（单独交付的 HTML + 真 fetch + Chromium）
 
-用真实 dist/client/whois-api.html 在 Chromium 里跑，fetch 由 route.fulfill
+用单独交付的 /data/workspace/公开WHOIS查询工具.html 在 Chromium 里跑，fetch 由 route.fulfill
 扮演真实 API（可计数、可改响应），验证：
   · 真发 GET 到 /api/public/whois?domain=...，渲染状态 / 字段 / 链接 / 原始 JSON
   · 空域名不发请求；HTTP 错误、非法 JSON、网络失败都有可读中文提示
@@ -23,7 +23,7 @@ except ImportError:
     sys.exit(0)
 
 ROOT = Path(__file__).resolve().parent.parent
-HTML = (ROOT / 'public' / 'whois-api.html').read_text(encoding='utf-8')
+HTML = Path('/data/workspace/公开WHOIS查询工具.html').read_text(encoding='utf-8')
 PREVIEW = Path('/data/workspace/_preview')
 PREVIEW.mkdir(parents=True, exist_ok=True)
 CHECKS, IMAGES = [], []
