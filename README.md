@@ -6384,3 +6384,13 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **miku 满铺回来了**：初版真源为「壁纸淡化」把首页 `#bg` 压到 `.14 + sepia`；现在恢复初版 `liquid-glass.css` 的满铺口径 —— 清晰主图 `miku-bouquet.webp` 全屏 cover、透明度 `.66`（深色 `miku-bouquet-dark.webp` / `.58`），首屏 `<link rel=preload>` 也直接预载主图；画意卡 `.rv-art` 仍是同一张清晰图。真源 603 行只在末尾以两个显式标注段做收口（miku 恢复 + 初版令牌收口，把前 6 层里 theme-terra / liquid-glass 的高特异性 `!important` 收回 `--rv-*`），不发明颜色、不改布局。
 - **功能不动**：当前 `home.ts` 的 Z.106 免费注册、Z.111 fj.kg 限时免费、Z.112 合作方 WHOIS 判定、价格行、后缀下拉、示例 chip 全部照常；后端、43 条 API、OAuth、Passkey 未动。
 - **守门**：`scripts/reverie-fullsite-render.py` 扩到 37 项（新增 miku 主图 / cover / .66、后期注入 style / aurora / 广告浮层 0 个、风格与动效 dataset 清零），真点查询按钮、4 个内页同色板、桌面 1440 / 手机 390 的 ≥44px 触控与零溢出零 JS 错误，出两张实拍；`reverie-home-regression.ts` 24 项 Z.115 静态契约。23 处共享断言、7 处反向对照、health-check 与 30 个历史回归按新口径同步，89 脚本全绿、完整构建通过。
+
+
+#### Z.116 · 后台回到 Reverie 初版形态（2026-12-24）
+
+站长口径：「后台还是有点糟糕乱」。根因不是配色，是 **Z.115 撤掉全部后期注入层后，Z.68 的 `.feok-admin-stage` 门户 DOM 仍由 `Admin.tsx` 插入，但它专属的 CSS 已不在**：1060px 巨大放大镜 SVG、深色卡片、重复标题、undefined 列表、3121px 长页，混在羊皮纸底上。
+
+- `Admin.tsx` 不再 `buildFeokAdminPortal()` / `mountFeokAdminPortal()` / 插后台 `#bg`；`document.body.className` 改回 `page-admin`（初版口径）。12 tab 经典控制台控制器与全部业务一行未动。门户源码 `feokAdminPortalHtml.ts` / `adminPortal.ts` / `feokAdminCss.ts` 与真源 fixture 一字未删，改回四行即一键回滚。
+- `reverie.css` 末尾追加 Z.116 后台收口段：tab 横排 `overflow-x:auto` 可拖不裁切（不撑破整页）、统计卡数字 `overflow-wrap:anywhere`；真源 603 行一字未改，不发明颜色。
+- 真跑脚本 `scripts/admin-reverie-render.py` 用真实 `dist/client` + Chromium，18 项覆盖零门户舞台 / 零 #bg / 零后期注入 style / 零巨大 SVG / 零 undefined、页面高度 3121→900、初版纸面卡片与墨黑字、12 tab 全在且可横拖、统计卡真实数值、标题不重复、真点「全部子域名」表头切换、桌面 1440 / 手机 390 零溢出零 JS 错误、手机 ≥44px 触控，出两张实拍。
+- 两个历史回归按新口径同步（`feok-admin-portal` D1、`z69-admin-entry` C2，均改为「源码留仓可一键回滚」断言，不是放假绿）；CI 加一步；89 脚本全绿、完整构建通过。

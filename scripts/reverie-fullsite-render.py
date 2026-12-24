@@ -78,6 +78,13 @@ def handler(route):
                                               'available': True, 'status': [],
                                               'authoritative': True, 'mirrorOnly': False},
                                              ensure_ascii=False))
+    if path.startswith('/api/admin/stats'):
+        # 真实顶层字段形态（admin.ts:588），避免 undefined 假报警
+        return route.fulfill(status=200, content_type='application/json',
+                             body=json.dumps({'success': True, 'users': 628,
+                                              'subdomains': 830, 'pending': 0,
+                                              'records': 1240, 'locked': 3,
+                                              'rootDomain': 'noxc.uk'}, ensure_ascii=False))
     if path.startswith('/api/auth/me'):
         return route.fulfill(status=200, content_type='application/json',
                              body=json.dumps({'success': True, 'user': USER}, ensure_ascii=False))

@@ -1,20 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { mountAdmin } from '../legacy/admin';
 import { refreshRuntime, cleanupPage, navigate, readUserCache, authProbe } from '../lib/runtime';
-import { buildFeokAdminPortal } from '../../html/feokAdminPortalHtml';
-import { mountFeokAdminPortal } from '../lib/adminPortal';
+/* Z.116 · 后台回到 Reverie 初版形态：不再挂 Z.68 的 feok 后台门户舞台。
+   门户源码（feokAdminPortalHtml.ts / adminPortal.ts / feokAdminCss.ts）留仓，
+   改回下面四行 import + 调用即一键回滚。站长口径「后台还是有点糟糕乱」：
+   那套后期舞台的专属 CSS 自 Z.115 起已不注入，留下的无样式 DOM 混在
+   羊皮纸底上 —— 1060px 放大镜、深色卡片、重复标题、undefined 列表、
+   3121px 长页，全是它带来的。撤掉后后台只剩初版经典控制台。 */
 
 /** Admin —— 由 admin.html 迁移，页面结构与交互逻辑 100% 保留 */
 export default function AdminPage() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    document.body.className = "";
+    document.body.className = 'page-admin';
     document.documentElement.setAttribute('data-skin', 'doc');
     (window as any).MEOY_PUBLIC_PAGE = false;
     let alive = true;
-    /* Z.68：先挂 feok 后台门户的交互（纯 DOM），再跑经典控制台控制器；
-       两者用不同 id/class，门户在经典控制台之前，旧 12 tab 功能一行未动。 */
-    const unmountPortal = mountFeokAdminPortal(ref.current);
+    /* Z.116：门户舞台不再挂载，12 tab 经典控制台控制器原样运行。 */
     (async () => {
       /* Z.84 · 先进后台前确认登录态（带一次重试）：以前 mountShell 拿不到用户时
          会直接 location.href='/login'，表现为「一进后台就变未登录」。 */
@@ -32,18 +34,16 @@ export default function AdminPage() {
       try { await mountAdmin(ref.current); } catch (e) { console.error('[admin] 页面初始化失败', e); }
       if (alive) refreshRuntime();
     })();
-    return () => { alive = false; unmountPortal(); cleanupPage(); };
+    return () => { alive = false; cleanupPage(); };
   }, []);
   return (
     <div className="page-root" ref={ref}>
-      <div id="bg"></div>
+      {/* Z.116 · 后台不铺 miku 壁纸：文字与表格要清晰，壁纸只留给首页/公共页 */}
       <header className="topbar" id="topbar"></header>
       <aside className="sidebar" id="sidebar"></aside>
       
       <main className="main"><div className="main-in"><div className="wrap">
-        {/* Z.68：照抄 feok.uk/console/admin.html 的后台门户（1:1 结构 + 显式接线），
-            真实数据由 mountFeokAdminPortal 填；下方经典控制台与 12 个 tab 原样保留。 */}
-        <div dangerouslySetInnerHTML={{ __html: buildFeokAdminPortal() }} />
+        {/* Z.116 · 经典控制台（12 tab）原样保留，门户舞台已撤 */}
         <h1><span data-site-name>Noxc</span> · 管理后台</h1>
         <div className="sub" id="envTip"></div>
       

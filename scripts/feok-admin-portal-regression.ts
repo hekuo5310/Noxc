@@ -106,8 +106,14 @@ check(scopedCss.includes('.feok-admin-stage .admin-metrics') && scopedCss.includ
 check(portalSrc.includes('1280'), 'C7 真源 fixture 原样保留演示数字（只在本站产物里替换）');
 
 /* ───────────────── D. 接线链路 ───────────────── */
-check(adminTsx.includes('buildFeokAdminPortal') && adminTsx.includes('mountFeokAdminPortal'),
-  'D1 Admin.tsx 同时挂了门户 HTML 与交互接线');
+/* Z.116：站长「后台还是有点糟糕乱」+「我不要现在的所有元素在」——
+   Z.68 门户舞台的专属 CSS 自 Z.115 起已不注入，留下无样式 DOM 混在
+   羊皮纸底上（1060px 放大镜 / 深色卡 / 重复标题 / undefined 列表）。
+   门户源码与真源 fixture 一字未删，改回这两行即一键回滚。 */
+check(!adminTsx.includes('buildFeokAdminPortal(') && !adminTsx.includes('mountFeokAdminPortal(')
+  && /Z\.116/.test(adminTsx) && fs.existsSync('src/app/lib/adminPortal.ts')
+  && fs.existsSync('src/html/feokAdminPortalHtml.ts'),
+  'D1 · Z.116 后台不再挂 Z.68 门户舞台，源码与真源留仓可一键回滚');
 const LEGACY_TABS = ['pending','subs','users','locks','ips','emailreq','quotareq','settings','partner','backup','audit'];
 check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 12
   && LEGACY_TABS.every((t) => adminTsx.includes(`data-tab="${t}"`))

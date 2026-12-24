@@ -460,6 +460,10 @@ jobs:
       - name: Z.111 fj.kg 限时免费窗口真跑回归
         run: npx tsx scripts/fjkg-free-window-regression.ts
 
+      # Z.116：后台回到 Reverie 初版形态（撤掉 feok 门户舞台），真跑实拍
+      - name: 后台 Reverie 初版形态真跑实拍
+        run: python3 scripts/admin-reverie-render.py
+
       # Z.114：整个站回退到 Uiverse Reverie 初版（b58c18d）
       - name: Uiverse Reverie 全站回退真跑实拍
         run: python3 scripts/reverie-fullsite-render.py

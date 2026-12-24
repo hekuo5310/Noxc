@@ -653,3 +653,29 @@ html body .rv-pill.ink:hover, html body .zx-nav-cta:hover {
   background-image: none !important;
   border-color: var(--rv-fern-deep) !important;
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   Z.116 · 后台收口（站长「后台还是有点糟糕乱」，2026-12-24）
+
+   Z.115 撤掉全部后期注入层后，Z.68 的 .feok-admin-stage 门户 DOM 仍由
+   Admin.tsx 插入，专属 CSS 却已不在：1060px 放大镜、深色卡片、重复标题、
+   undefined 列表、3121px 长页。Z.116 在 Admin.tsx 撤掉门户舞台与后台 #bg，
+   源码留仓可一键回滚；这里只补两条初版纸面口径，不发明颜色、不改业务逻辑：
+     1) 12 个 tab 横排可拖、不裁切、不撑破卡片；
+     2) 统计卡数字防溢出（后台数值可能是长域名）。
+   真源 603 行一字未改。
+   ══════════════════════════════════════════════════════════════════════ */
+html body.page-admin .tabs {
+  width: 100% !important;
+  max-width: 100% !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overscroll-behavior-x: contain;
+  background: var(--rv-card) !important;
+  border: 1px solid var(--rv-hair) !important;
+  border-bottom: 1px solid var(--rv-hair) !important;
+  border-radius: var(--rv-r) !important;
+}
+html body.page-admin .tab { flex: none; white-space: nowrap; }
+html body.page-admin #stats .stat .v { overflow-wrap: anywhere; }

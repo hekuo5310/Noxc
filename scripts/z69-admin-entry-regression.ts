@@ -54,8 +54,9 @@ check(nav.includes("root.querySelectorAll<HTMLElement>('[data-admin-nav]')"),
 /* ───────────────── C. 内容与路由 ───────────────── */
 check(frontHtml.includes('export const ADMIN_NAV_LINKS'),
   'C1 后台 16 项三层导航仍是 feok 镜像真源常量');
-check(read('src/app/pages/Admin.tsx').includes('buildFeokAdminPortal()'),
-  'C2 /admin 页仍是 Z.68 门户 + 经典控制台，未改业务');
+check(!read('src/app/pages/Admin.tsx').includes('buildFeokAdminPortal(')
+  && /data-tab="pending"/.test(read('src/app/pages/Admin.tsx')),
+  'C2 · Z.116 /admin 回初版经典控制台（12 tab 业务未改），门户舞台撤掉');
 check(!nav.includes('window.location.pathname =') && !nav.includes('location.href = \'/admin\''),
   'C3 不做强行跳转，入口是普通 /admin 链接');
 
