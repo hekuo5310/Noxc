@@ -452,6 +452,12 @@ jobs:
       - name: 全站 UI 巡检（4 视口）
         run: python3 scripts/z91-full-ui-audit-render.py
 
+      # Z.109：公开 WHOIS API（无需 key / 可跨域）+ 独立 HTML 工具页
+      - name: 公开 WHOIS API 回归
+        run: npx tsx scripts/public-whois-api-regression.ts
+      - name: WHOIS API 工具页真跑实拍
+        run: python3 scripts/whois-api-html-render.py
+
       # Z.108：「哪里是 logo 了」——开通表单 Logo 上传区真跑验收
       - name: Logo 上传表单真跑实拍
         run: python3 scripts/ads-logo-form-render.py

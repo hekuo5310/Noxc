@@ -11,6 +11,7 @@ import { reservedLabelsOf } from './lib/reserved.js';
 import { reservedNlConfig, RESERVED_NL_DEFAULT_PRICE, PARTNER_NL_DEFAULT_PRICE,
   PARTNER_NL_DEFAULT_PRICES, partnerScheduledPrice, DEFAULT_PARTNER_PRICE_SCHEDULE } from './lib/reservedNl.js';
 import { publicStats, invalidatePublicStats } from './lib/publicStats.js';
+import { publicCors } from './lib/publicCors.js';
 import { getConfigCache, setConfigCache, CONFIG_CACHE_CONTROL, configCacheControl, invalidatePublicConfig } from './lib/configCache.js';
 import { pickSettings, invalidateSettings } from './lib/settingsCache.js';
 import { parsePausedRoots } from './lib/applyGate.js';
@@ -185,24 +186,12 @@ app.get('/api/avatar/:key', async (c) => {
 });
 
 /**
- * 公开配置跨域：根域名静态页挂在 meoy.top / v-1.top 等独立域上，
- * 需要 fetch 官网的 /api/config 才能拿到「全部生效后缀」。
- * 该接口只读、不含任何密钥或用户信息，允许任意来源读取；
- * 其余 /api/* 接口保持同源，不受影响。
+ * 公开只读接口跨域：根域名静态页挂在 meoy.top / v-1.top 等独立域上，
+ * 需要 fetch 官网的 /api/config 才能拿到「全部生效后缀」；
+ * Z.109 起 /api/whois 与 /api/public/whois 也允许第三方站点跨域查询。
+ * 这些都只读、不含任何密钥或账号信息；其余 /api/* 保持同源，不受影响。
+ * 实现抽到 lib/publicCors.ts，index.ts 与回归读同一份源码。
  */
-const publicCors = async (c, next) => {
-  const origin = c.req.header('Origin') || '*';
-  const hdrs: Record<string, string> = {
-    'Access-Control-Allow-Origin': origin,
-    Vary: 'Origin',
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Accept, Content-Type',
-    'Access-Control-Max-Age': '600',
-  };
-  if (c.req.method === 'OPTIONS') return new Response(null, { status: 204, headers: hdrs });
-  await next();
-  try { for (const [k, v] of Object.entries(hdrs)) c.res.headers.set(k, v); } catch { /* 响应不可写时忽略 */ }
-};
 /* 任何写操作成功后立即让 /api/config 的整响应缓存失效。
    一处覆盖全部写路径（设置 / 根域名 / 暂停名单 / 审核 / 登录绑定…），
    不用在十几个路由里逐个加，也不会漏。统计快照只在会影响
@@ -241,6 +230,10 @@ app.use('*', async (c, next) => {
 
 app.use('/api/config', publicCors);
 app.use('/api/stats', publicCors);
+/* Z.109 · 公开 WHOIS API：任意来源可读（只读、无需 key、不带凭据）。
+   /api/whois 是既有网页端点，/api/public/whois 是给第三方站点的标准端点。 */
+app.use('/api/whois', publicCors);
+app.use('/api/public/whois', publicCors);
 
 // 前端初始化配置
 // 公开配置（含站点品牌，登录页也要用）
@@ -533,6 +526,8 @@ const AD_GATE_PUBLIC = [
   '/api/ads', '/api/ads/', '/api/energy/', '/api/admin/ads',
   '/api/config', '/api/stats',
   '/api/health', '/api/avatar/', '/api/auth/', '/api/oauth/', '/.well-known/',
+  /* Z.109：公开 WHOIS 只读，不能被广告到期闸门当成功能接口挡住 */
+  '/api/whois', '/api/public/whois',
 ];
 app.use('/api/*', async (c, next) => {
   let p = '/';

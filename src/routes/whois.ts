@@ -45,8 +45,8 @@ async function holderMode(env) {
  * WHOIS 查询：公开接口，任何人都可查询某个子域名的注册状态。
  * 用法： /api/whois?name=me   或  /api/whois?name=me.meoy.top
  */
-app.get('/whois', async (c) => {
-  const raw = String(c.req.query('name') || c.req.query('q') || c.req.query('fqdn') || '').trim().toLowerCase();
+export const whoisHandler = async (c: any) => {
+  const raw = String(c.req.query('name') || c.req.query('domain') || c.req.query('q') || c.req.query('fqdn') || '').trim().toLowerCase();
   if (!raw) return fail(c, '请输入要查询的域名');
 
   /* 合作方后缀（fj.kg / awa.bz）：走 Zerexa NOXC 接口查权威注册信息。
@@ -123,6 +123,80 @@ app.get('/whois', async (c) => {
       };
     })()),
   });
+};
+app.get('/whois', whoisHandler);
+
+/* ---------------- Z.109 · 公开 WHOIS API（无需 key、可跨域、只读） ----------------
+   /api/public/whois 是给第三方站点的标准端点：复用上面同一个 whoisHandler，
+   数据逐字来自本站 /api/whois（本站子域名 / 合作方后缀 / 外部 RDAP·DNSHE），
+   不另写一套查询逻辑，也不新编字段。与 /api/whois 的差别只有三层包装：
+     · 去掉 success 壳，失败统一为 { error, message } + 对应 HTTP 状态
+     · 补 api / endpoint / base / timestamp 元数据，方便第三方识别与排障
+     · format=text 返回纯文本 WHOIS 风格（只拼真实字段，不补猜测值）
+   跨域由 index.ts 的 publicCors 负责；不带 Allow-Credentials，持有人仍按
+   whois_holder 的 masked / none / full 脱敏。 */
+function whoisText(d: any, raw: string): string {
+  const lines: string[] = [
+    '% Noxc Public WHOIS API v1',
+    '% Endpoint: /api/public/whois',
+    '% Query: ' + raw,
+    '% Source: ' + String(d.source || d.externalLabel || 'noxc'),
+    '',
+  ];
+  const put = (k: string, v: any) => {
+    if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return;
+    lines.push(k + ': ' + (Array.isArray(v) ? v.join(', ') : String(v)));
+  };
+  put('Domain Name', d.fqdn || d.domain || d.query || raw);
+  put('Status', d.statusText || d.status || (d.registered === true ? '已注册'
+    : d.registered === false ? '可注册' : (d.available ? '可注册' : '')));
+  put('Registered', typeof d.registered === 'boolean' ? (d.registered ? 'yes' : 'no') : null);
+  put('Available', typeof d.available === 'boolean' ? (d.available ? 'yes' : 'no') : null);
+  put('Registrar', d.partnerName || d.registry || '');
+  put('Created', d.createdAt || (d.registeredAt ? new Date(Number(d.registeredAt)).toISOString() : ''));
+  put('Holder', d.holder || '');
+  put('Name Server', d.nameservers || d.status);
+  put('Root Domain', d.rootDomain || d.domainRoot || '');
+  put('DNS Records', typeof d.recordCount === 'number' ? d.recordCount : null);
+  if (d.rawWhois) lines.push('', 'Raw WHOIS:', String(d.rawWhois));
+  const err = d.error || d.message;
+  if (err) lines.push('', 'Error: ' + String(err));
+  if (Array.isArray(d.externalLinks)) {
+    lines.push('', 'Links:');
+    for (const l of d.externalLinks) lines.push('  ' + String(l.name) + ' ' + String(l.url));
+  }
+  return lines.join('\n') + '\n';
+}
+
+app.get('/public/whois', async (c) => {
+  const raw = String(c.req.query('name') || c.req.query('domain') || c.req.query('q') || c.req.query('fqdn') || '').trim();
+  const format = String(c.req.query('format') || 'json').trim().toLowerCase();
+  const res: any = await whoisHandler(c);
+  const body: any = await res.json().catch(() => ({}));
+  const base = new URL(c.req.url).origin;
+  const meta = {
+    api: 'noxc-public-whois-v1',
+    endpoint: '/api/public/whois',
+    base,
+    timestamp: new Date().toISOString(),
+    queriedAt: Date.now(),
+  };
+  const common = {
+    'Cache-Control': 'no-store',
+    'X-Whois-Api': 'noxc-public-whois-v1',
+  };
+  if (format === 'text' || format === 'txt') {
+    return c.text(whoisText(body, raw), res.status || 200,
+      { ...common, 'Content-Type': 'text/plain; charset=utf-8' });
+  }
+  /* 失败：统一成标准只读 API 的错误形状，HTTP 状态沿用内核判定 */
+  if (!body?.success) {
+    return c.json({ ...meta, error: body?.message || '查询失败',
+      message: body?.message || '查询失败', ...(body?.needApiKey ? {} : {}) },
+      res.status || 400, common);
+  }
+  const { success, ...data } = body;
+  return c.json({ ...meta, ...data }, 200, common);
 });
 
 /* ---------------- 合作方域名 WHOIS（Zerexa / nic.fj.kg） ----------------

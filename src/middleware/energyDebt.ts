@@ -15,6 +15,8 @@ import { isStaticAsset } from './bootstrap.js';
 const ALLOW_EXACT = new Set([
   '/api/health', '/api/config', '/api/stats',
   '/api/auth', '/api/energy',
+  /* Z.109：公开 WHOIS 是只读公开接口，登录态欠能量也不该被功能闸门拦住 */
+  '/api/whois', '/api/public/whois',
 ]);
 const ALLOW_PREFIX = [
   /^\/api\/auth\//,

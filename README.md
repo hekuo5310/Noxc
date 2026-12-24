@@ -6306,3 +6306,15 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **R2 未绑定也能用**：上传返回 501 时明确写「…可改用图片地址」，引导到下方输入框；`file input` 用 1px 绝对定位而非 `display:none`，保证 label 点击可触发。
 - 计费、到期闸门、全站轮播浮层、服务端 `parseDraft` / `safeLogo` 校验一字未动。
 - **守门**：`scripts/ads-logo-form-render.py` 用真实 dist + Chromium 真跑 19 项（第一行位置、预览框 / 按钮尺寸、按钮禁用与就地提示、选图上传出预览并解禁、手填地址解禁、**故意注入低特异性 display:none 也压不隐藏**、501 降级引导、390/1440 零溢出、零 JS 错误）；`scripts/ads-logo-form-regression.ts` 25 项静态契约 + `parseDraft`/`safeLogo` 真跑 + 4 条反向对照。CI 加两步（128 步），84 脚本全绿、完整构建通过。
+
+
+#### Z.109 · 公开 WHOIS API + 独立 HTML 工具页（2026-12-23）
+
+站长要「做公开 whois api 接口，然后做一个 html 可以连到 api 接口的」。
+
+- **标准公开端点 `GET /api/public/whois`**：无需登录、无需 API key、可跨域、只读。复用 `src/routes/whois.ts` 里同一个 `whoisHandler`（本站子域名 / 合作方后缀 / 外部 RDAP·DNSHE 全套逻辑逐字不变），不另写查询实现；`/api/whois` 网页端点也一并开放跨域。
+- **包装差异**：公开端点去掉 `success` 壳，补 `api` / `endpoint` / `base` / `timestamp` / `queriedAt`；失败统一 `{ error, message }` + 原 HTTP 状态。参数 `domain`（别名 `name` / `q` / `fqdn`），`format=text|txt` 返回纯文本 WHOIS 风格，只拼真实字段不编造。
+- **CORS**：`publicCors` 从 index.ts 抽到 `src/lib/publicCors.ts`，回显 Origin、允许 `GET, OPTIONS`、**不带 Allow-Credentials**（跨域拿不到会话 Cookie，持有人仍按 `whois_holder` 脱敏），响应 `no-store`。顺手在 `energyDebtGuard` 与广告到期 `AD_GATE_PUBLIC` 两道业务闸门放行这两条端点，避免已登录欠能量 / 广告主被功能闸门吞掉。
+- **独立工具页 `public/whois-api.html`** → 线上 `/whois-api.html`：单文件、零外链、零依赖，真 `fetch` 连 API。API 地址可改成任意部署，支持 JSON / 纯文本、字段卡、外部链接、原始响应、curl 与请求 URL 复制、错误/超时中文排障；所有渲染走 esc 与安全 URL 判定；`?domain=` 预填自动查询。侧栏「WHOIS API」有入口，且刻意不进 `spaRoutes`，由 ASSETS 直出真实 HTML 而非 React 外壳。
+- **文档**：`docs-src/whois-api.md` / `en/whois-api.md`（端点、参数、字段、CORS、示例、边界），文档站自动收录为第 15 组中英各一篇。
+- **守门**：`scripts/public-whois-api-regression.ts` 42 项（真跑 `publicCors` OPTIONS/Origin/无凭据、`whoisRoutes` 四条参数别名、错误形状、元数据、no-store、text 格式、`isEnergyDebtAllowed` 白名单，5 条反向对照）；`scripts/whois-api-html-render.py` 真 Chromium 24 项（真 fetch 计数、字段/链接/JSON 渲染、空域名不发请求、502/非法 JSON/网络失败提示、format=text、自定义 host、XSS 拦截、预填自动查、390/1440 零溢出、零 JS 错误）。CI 加两步（130 步），86 脚本全绿、完整构建通过。
