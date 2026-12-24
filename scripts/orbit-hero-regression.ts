@@ -141,8 +141,14 @@ function main() {
   const brokenPatch = built.replace('data-yn-try="hello-world">hello-world',
     'data-yn-try="hello-world>hello-world');
   check(brokenPatch !== built, 'D3 · 接线产物破损时，B3 会真挂');
-  check(!/yunamoHeroHtml|buildYunamoHero/.test(home) && !/yunamoRealCss/.test(read('src/app/main.tsx')),
-    'D4 · 上一轮 yunamo 镜像实现已完全退出首页');
+  /* Z.113：首页回退到 reverie 时期，yunamo 真源由 HomeReverie.tsx 复用；
+     Z.60 的 feok 首页组件仍保留 buildFeokFront、不带 yunamo 依赖，
+     两套首页互斥（路由只挂一套），不会同时注入。 */
+  check(!/yunamoHeroHtml|buildYunamoHero/.test(home)
+    && /buildYunamoHero/.test(read('src/app/pages/HomeReverie.tsx'))
+    && /yunamoRealCss/.test(read('src/app/main.tsx'))
+    && /'\/': HomeReveriePage/.test(read('src/app/App.tsx')),
+    'D4 · Z.113 两套首页互斥：reverie 用 yunamo 真源，feok 版留仓可回滚');
 }
 
 main();

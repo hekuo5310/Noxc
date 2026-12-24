@@ -91,8 +91,14 @@ function main() {
     'C2b · 全站导航 CSS 用独立 .feok-nav-layer 作用域，不带首页控件隔离规则进内容区');
   check(read('scripts/fixtures/feok-front/wiring-nav.css').includes('.feok-nav-content'),
     'C2c · 接线层显式定义壳布局与内页旧导航收掉规则');
-  check(!/yunamoRealCss|noxc-yunamo-real/.test(mainTsx),
-    'C3 · 上一轮 yunamo 渲染镜像那层不再注入，不会和源码皮肤叠成两套');
+  /* Z.113：站长要求首页回退到 reverie 时期，yunamo 真源层以
+     .noxc-yunamo 作用域单独注入（noxc-yunamo-real），只作用于
+     HomeReverie 的真源 hero；feok 源码皮肤保留给内页与文档站，
+     两者作用域互斥，不会在同一个节点叠成两套。 */
+  check(/yunamoRealCss/.test(mainTsx) && /id = 'noxc-yunamo-real'/.test(mainTsx)
+    && /^\.noxc-yunamo\{/m.test(read('src/html/yunamoRealCss.ts'))
+    && /import HomeReveriePage/.test(read('src/app/App.tsx')),
+    'C3 · Z.113 reverie 真源层作用域隔离回退，不与 feok 源码皮肤叠成两套');
   check(/feok-front-render\.py/.test(deploy) && /feok-hero-regression\.ts/.test(deploy)
     && /Z\.60/.test(readme),
     'C4 · 真源回归与浏览器实拍进 CI，README 有复盘');

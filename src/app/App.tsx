@@ -7,6 +7,7 @@ import { UiProvider } from './ui/UiProvider';
 import { RouteBoundary } from './ui/RouteBoundary';
 import LoginPage from './pages/Login';
 import HomePage from './pages/Home';
+import HomeReveriePage from './pages/HomeReverie';
 import CheckoutPage from './pages/Checkout';
 import DashboardPage from './pages/Dashboard';
 import DomainPage from './pages/Domain';
@@ -32,12 +33,15 @@ import AdsPage from './pages/Ads';
 const ROUTES: Record<string, () => JSX.Element> = {
   /* 官网根路径 = 主页（Zerexa 落地页）；登录独立成 /login，
      未登录跳登录、退出登录都走它，不会再让访问域名时撞见登录表单。 */
-  '/': HomePage,
-  '/index.html': HomePage,
+  /* Z.113 · 首页回退到 reverie 时期（feok.uk 改版之前）：真源 yunamo hero +
+     星轨 + store 顶栏。HomePage（Z.60 feok.uk 版）保留在仓库，删掉本行改动
+     即可一键回滚；legacy/home.ts 与后端 / API 契约一字未动。 */
+  '/': HomeReveriePage,
+  '/index.html': HomeReveriePage,
   '/login': LoginPage,
   '/login.html': LoginPage,
-  '/home': HomePage,
-  '/home.html': HomePage,
+  '/home': HomeReveriePage,
+  '/home.html': HomeReveriePage,
   '/dashboard': DashboardPage,
   '/dashboard.html': DashboardPage,
   '/domain': DomainPage,
@@ -139,7 +143,11 @@ function FeokShell({ children, workspace }: { children: ReactNode; workspace: bo
     probe(0);
     return () => { alive = false; if (timer.id) window.clearTimeout(timer.id); };
   }, []);
-  useEffect(() => mountFeokNav(ref.current, user), [user]);
+  useEffect(() => { if (!workspace) return; return mountFeokNav(ref.current, user); }, [user, workspace]);
+  /* Z.113：首页（workspace=false）回到 reverie 时期自己的顶栏，不再叠
+     Z.61 的全站 feok 导航（mobile-bar / 抽屉 / desktop-sidebar）；
+     内页保持原样，mountFeokNav 仍由上面的 useEffect 统一接线。 */
+  if (!workspace) return <div className="reverie-shell">{children}</div>;
   return <div className="feok-nav-stage">
     <div className="feok-nav-layer" ref={ref} dangerouslySetInnerHTML={{ __html: buildFeokNav() }} />
     <div className="feok-nav-content" data-workspace={workspace ? '1' : undefined}>{children}</div>

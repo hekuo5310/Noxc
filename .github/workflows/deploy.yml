@@ -460,6 +460,12 @@ jobs:
       - name: Z.111 fj.kg 限时免费窗口真跑回归
         run: npx tsx scripts/fjkg-free-window-regression.ts
 
+      # Z.113：首页回退到 reverie 时期（feok.uk 改版之前）
+      - name: reverie 首页回退静态契约
+        run: npx tsx scripts/reverie-home-regression.ts
+      - name: reverie 首页回退真跑实拍
+        run: python3 scripts/reverie-home-render.py
+
       # Z.112：首页 WHOIS 合作后缀可用性判定（真构建产物 + 真点查询按钮）
       - name: 首页合作方 WHOIS 静态契约
         run: npx tsx scripts/home-whois-partner-regression.ts

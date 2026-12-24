@@ -32,6 +32,7 @@ import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';
 import { feokSkinCss } from '../html/feokSkinCss';
 import { adsCss } from '../html/adsCss';
 import { selfHostFontCss } from '../html/selfHostFontCss';
+import { yunamoRealCss } from '../html/yunamoRealCss';
 /* Z.93 · 自托管等宽字体 + 纯几何点阵（Mona Sans Mono / pattern-craft 思路）。
    注入而非 import：5 层样式契约与形态层顺序一字不动；删掉这段即可回滚。 */
 try {
@@ -246,6 +247,18 @@ void mountAdSpotlight();
 /* Z.54：导航级进场隔离 + iPad Safari 分屏宽度自愈，全局只挂一次。
    监听随卸载清理，零请求、零依赖、不改页面 DOM 结构。 */
 void mountViewportRuntime();
+
+/* Z.113 · reverie 时期首页真源 CSS（1:1 照抄 yunamo.com 编译产物，见
+   src/html/yunamoRealCss.ts）。Z.58/Z.59 时由入口注入，Z.60 换成 feok.uk
+   真源后撤掉；现在首页回退到 reverie 版（App.tsx 路由指向 HomeReverie），
+   把这一层最后加载回来。全部规则带 .noxc-yunamo 作用域，只作用于首页
+   hero，不碰内页、后台、文档站与 feok-ui 真源层。 */
+try {
+  const reverieStyle = document.createElement('style');
+  reverieStyle.id = 'noxc-yunamo-real';
+  reverieStyle.textContent = yunamoRealCss;
+  document.head.appendChild(reverieStyle);
+} catch { /* 注入失败时首页保持既有基础皮肤，功能不受影响 */ }
 
 /* Z.104 · 广告推广位形态层：只在 .ads-page 作用域生效，随时可删回滚。 */
 try {

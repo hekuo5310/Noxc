@@ -6351,3 +6351,13 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **修法**：结果卡区分两种形状——`available === true / registered === false / st==='available'|'free'` 判可注册；`registered === true / st∈{registered,taken,approved}` 判已注册；`registered === null` 且带 `error / partnerUnavailable` 判「状态暂不可用」并给「到注册页查名 →」链接（`/check` 是另一条链路，不把对方抖动误判成域名被占）。`status` 只在是字符串时才进注册状态判定，兜底读 `statusText`。顺手把本站 `status:'approved'` 补进 STATE（原来会显示英文 `approved`），并补两条英文词典条目。
 - **服务端一字未动**：`/api/whois` / `partnerWhois` / `partnerPublicWhois` 契约保持原样，404 No match 与 `found:false` 仍明确判可注册；Z.109 公开 WHOIS API 不受影响。
 - **守门**：`scripts/home-whois-partner-render.py` 用真实 `dist/client` + Chromium，mock `/api/config` 与 `/api/whois` 的真响应形状，真填表真点「查询域名」，20 项覆盖合作方可注册 / 已注册 / 查询暂不可用、本站 available / approved、另一合作后缀、桌面 1440 与手机 390 的文案、按钮、链接、零 JS 错误与零横向溢出，并出两张实拍；`scripts/home-whois-partner-regression.ts` 18 项静态契约与 3 条反向对照钉住前后端字段口径。CI 加两步。
+
+
+#### Z.113 · 首页回退到 reverie 时期（feok.uk 改版之前，2026-12-24）
+
+站长口径：「其实我想你的前端回退到修改成 feok.uk 甚至更前 reverie 时期 那个时期太好了」。
+
+- **回退范围只限首页呈现层**：`src/app/pages/HomeReverie.tsx` 逐字取自 Z.59 (85de084d) 的 `Home.tsx` —— yunamo.com 真源 hero（1440×840 星轨 SVG / 3 条轨道信号 / 8 颗星 / 光晕 / 地球壁纸 / 双栏查询卡）、store 顶栏、四张特性条、站点数据区、产品卡、How it works、CTA、四栏页脚；云层背板由 `mountCloudShader()` 挂在 `#bg`。真源 CSS `yunamoRealCss`（`.noxc-yunamo` 作用域）由 `main.tsx` 最后加载回来（`noxc-yunamo-real`），5 层样式入口不变。
+- **接线一字不动**：真源 patch 补的 `#searchForm / #qName / #qRoot / #results / #ynSampleRoot / #feokPrice` 全在，当前 `src/app/legacy/home.ts` 原样接线 —— Z.106 免费注册、Z.111 fj.kg 限时免费、Z.112 合作方 WHOIS 判定、价格行、后缀下拉、示例 chip 全部照常工作；后端、43 条 API、OAuth、Passkey、广告浮层与到期弹窗均不受影响。
+- **不叠层**：`App.tsx` 的 `FeokShell` 对首页返回 `reverie-shell` 透明壳，不挂 Z.61 全站 feok 导航（mobile-bar / 抽屉 / desktop-sidebar）也不调 `mountFeokNav`；首页挂载时摘掉 `html.feok-ui`（Z.100 feok 真源视觉层），切到内页时加回 —— 内页 / 后台 / 文档站保持现状。Z.60 的 `Home.tsx`（feok 版）与 `feokFrontHtml.ts` 留仓，改回 App.tsx 四行路由即一键回滚。
+- **守门**：`scripts/reverie-home-render.py` 用真实 `dist/client` + Chromium，21 项覆盖真源星轨/壁纸/顶栏、无 feok 导航层、legacy id 齐全、真点查询按钮（fj.kg 仍「可用 + 立即注册」）、桌面 1440 / 手机 390 零 JS 错误与零横向溢出，并以 `/dashboard` 对照证明内页仍走 feok 导航 + feok-ui，出两张实拍；`scripts/reverie-home-regression.ts` 21 项静态契约与 3 条反向对照。CI 加两步。
