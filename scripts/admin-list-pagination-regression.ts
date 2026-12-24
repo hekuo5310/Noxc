@@ -28,8 +28,8 @@ check(/const ADMIN_PAGE_MAX = 5000/.test(src) && /function pageOf\(/.test(src),
 check(!/ORDER BY[^\n`]*LIMIT (500|200|300)`/.test(src)
   && !/LIMIT (500|200|300)'/.test(src),
   'A2 列表 SQL 里不再出现写死的 500 / 200 / 300 上限');
-check((src.match(/LIMIT \? OFFSET \?/g) || []).length === 7,
-  'A3 七处后台列表全部改成 LIMIT ? OFFSET ? 参数化');
+check((src.match(/LIMIT \? OFFSET \?/g) || []).length === 8,
+  'A3 八处后台列表全部改成 LIMIT ? OFFSET ? 参数化（Z.119 新增 /locks）');
 check(/return ok\(c, \{ items: results, total, limit, offset, hasMore:/.test(src)
   && /return ok\(c, \{ items, total, limit, offset, hasMore:/.test(src),
   'A4 域名与用户列表都返回 total / hasMore（前端可显示真实总量）');

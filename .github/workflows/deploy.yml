@@ -511,6 +511,10 @@ jobs:
             exit "$code"
           fi
 
+      # Z.119：后台所有列表每页 50 条，真跑翻页 / 换 tab / 手机触控
+      - name: 后台列表每页 50 条真跑验收
+        run: python3 scripts/z119-admin-paging-render.py
+
       # Z.117/118：全站真实页面逐页巡检（25 路由 × 手机/桌面，0 问题才放行）
       - name: 全站真实页面逐页巡检
         run: python3 scripts/z117-fullsite-audit.py

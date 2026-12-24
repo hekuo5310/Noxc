@@ -362,14 +362,19 @@ app.post('/users/:id/quota', async (c) => {
 
 // 全部处于锁定状态的验证记录
 app.get('/locks', async (c) => {
+  /* Z.119：与其它后台列表统一 50 条分页，不再一次把全部锁定记录压进表格 */
+  const { limit, offset } = pageOf(c);
   const { results } = await c.env.DB.prepare(
     `SELECT r.*, s.fqdn, s.status AS sub_status, u.email AS owner_email
      FROM dns_records r
      JOIN subdomains s ON s.id = r.subdomain_id
      JOIN users u ON u.id = r.locked_by
-     WHERE r.verify_lock = 1 ORDER BY r.locked_at DESC`
-  ).all();
-  return ok(c, { items: results });
+     WHERE r.verify_lock = 1 ORDER BY r.locked_at DESC LIMIT ? OFFSET ?`
+  ).bind(limit, offset).all();
+  const cnt: any = await c.env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM dns_records WHERE verify_lock = 1').first();
+  const total = Number(cnt?.n || 0);
+  return ok(c, { items: results, total, limit, offset, hasMore: offset + (results || []).length < total });
 });
 
 // 审计日志
@@ -379,7 +384,9 @@ app.get('/audit', async (c) => {
     `SELECT a.*, u.email FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
      ORDER BY a.id DESC LIMIT ? OFFSET ?`
   ).bind(limit, offset).all();
-  return ok(c, { items: results, limit, offset });
+  const cnt: any = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM audit_log').first();
+  const total = Number(cnt?.n || 0);
+  return ok(c, { items: results, total, limit, offset, hasMore: offset + (results || []).length < total });
 });
 
 // 手动对账：从 Cloudflare 拉取某子域名的记录，清理本地孤儿记录
@@ -414,6 +421,9 @@ app.get('/ips', async (c) => {
      GROUP BY r.ip
      ORDER BY accounts DESC, last_at DESC LIMIT ? OFFSET ?`
   ).bind(limit, offset).all();
+  const ipCnt: any = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM (SELECT ip FROM registrations
+      WHERE ip IS NOT NULL AND ip <> '' GROUP BY ip)`).first();
   const limitRow = await c.env.DB.prepare("SELECT value FROM settings WHERE key = 'max_accounts_per_ip'").first();
   const bannedIps = await c.env.DB.prepare('SELECT ip, reason FROM ip_bans').all();
   const bannedMap = Object.fromEntries((bannedIps.results || []).map((b) => [b.ip, b.reason]));
@@ -426,6 +436,10 @@ app.get('/ips', async (c) => {
       ipBanReason: bannedMap[r.ip] || '',
     })),
     limit: Number(limitRow?.value || 2),
+    /* Z.119：分页元信息用独立键，limit 仍是「每 IP 最大账号数」配置 */
+    total: Number(ipCnt?.n || 0),
+    offset,
+    hasMore: (results || []).length >= limit,
   });
 });
 
@@ -1647,6 +1661,7 @@ app.get('/roots', async (c) => {
 app.get('/external-domains', async (c) => {
   const { limit, offset } = pageOf(c);
   try {
+    const ecnt: any = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM external_domains').first();
     const { results } = await c.env.DB.prepare(
       `SELECT e.*, u.email AS user_email
          FROM external_domains e LEFT JOIN users u ON u.id = e.user_id
@@ -1670,6 +1685,9 @@ app.get('/external-domains', async (c) => {
       provider: EXTERNAL_DNS_PROVIDER,
       ns: [...EXTERNAL_NS],
       lockedRoots: await externalLockedRoots(c.env),
+      total: Number(ecnt?.n || 0),
+      offset,
+      hasMore: (results || []).length >= limit,
     });
   } catch {
     return ok(c, { items: [], unavailable: true, lockedRoots: [] });
@@ -1752,7 +1770,12 @@ app.get('/email-requests', async (c) => {
     const allow = await c.env.DB.prepare(
       'SELECT email, note, source, created_at FROM email_allowlist ORDER BY created_at DESC LIMIT ? OFFSET ?'
     ).bind(limit, offset).all();
-    return ok(c, { items: reqs.results || [], allowlist: allow.results || [] });
+    const cnt: any = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM email_requests').first();
+    return ok(c, {
+      items: reqs.results || [], allowlist: allow.results || [],
+      total: Number(cnt?.n || 0), offset,
+      hasMore: (reqs.results || []).length >= limit,
+    });
   } catch {
     return ok(c, { items: [], allowlist: [], unavailable: true });
   }

@@ -582,7 +582,76 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
     };
   }
 
+
+  /* ══════════════════════════════════════════════════════════════════
+     Z.119 · 后台所有列表统一「每页 50 条」
+     站长口径：「600 多个人一次看太多了，分成 50 个每一列，其他列表也是」。
+     服务端支持 ?limit=&offset= 的端点走真分页（total / hasMore 来自服务端）；
+     少数不支持的端点（配额申请、广告、订单、合作方配置等）由这里按同一
+     页码客户端切片兜底 —— 12 个 tab 表现完全一致，绝不一次铺 600 多行。
+     只包住 load() 里的主列表请求，写操作后的 load() 会保持当前页码。
+     ══════════════════════════════════════════════════════════════════ */
+  const ADMIN_PAGE_SIZE = 50;
+  let adminPage = 0;
+
+  function renderAdminPager(st: any) {
+    const host = document.querySelector('.tablewrap');
+    if (!host) return;
+    document.getElementById('adminPager')?.remove();
+    if (!st || st.pages <= 1) return;
+    const cur = adminPage;
+    const win: number[] = [];
+    const from = Math.max(0, Math.min(cur - 3, st.pages - 7));
+    for (let i = from; i < Math.min(st.pages, from + 7); i++) win.push(i);
+    const btn = (label: string, pg: number, on: boolean, dis = false) =>
+      `<button class="pg-btn${on ? ' on' : ''}" data-pg="${pg}"${dis ? ' disabled' : ''}>${label}</button>`;
+    const el = document.createElement('div');
+    el.id = 'adminPager';
+    el.className = 'admin-pager';
+    el.innerHTML = `<span class="pg-info">共 ${st.total} 条 · 每页 ${ADMIN_PAGE_SIZE} 条 · 第 ${cur + 1}/${st.pages} 页</span>`
+      + `<span class="pg-btns">`
+      + btn('首页', 0, false, cur === 0) + btn('上一页', cur - 1, false, cur === 0)
+      + win.map((i) => btn(String(i + 1), i, i === cur)).join('')
+      + btn('下一页', cur + 1, false, cur >= st.pages - 1)
+      + btn('末页', st.pages - 1, false, cur >= st.pages - 1)
+      + `</span>`;
+    host.insertAdjacentElement('afterend', el);
+    el.querySelectorAll('[data-pg]').forEach((b: any) => {
+      b.onclick = () => { adminPage = Number(b.dataset.pg); load(); };
+    });
+  }
+
+  async function adminList(path: string): Promise<any> {
+    const offset = adminPage * ADMIN_PAGE_SIZE;
+    const sep = path.includes('?') ? '&' : '?';
+    const d: any = await api.get(path + sep + 'limit=' + ADMIN_PAGE_SIZE + '&offset=' + offset);
+    const items = Array.isArray(d.items) ? d.items : [];
+    /* 只有服务端明确回了 total / hasMore 才算真分页：/ips 的 limit 是
+       「每 IP 最大账号数」配置，不能拿来当分页标志。 */
+    const serverPaged = Number.isFinite(d.total) || typeof d.hasMore === 'boolean';
+    const rawTotal = Number.isFinite(d.total) ? d.total
+      : serverPaged ? offset + items.length + (d.hasMore ? 1 : 0)
+        : items.length;
+    const total = Math.max(rawTotal, offset + items.length);
+    const hasMore = serverPaged
+      ? (typeof d.hasMore === 'boolean' ? d.hasMore : offset + items.length < total)
+      : offset + ADMIN_PAGE_SIZE < total;
+    const pages = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE));
+    /* 写操作后数据变少：不留在一个空页上 */
+    if (adminPage > pages - 1) adminPage = pages - 1;
+    renderAdminPager({ total, pages, hasMore });
+    const take = (a: any[]) => serverPaged
+      ? a.slice(0, ADMIN_PAGE_SIZE)
+      : a.slice(adminPage * ADMIN_PAGE_SIZE, (adminPage + 1) * ADMIN_PAGE_SIZE);
+    return {
+      ...d,
+      items: take(items),
+      allowlist: Array.isArray(d.allowlist) ? take(d.allowlist) : d.allowlist,
+    };
+  }
+
   async function load() {
+    document.getElementById('adminPager')?.remove();
     const s = await api.get('/api/admin/stats');
     document.getElementById('stats').innerHTML = [
       ['用户', s.users], ['已开通域名', s.subdomains], ['待审核', s.pending], ['DNS 记录', s.records], ['验证锁定', s.locked],
@@ -596,7 +665,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
     const tb = document.getElementById('tbody');
   
     if (tab === 'pending' || tab === 'subs') {
-      const d = await api.get('/api/admin/subdomains' + (tab === 'pending' ? '?status=pending' : ''));
+      const d = await adminList('/api/admin/subdomains' + (tab === 'pending' ? '?status=pending' : ''));
       if (!d.items.length) return tb.innerHTML = `<tr><td colspan="6" class="empty">暂无数据</td></tr>`;
       tb.innerHTML = d.items.map((s) => `
         <tr>
@@ -620,7 +689,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
        批准 = users.quota 置 -1（与「配额/角色」里手填 -1 同一语义），
        此后该账号网页注册与开放 API 注册都不再受数量上限约束。 */
     if (tab === 'quotareq') {
-      const d = await api.get('/api/admin/quota-requests');
+      const d = await adminList('/api/admin/quota-requests');
       if (!d.items.length) return tb.innerHTML = '<tr><td colspan="7" class="empty">还没有配额申请</td></tr>';
       const badge = (x) => x.status === 'pending'
         ? '<span class="badge">待审核</span>'
@@ -672,7 +741,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
     }
 
     if (tab === 'users') {
-      const d = await api.get('/api/admin/users');
+      const d = await adminList('/api/admin/users');
       tb.innerHTML = d.items.map((u) => `
         <tr>
           <td class="mono">${esc(u.email)}</td>
@@ -723,7 +792,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
     }
   
     if (tab === 'locks') {
-      const d = await api.get('/api/admin/locks');
+      const d = await adminList('/api/admin/locks');
       if (!d.items.length) return tb.innerHTML = `<tr><td colspan="5" class="empty">当前没有处于锁定状态的验证记录</td></tr>`;
       tb.innerHTML = d.items.map((r) => `
         <tr class="locked">
@@ -743,7 +812,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
     }
   
     if (tab === 'ips') {
-      const d = await api.get('/api/admin/ips');
+      const d = await adminList('/api/admin/ips');
       if (!d.items.length) {
         tb.innerHTML = `<tr><td colspan="6" class="empty">暂无注册 IP 记录</td></tr>`;
         return;
@@ -2003,7 +2072,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         const box = document.getElementById('energyOrderBox');
         if (!box) return;
         try {
-          const d = await api.get('/api/admin/energy/orders');
+          const d = await adminList('/api/admin/energy/orders');
           const stuck = await api.get('/api/admin/energy/orders/stuck').catch(() => ({ count: 0, items: [] }));
           const items = d.items || [];
           const stuckNote = Number(stuck?.count || 0) > 0
@@ -2327,7 +2396,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
           const box = document.getElementById('rootAdmin');
           if (!box) return;
           try {
-            const r = await api.get('/api/admin/roots');
+            const r = await adminList('/api/admin/roots');
             const items = r.items || [];
             const removed = r.disabled || [];
             const line = (x, gone) => `<div class="row" style="gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
@@ -2399,7 +2468,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
           const box = document.getElementById('externalReqBox');
           if (!box) return;
           try {
-            const r = await api.get('/api/admin/external-domains');
+            const r = await adminList('/api/admin/external-domains');
             const list: any[] = r.items || [];
             const stateText: Record<string, string> = { pending: '待站长批准', approved: '已通过', rejected: '已驳回' };
             box.innerHTML = '<table><thead><tr><th>域名</th><th>申请人</th><th>TXT 验证</th><th>连接状态</th><th>状态</th><th class="right">操作</th></tr></thead><tbody>'
@@ -2492,7 +2561,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
   
     /* 第三方邮箱注册申请：通过即写入精确白名单，任何规则模式下都放行 */
     if (tab === 'emailreq') {
-      const d = await api.get('/api/admin/email-requests');
+      const d = await adminList('/api/admin/email-requests');
       const allow: any[] = d.allowlist || [];
       const items: any[] = d.items || [];
       const stateText: Record<string, string> = { pending: '待审核', approved: '已通过', rejected: '已驳回' };
@@ -2577,7 +2646,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
 
     /* Z.104 · 广告管理：定价 / 开关 + 全部广告与强制下架 / 删除 */
     if (tab === 'ads') {
-      const d = await api.get('/api/admin/ads');
+      const d = await adminList('/api/admin/ads');
       const items = d.items || [];
       const stateText = { active: '展示中', expired: '已到期', off: '已下架' };
       const cfg = `<tr><td colspan="5" style="padding:12px">
@@ -2626,7 +2695,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
     }
 
     if (tab === 'audit') {
-      const d = await api.get('/api/admin/audit');
+      const d = await adminList('/api/admin/audit');
       tb.innerHTML = d.items.map((a) => `
         <tr>
           <td class="nowrap" style="color:var(--muted)">${fmtTime(a.created_at)}</td>
@@ -2660,6 +2729,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
       document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
       t.classList.add('active');
       tab = t.dataset.tab;
+      adminPage = 0;   /* Z.119：换 tab 回到第 1 页 */
       load();
     };
   });

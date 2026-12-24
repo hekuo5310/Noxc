@@ -796,3 +796,61 @@ html[data-theme="dark"] body .reg-wrap .root-picker-menu {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   Z.119 · 后台列表分页条（每页 50 条，全部 12 个 tab 通用）
+
+   站长：「600 多个人一次看太多了，分成 50 个每一列，其他列表也是」。
+   只给 .tablewrap 后面新增的统一分页条画样式，全部复用 --rv-* 初版令牌；
+   手机下按钮 >=44px，flex-wrap 不越屏。真源 603 行一字未改。
+   ══════════════════════════════════════════════════════════════════════ */
+html body .reverie-shell .admin-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 4px;
+  padding: 12px 16px;
+  background: var(--rv-card);
+  border: 1px solid var(--rv-hair);
+  border-radius: var(--rv-r);
+  color: var(--rv-body);
+  font-size: 13px;
+}
+html body .reverie-shell .admin-pager .pg-info {
+  color: var(--rv-body);
+  font-family: var(--rv-mono);
+  font-size: 12.5px;
+}
+html body .reverie-shell .admin-pager .pg-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+html body .reverie-shell .admin-pager .pg-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rv-hair);
+  border-radius: 10px;
+  background: var(--rv-paper-2);
+  color: var(--rv-body);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+html body .reverie-shell .admin-pager .pg-btn.on {
+  background: var(--rv-fern);
+  border-color: var(--rv-fern);
+  color: #fff;
+}
+html body .reverie-shell .admin-pager .pg-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+@media (max-width: 860px) {
+  html body .reverie-shell .admin-pager { padding: 10px 12px; }
+  html body .reverie-shell .admin-pager .pg-btns { gap: 5px; }
+}

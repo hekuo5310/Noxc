@@ -224,10 +224,8 @@ def main():
                                       'routes': len(report['routes']),
                                       'report': str(PREVIEW / 'z117_fullsite_audit.json')},
                                      ensure_ascii=False))
+    if report['issues']:
+        sys.exit(1)   # 发现问题即失败，不放假绿
 
 
 main()
-
-# 发现问题即失败，不放假绿
-if report['issues']:
-    sys.exit(1)
