@@ -25,7 +25,7 @@ export async function mountTerms(_root: HTMLElement | null): Promise<void> {
       if (!alive || disposed) return;
       meta.textContent = en
         ? `Version ${d.version} · By registering you accept these terms`
-        : `版本 ${d.version} · 注册即视为同意本条款`;
+        : `版本 ${d.version || '—'} · 注册即视为同意本条款`;
       let html = '';
       (d.sections || []).forEach((s: any) => {
         html += `<h3 id="${esc(s.id)}">${esc(s.title)}</h3>`;

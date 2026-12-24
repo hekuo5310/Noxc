@@ -342,7 +342,7 @@ export default function ApiConsolePage() {
                 <div className="ak-quota-k" data-en="QUOTA">配额</div>
                 <div className="ak-quota-v">
                   <b>{quota ? (quota.quotaUnlimited ? '∞ 不限量' : quota.quota) : '—'}</b>
-                  <span> / {quota ? `已用 ${quota.used}` : '已用 —'}</span>
+                  <span> / {quota ? `已用 ${quota.used ?? 0}` : '已用 —'}</span>
                 </div>
                 <div className="ak-hint" data-en="Domains registered through your API keys count against this quota.">
                   透过你的 API key 注册的域名都算在这个账号名下，占这里的额度。
@@ -578,7 +578,7 @@ export default function ApiConsolePage() {
               <section className="ak-panel">
                 <div className="ak-panel-h"><span data-en="ENDPOINTS">接口清单</span><span className="ak-hint">v1</span></div>
                 <div className="ak-panel-b">
-                  {cfg.endpoints.map((e) => (
+                  {(Array.isArray(cfg.endpoints) ? cfg.endpoints : []).map((e) => (
                     <div className="ak-ep" key={e.path + e.method}>
                       <span className="ak-method">{e.method}</span>
                       <code>{e.path}</code>
@@ -634,7 +634,7 @@ export default function ApiConsolePage() {
               <section className="ak-panel">
                 <div className="ak-panel-h"><span data-en="OAUTH ENDPOINTS">端点清单</span><span className="ak-hint">oauth2</span></div>
                 <div className="ak-panel-b">
-                  {Object.entries(oauth.endpoints).map(([k, v]) => (
+                  {Object.entries(oauth.endpoints || {}).map(([k, v]) => (
                 <div className="ak-ep" key={k}>
                   <span className="ak-method">{k === 'token' || k === 'revoke' ? 'POST' : 'GET'}</span>
                   <code>{v}</code>
@@ -677,7 +677,7 @@ export default function ApiConsolePage() {
               </section>
             </div>
             <div className="ak-hint" style={{ paddingTop: 10 }}>
-              scope：{oauth.scopes.join(' · ')}（全只读）· PKCE S256 强制 · 授权码 5 分钟一次性 ·
+              scope：{(oauth.scopes || []).join(' · ')}（全只读）· PKCE S256 强制 · 授权码 5 分钟一次性 ·
               自动发现 {oauth.discovery} · 完整文档 <a href={oauth.docs}>{oauth.docs}</a>
             </div>
             <div className="ak-note" style={{ marginTop: 10 }}>

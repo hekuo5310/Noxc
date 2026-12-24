@@ -6394,3 +6394,18 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - `reverie.css` 末尾追加 Z.116 后台收口段：tab 横排 `overflow-x:auto` 可拖不裁切（不撑破整页）、统计卡数字 `overflow-wrap:anywhere`；真源 603 行一字未改，不发明颜色。
 - 真跑脚本 `scripts/admin-reverie-render.py` 用真实 `dist/client` + Chromium，18 项覆盖零门户舞台 / 零 #bg / 零后期注入 style / 零巨大 SVG / 零 undefined、页面高度 3121→900、初版纸面卡片与墨黑字、12 tab 全在且可横拖、统计卡真实数值、标题不重复、真点「全部子域名」表头切换、桌面 1440 / 手机 390 零溢出零 JS 错误、手机 ≥44px 触控，出两张实拍。
 - 两个历史回归按新口径同步（`feok-admin-portal` D1、`z69-admin-entry` C2，均改为「源码留仓可一键回滚」断言，不是放假绿）；CI 加一步；89 脚本全绿、完整构建通过。
+
+
+#### Z.117/118 · 全站逐页巡检与手机端修复（2026-12-24）
+
+站长口径：「你去看你的所有页面 你就知道什么没做好了」。新建 `scripts/z117-fullsite-audit.py`：用真实 `dist/client` 产物逐页 goto **25 条 ROUTES × 390/1440 两视口**（50 组），已登录态 mock `/api/*` 按真实接口形态，检查 undefined 文案、空壳、横向溢出、越右元素、巨大 SVG、破图、深色块、初版羊皮纸令牌、后期注入元素、手机 <44px 触控、零 JS 错误；发现问题即 `exit 1`，CI 在构建后加一步守门。首轮 36 项问题，逐项修到 0。
+
+- **Z.117 注册页后缀下拉**（站长 iPad 截图）：`components.css` 的 `.root-picker-menu` 用 `hsl(var(--card))`，而 reverie.css 不定义 `--card` → 菜单透明、用途说明文字透上来；且无限高滚动，几十个后缀拉成长条盖住整个表单。`reverie.css` 末尾收口段：初版羊皮纸实色底 + 发丝线 + 18px 圆角（全用 `--rv-*`）、`max-height:min(56vh,340px)` 可滚、去玻璃阴影、窄屏再收窄；option 结构不动。
+- **390 顶栏飞出屏幕**：`.topbar-in` 是 flex nowrap，后期控件依次排到 538px。手机断点把搜索收成 44px 图标、语言只留当前项、主题/收起按钮窄屏隐藏（桌面仍在）、头像与通知补到 44px。
+- **手机触控目标回归**：`.btn.sm / .btn-sm / .ak-btn / .ak-tab` 在个人资料、能量、API 控制台仍是 40/34/28px，手机断点统一 ≥44px；桌面维持初版原值。
+- **域名转移步骤条**：`#steps` 为 flex 横排 4 步，390 下第 4 步被挤出屏幕 → 手机断点改 2×2 grid。
+- **API 控制台整页崩**：`/api/api-keys` 或 `/api/oauth/provider` 响应形状异常时，`cfg.endpoints.map` / `oauth.scopes.join` 抛错，被 RouteBoundary 接成「页面加载失败」。两处加数组兜底；`k.allowedOrigins` 等其余 map 源本就是数组初值。
+- **异常响应外泄 undefined**：dashboard 配额/签到规则、profile Domains、terms 版本、tickets 分页、api-console 已用配额 5 处拼串补 `?? 0` / `?? '—'` / `?? 1` 兜底；mock 同时按真实字段形态补齐，两边都不靠对方掩盖。
+- **巡检脚本自身口径**：等 `.reverie-shell > *`（不同页根 class 不同，`/checkout` 是 `.checkout-page`）、`/api/*` 按路径分别 mock、代码块在 `overflow-x:auto` 容器内不算越右、初版真源 `.rv-term` 深色终端块不算深色残留、手机小按钮加二次复测防首屏抖动误报。
+
+全部修复只在高特异性断点收口段与防御性兜底，初版真源 603 行 CSS 一字未改、后端与 API 契约零改动。验证：50 组 0 问题、89 脚本全绿、完整构建通过。

@@ -101,7 +101,7 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
     if (hi) hi.textContent = `${greet}，${nm}`;
     if (sub) sub.textContent = [
       (me && me.role === 'admin') ? '管理员' : '普通用户',
-      d.quotaUnlimited ? '配额不限' : `配额 ${d.used}/${d.quota}`,
+      d.quotaUnlimited ? '配额不限' : `配额 ${d.used ?? 0}/${d.quota ?? 0}`,
       `${domains} 个域名 · ${records} 条解析`,
     ].join(' · ');
 
@@ -112,7 +112,7 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
       : cfg.requireApproval ? ' · 新申请需管理员审核' : ' · 即时生效';
     if (d.rejected > 0) tip += ` · 另有 ${d.rejected} 个被驳回（不占配额）`;
     const quotaTip = document.getElementById('quotaTip');
-    if (quotaTip) quotaTip.innerHTML = `已使用 ${d.used} / ${quotaHtml}` + tip;
+    if (quotaTip) quotaTip.innerHTML = `已使用 ${d.used ?? 0} / ${quotaHtml}` + tip;
 
     /* 申请提示（表单已移至 /register） */
     const applyTip = document.getElementById('applyTip');
@@ -156,7 +156,7 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
     const ptRules = document.getElementById('ptRules');
     if (ptRules) ptRules.textContent = d.unlimited
       ? '管理员不限积分'
-      : `签到 +${rules.checkin} · 正常域名 -${rules.domainCost} 普通积分 · 单字域名 -${rules.shortCost} 单字积分（独立池）`;
+      : `签到 +${rules.checkin ?? 0} · 正常域名 -${rules.domainCost ?? 0} 普通积分 · 单字域名 -${rules.shortCost ?? 0} 单字积分（独立池）`;
     /* ★ 积分池隔离：在普通积分数字下方单独显示单字积分余额。
        两套余额互不通用，签到 / 奖励 / 兑换码只进普通池。 */
     const valHost = document.getElementById('ptVal');
@@ -182,15 +182,15 @@ export async function mountDashboard(_root: HTMLElement | null): Promise<void> {
         btn.textContent = `今日已签到（${d.today}）`;
       } else {
         btn.disabled = false;
-        btn.textContent = `每日签到 +${rules.checkin}`;
+        btn.textContent = `每日签到 +${rules.checkin ?? 0}`;
       }
     }
     const tip = document.getElementById('ptTip');
     if (tip) tip.textContent = d.unlimited
       ? '管理员申请子域名不消耗积分。'
       : d.checkedIn
-        ? `明天可再领 ${rules.checkin} 分普通积分。单字域名（如 a、1）需 ${rules.shortCost} 单字积分，与普通积分不通用。`
-        : `今天还没签到，可领 ${rules.checkin} 分普通积分。单字域名（如 a、1）需 ${rules.shortCost} 单字积分，与普通积分不通用。`;
+        ? `明天可再领 ${rules.checkin ?? 0} 分普通积分。单字域名（如 a、1）需 ${rules.shortCost ?? 0} 单字积分，与普通积分不通用。`
+        : `今天还没签到，可领 ${rules.checkin ?? 0} 分普通积分。单字域名（如 a、1）需 ${rules.shortCost ?? 0} 单字积分，与普通积分不通用。`;
   }
 
   /* ---------- 列表 / 搜索 / 分页 ---------- */

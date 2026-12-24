@@ -511,6 +511,10 @@ jobs:
             exit "$code"
           fi
 
+      # Z.117/118：全站真实页面逐页巡检（25 路由 × 手机/桌面，0 问题才放行）
+      - name: 全站真实页面逐页巡检
+        run: python3 scripts/z117-fullsite-audit.py
+
       # D1 数据库：存在就复用，不存在自动创建，并把 uuid 传给下一步
       - name: 准备 D1 数据库
         run: npx tsx scripts/ensure-d1.ts

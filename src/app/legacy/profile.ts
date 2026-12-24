@@ -191,7 +191,7 @@ export async function mountProfile(_root: HTMLElement | null): Promise<void> {
     document.getElementById('pcCreated').textContent = fmtTime(data.createdAt);
     document.getElementById('pcLogin').textContent = data.lastLoginAt ? fmtTime(data.lastLoginAt) : '—';
     document.getElementById('pcBio').textContent = p.bio || '';
-    document.getElementById('pcDomains').textContent = `${data.domains} Domains`;
+    document.getElementById('pcDomains').textContent = `${data.domains ?? 0} Domains`;
     document.getElementById('pcRole').textContent = data.role === 'admin' ? '管理员' : '用户';
     // 等级：按域名数与记录数粗算，纯装饰
     const lv = 1 + Math.floor((data.domains * 3 + data.records) / 2);

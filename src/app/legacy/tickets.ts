@@ -52,7 +52,7 @@ export async function mountTickets(_root: HTMLElement | null): Promise<void> {
       isAdmin = !!d.isAdmin;
       curPages = d.pages || 1;
       renderList(d.items || []);
-      $('tkPageInfo').textContent = `共 ${d.total} 条 · 第 ${d.page}/${d.pages} 页`;
+      $('tkPageInfo').textContent = `共 ${d.total ?? 0} 条 · 第 ${d.page ?? 1}/${d.pages ?? 1} 页`;
       $('tkPageInfo').setAttribute('data-en', `${d.total} total · Page ${d.page}/${d.pages}`);
       ($('tkPrev') as HTMLButtonElement).disabled = d.page <= 1;
       ($('tkNext') as HTMLButtonElement).disabled = d.page >= d.pages;
