@@ -460,6 +460,12 @@ jobs:
       - name: Z.111 fj.kg 限时免费窗口真跑回归
         run: npx tsx scripts/fjkg-free-window-regression.ts
 
+      # Z.112：首页 WHOIS 合作后缀可用性判定（真构建产物 + 真点查询按钮）
+      - name: 首页合作方 WHOIS 静态契约
+        run: npx tsx scripts/home-whois-partner-regression.ts
+      - name: 首页合作方 WHOIS 真跑实拍
+        run: python3 scripts/home-whois-partner-render.py
+
       # Z.109：公开 WHOIS API（无需 key / 可跨域）+ 独立 HTML 工具页
       - name: 公开 WHOIS API 回归
         run: npx tsx scripts/public-whois-api-regression.ts

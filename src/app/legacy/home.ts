@@ -224,7 +224,7 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
   /* ---------- 域名查询：一次查全部后缀 ---------- */
   const STATE = {
     free: '可用', available: '可用',
-    pending: '审核中', registered: '已注册', taken: '已注册',
+    pending: '审核中', registered: '已注册', taken: '已注册', approved: '已注册',
     rejected: '已驳回', suspended: '已停用', reserved: '系统保留',
   };
   document.getElementById('searchForm').addEventListener('submit', async (e) => {
@@ -245,17 +245,33 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
     const rs = await Promise.all(jobs);
     box.innerHTML = rs.map(({ root, data, err }) => {
       if (err) return `<div class="card nk-res err"><div class="nk-res-name mono">${esc(label + '.' + root)}</div><div class="nk-res-state">${esc(err)}</div></div>`;
-      const st = data.state || data.status || '';
-      const txt = STATE[st] || st || '未知';
-      const free = ['free', 'available'].includes(st);
+      /* 两种响应形状必须一起认：
+         · 本站 /api/whois：status:'available' + available:true
+         · 合作方 WHOIS（fj.kg / awa.bz，走 Zerexa 公开 WHOIS）：
+           没有注册状态标量，registered:false + available:true 才是「可注册」；
+           它的 status 是 WHOIS 状态数组（如 ['active']），绝不能当注册状态读，
+           否则首页会把实际可注册的合作域名显示成「域名不可用」。 */
+      const st = typeof data.status === 'string' ? (data.state || data.status) : (data.state || '');
+      const free = data.available === true || data.registered === false
+        || st === 'available' || st === 'free';
+      const taken = data.registered === true || ['registered', 'taken', 'approved'].includes(st);
+      /* 对方端点抖动 / 未配置：registered:null + error，不能冒充「已注册」
+         也不说成「域名不可用」，给一条去注册页查名的活路（/check 是另一条链路）。 */
+      const unknown = data.registered === null && !!(data.error || data.partnerUnavailable);
+      const txt = free ? '可用' : taken ? '已注册'
+        : unknown ? '状态暂不可用'
+          : (STATE[st] || (typeof data.status === 'string' ? data.status : '') || data.statusText || '未知');
       const paused = PAUSED_ROOTS.indexOf(String(root).toLowerCase()) >= 0;
+      const regLink = `/register?label=${encodeURIComponent(label)}&root=${encodeURIComponent(root)}`;
       return `<div class="card nk-res ${free ? 'ok' : 'no'}">
         <div class="nk-res-name mono">${esc((label + '.' + root).toUpperCase())}</div>
         <div class="nk-res-state">${esc(txt)}</div>
         <div class="nk-res-act">${free && paused
           ? `<span class="nk-res-dim" data-en="Applications paused for this suffix">该后缀已暂停新申请</span>`
           : free
-          ? `<a class="btn sm primary" href="/register?label=${encodeURIComponent(label)}&root=${encodeURIComponent(root)}">立即注册 ${svgIcon('arrow', 15)}</a>`
+          ? `<a class="btn sm primary" href="${regLink}">立即注册 ${svgIcon('arrow', 15)}</a>`
+          : unknown
+          ? `<span class="nk-res-dim">状态暂不可用</span> <a class="btn sm" href="${regLink}">到注册页查名 →</a>`
           : `<span class="nk-res-dim">域名不可用</span>`}</div>
       </div>`;
     }).join('');

@@ -6341,3 +6341,13 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **其它后缀一字不动**：`awa.bz` / `3fmc` 等仍 50 NL 专售；本站自有后缀仍按 Z.106 免费开关；B2B 合作方专用接口本就 nlOnly 豁免、无限额，不参与这次窗口。
 - **前端**：`/api/config` 下发 `partnerFreeRoots` / `partnerFreeActive` / `partnerFreeEndAt` / `partnerFreeEndIso`，`partnerNlPrices` 与 `rootNlPrices` 对免费后缀置 0；注册页价签显示「限时免费」、确认卡用 `partnerFreeMode` 给限时文案，不自己判时。
 - **守门**：`scripts/fjkg-free-window-regression.ts` 43 项（纯函数 UTC 边界、settings 覆盖、真跑 `nlOfferOf` / `checkLabelFor` / `createDomainCore` / 兑换单、过期自动恢复、独立于免费注册开关、4 条反向对照）；用相对当前时间的未来/过去截止时间复现两种状态，12/26 之后重跑 CI 仍稳定。Z.106 / nl-flat / partner-api 三个历史回归用过期截止时间按原契约口径测，并同步 T14 静态断言。CI 加一步（131 步），87 脚本全绿、完整构建通过。
+
+
+#### Z.112 · 首页 WHOIS 合作后缀「实际可用却显示域名不可用」（2026-12-24）
+
+站长实机截图：首页查 `wweuxwxwudw.fj.kg` 显示「域名不可用」，实际可注册。
+
+- **根因**：`src/app/legacy/home.ts` 的结果卡只读 `data.state / data.status` 标量。本站 `/api/whois` 给 `status:'available'`，但合作方后缀走 `partnerWhois`，用 `registered:false + available:true` 表示可注册，`status` 反而是 WHOIS 状态数组（如 `['active']`）。于是 `free` 恒为 false，所有 fj.kg / awa.bz 都落到「域名不可用」；数组还会被 `esc()` 当状态文案。
+- **修法**：结果卡区分两种形状——`available === true / registered === false / st==='available'|'free'` 判可注册；`registered === true / st∈{registered,taken,approved}` 判已注册；`registered === null` 且带 `error / partnerUnavailable` 判「状态暂不可用」并给「到注册页查名 →」链接（`/check` 是另一条链路，不把对方抖动误判成域名被占）。`status` 只在是字符串时才进注册状态判定，兜底读 `statusText`。顺手把本站 `status:'approved'` 补进 STATE（原来会显示英文 `approved`），并补两条英文词典条目。
+- **服务端一字未动**：`/api/whois` / `partnerWhois` / `partnerPublicWhois` 契约保持原样，404 No match 与 `found:false` 仍明确判可注册；Z.109 公开 WHOIS API 不受影响。
+- **守门**：`scripts/home-whois-partner-render.py` 用真实 `dist/client` + Chromium，mock `/api/config` 与 `/api/whois` 的真响应形状，真填表真点「查询域名」，20 项覆盖合作方可注册 / 已注册 / 查询暂不可用、本站 available / approved、另一合作后缀、桌面 1440 与手机 390 的文案、按钮、链接、零 JS 错误与零横向溢出，并出两张实拍；`scripts/home-whois-partner-regression.ts` 18 项静态契约与 3 条反向对照钉住前后端字段口径。CI 加两步。

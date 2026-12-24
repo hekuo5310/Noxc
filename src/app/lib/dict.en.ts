@@ -198,6 +198,7 @@ export const EXTRA_DICT: Record<string, string> = {
   '管理员设置': 'Admin setting', '已取消托管': 'Delegation cancelled',
   '即将解锁。': 'Unlocking shortly.', '未添加记录': 'No record added',
   '域名不可用': 'Domain unavailable', '头像已上传': 'Avatar uploaded',
+  '状态暂不可用': 'Status temporarily unavailable', '到注册页查名 →': 'Check on the register page →',
   '资料已保存': 'Profile saved', '工单已提交': 'Ticket submitted',
   '工单已关闭': 'Ticket closed', '登录后申请': 'Sign in to apply',
   '第三方服务': 'Third-party service', '未识别平台': 'Platform not recognized',
