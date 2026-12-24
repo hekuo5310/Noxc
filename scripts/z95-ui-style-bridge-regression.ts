@@ -56,20 +56,20 @@ for (const [id, bg] of pairs) {
 /* C. 注入顺序：必须在 PFS 最终层之后，且不改 5 层样式契约 */
 const iPfs = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
 const iBridge = main.indexOf("styleBridge.id = 'noxc-ui-style-bridge'");
-check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
-  && (main.match(/textContent = ''/g) || []).length >= 4
+check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
+  && !/createElement\('style'\)/.test(main)
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
     && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
-check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
-  && (main.match(/textContent = ''/g) || []).length >= 4
+  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
+  && !/createElement\('style'\)/.test(main)
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
     && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
 check(profile.includes('dataset.themeStyle = id')
   && profile.includes("localStorage.setItem('noxc-ui-style'"),
   'C4 选择卡点击逻辑未改（写 dataset + 持久化）');
@@ -88,16 +88,16 @@ check(z77.includes("profile.includes('function ThemePicker')") && z77.includes('
 
 /* E. 反向对照 */
 const noBridge = main.replace("styleBridge.id = 'noxc-ui-style-bridge'", "styleBridge.id = 'disabled'");
-check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
-  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
 const noLayer = bridge.replace('@layer noxc-pfs-portal {', '/* no layer */');
 check(noLayer !== bridge && bridge.includes('@layer noxc-pfs-portal {'),
   'E2 反向：去掉 @layer 归属，顶栏与选中态描边会退回被 PFS important 压死');
 const badOrder = main.replace("styleBridge.id = 'noxc-ui-style-bridge'", "styleBridge.id = 'noxc-ui-style-bridge'")
   .replace("import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';",
     "import { uiStyleBridgeCss } from '../html/glisseSkinCss';");
-check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
-  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
 
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of bad) console.log('  ✗ ' + m);

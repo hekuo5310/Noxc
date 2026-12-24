@@ -275,9 +275,9 @@ async function main() {
       && /energyTableReady\.has/.test(energyRoute),
       '能量订单建表有 WeakSet + settings marker 双重守卫');
     check(/new WeakSet/.test(appAuth), 'App 授权码建表同样加守卫');
-    check(/NO_DEBT_COOKIE/.test(ui) && /mountEnergyDebtGate\(true\)/.test(ui)
+    check(/NO_DEBT_COOKIE/.test(ui) && !/mountEnergyDebtGate\(true\)/.test(ui)
       && /setNoDebtCookie/.test(energyRoute),
-      '正常用户整页加载凭 5 分钟凭证跳过 /debt；403 强制复查，服务端硬闸门不变');
+      'Z.115 5 分钟凭证与服务端硬闸门不变；403 不再动态重挂后期遮挡层');
     check(!/SELECT DISTINCT user_id FROM nodeloc_energy_orders/.test(read('src/middleware/energyDebt.ts')),
       '闸门本身不重复查集合，统一走 energyDebt.ts 的快路径');
   }

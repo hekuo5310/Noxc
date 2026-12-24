@@ -28,18 +28,18 @@ async function main() {
 
   /* ── A. 注入式接入：5 层 CSS 契约一字不动 ───────────────────────── */
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
-  check(/import App from '\.\/App'/.test(mainTsx) && /feokSkinCss/.test(mainTsx)
-    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
-    && (mainTsx.match(/textContent = ''/g) || []).length >= 4
+  check(/import App from '\.\/App'/.test(mainTsx) && !/feokSkinCss|demoVisualCss/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 9
+    && !/createElement\('style'\)/.test(mainTsx)
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
     && !/classList\.add\('feok-ui'\)/.test(mainTsx)
     && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
-  check(/feokSkinCss/.test(mainTsx) && !/feokSkinCss/.test(mainTsx.split('feokSkinCss').join('demoVisualCss')),
-    'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
-  check(/mountViewportRuntime\(\)/.test(mainTsx)
-    && /import \{ mountViewportRuntime \} from '\.\/lib\/viewport'/.test(mainTsx),
-    'A4 · 视口运行时在入口全局挂载一次，与欠能量闸门同形态');
+    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
+    'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+  check(!/mountViewportRuntime\(\)/.test(mainTsx)
+    && !/from '\.\/lib\/viewport'/.test(mainTsx),
+    'A4 · Z.115 视口运行时不再挂主入口，源码留仓可回滚');
   check(/"react": "\^18\.3\.1"/.test(pkg) && !/"next"/.test(pkg)
     && !/lucide-react/.test(pkg) && !/mobx/.test(pkg),
     'A5 · 不换栈、不加依赖，参考前端的组件库/MobX 一律不引入');
@@ -101,8 +101,8 @@ async function main() {
 
   /* ── E. 反向对照：断言不能恒真 ─────────────────────────────────── */
   const brokenMain = mainTsx.replace("import './styles/nodeloc-skin.css';", '');
-  check(/feokSkinCss/.test(mainTsx) && !/feokSkinCss/.test(mainTsx.split('feokSkinCss').join('demoVisualCss')),
-    'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
+  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
+    'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
   const brokenPath = viewport.replace('lastPath !== path', 'true');
   check(brokenPath !== viewport && /lastPath !== path/.test(viewport),
     'E2 · 把「只认 pathname」改成恒真，B1 会真的失败');

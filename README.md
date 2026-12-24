@@ -6373,3 +6373,14 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **本站接线收口**：当前 5 层里的 `design-system.css` 有 11-21「Zerexa 实拍对齐层」与蓝色渐变 `!important`，特异性高于初版真源。`reverie.css` 末尾两个显式标注的追加段以同等特异性把首页与关键组件收回 `--rv-*` 令牌（含空 `#toast` 隐藏），真源 603 行一字未改、不发明新颜色、不改布局逻辑。
 - **功能一个没丢**：Z.106 免费注册、Z.111 fj.kg 限时免费、Z.112 合作方 WHOIS 判定、价格行、后缀下拉、示例 chip 全部照常；后端、43 条 API、OAuth、Passkey、广告浮层与到期弹窗未动。
 - **守门**：`scripts/reverie-fullsite-render.py` 用真实 `dist/client` + Chromium，33 项覆盖真源令牌/画意卡/绿斜体/墨黑药丸、10 个后期层停用、透明壳、真点查询按钮（fj.kg 仍「可用 + 立即注册」）、4 个内页同色板、桌面 1440 / 手机 390 的 ≥44px 触控与零溢出零 JS 错误，出两张实拍；`scripts/reverie-home-regression.ts` 24 项 Z.114 静态契约与 3 条反向对照。CI 加一步；89 个回归脚本与健康巡检全绿。
+
+
+#### Z.115 · 把 miku 那张弄回来 + 撤掉所有后期元素（2026-12-24）
+
+站长口径：「把 miku 那张弄回来 而且你有一些还不是 reverie 版本的 我不要现在的所有元素在」。Z.114 只是把初版 `reverie.css` 叠在 12 月那 5 层之上、用追加段硬压回初版色值，仍有后期层与后期运行元素残留；本轮彻底清干净。
+
+- **CSS 逐字回归 b58c18d 的 7 层**：从该 commit 取回 `components.css / index.css / responsive.css / theme-terra.css / motion.css / liquid-glass.css`，加上真源 `reverie.css`（603 行一字未改），`main.tsx` 按初版顺序加载；`captcha.css / oauth.css` 两个 `tdcap-` / `td-oauth-` 功能组件层只保住滑块验证与 NodeLoc 登录，不参与视觉。12 月的 `shell.css / design-system.css / nodeloc-skin.css` 等 5 层全部不再加载。
+- **后期元素一个不留**：十几个注入式 `<style>`、`#gl-aurora`、全屏付回闸门 / 到期续期弹窗 / 进站广告浮层 / 视口运行时、`data-theme-style` 与动效暂停 dataset、`feok-ui`，主入口全部不挂；`runtime.ts` 里 403 强制重挂闸门也改成 no-op（服务端 `/api/*` 硬闸门与 403 码处理不变）。相关源码与生成物一律留仓，换回 Z.114 的 `main.tsx` 即一键回滚。
+- **miku 满铺回来了**：初版真源为「壁纸淡化」把首页 `#bg` 压到 `.14 + sepia`；现在恢复初版 `liquid-glass.css` 的满铺口径 —— 清晰主图 `miku-bouquet.webp` 全屏 cover、透明度 `.66`（深色 `miku-bouquet-dark.webp` / `.58`），首屏 `<link rel=preload>` 也直接预载主图；画意卡 `.rv-art` 仍是同一张清晰图。真源 603 行只在末尾以两个显式标注段做收口（miku 恢复 + 初版令牌收口，把前 6 层里 theme-terra / liquid-glass 的高特异性 `!important` 收回 `--rv-*`），不发明颜色、不改布局。
+- **功能不动**：当前 `home.ts` 的 Z.106 免费注册、Z.111 fj.kg 限时免费、Z.112 合作方 WHOIS 判定、价格行、后缀下拉、示例 chip 全部照常；后端、43 条 API、OAuth、Passkey 未动。
+- **守门**：`scripts/reverie-fullsite-render.py` 扩到 37 项（新增 miku 主图 / cover / .66、后期注入 style / aurora / 广告浮层 0 个、风格与动效 dataset 清零），真点查询按钮、4 个内页同色板、桌面 1440 / 手机 390 的 ≥44px 触控与零溢出零 JS 错误，出两张实拍；`reverie-home-regression.ts` 24 项 Z.115 静态契约。23 处共享断言、7 处反向对照、health-check 与 30 个历史回归按新口径同步，89 脚本全绿、完整构建通过。

@@ -8,7 +8,8 @@ b58c18d 的 reverie.css（603 行全站设计系统）作为最后加载的唯�
 
 用真实构建产物 dist/client + Chromium 验证：
   A 首页是 Uiverse Reverie 真源：羊皮纸 / 蕨绿 / 衬线绿斜体 / 墨黑药丸 / 画意卡
-  B 全站层生效：#noxc-reverie-design 注入、令牌 computed、后期层为空、无 feok-ui
+  B 全站层生效：初版令牌 computed、后期注入元素 0 个、无 feok-ui
+  B8 miku 满铺壁纸回来：#bg 是 miku-bouquet.webp、cover、opacity .66
   C 真点查询：fj.kg 仍按 Z.112 显示「可用 + 立即注册」（功能没被回退带走）
   D 内页（/dashboard /login /admin /whois）同样走 reverie 色板，不再有 feok 导航层
   E 手机 390：44px 触控目标、16px 输入框、单列、零横向溢出、零 JS 错误
@@ -117,6 +118,12 @@ PROBE = r"""() => {
     design: cs.getPropertyValue('--rv-paper').trim() === '#f6f2e8'
       && n('style, link[rel=stylesheet]') > 0,
     layers,
+    bgStyle: (() => { const b = q('#bg'); if(!b) return null; const c = getComputedStyle(b);
+      return {img:c.backgroundImage, size:c.backgroundSize, op:c.opacity, filter:c.filter}; })(),
+    injectedStyles: n('style[id^="noxc-"]'),
+    aurora: n('#gl-aurora'), adSpot: n('#noxc-ad-spot'),
+    themeStyle: document.documentElement.dataset.themeStyle || '',
+    motion: document.documentElement.dataset.motion || '',
     emColor: em ? getComputedStyle(em).color : null,
     emStyle: em ? getComputedStyle(em).fontStyle : null,
     feokUi: document.documentElement.classList.contains('feok-ui'),
@@ -164,11 +171,12 @@ def main():
               'A2 初版首页真源：衬线标题 / 画意卡 / 浮在风景上的查询框 / 顶栏 / 页脚')
         check('OPEN REGISTRATION' in a['rvEyebrow'], 'A3 eyebrow 是初版原文')
         check(a['design'] and a['paper'] == '#f6f2e8', 'B1 全站 reverie.css 作为最后 CSS 层生效')
-        late = [k for k in ['noxc-feok-front','noxc-feok-nav','noxc-mobile-workspace',
-                'noxc-desktop-workspace','noxc-blue-orbit','noxc-force-dark',
-                'noxc-feok-motion','noxc-feok-admin-css','noxc-yunamo-real','noxc-feok-skin']
-                if a['layers'][k] > 0]
-        check(late == [], 'B2 Z.60 之后 10 个后期视觉层全部停用：%s' % late)
+        check(a['injectedStyles'] == 0 and a['aurora'] == 0 and a['adSpot'] == 0,
+              'B2 · Z.115 后期注入元素清零（style %d / aurora %d / 广告浮层 %d）'
+              % (a['injectedStyles'], a['aurora'], a['adSpot']))
+        check(a['themeStyle'] == '' and a['motion'] == '',
+              'B2b · 不再写后期风格 / 动效暂停 dataset（实测 %s / %s）'
+              % (a['themeStyle'], a['motion']))
         check(not a['feokUi'] and a['feokNavLayer'] == 0 and a['mobileBar'] == 0 and
               a['desktopSidebar'] == 0 and a['feokStage'] == 0,
               'B3 无 feok-ui / feok 导航层 / 侧栏 / 舞台，全站透明壳')
@@ -176,10 +184,18 @@ def main():
               'B4 墨黑药丸按钮（#1c221d / 999px 圆角）实测 %s' % a['pill'])
         check(a['emColor'] == 'rgb(47, 93, 69)' and a['emStyle'] == 'italic',
               'B4b 标题绿斜体（深蕨绿），实测 %s / %s' % (a['emColor'], a['emStyle']))
-        check(a['bg'] == 'rgb(246, 242, 232)', 'B4c body 底色是羊皮纸（实测 %s）' % a['bg'])
+        check(a['bg'] in ('rgba(0, 0, 0, 0)', 'rgb(246, 242, 232)')
+          and 'miku-bouquet.webp' in (a['bgStyle'] or {}).get('img', ''),
+          'B4c · body 不遮满铺壁纸，miku 主图在 #bg 上（实测 %s）' % a['bg'])
         check(a['ids'] == [], 'B5 初版 legacy 契约 id 一个不少：%s' % a['ids'])
         check(not a['jsErrors'], 'B6 桌面零 JS 错误 %s' % a['jsErrors'])
         check(a['scroll'] <= a['inner'] + 1, 'B7 桌面零横向溢出')
+        bg = a['bgStyle'] or {}
+        check('miku-bouquet.webp' in bg.get('img','') and 'miku-bouquet-haze' not in bg.get('img',''),
+              'B8 · miku 主图满铺回来（实测 %s）' % bg.get('img','')[:80])
+        check(bg.get('size') == 'cover' and abs(float(bg.get('op','0')) - .66) < .02,
+              'B8b · #bg cover 满铺、透明度 .66（实测 %s / %s）' % (bg.get('size'), bg.get('op')))
+        check(a['rvArt'], 'B8c · 画意卡仍是同一张清晰 miku 图')
 
         # C 真点查询（Z.112 功能保留）
         page.select_option('#qRoot', 'fj.kg')
@@ -230,7 +246,7 @@ def main():
 
     for c in CHECKS:
         print(('  ✓ ' if c['ok'] else '  ✗ ') + c['msg'])
-    print('Z.114 Uiverse Reverie 全站回退真跑实拍：%d 通过，%d 失败' %
+    print('Z.115 Uiverse Reverie 全站回退（miku 满铺、零后期元素）真跑实拍：%d 通过，%d 失败' %
           (sum(x['ok'] for x in CHECKS), sum(not x['ok'] for x in CHECKS)))
     if IMAGES:
         print('图片: ' + ' '.join(IMAGES))

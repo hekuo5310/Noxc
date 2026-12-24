@@ -45,13 +45,13 @@ function run() {
   check(fs.existsSync('src/html/blueOrbitCss.ts')
     && orbit.includes('export const blueOrbitCss = String.raw`'),
     'B1 · 星空是独立可回滚的一层常量');
-  check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-    && (main.match(/^import '\.\/styles\//gm) || []).length === 6
-    && (main.match(/textContent = ''/g) || []).length >= 4
+  check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 9
+    && !/createElement\('style'\)/.test(main)
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
     && !/classList\.add\('feok-ui'\)/.test(main)
     && /import '\.\/styles\/reverie\.css'/.test(main),
-    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
   check(patch.includes('noxc-orbit-track') && patch.includes('蓝色星轨 + 信号点叠回真源 hero'),
     'B3 · 星轨 SVG 由显式 patch 注入首页真源舞台，原文 fixture 不动');
   check((orbit.match(/@keyframes orbit/g) || []).length >= 4,

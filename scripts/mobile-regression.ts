@@ -101,13 +101,13 @@ check(/html body \.modal-card, html body \.modal \.box[\s\S]{0,260}calc\(100vw -
 
 /* ── 8. 架构与颜色不变 ── */
 const imports = [...main.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
-  && (main.match(/textContent = ''/g) || []).length >= 4
+check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
+  && !/createElement\('style'\)/.test(main)
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
     && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
 const skinCode = skin.replace(/\/\*[\s\S]*?\*\//g, '');
 check(!/#[0-9a-fA-F]{3,8}\b/.test(skinCode) && !/\brgba?\(/.test(skinCode) && !/\bhsla?\(/.test(skinCode),
   '形态层零颜色字面量，明/暗色仍由 design-system.css 独占');

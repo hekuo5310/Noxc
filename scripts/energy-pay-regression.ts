@@ -81,8 +81,8 @@ check(/html\[data-page="energy"\]/.test(stripped)
   && /setAttribute\('data-page', 'energy'\)/.test(page)
   && /removeAttribute\('data-page'\)/.test(page),
   'C4 · 全局页脚 / 公告 / 网格背板只在本页压掉，切走即恢复');
-check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
-  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
 check(!/--tech-[\w-]+\s*:/.test(skin.replace(/\/\*[\s\S]*?\*\//g, '')),
   'E2 · 科技感形态层仍不定义色值');
 check(app.includes("'/energy': EnergyPage") && /'energy'/.test(spa),

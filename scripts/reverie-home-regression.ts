@@ -72,13 +72,15 @@ check(design.includes('Uiverse Design Systems / Reverie') &&
 check(design.includes('全站手机适配（所有页面，不只首页）') &&
   /min-height: 44px/.test(design) && /font-size: 16px !important/.test(design),
   'C3 真源的全站 700/360/长屏/矮横屏/平板断点、44px 触控、16px 输入框都在');
-check(design.includes('Z.114 · 本站接线收口') && design.includes('Z.114 · 首页专属收口'),
-  'C4 追加段只做同特异性收口，真源 603 行一字未改（两段显式标注）');
+check(design.includes('Z.115 · 把 miku 那张弄回来') && design.includes('Z.115 · 初版层内收口')
+  && !design.includes('Z.114 · 本站接线收口'),
+  'C4 Z.115 只追加 miku 恢复与初版令牌收口，真源 603 行一字未改');
 const imports = (main.match(/^import '\.\/styles\//gm) || []).length;
-check(imports === 6, `C5 样式入口 6 层（实测 ${imports}），第 6 层为唯一视觉权威层`);
-const lateEmpty = (main.match(/textContent = ''/g) || []).length;
-check(lateEmpty >= 10 && !/textContent = (?:feokScopedCss|yunamoRealCss|forceDarkCss|blueOrbitCss)/.test(main),
-  `C6 Z.60 之后 ${lateEmpty} 个后期视觉层全部停用，注入点留仓可查`);
+check(imports === 9 && !/createElement\('style'\)/.test(main),
+  `C5 样式入口 9 层（实测 ${imports}）+ 零后期注入，reverie.css 最后`);
+check(!/textContent = (?:feokScopedCss|yunamoRealCss|forceDarkCss|blueOrbitCss)/.test(main)
+  && !/mountEnergyDebtGate|mountAdRenewalGate|mountAdSpotlight|mountViewportRuntime/.test(main),
+  'C6 · Z.115 后期视觉层 / 闸门 / 浮层全部不在主入口，源码留仓');
 check(!/classList\.add\('feok-ui'\)/.test(main), 'C7 不再给 html 挂 feok-ui');
 check(/^\.noxc-yunamo\{/m.test(heroCss), 'C8 Z.58 真源 CSS 仍带 .noxc-yunamo 作用域，留仓不污染');
 
@@ -106,5 +108,5 @@ check(brokenShell !== app && !/className="reverie-shell"/.test(brokenShell),
   'E3 反向：漏掉全站透明壳会被 A4 抓到');
 
 for (const m of bad) console.log('  ✗ ' + m);
-console.log(`Z.114 Uiverse Reverie 全站回退静态契约：${ok.length} 通过，${bad.length} 失败`);
+console.log(`Z.115 Uiverse Reverie 全站回退静态契约：${ok.length} 通过，${bad.length} 失败`);
 if (bad.length) process.exit(1);

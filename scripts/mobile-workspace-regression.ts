@@ -34,13 +34,13 @@ function run() {
   check(feokCss.includes('export const mobileWorkspaceCss = String.raw`')
     && feokCss.includes(css.slice(0, 120)),
     'A3 · 生成的常量逐字包含接线层 CSS');
-  check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-    && (main.match(/^import '\.\/styles\//gm) || []).length === 6
-    && (main.match(/textContent = ''/g) || []).length >= 4
+  check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 9
+    && !/createElement\('style'\)/.test(main)
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
     && !/classList\.add\('feok-ui'\)/.test(main)
     && /import '\.\/styles\/reverie\.css'/.test(main),
-    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
   /* Z.114：全站走 reverie 透明壳，data-workspace 标记随 feok 壳一起停用；
      mobileWorkspaceCss 生成物仍留仓，可一键回滚。 */
   check(/return <div className="reverie-shell">/.test(read('src/app/App.tsx'))

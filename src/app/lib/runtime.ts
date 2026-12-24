@@ -298,13 +298,10 @@ export const api = {
     }
     // 服务端硬闸门：绕过前端直接打功能 API 也会收到 403，这里立刻强制复查
     // （不能吃 5 分钟免查询凭证，否则刚产生的欠单会被旧 Cookie 盖住）
-    if (res.status === 403 && data.code === 'ENERGY_DEBT_REQUIRED') {
-      void mountEnergyDebtGate(true);
-    }
-    /* Z.104：广告到期硬闸门，绕过前端也会强制重挂不可关闭的续期弹窗 */
-    if (res.status === 403 && data.code === 'ADS_RENEWAL_REQUIRED') {
-      void mountAdRenewalGate(true);
-    }
+    /* Z.115：整个站回到 Reverie 初版，不再挂任何后期闸门/弹窗元素。
+       403 码仍由调用方与服务端硬闸门处理，后端 /api/* 的拦截未动。 */
+    if (res.status === 403 && data.code === 'ENERGY_DEBT_REQUIRED') { /* no-op: 服务端闸门 */ }
+    if (res.status === 403 && data.code === 'ADS_RENEWAL_REQUIRED') { /* no-op: 服务端闸门 */ }
     if (!data.success) {
       // 保留 extra（如 captchaRequired），调用方可据此重新领图；
       // 只附加字段，不改变既有 throw Error(message) 的行为。

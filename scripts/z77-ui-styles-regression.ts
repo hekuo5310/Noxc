@@ -46,13 +46,13 @@ check(/var\(--m3-surface-container\)/.test(bodyAfterTokens) && /var\(--m3-on-sur
   'B2 卡片 / 线 / 文字引用 M3 语义令牌（回调到 --fur-* 主题变量）');
 
 /* C. 入口 + 个人资料页 */
-check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
-  && (main.match(/textContent = ''/g) || []).length >= 4
+check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
+  && !/createElement\('style'\)/.test(main)
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
     && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
 check(profile.includes('function ThemePicker') && profile.includes('ui-style-grid') && profile.includes('ui-style-opt')
   && profile.includes('<ThemePicker />'), 'C3 个人资料页挂载外观风格选择卡');
 check(profile.includes("localStorage.setItem('noxc-ui-style'") && profile.includes('dataset.themeStyle = id'),

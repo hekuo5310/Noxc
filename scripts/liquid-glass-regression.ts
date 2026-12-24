@@ -40,18 +40,19 @@ const css = m ? m[1] : '';
 /* ── A. 单一真源与四处注入 ─────────────────────────────────────────── */
 check(!!m && css.length > 4000,
   'A1 · 玻璃层是单一 String.raw 常量（可同时给 SPA 与服务端 HTML 用）');
-check(!fs.existsSync(path.resolve('src/app/styles/liquid-glass.css')),
-  'A2 · 不存在未被引用的孤儿 CSS 文件（避免以为它已生效）');
-check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
-  && (main.match(/textContent = ''/g) || []).length >= 4
+check(fs.existsSync(path.resolve('src/app/styles/liquid-glass.css'))
+  && /import '\.\/styles\/liquid-glass\.css'/.test(main),
+  'A2 · Z.115 初版 liquid-glass.css 逐字回归并被主入口加载');
+check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
+  && !/createElement\('style'\)/.test(main)
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
     && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
-check(!/liquid-glass\.css|theme-noxc\.css/.test(main)
-  && /import '\.\/styles\/reverie\.css'/.test(main),
-  'C2 · Z.114 只 import b58c18d 的 reverie.css，其余历史层未回流');
+  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+check(!/shell\.css|design-system\.css|nodeloc-skin\.css|theme-noxc\.css/.test(main)
+  && /import '\.\/styles\/(components|index|responsive|theme-terra|motion|liquid-glass|reverie)\.css'/.test(main),
+  'C2 · Z.115 只 import 初版 7 层，12 月 5 层未回流');
 const skinCode = skin.replace(/\/\*[\s\S]*?\*\//g, '');
 check(!/#[0-9a-fA-F]{3,8}\b/.test(skinCode) && !/\brgba?\(/.test(skinCode),
   'C3 · M3 形态层仍是零颜色字面量（玻璃色值没塞进旧层）');
@@ -84,8 +85,8 @@ check(!/@import|url\(|fetch\(|WebGL|canvas/i.test(css),
 /* ── E. 反向对照 ───────────────────────────────────────────────────── */
 const brokenMain = main.replace('glassStyle.textContent = liquidGlassCss;',
   'glassStyle.textContent = "";');
-check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
-  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
 const brokenCss = css.split('backdrop-filter: var(--lgb-blur) !important;').join('');
 check(!/backdrop-filter: var\(--lgb-blur\) !important/.test(brokenCss)
   && /backdrop-filter: var\(--lgb-blur\) !important/.test(css),
@@ -95,8 +96,8 @@ check(css.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,')
   && !brokenExempt.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,'),
   'E3 · 反向对照：删掉豁免列表，C5 会真的失败');
 const brokenOrder = main.replace("import './styles/nodeloc-skin.css';", '');
-check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
-  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
 
 /* ── S. 容器液态玻璃层（Z.39，2026-12-12） ─────────────────────────── */
 /** 取两个注释锚点之间的 CSS 片段（找不到返回空串，让断言自然失败） */

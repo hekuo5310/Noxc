@@ -56,15 +56,15 @@ check(/html body \*,\s*html body \*::before,\s*html body \*::after \{ backdrop-f
 /* D. 注入顺序：最后一层、可整段回滚 */
 const idxGlisse = main.indexOf("glisseStyle.id = 'noxc-glisse-skin'");
 const idxPortal = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
-check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
-  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
-check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
-  && (main.match(/textContent = ''/g) || []).length >= 4
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
+  && !/createElement\('style'\)/.test(main)
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
     && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
 
 /* E. BUG-GUARD 三条硬约束 */
 check(skin.includes('BUG-GUARD') && code.includes('@layer noxc-pfs-portal'),
@@ -90,8 +90,8 @@ const broken = skin.replace('BUG-GUARD', 'NO-GUARD').replace('overflow-wrap: any
 check(broken.includes('NO-GUARD') && !broken.includes('overflow-wrap: anywhere !important')
   && code.includes('overflow-wrap: anywhere !important'), 'G1 改掉文字守卫后 E1/E2 会抓到');
 const brokenOrder = main.replace("portalStyle.id = 'noxc-pfs-portal-skin'", "portalStyle.id = 'moved'");
-check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
-  'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
 
 console.log('Z.87 PFS 门户皮肤回归：' + ok.length + ' 项通过，' + bad.length + ' 项失败');
 for (const m of bad) console.log('  ✗ ' + m);

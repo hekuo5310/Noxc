@@ -40,8 +40,10 @@ check(/SESSION_KEY/.test(lib) && /sessionStorage\.getItem\(SESSION_KEY\)/.test(l
 check(/document\.body\.appendChild\(el\)/.test(lib) &&
   /document\.body\.appendChild\(m\)/.test(lib),
   'A5 浮层与角标都挂在 body 上（React 之外），SPA 切页不卸载 → 每个地方都在');
-check(main.includes('void mountAdSpotlight()') && main.includes("from './lib/adSpotlight'"),
-  'A6 main.tsx 启动即挂载，全站任意页面生效');
+/* Z.115：站长「我不要现在的所有元素在」，进站广告浮层不再挂主入口；源码留仓 */
+check(!main.includes('void mountAdSpotlight()') && !main.includes("from './lib/adSpotlight'")
+  && /export function mountAdSpotlight/.test(lib),
+  'A6 · Z.115 主入口不再挂进站广告浮层，源码留仓可一键回滚');
 check(/if \(!state\.items\.length \|\| d\?\.enabled === false\) return;/.test(lib) &&
   /fetch\('\/api\/ads\/active'/.test(lib),
   'A7 只有真有人投广告才挂 DOM；0 条 / 后台关掉时零节点');

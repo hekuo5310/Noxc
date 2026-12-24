@@ -1414,7 +1414,8 @@ let firstOrder = '';
   check(/mountEnergyDebtGate/.test(uiN) && /noxcDebtOverlay/.test(uiN) &&
         /z-index:2147483647/.test(uiN) && /ENERGY_DEBT_REQUIRED/.test(uiN),
     '前端全屏遮挡层 + api 403 联动，删 DOM 也绕不过服务端');
-  check(/mountEnergyDebtGate\(\)/.test(mainN), '入口 main.tsx 全局挂载，任何页面都生效');
+  check(!/mountEnergyDebtGate\(\)/.test(mainN) && /ENERGY_DEBT_REQUIRED/.test(uiN),
+    'Z.115 主入口不再挂欠能量闸门，服务端 403 硬闸门仍在');
   check(/sNlDebtGate/.test(admN) && /nl_energy_debt_gate/.test(read('schema.sql')),
     '后台开关 + schema 默认开启（暂时性、可整体关闭）');
   check(/欠能量|付回前暂时无法使用/.test(read('docs-src/energy.md')) &&

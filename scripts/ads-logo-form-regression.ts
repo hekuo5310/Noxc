@@ -63,9 +63,8 @@ check(/\.ads-page \.ads-logo-preview\{width:64px;height:64px/.test(css) &&
   'C2 预览框尺寸与 file input 视觉隐藏（不 display:none，保证 label 可触发）');
 check(/@media \(max-width:640px\)/.test(css) && /ads-logo-preview\{width:54px/.test(css),
   'C3 手机 390 预览框缩小不越屏');
-check(main.includes("adsStyle.id = 'noxc-ads-css'") && main.indexOf('adsStyle.textContent = adsCss') >
-  main.indexOf('feokSkin.textContent = feokSkinCss'),
-  'C4 adsCss 在所有真源/皮肤注入层之后加载，不会被覆盖');
+check(!main.includes("adsStyle.id = 'noxc-ads-css'") && /export const adsCss/.test(css),
+  'C4 · Z.115 后期注入层撤掉，adsCss 真源留仓可回滚');
 check(ci.includes('ads-logo-form-render.py') && ci.includes('ads-logo-form-regression.ts'),
   'C5 CI 真跑 Chromium 实拍 + 静态回归');
 

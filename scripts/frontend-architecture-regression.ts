@@ -78,13 +78,13 @@ async function main() {
   check(/ROUTES\[key\] \|\| HomePage/.test(app)
     && /const ROUTES: Record<string, \(\) => JSX.Element>/.test(app),
     'C2 · 路由表仍是唯一真源，未知路径回落主页不变');
-  check(/import App from '\.\/App'/.test(mainTsx) && /feokSkinCss/.test(mainTsx)
-    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
-    && (mainTsx.match(/textContent = ''/g) || []).length >= 4
+  check(/import App from '\.\/App'/.test(mainTsx) && !/feokSkinCss|demoVisualCss/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 9
+    && !/createElement\('style'\)/.test(mainTsx)
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
     && !/classList\.add\('feok-ui'\)/.test(mainTsx)
     && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
   check(/"react": "\^18\.3\.1"/.test(pkg) && /"vite"/.test(pkg)
     && !/"next"/.test(pkg) && !/lucide-react/.test(pkg) && !/mobx/.test(pkg),
     'C4 · 不换栈：仍是 React 18 + Vite，未引入 Next / lucide / MobX');

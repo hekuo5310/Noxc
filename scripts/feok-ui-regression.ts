@@ -46,16 +46,16 @@ check(skin.includes('.feok-ui .y-panel') && skin.includes('.feok-ui .y-panel-hea
   && skin.includes('.feok-ui .y-inset') && skin.includes('.feok-ui .y-divider'),
   'A4 真源 y-* 组件类规则已作用域化');
 check(!/#0b0d12|#5b8cff|#12151c/.test(skin), 'A5 上一轮手写近似色值已清除');
-/* Z.114：后期 feok 真源视觉层注入点保留但内容停用，reverie.css 成为唯一权威层 */
-check(main.includes("import { feokSkinCss } from '../html/feokSkinCss';")
-  && main.includes("feokSkin.id = 'noxc-feok-skin'")
+/* Z.115：后期注入层与 feok-ui 全部撤掉，初版 7 层 CSS 逐字回归 */
+check(!main.includes("import { feokSkinCss }")
+  && !main.includes("feokSkin.id = 'noxc-feok-skin'")
   && !main.includes("document.documentElement.classList.add('feok-ui')")
-  && !main.includes('demoVisualCss'), 'A6 · Z.114 主入口停用 feok-ui 真源视觉层');
-check((main.match(/textContent = ''/g) || []).length >= 4
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && !main.includes('demoVisualCss'), 'A6 · Z.115 主入口零后期视觉层、零 feok-ui');
+check((main.match(/^import '\.\/styles\//gm) || []).length === 9
+  && !/createElement\('style'\)/.test(main)
   && /import App from '\.\/App'/.test(main)
   && /import '\.\/styles\/reverie\.css'/.test(main),
-  'A7 · Z.114 第 6 层 reverie.css 最后加载，后期皮肤层清空');
+  'A7 · Z.115 初版 7 层 + 2 功能组件层，reverie.css 最后加载');
 check(!/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
   'A8 四层纯皮肤内容确实为空');
 check(skin.includes('body:not(.page-store)'), 'A9 首页真源舞台不被接线层覆盖（图 2 完整）');
@@ -96,11 +96,11 @@ check(homeFixture.includes('给你的项目') && homeFixture.includes('一个专
   && homeFixture.includes('查询域名') && homeFixture.includes('域名预览')
   && homeFixture.includes('hello-world') && homeFixture.includes('已领取的域名'),
   'D1 图 2 的大标题 / 查询框 / 试试 chip / 预览卡 / 数据带全在真源 fixture');
-/* Z.114：Z.60 feok 首页与真源 CSS 生成物都留仓，路由不再指向它 */
+/* Z.115：Z.60 feok 首页与真源 CSS 生成物都留仓，路由走初版 */
 check(read('src/app/pages/Home.tsx').includes('buildFeokFront()')
-  && main.includes("feokStyle.textContent = ''")
+  && !main.includes("feokStyle.textContent")
   && /'\/': HomeReverieInitialPage/.test(read('src/app/App.tsx')),
-  'D2 · Z.114 feok 首页真源留仓可回滚，路由走 Reverie 初版');
+  'D2 · Z.115 feok 首页真源留仓可回滚，路由走 Reverie 初版');
 
 /* ── E. 文档站弃 VitePress，改 feok.uk 形态 ────────────────────────── */
 check(!/vitepress build docs-src/.test(pkg) && /python3 scripts\/build-docs\.py/.test(pkg)
@@ -146,8 +146,7 @@ check(!/gl-admin-search svg[^}]*width:\s*100/.test(wiring),
   'G5 wiring 里没有把搜索图标再撑成 100% 的规则');
 
 /* ── F. 反向对照：断言不是恒真 ─────────────────────────────────────── */
-check(!/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss'))
-  && /feokSkinCss/.test(main), 'F1 换回手写近似皮会被 A6 抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main), 'F1 · Z.115 换回后期真源皮肤会被 A6 抓到');
 check(!/if \(existing\) \{ syncButtons\(\); return; \}/.test(
   i18n.replace('if (existing) { syncButtons(); return; }', '/* removed */')),
   'F2 撤掉单实例去重会被 B1 抓到');

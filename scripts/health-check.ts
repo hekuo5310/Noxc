@@ -68,22 +68,20 @@ for (const p of srcFiles) {
       注入层全部停用但留注入点可查。删掉第 6 层 import 即回滚到 Z.113。 */
 const main = read('src/app/main.tsx');
 const imports = [...main.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
-const ORDER = ['shell.css', 'captcha.css', 'oauth.css', 'design-system.css', 'nodeloc-skin.css', 'reverie.css'];
-check(imports.length === 6, `Z.114 样式入口 6 层（实际 ${imports.length}：${imports.join(', ')})`);
-check(imports.slice(0, 4).join(',') === ORDER.slice(0, 4).join(','),
-  '4 层加载顺序固定：结构 → 独立组件 → 设计系统（形态层另算）');
-check(imports.at(-1) === 'reverie.css'
-  && imports.indexOf('design-system.css') < imports.indexOf('nodeloc-skin.css')
-  && imports.slice(0, 5).join(',') === ORDER.slice(0, 5).join(','),
-  'Z.114 前 5 层顺序固定，reverie.css 第 6 层最后加载且不定义新色值');
+const ORDER = ['captcha.css', 'oauth.css', 'components.css', 'index.css', 'responsive.css',
+               'theme-terra.css', 'motion.css', 'liquid-glass.css', 'reverie.css'];
+check(imports.length === 9, `Z.115 样式入口 9 层（实际 ${imports.length}：${imports.join(', ')})`);
+check(imports.join(',') === ORDER.join(','),
+  'Z.115 逐字沿用 b58c18d 的 7 层顺序 + 2 个功能组件层');
+check(imports.at(-1) === 'reverie.css' && !/createElement\('style'\)/.test(main),
+  'Z.115 reverie.css 最后加载为唯一视觉权威层，主入口零后期注入');
 check(
-  imports.indexOf('captcha.css') < imports.indexOf('design-system.css') &&
-  imports.indexOf('oauth.css') < imports.indexOf('design-system.css'),
-  'tdcap- / td-oauth- 独立组件先于设计系统，不被全站基线回压'
+  imports.indexOf('captcha.css') === 0 && imports.indexOf('oauth.css') === 1,
+  'tdcap- / td-oauth- 独立组件层在初版 7 层之前，不参与视觉收口'
 );
-check(/import '\.\/styles\/reverie\.css'/.test(main)
-  && !/liquid-glass\.css|theme-noxc\.css|noxc-node\.css|zerexa-simple\.css|components\.css|index\.css|responsive\.css|motion\.css/.test(main),
-      'Z.114 只 import b58c18d 的 reverie.css，其余历史层未回流');
+check(!/shell\.css|design-system\.css|nodeloc-skin\.css|theme-noxc\.css|noxc-node\.css|zerexa-simple\.css/.test(main)
+  && /import '\.\/styles\/(components|index|responsive|theme-terra|motion|liquid-glass|reverie)\.css'/.test(main),
+      'Z.115 只 import 初版 7 层，12 月 5 层未回流');
 check((designCss.match(/!important/g) || []).length <= 190,
       '收口用 !important 只集中在唯一视觉源（≤190 条，不再散落 11 层）');
 check(!/backdrop-filter/.test(shellCss), '结构层零毛玻璃（已在源头删除）');
@@ -315,8 +313,9 @@ check(/dataset\.wpLoaded/.test(runtimeJs) && /img\.decode/.test(runtimeJs), 'run
 check(/brandValue/.test(runtimeJs) && /brandRefreshing/.test(runtimeJs) && /Promise\.resolve\(brandValue\)/.test(runtimeJs), '品牌配置走 stale-while-revalidate，切页不再 await 接口');
 check(/export function resetBranding\(\)\s*\{[^}]*brandPromise\s*=\s*null/s.test(runtimeJs), '后台保存后清缓存，下次切页拉新值');
 const shellHtml = read('src/html/spa.ts');
-check(!/miku-pop\.png/.test(shellHtml) && /miku-bouquet-haze\.webp/.test(shellHtml),
-  '首屏只预载 1 张氛围底纹，不再预载过渡角色与浅/深壁纸');
+check(!/miku-pop\.png/.test(shellHtml) && /miku-bouquet\.webp/.test(shellHtml)
+  && !/miku-bouquet-haze\.webp/.test(shellHtml),
+  'Z.115 首屏只预载 1 张 miku 清晰主图（满铺壁纸弄回来）');
 check((shellHtml.match(/rel="preload" as="image"/g) || []).length === 1,
   '首屏图片 preload 从 4 张收到 1 张，少抢 3 个并发槽');
 check(/html\[data-theme="dark"\] body[\s\S]{0,400}background:\s*transparent/.test(bloom), '深色 body 透明，壁纸不被盖住（A/B computed 背景一致）');
@@ -325,9 +324,9 @@ check(!/--bl-jade:\s*#2f8f83/.test(bloom), '青瓷绿主色已换成 Noxc 蓝且
 check(/bl-petals/.test(bloom) && /prefers-reduced-motion/.test(bloom), '花瓣呼吸动效且尊重减少动态');
 check(/\.bgswitch button/.test(bloom), '壁纸切换器为圆形缩略点');
 check(/min-width:\s*620px/.test(bloom), '窄屏表格不再竖排断字');
-check(imports.includes('shell.css') && imports.indexOf('design-system.css') === 3
+check(imports.includes('components.css') && imports.indexOf('components.css') === 2
   && imports.at(-1) === 'reverie.css',
-  'Z.114 结构 / 组件层在前，reverie.css 最后加载为全站视觉权威层');
+  'Z.115 初版结构 / 组件层在前，reverie.css 最后加载为全站视觉权威层');
 
 /* 12. 首屏一次性就绪：不再「一阶段 / 二阶段 / 三阶段慢慢加载出来」 */
 const gate = read('src/app/lib/runtime.ts');
@@ -2693,8 +2692,8 @@ check(/nl_energy_debt_gate/.test(read('schema.sql')) &&
   '欠能量闸门：schema 默认开启 + 服务端中间件挂载');
 check(/mountEnergyDebtGate/.test(read('src/app/lib/runtime.ts')) &&
       /noxcDebtOverlay/.test(read('src/app/lib/runtime.ts')) &&
-      /mountEnergyDebtGate\(\)/.test(read('src/app/main.tsx')),
-  '前端全屏付回遮挡层挂在全局入口，任何页面都生效');
+      !/mountEnergyDebtGate/.test(read('src/app/main.tsx')),
+  'Z.115 闸门源码留仓、主入口不挂后期遮挡层，服务端中间件仍在');
 check(/\/debt'/.test(energyRoute) && /\/debt\/payback/.test(energyRoute) &&
       /\/debt\/check/.test(energyRoute) &&
       /sNlDebtGate/.test(read('src/app/legacy/admin.ts')),

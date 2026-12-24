@@ -51,9 +51,10 @@ check(/expires_at > \?/.test(route) && /sweepExpiredAds/.test(route),
 check(idx.includes("app.use('/api/*', async (c, next) => {") &&
   idx.includes('AD_RENEWAL_CODE') && idx.includes('hasPendingRenewal'),
   'A4 服务端硬闸门挂在 /api/*，绕过前端也返回 403 ADS_RENEWAL_REQUIRED');
-check(runtime.includes("data.code === 'ADS_RENEWAL_REQUIRED'") && runtime.includes('mountAdRenewalGate(true)'),
-  'A5 api.req 见到闸门码强制重挂弹窗');
-check(mainTs.includes('void mountAdRenewalGate()'), 'A6 全站页面加载即检查续期闸门');
+check(runtime.includes("data.code === 'ADS_RENEWAL_REQUIRED'") && !runtime.includes('void mountAdRenewalGate(true)'),
+  'A5 · Z.115 api.req 识别闸门码但不再重挂弹窗');
+check(!mainTs.includes('void mountAdRenewalGate()') && /服务端闸门/.test(runtime),
+  'A6 · Z.115 主入口不再挂续期弹窗，服务端硬闸门仍在');
 check(/setAttribute\('role', 'dialog'\)/.test(gate) && /aria-modal/.test(gate) && /2147483647/.test(gate) &&
   /document\.body\.style\.overflow = 'hidden'/.test(gate) && /Escape/.test(gate),
   'A7 遮罩顶层 + body 锁滚动 + 吞 Esc');

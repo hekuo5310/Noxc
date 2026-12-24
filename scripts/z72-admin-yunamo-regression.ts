@@ -103,13 +103,13 @@ check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 12
   'D1 经典控制台原有 11 个 tab 一行未动，另加 Z.104「广告管理」共 12 个');
 check(builder.includes('buildFeokAdminPortal') && count(builder, /data-admin-status=/g) >= 5, 'D2 门户构造器与五张状态卡仍在');
 check(count(builder, /data-admin-metric=/g) === 3, 'D3 三张指标卡仍在');
-check(/import App from '\.\/App'/.test(mainTsx) && /feokSkinCss/.test(mainTsx)
-  && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
-  && (mainTsx.match(/textContent = ''/g) || []).length >= 4
+check(/import App from '\.\/App'/.test(mainTsx) && !/feokSkinCss|demoVisualCss/.test(mainTsx)
+  && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 9
+  && !/createElement\('style'\)/.test(mainTsx)
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
   && !/classList\.add\('feok-ui'\)/.test(mainTsx)
     && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
 
 /* ── E. 反向对照：撤掉任一处，断言会真的挂 ── */
 const noKeyword = mount.replace('byStatus && byKw', 'byStatus');

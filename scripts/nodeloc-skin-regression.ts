@@ -70,13 +70,13 @@ const readme = read('README.md');
   check(/html\[data-theme="dark"\]/.test(ds), '暗色主题仍由 design-system.css 独占定义');
 
   const imports = [...mainSrc.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-  check(/import App from '\.\/App'/.test(mainSrc) && /feokSkinCss/.test(mainSrc)
-    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 6
-    && (mainSrc.match(/textContent = ''/g) || []).length >= 4
+  check(/import App from '\.\/App'/.test(mainSrc) && !/feokSkinCss|demoVisualCss/.test(mainSrc)
+    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 9
+    && !/createElement\('style'\)/.test(mainSrc)
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc)
     && !/classList\.add\('feok-ui'\)/.test(mainSrc)
     && /import '\.\/styles\/reverie\.css'/.test(mainSrc),
-    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
 }
 
 /* ───────── A2. 形态与结构静态断言 ───────── */

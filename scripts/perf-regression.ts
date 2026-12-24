@@ -113,8 +113,8 @@ async function main() {
 
   /* 首屏带宽 / 体积 */
   const preloads = (spa.match(/rel="preload" as="image"/g) || []).length;
-  check(preloads === 1 && /miku-bouquet-haze\.webp/.test(spa),
-    `首屏图片 preload 从 4 张收到 1 张（实际 ${preloads}）`);
+  check(preloads === 1 && /miku-bouquet\.webp/.test(spa) && !/miku-bouquet-haze\.webp/.test(spa),
+    `Z.115 首屏只预载 1 张 miku 清晰主图（实际 ${preloads}）`);
   check(!/WARM_ASSETS|warmAssets|decodeAsset/.test(runtime + mainSrc + appSrc),
     '首屏不再预热 / 解码 3 张壁纸，省下带宽与主线程');
   check(!/tdPageIn/.test(shellCss) && !/tdRevealIn var\(--td-dur-3\)/.test(shellCss),
@@ -145,13 +145,13 @@ async function main() {
   check(/过渡动画|移除过渡/.test(read('README.md')), 'README 记录过渡移除与提速口径');
 
   /* ── 社区反馈「动画效果太多」：默认全停，仍可一键恢复 ── */
-  check(/import App from '\.\/App'/.test(mainSrc) && /feokSkinCss/.test(mainSrc)
-    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 6
-    && (mainSrc.match(/textContent = ''/g) || []).length >= 4
+  check(/import App from '\.\/App'/.test(mainSrc) && !/feokSkinCss|demoVisualCss/.test(mainSrc)
+    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 9
+    && !/createElement\('style'\)/.test(mainSrc)
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc)
     && !/classList\.add\('feok-ui'\)/.test(mainSrc)
     && /import '\.\/styles\/reverie\.css'/.test(mainSrc),
-    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
   check(!/localStorage\.getItem\(MOTION_KEY\) === '1'\) document\.documentElement\.dataset\.motion = 'paused'/.test(
       read('src/app/pages/Home.tsx')),
     '首页不再反向覆盖全局默认，用户「恢复动效」跨页保留');
