@@ -90,11 +90,12 @@ function run() {
     && viewport.includes("setAttribute('data-route-arrive', '')"),
     'C4 · 减少动效仍跳过；旧 data-route-arrive 链路原样保留');
   check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-    && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && (main.match(/textContent = ''/g) || []).length === 4
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+    && (main.match(/textContent = ''/g) || []).length >= 4
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
-    && /classList\.add\('feok-ui'\)/.test(main),
-    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+    && !/classList\.add\('feok-ui'\)/.test(main)
+    && /import '\.\/styles\/reverie\.css'/.test(main),
+    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
 
   /* ── D. 加载快：纯 CSS + 缓存口径 ─────────────────────────────────── */
   check(!motion.includes('fetch(') && !motion.includes('import ')

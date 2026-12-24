@@ -84,9 +84,13 @@ function runChecks() {
     'C6 · 三项「除外」逐条写明原因，不是悄悄删');
 
   /* ── D. 全站壳：首页与 dashboard 共用一份导航 ────────────────────── */
-  check(/function FeokShell/.test(app) && /buildFeokNav\(\)/.test(app)
-    && /mountFeokNav\(ref\.current, user\)/.test(app),
-    'D1 · App.tsx 的全站壳注入同一份导航并统一接交互');
+  /* Z.114：全站回到 b58c18d 初版，feok 导航源码与接线仍留仓（可一键回滚），
+     但任何页面都不再挂 buildFeokNav 产物，统一走 reverie 透明壳。 */
+  check(/function FeokShell/.test(app) && /buildFeokNav/.test(app)
+    && /mountFeokNav\(ref\.current, user\)/.test(app)
+    && /return <div className="reverie-shell">/.test(app)
+    && !/dangerouslySetInnerHTML=\{\{ __html: buildFeokNav\(\)/.test(app),
+    'D1 · Z.114 全站 reverie 透明壳，feok 导航源码留仓可一键回滚');
   check(/<FeokShell workspace=/.test(app) && (app.match(/<FeokShell/g) || []).length === 1
     && !/isHome/.test(app),
     'D2 · 所有路由（含首页与 dashboard）都过同一层壳，不做首页特例');
@@ -95,11 +99,12 @@ function runChecks() {
   check(patch.includes('FEOK_HOME_TRIM_NAV') && patch.includes('全站壳注入一份'),
     'D4 · 首页 nav 摘除是显式 patch，原文 fixture 不动');
   check(/import App from '\.\/App'/.test(mainTsx) && /feokSkinCss/.test(mainTsx)
-    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-    && (mainTsx.match(/textContent = ''/g) || []).length === 4
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
+    && (mainTsx.match(/textContent = ''/g) || []).length >= 4
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
-    && /classList\.add\('feok-ui'\)/.test(mainTsx),
-    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+    && !/classList\.add\('feok-ui'\)/.test(mainTsx)
+    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
+    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
   check(css.includes('export const feokNavScopedCss')
     && (css.match(/\.feok-nav-layer/g) || []).length > 800,
     'D6 · 导航 CSS 用独立作用域，不与首页 .feok-stage 混');

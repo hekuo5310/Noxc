@@ -57,17 +57,19 @@ for (const [id, bg] of pairs) {
 const iPfs = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
 const iBridge = main.indexOf("styleBridge.id = 'noxc-ui-style-bridge'");
 check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && (main.match(/textContent = ''/g) || []).length === 4
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && (main.match(/textContent = ''/g) || []).length >= 4
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
-  && /classList\.add\('feok-ui'\)/.test(main),
-  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+  && !/classList\.add\('feok-ui'\)/.test(main)
+    && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
 check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && (main.match(/textContent = ''/g) || []).length === 4
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && (main.match(/textContent = ''/g) || []).length >= 4
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
-  && /classList\.add\('feok-ui'\)/.test(main),
-  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+  && !/classList\.add\('feok-ui'\)/.test(main)
+    && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
 check(profile.includes('dataset.themeStyle = id')
   && profile.includes("localStorage.setItem('noxc-ui-style'"),
   'C4 选择卡点击逻辑未改（写 dataset + 持久化）');

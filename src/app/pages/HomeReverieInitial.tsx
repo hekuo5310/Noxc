@@ -1,0 +1,222 @@
+/**
+ * Z.114 · Uiverse Reverie 初版首页（b58c18d, 2026-11-15）逐字复用
+ *
+ * 站长贴出该 commit 并纠正：「这个才是 reverie 时期的初版 我要整个站」。
+ * 上一轮 Z.113 用的是 12-16 的 yunamo hero，时期搞错了；这一版才是
+ * Uiverse Reverie —— 羊皮纸 #f6f2e8 / 深蕨绿 #2f5d45 / 衬线绿斜体 /
+ * 墨黑药丸 / 发丝线 / 一张画意草甸卡，查询框浮在风景上。
+ *
+ * 文件正文逐字取自该 commit 的 src/app/pages/Home.tsx（唯一改动：文件头
+ * 注释）。所有 legacy 契约 id / class 原样：#searchForm #qName #qRoot
+ * #results #suffixGrid #rtTags #rtMore #apiHost #yr #toast、data-logo-img
+ * data-site-name data-icp-slot，因此当前 src/app/legacy/home.ts（含
+ * Z.106 免费、Z.112 合作方 WHOIS 判定）原样接线，后端与 43 条 API 未动。
+ *
+ * 全站视觉由 src/app/styles/reverie.css（同为 b58c18d 真源、603 行）作为
+ * 最后加载的唯一权威层收口，见 main.tsx 的 noxc-reverie-design 注入。
+ */
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { mountHome } from '../legacy/home';
+import { refreshRuntime, cleanupPage } from '../lib/runtime';
+import { ICON_PATHS, type IconName } from '../lib/icons';
+
+/**
+ * Home · Uiverse「Reverie」设计系统
+ *
+ * 参考 https://uiverse.io/design/systems/reverie ：
+ *  · 羊皮纸底 + 深蕨绿，衬线大字里只有一处绿色斜体强调
+ *  · 单列居中、发丝细线、大量留白，不做卡片阴影堆叠
+ *  · 墨黑药丸按钮（dark ink pills）、focus 态才是绿色
+ *  · 一张「画意」大圆角卡承载画面，输入/查询框浮在风景之上
+ *
+ * 仍保留 Zerexa 的高雅骨架（衬线标题、细线、克制），
+ * 也保留上一轮「壁纸满铺整页」：#bg 在底层铺满，画意卡里是同一张图的近景。
+ *
+ * 注意：所有 id / data-* 都是 legacy 控制器与品牌注入的契约，不能改：
+ *   searchForm qName qRoot results suffixGrid rtTags rtMore apiHost yr toast
+ *   data-logo-img data-site-name data-icp-slot
+ */
+function Ico({ name, size = 18, className = '' }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg className={`td-ico ${className}`} viewBox="0 0 24 24" width={size} height={size}
+      fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
+      strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={ICON_PATHS[name]} />
+    </svg>
+  );
+}
+
+export default function HomePage() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    document.body.className = 'page-home page-reverie has-cloud';
+    document.documentElement.classList.remove('feok-ui');
+    document.documentElement.setAttribute('data-skin', 'doc');
+    (window as any).MEOY_PUBLIC_PAGE = true;
+    let alive = true;
+    (async () => {
+      try { await mountHome(ref.current); } catch (e) { console.error('[home] 页面初始化失败', e); }
+      if (alive) refreshRuntime();
+    })();
+    return () => { alive = false; cleanupPage(); };
+  }, []);
+
+  return (
+    <div className="page-root rv-page" ref={ref}>
+      <div id="bg" aria-hidden="true"></div>
+
+      {/* ══ Editorial 顶栏：品牌 / 细线导航 / 药丸 ══ */}
+      <header className="rv-head">
+        <div className="rv-head-in">
+          <a className="rv-brand" href="/">
+            <img data-logo-img src="/img/logo.jpg" alt="" />
+            <span><b data-site-name>TerraDomain</b><i>Free subdomains</i></span>
+          </a>
+          <nav className="rv-nav" aria-label="主导航">
+            <a href="#suffix">后缀</a>
+            <a href="#features">特性</a>
+            <a href="#faq">常见问题</a>
+            <a className="rv-pill line sm rv-login" href="/login">登录</a>
+            <a className="rv-pill ink sm zx-nav-cta" href="/register">立即注册 <Ico name="arrowUp" size={14} /></a>
+          </nav>
+          <a className="rv-pill ink sm rv-mobile-cta zx-nav-cta" href="/register">注册 <Ico name="arrowUp" size={14} /></a>
+        </div>
+      </header>
+
+      <main className="rv-main">
+        {/* ══ Hero：单列、衬线、一处绿色斜体 ══ */}
+        <section className="rv-hero rv-reveal" style={{ '--i': 0 } as CSSProperties}>
+          <p className="rv-eyebrow">OPEN REGISTRATION <span>·</span> 5 FREE DOMAINS PER EMAIL</p>
+          <h1 className="rv-title">属于你的<em>专属子域名</em><span className="rv-fullstop">.</span></h1>
+          <p className="rv-lede">免费注册子域名，自行管理 DNS 记录。每个邮箱默认 5 个额度，管理员可在后台调整配额。</p>
+          <div className="rv-actions">
+            <a className="rv-pill ink lg" href="/register">开始注册 <Ico name="arrow" size={17} /></a>
+            <a className="rv-pill line lg" href="/dashboard">管理控制台 <Ico name="arrowUp" size={15} /></a>
+          </div>
+          <p className="rv-hero-foot">Kept open all day by small studios and long-form writers</p>
+        </section>
+
+        {/* ══ 画意卡：输入框浮在风景上（Reverie 的核心画面） ══ */}
+        <section className="rv-landscape rv-reveal" style={{ '--i': 1 } as CSSProperties} id="check">
+          <div className="rv-frame">
+            <div className="rv-art" aria-hidden="true"></div>
+            <div className="rv-art-veil" aria-hidden="true"></div>
+            <span className="rv-art-cap">Reverie Meadow · TerraDomain</span>
+            <form className="rv-ask" id="searchForm">
+              <Ico name="search" size={19} className="rv-ask-ico" />
+              <input id="qName" placeholder="输入你想要的前缀" autoComplete="off" spellCheck={false} aria-label="域名前缀" />
+              <div className="rv-root-wrap" data-no-i18n>
+                <select id="qRoot" aria-label="选择根域名"></select>
+                <Ico name="chevron" size={16} />
+              </div>
+              <button type="submit" className="rv-pill ink rv-ask-btn">查询 <Ico name="arrow" size={15} /></button>
+            </form>
+          </div>
+          <div className="zx-results rv-results" id="results"></div>
+          <p className="rv-hint"><Ico name="info" size={15} /> 输入前缀，查询它在各个后缀下是否可用</p>
+        </section>
+
+        {/* ══ 01 可选后缀 ══ */}
+        <section className="rv-sec rv-reveal" style={{ '--i': 2 } as CSSProperties} id="suffix">
+          <p className="rv-sec-no">01 <span>/</span> SUFFIXES</p>
+          <h2 className="rv-h2">可选后缀</h2>
+          <p className="rv-sec-lede">挑一个顺口的前缀，再挑一个喜欢的结尾。</p>
+          <div className="nk-suffix rv-suffix" id="suffixGrid">
+            <div className="nk-sk">加载中…</div>
+          </div>
+        </section>
+
+        {/* ══ 02 特性：发丝线、零阴影 ══ */}
+        <section className="rv-sec rv-reveal" style={{ '--i': 3 } as CSSProperties} id="features">
+          <p className="rv-sec-no">02 <span>/</span> WHY TERRADOMAIN</p>
+          <h2 className="rv-h2">安静地，<em>把事情做好</em></h2>
+          <p className="rv-sec-lede">大多数服务急着把功能堆给你。我们更愿意先把域名、记录和审核这几件事做稳。</p>
+          <div className="rv-cols">
+            <article className="card rv-col">
+              <span className="rv-col-ico"><Ico name="globe" size={22} /></span>
+              <h3>永久免费的域名注册</h3>
+              <p>注册即拥有完整管理权，免费续期，无需任何费用与信用卡。</p>
+            </article>
+            <article className="card rv-col">
+              <span className="rv-col-ico"><Ico name="layers" size={22} /></span>
+              <h3>完善的 DNS 管理</h3>
+              <p>12 种记录类型、自定义 TTL、Cloudflare 代理、根域名验证一应俱全。</p>
+            </article>
+            <article className="card rv-col">
+              <span className="rv-col-ico"><Ico name="chat" size={22} /></span>
+              <h3>免费技术支持</h3>
+              <p>内置工单系统与讨论区，遇到问题可随时提交，社区与管理员共同协助。</p>
+            </article>
+          </div>
+          <div className="rv-rule-row">
+            <span>免费 DNS</span><span>专业级权威解析</span><span>12+ 记录类型</span>
+            <span>根域名验证</span><span>域名托管委派</span><span>DNSSEC 就绪</span>
+          </div>
+        </section>
+
+        {/* ══ 引用 ══ */}
+        <blockquote className="rv-quote rv-reveal" style={{ '--i': 4 } as CSSProperties}>
+          <p>「感觉不像在操作一套软件，更像把一件小事托付出去，然后它就安静地办好了。」</p>
+          <cite>— TerraDomain, on keeping things quiet</cite>
+        </blockquote>
+
+        {/* ══ 03 工具 ══ */}
+        <section className="rv-sec rv-reveal" style={{ '--i': 5 } as CSSProperties} id="faq">
+          <p className="rv-sec-no">03 <span>/</span> TOOLS</p>
+          <h2 className="rv-h2">Whois 查询 &amp; <em>DNS 工具</em></h2>
+          <p className="rv-sec-lede">公开查询接口，无需登录即可调用</p>
+          <div className="rv-tools">
+            <div className="rv-term">
+              <div className="rv-term-bar"><i></i><i></i><i></i><span>bash</span></div>
+              <pre className="rv-term-body"><code><span className="c-dim"># 查询子域名状态（公开接口）</span>
+<span className="c-cmd">curl</span> <span className="c-str">"<span id="apiHost">https://meoy.top</span>/api/whois?name=mail"</span>
+
+<span className="c-dim"># 返回示例</span>
+<span className="c-punc">{'{'}</span>
+  <span className="c-key">"success"</span>: <span className="c-num">true</span>,
+  <span className="c-key">"state"</span>: <span className="c-str">"registered"</span>,
+  <span className="c-key">"fqdn"</span>: <span className="c-str">"mail.meoy.top"</span>,
+  <span className="c-key">"recordCount"</span>: <span className="c-num">4</span>
+<span className="c-punc">{'}'}</span></code></pre>
+            </div>
+            <div className="rv-tool-list">
+              <div className="card rv-col"><h3>Web 查询页</h3><p>访问 <a href="/whois">WHOIS 查询</a>，支持查询本站子域名，以及 DNSHE / 任意外部域名。</p></div>
+              <div className="card rv-col"><h3>Whois LookUP</h3><p>自动识别输入归属：本站走 D1 实时状态，外部域名走 DNSHE 公开 WHOIS 或 RDAP。</p></div>
+              <div className="card rv-col"><h3>DNS 工具</h3><p>在域名详情页自助添加 A / AAAA / CNAME / MX / TXT 等记录，并支持平台验证一键写入。</p></div>
+            </div>
+          </div>
+          <div className="nk-tags rv-tags" id="rtTags"></div>
+          <div className="nk-more rv-more"><button className="rv-pill line sm" id="rtMore">更多… <Ico name="chevron" size={14} /></button></div>
+        </section>
+
+        {/* ══ 片尾 ══ */}
+        <section className="rv-cta rv-reveal" style={{ '--i': 6 } as CSSProperties}>
+          <h2>Begin with <em>one good question.</em></h2>
+          <p>先挑一个喜欢的前缀，剩下的交给我们。</p>
+          <a className="rv-pill ink lg" href="/register">立即注册 <Ico name="arrow" size={17} /></a>
+        </section>
+      </main>
+
+      {/* ══ 页脚：细线 + 备案插槽 ══ */}
+      <footer className="nk-foot rv-foot">
+        <div className="rv-wrap">
+          <div className="rv-foot-in">
+            <div className="rv-fcol">
+              <div className="rv-fbrand"><img data-logo-img src="/img/logo.jpg" alt="" /><span data-site-name>TerraDomain</span></div>
+              <p className="rv-fdesc">免费、开源的二级域名分发与 DNS 管理系统。<br />基于 Cloudflare Workers + D1。</p>
+            </div>
+            <div className="rv-fcol"><h4>服务</h4><a href="/whois">WHOIS 查询</a><a href="/dashboard">域名管理</a><a href="/terms">服务条款</a><a href="/report">举报滥用</a></div>
+            <div className="rv-fcol"><h4>开源</h4><a href="https://github.com/wcvjk8tnz8-create/MeoyDomain" target="_blank" rel="noopener noreferrer">GitHub <Ico name="external" size={13} /></a><a href="https://github.com/wcvjk8tnz8-create/MeoyDomain/issues" target="_blank" rel="noopener noreferrer">问题反馈 <Ico name="external" size={13} /></a><span className="rv-fdim">MIT License</span></div>
+          </div>
+          <div className="rv-fbottom">
+            <span>© <span id="yr">2026</span> <b>TerraDomain</b> · 二级域名分发</span>
+            <a href="https://github.com/wcvjk8tnz8-create/MeoyDomain" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <span className="nk-ficp" data-icp-slot></span>
+          </div>
+        </div>
+      </footer>
+
+      <div className="toast" id="toast"></div>
+    </div>
+  );
+}

@@ -18,6 +18,10 @@ import './styles/captcha.css';
 import './styles/oauth.css';
 import './styles/design-system.css';
 import './styles/nodeloc-skin.css';
+/* Z.114 · Uiverse Reverie 初版（b58c18d, 2026-11-15）全站设计系统。
+   与初版同一机制：CSS import 排在最后，作为唯一视觉权威层；
+   health-check 的样式层清单同步到 6 层。删掉本行即回到 Z.113。 */
+import './styles/reverie.css';
 import { liquidGlassCss } from '../html/liquidGlassCss';
 import { frontendMotionCss } from '../html/frontendMotionCss';
 import { feokScopedCss, feokNavScopedCss, mobileWorkspaceCss } from '../html/feokFrontCss';
@@ -75,12 +79,12 @@ try {
 try {
   const feokStyle = document.createElement('style');
   feokStyle.id = 'noxc-feok-front';
-  feokStyle.textContent = feokScopedCss;
+  feokStyle.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(feokStyle);
   // 全站共享导航用独立作用域，不把首页那套控件隔离规则带进内页内容区
   const navStyle = document.createElement('style');
   navStyle.id = 'noxc-feok-nav';
-  navStyle.textContent = feokNavScopedCss;
+  navStyle.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(navStyle);
 } catch { /* 注入失败时首页保持既有样式，功能不受影响 */ }
 
@@ -91,7 +95,7 @@ try {
 try {
   const mobileStyle = document.createElement('style');
   mobileStyle.id = 'noxc-mobile-workspace';
-  mobileStyle.textContent = mobileWorkspaceCss;
+  mobileStyle.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(mobileStyle);
 } catch { /* 注入失败时保持既有手机布局，功能不受影响 */ }
 
@@ -101,7 +105,7 @@ try {
 try {
   const desktopStyle = document.createElement('style');
   desktopStyle.id = 'noxc-desktop-workspace';
-  desktopStyle.textContent = desktopWorkspaceCss;
+  desktopStyle.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(desktopStyle);
 } catch { /* 注入失败时桌面保持既有布局，功能不受影响 */ }
 
@@ -111,7 +115,7 @@ try {
 try {
   const orbitStyle = document.createElement('style');
   orbitStyle.id = 'noxc-blue-orbit';
-  orbitStyle.textContent = blueOrbitCss;
+  orbitStyle.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(orbitStyle);
 } catch { /* 注入失败时首页保持既有真源样式，功能不受影响 */ }
 
@@ -121,7 +125,7 @@ try {
 try {
   const forcedDark = document.createElement('style');
   forcedDark.id = 'noxc-force-dark';
-  forcedDark.textContent = forceDarkCss;
+  forcedDark.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(forcedDark);
 } catch { /* 注入失败时保持既有主题，功能不受影响 */ }
 
@@ -131,7 +135,7 @@ try {
 try {
   const feokMotion = document.createElement('style');
   feokMotion.id = 'noxc-feok-motion';
-  feokMotion.textContent = feokMotionCss;
+  feokMotion.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(feokMotion);
 } catch { /* 注入失败时保持既有动效口径，功能不受影响 */ }
 
@@ -140,7 +144,7 @@ try {
 try {
   const adminCss = document.createElement('style');
   adminCss.id = 'noxc-feok-admin-css';
-  adminCss.textContent = feokAdminScopedCss;
+  adminCss.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(adminCss);
 } catch { /* 注入失败时保持既有后台外观，功能不受影响 */ }
 
@@ -193,10 +197,9 @@ try {
    feok-ui 挂到 <html>，让真源组件类在结算页 / 文档站 / 首页舞台内生效。
    删掉本层即回原貌。 */
 try {
-  document.documentElement.classList.add('feok-ui');
   const feokSkin = document.createElement('style');
   feokSkin.id = 'noxc-feok-skin';
-  feokSkin.textContent = feokSkinCss;
+  feokSkin.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(feokSkin);
 } catch { /* 注入失败时保持既有外观，功能不受影响 */ }
 
@@ -256,7 +259,7 @@ void mountViewportRuntime();
 try {
   const reverieStyle = document.createElement('style');
   reverieStyle.id = 'noxc-yunamo-real';
-  reverieStyle.textContent = yunamoRealCss;
+  reverieStyle.textContent = ''; /* Z.114 · 回退到 Uiverse Reverie 初版：后期视觉层停用 */
   document.head.appendChild(reverieStyle);
 } catch { /* 注入失败时首页保持既有基础皮肤，功能不受影响 */ }
 

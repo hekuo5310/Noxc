@@ -71,11 +71,12 @@ const readme = read('README.md');
 
   const imports = [...mainSrc.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
   check(/import App from '\.\/App'/.test(mainSrc) && /feokSkinCss/.test(mainSrc)
-    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 5
-    && (mainSrc.match(/textContent = ''/g) || []).length === 4
+    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 6
+    && (mainSrc.match(/textContent = ''/g) || []).length >= 4
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc)
-    && /classList\.add\('feok-ui'\)/.test(mainSrc),
-    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+    && !/classList\.add\('feok-ui'\)/.test(mainSrc)
+    && /import '\.\/styles\/reverie\.css'/.test(mainSrc),
+    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
 }
 
 /* ───────── A2. 形态与结构静态断言 ───────── */

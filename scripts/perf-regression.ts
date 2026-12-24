@@ -146,11 +146,12 @@ async function main() {
 
   /* ── 社区反馈「动画效果太多」：默认全停，仍可一键恢复 ── */
   check(/import App from '\.\/App'/.test(mainSrc) && /feokSkinCss/.test(mainSrc)
-    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 5
-    && (mainSrc.match(/textContent = ''/g) || []).length === 4
+    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 6
+    && (mainSrc.match(/textContent = ''/g) || []).length >= 4
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc)
-    && /classList\.add\('feok-ui'\)/.test(mainSrc),
-    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+    && !/classList\.add\('feok-ui'\)/.test(mainSrc)
+    && /import '\.\/styles\/reverie\.css'/.test(mainSrc),
+    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
   check(!/localStorage\.getItem\(MOTION_KEY\) === '1'\) document\.documentElement\.dataset\.motion = 'paused'/.test(
       read('src/app/pages/Home.tsx')),
     '首页不再反向覆盖全局默认，用户「恢复动效」跨页保留');

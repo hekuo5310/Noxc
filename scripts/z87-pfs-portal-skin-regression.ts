@@ -59,11 +59,12 @@ const idxPortal = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
 check(/feokSkinCss/.test(main) && !/feokSkinCss/.test(main.split('feokSkinCss').join('demoVisualCss')),
   'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
 check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && (main.match(/textContent = ''/g) || []).length === 4
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && (main.match(/textContent = ''/g) || []).length >= 4
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
-  && /classList\.add\('feok-ui'\)/.test(main),
-  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+  && !/classList\.add\('feok-ui'\)/.test(main)
+    && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
 
 /* E. BUG-GUARD 三条硬约束 */
 check(skin.includes('BUG-GUARD') && code.includes('@layer noxc-pfs-portal'),

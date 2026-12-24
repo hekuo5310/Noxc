@@ -43,13 +43,15 @@ check(!!m && css.length > 4000,
 check(!fs.existsSync(path.resolve('src/app/styles/liquid-glass.css')),
   'A2 · 不存在未被引用的孤儿 CSS 文件（避免以为它已生效）');
 check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-  && (main.match(/textContent = ''/g) || []).length === 4
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && (main.match(/textContent = ''/g) || []).length >= 4
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
-  && /classList\.add\('feok-ui'\)/.test(main),
-  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
-check(!/liquid-glass\.css|reverie\.css|theme-noxc\.css/.test(main),
-  'C2 · 没有把历史样式层重新 import 回来');
+  && !/classList\.add\('feok-ui'\)/.test(main)
+    && /import '\.\/styles\/reverie\.css'/.test(main),
+  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
+check(!/liquid-glass\.css|theme-noxc\.css/.test(main)
+  && /import '\.\/styles\/reverie\.css'/.test(main),
+  'C2 · Z.114 只 import b58c18d 的 reverie.css，其余历史层未回流');
 const skinCode = skin.replace(/\/\*[\s\S]*?\*\//g, '');
 check(!/#[0-9a-fA-F]{3,8}\b/.test(skinCode) && !/\brgba?\(/.test(skinCode),
   'C3 · M3 形态层仍是零颜色字面量（玻璃色值没塞进旧层）');

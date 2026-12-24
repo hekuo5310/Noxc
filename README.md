@@ -6361,3 +6361,15 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **接线一字不动**：真源 patch 补的 `#searchForm / #qName / #qRoot / #results / #ynSampleRoot / #feokPrice` 全在，当前 `src/app/legacy/home.ts` 原样接线 —— Z.106 免费注册、Z.111 fj.kg 限时免费、Z.112 合作方 WHOIS 判定、价格行、后缀下拉、示例 chip 全部照常工作；后端、43 条 API、OAuth、Passkey、广告浮层与到期弹窗均不受影响。
 - **不叠层**：`App.tsx` 的 `FeokShell` 对首页返回 `reverie-shell` 透明壳，不挂 Z.61 全站 feok 导航（mobile-bar / 抽屉 / desktop-sidebar）也不调 `mountFeokNav`；首页挂载时摘掉 `html.feok-ui`（Z.100 feok 真源视觉层），切到内页时加回 —— 内页 / 后台 / 文档站保持现状。Z.60 的 `Home.tsx`（feok 版）与 `feokFrontHtml.ts` 留仓，改回 App.tsx 四行路由即一键回滚。
 - **守门**：`scripts/reverie-home-render.py` 用真实 `dist/client` + Chromium，21 项覆盖真源星轨/壁纸/顶栏、无 feok 导航层、legacy id 齐全、真点查询按钮（fj.kg 仍「可用 + 立即注册」）、桌面 1440 / 手机 390 零 JS 错误与零横向溢出，并以 `/dashboard` 对照证明内页仍走 feok 导航 + feok-ui，出两张实拍；`scripts/reverie-home-regression.ts` 21 项静态契约与 3 条反向对照。CI 加两步。
+
+
+#### Z.114 · 整个站回退到 Uiverse Reverie 初版（b58c18d, 2026-11-15，2026-12-24）
+
+站长贴出 [b58c18df](https://github.com/wcvjk8tnz8-create/Noxc/commit/b58c18df6eaaae0bc6a1255a656869557ca44975) 纠正：「这个才是 reverie 时期的初版 我要整个站」。上一轮 Z.113 用错了时期（12-16 的 yunamo hero）且只回退首页；本轮按该 commit 逐字取回**首页 + 全站设计系统**。
+
+- **首页**：`src/app/pages/HomeReverieInitial.tsx` 逐字取自 b58c18d 的 `Home.tsx` —— 羊皮纸 `#f6f2e8` / 深蕨绿 `#2f5d45` / 衬线绿斜体 / 墨黑药丸 / 发丝线 / 一张画意草甸卡，查询框浮在风景上；单列居中、大留白、Editorial 顶栏与四栏页脚。所有初版 legacy 契约 id（`#searchForm / #qName / #qRoot / #results / #suffixGrid / #rtTags / #rtMore / #apiHost / #yr / #toast`）原样，当前 `src/app/legacy/home.ts` 直接接线。
+- **整个站**：`src/app/styles/reverie.css` 逐字取自该 commit（603 行），作为 `main.tsx` 第 **6 层** CSS import 最后加载，是全站唯一视觉权威层 —— 组件 hairline / 药丸按钮 / 44px 触控目标 / 16px 输入框 / 700px、360px、长屏、矮横屏、平板断点 / 表格横拖 / 安全区，作用于首页、登录、控制台、后台、WHOIS 等所有页面；不再挂 Z.61 全站 feok 导航与 Z.100 的 `feok-ui`，`App.tsx` 统一返回 `reverie-shell` 透明壳。
+- **后期层停用但留仓**：Z.60 之后 10 个注入式视觉层（feok 真源 CSS / 导航 CSS / 手机工作区 / 桌面工作区 / 蓝色星轨 / 强制黑夜 / 动效 / 后台皮肤 / yunamo 真源 / feokSkin）内容清空、注入点保留可查；`feokFrontHtml.ts`、`feokNav.ts`、`Home.tsx`、`HomeReverie.tsx` 三套首页与 feok 源码一字未删，改 `App.tsx` 四行路由即一键回滚。
+- **本站接线收口**：当前 5 层里的 `design-system.css` 有 11-21「Zerexa 实拍对齐层」与蓝色渐变 `!important`，特异性高于初版真源。`reverie.css` 末尾两个显式标注的追加段以同等特异性把首页与关键组件收回 `--rv-*` 令牌（含空 `#toast` 隐藏），真源 603 行一字未改、不发明新颜色、不改布局逻辑。
+- **功能一个没丢**：Z.106 免费注册、Z.111 fj.kg 限时免费、Z.112 合作方 WHOIS 判定、价格行、后缀下拉、示例 chip 全部照常；后端、43 条 API、OAuth、Passkey、广告浮层与到期弹窗未动。
+- **守门**：`scripts/reverie-fullsite-render.py` 用真实 `dist/client` + Chromium，33 项覆盖真源令牌/画意卡/绿斜体/墨黑药丸、10 个后期层停用、透明壳、真点查询按钮（fj.kg 仍「可用 + 立即注册」）、4 个内页同色板、桌面 1440 / 手机 390 的 ≥44px 触控与零溢出零 JS 错误，出两张实拍；`scripts/reverie-home-regression.ts` 24 项 Z.114 静态契约与 3 条反向对照。CI 加一步；89 个回归脚本与健康巡检全绿。

@@ -114,11 +114,12 @@ check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 12
   && adminTsx.includes('data-tab="ads"'),
   'D2 经典控制台原有 11 个 tab 一行未动，另加 Z.104「广告管理」共 12 个');
 check(/import App from '\.\/App'/.test(mainTsx) && /feokSkinCss/.test(mainTsx)
-  && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-  && (mainTsx.match(/textContent = ''/g) || []).length === 4
+  && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
+  && (mainTsx.match(/textContent = ''/g) || []).length >= 4
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
-  && /classList\.add\('feok-ui'\)/.test(mainTsx),
-  'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+  && !/classList\.add\('feok-ui'\)/.test(mainTsx)
+    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
+  'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
 check(frontRender.includes("('src/html/feokAdminCss.ts', 'feokAdminScopedCss')"),
   'D4 首页实拍按生产顺序同步了后台注入层');
 check(mount.includes("'/api/admin/stats'") && mount.includes("'/api/admin/subdomains'"),

@@ -79,11 +79,12 @@ function main() {
   /* ── C. 独立注入，既有契约不动 ────────────────────────────────────── */
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
   check(/import App from '\.\/App'/.test(mainTsx) && /feokSkinCss/.test(mainTsx)
-    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 5
-    && (mainTsx.match(/textContent = ''/g) || []).length === 4
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
+    && (mainTsx.match(/textContent = ''/g) || []).length >= 4
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
-    && /classList\.add\('feok-ui'\)/.test(mainTsx),
-    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+    && !/classList\.add\('feok-ui'\)/.test(mainTsx)
+    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
+    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
   check(/feokSkinCss/.test(mainTsx) && !/feokSkinCss/.test(mainTsx.split('feokSkinCss').join('demoVisualCss')),
     'Z.100 · 反向对照：换回手写近似皮肤会被抓到');
   check(real.includes('export const feokNavScopedCss = String.raw`')

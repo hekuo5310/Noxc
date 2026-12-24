@@ -144,11 +144,14 @@ function main() {
   /* Z.113：首页回退到 reverie 时期，yunamo 真源由 HomeReverie.tsx 复用；
      Z.60 的 feok 首页组件仍保留 buildFeokFront、不带 yunamo 依赖，
      两套首页互斥（路由只挂一套），不会同时注入。 */
+  /* Z.114：站长贴出 b58c18d 纠正时期，首页改走 Uiverse Reverie 初版；
+     三套首页组件（初版 / Z.113 yunamo / Z.60 feok）互斥且都留仓可回滚。 */
   check(!/yunamoHeroHtml|buildYunamoHero/.test(home)
     && /buildYunamoHero/.test(read('src/app/pages/HomeReverie.tsx'))
-    && /yunamoRealCss/.test(read('src/app/main.tsx'))
-    && /'\/': HomeReveriePage/.test(read('src/app/App.tsx')),
-    'D4 · Z.113 两套首页互斥：reverie 用 yunamo 真源，feok 版留仓可回滚');
+    && /rv-ask/.test(read('src/app/pages/HomeReverieInitial.tsx'))
+    && /'\/': HomeReverieInitialPage/.test(read('src/app/App.tsx'))
+    && /import '\.\/styles\/reverie\.css'/.test(read('src/app/main.tsx')),
+    'D4 · Z.114 三套首页互斥：路由走 Reverie 初版，另两版留仓可回滚');
 }
 
 main();

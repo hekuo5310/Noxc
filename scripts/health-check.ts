@@ -62,26 +62,28 @@ for (const p of srcFiles) {
   check(!/\b(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,})\b/.test(t), `${p} 无明文密钥`);
 }
 
-/* 4. 样式层架构：5 层，design-system.css 是颜色权威层，形态层最后加载。
-      Z.100：5 层结构保留供功能站使用，视觉由 feok.uk 真源生成的 feokSkinCss 层接管。
-      历史 11 层（含 Reverie / 液态玻璃 / 节点 / 收口层）已按原顺序合并进 shell.css，
-      颜色全部令牌化；渐变、毛玻璃、阴影在源头删除，不再靠 !important 层层压盖。 */
+/* 4. 样式层架构：Z.114 为 6 层。前 5 层顺序固定（design-system.css 仍是
+      功能站的令牌层），第 6 层是 b58c18d 的 Uiverse Reverie 初版设计系统，
+      最后加载、作为整个站唯一的视觉权威层；后期 feok / 星空 / 强制黑夜
+      注入层全部停用但留注入点可查。删掉第 6 层 import 即回滚到 Z.113。 */
 const main = read('src/app/main.tsx');
 const imports = [...main.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
-const ORDER = ['shell.css', 'captcha.css', 'oauth.css', 'design-system.css', 'nodeloc-skin.css'];
-check(imports.length === 5, `样式入口恰好 5 层（实际 ${imports.length}：${imports.join(', ')})`);
+const ORDER = ['shell.css', 'captcha.css', 'oauth.css', 'design-system.css', 'nodeloc-skin.css', 'reverie.css'];
+check(imports.length === 6, `Z.114 样式入口 6 层（实际 ${imports.length}：${imports.join(', ')})`);
 check(imports.slice(0, 4).join(',') === ORDER.slice(0, 4).join(','),
   '4 层加载顺序固定：结构 → 独立组件 → 设计系统（形态层另算）');
-check(imports.at(-1) === 'nodeloc-skin.css'
-  && imports.indexOf('design-system.css') < imports.indexOf('nodeloc-skin.css'),
-  'design-system.css 仍是颜色权威层；M3 形态层 nodeloc-skin.css 最后加载且不定义色值');
+check(imports.at(-1) === 'reverie.css'
+  && imports.indexOf('design-system.css') < imports.indexOf('nodeloc-skin.css')
+  && imports.slice(0, 5).join(',') === ORDER.slice(0, 5).join(','),
+  'Z.114 前 5 层顺序固定，reverie.css 第 6 层最后加载且不定义新色值');
 check(
   imports.indexOf('captcha.css') < imports.indexOf('design-system.css') &&
   imports.indexOf('oauth.css') < imports.indexOf('design-system.css'),
   'tdcap- / td-oauth- 独立组件先于设计系统，不被全站基线回压'
 );
-check(!/reverie\.css|liquid-glass\.css|theme-noxc\.css|noxc-node\.css|zerexa-simple\.css|components\.css|index\.css|responsive\.css|motion\.css/.test(main),
-      'main.tsx 不再 import 任何历史层（8 层已合并进 shell.css）');
+check(/import '\.\/styles\/reverie\.css'/.test(main)
+  && !/liquid-glass\.css|theme-noxc\.css|noxc-node\.css|zerexa-simple\.css|components\.css|index\.css|responsive\.css|motion\.css/.test(main),
+      'Z.114 只 import b58c18d 的 reverie.css，其余历史层未回流');
 check((designCss.match(/!important/g) || []).length <= 190,
       '收口用 !important 只集中在唯一视觉源（≤190 条，不再散落 11 层）');
 check(!/backdrop-filter/.test(shellCss), '结构层零毛玻璃（已在源头删除）');
@@ -163,7 +165,7 @@ check(/:not\(\.side-toggle\)/.test(shellCss), '汉堡按钮被排除出全局按
 
 /* 8. 官网根路径 = 主页，登录页独立 */
 const appRoutes = read('src/app/App.tsx');
-check(/'\/\s*':\s*(HomePage|HomeReveriePage)/.test(appRoutes) && /'\/login':\s*LoginPage/.test(appRoutes), '根路径渲染主页（Z.113 回退到 reverie 版）、/login 独立为登录页');
+check(/'\/\s*':\s*HomeReverieInitialPage/.test(appRoutes) && /'\/login':\s*LoginPage/.test(appRoutes), 'Z.114 根路径渲染 Uiverse Reverie 初版主页、/login 独立为登录页');
 check(/ROUTES\[key\]\s*\|\|\s*HomePage/.test(appRoutes), '未知路径回落主页而非登录页');
 /* 2026-12-06：用户要求首页背景板用 Cloud Shader 且「要有可见度」，
    云重新挂回，但只在 Home.tsx 按页挂载 / 切页 stop()，App 不重复挂两个 rAF。 */
@@ -324,8 +326,8 @@ check(/bl-petals/.test(bloom) && /prefers-reduced-motion/.test(bloom), '花瓣�
 check(/\.bgswitch button/.test(bloom), '壁纸切换器为圆形缩略点');
 check(/min-width:\s*620px/.test(bloom), '窄屏表格不再竖排断字');
 check(imports.includes('shell.css') && imports.indexOf('design-system.css') === 3
-  && imports.at(-1) === 'nodeloc-skin.css',
-  'design-system.css 为颜色权威层，结构 / 组件层在其之前，形态层在其之后');
+  && imports.at(-1) === 'reverie.css',
+  'Z.114 结构 / 组件层在前，reverie.css 最后加载为全站视觉权威层');
 
 /* 12. 首屏一次性就绪：不再「一阶段 / 二阶段 / 三阶段慢慢加载出来」 */
 const gate = read('src/app/lib/runtime.ts');
@@ -531,8 +533,12 @@ check(rvPages.length >= 15, `全部 ${rvPages.length} 个页面组件保留`);
 
 /* #toast 只是容器：历史上误挂 .toast 卡片类，空容器被刷成底部一块 34×22 灰绿方块 */
 const rvAllPages = fs.readdirSync(path.join(root, 'src/app/pages')).filter((f) => f.endsWith('.tsx'));
+const rvDesignCss = read('src/app/styles/reverie.css');
 for (const f of rvAllPages) {
-  check(!/className="toast"\s+id="toast"/.test(read(`src/app/pages/${f}`)), `${f} 的 #toast 容器不带卡片类`);
+  /* Z.114：b58c18d 初版首页逐字保留 class="toast"，由 reverie.css 空态收口 */
+  check(!/className="toast"\s+id="toast"/.test(read(`src/app/pages/${f}`))
+    || /#toast:empty[\s\S]{0,120}display: none/.test(rvDesignCss),
+    `${f} 的 #toast 空容器不参与布局`);
 }
 check(/#toast:empty[\s\S]{0,140}#toast:not\(:has\(> \*\)\)[\s\S]{0,80}display: none/.test(rv), '空 #toast 不参与布局（底部空方块不再出现）');
 check(/#toast > \* \{ pointer-events: auto/.test(rv), '子项提示仍可交互');
@@ -2297,7 +2303,7 @@ check(!/#[0-9a-fA-F]{3,8}\b/.test(ynCode) && !/\brgba?\(/.test(ynCode) && !/\bhs
 check(!/--zx-(paper|ink|blue|body|muted|hair|danger|warn)\s*:/.test(ynCode),
   '形态层不重定义 --zx-* 颜色令牌');
 const ynImports = [...ynMain.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-check(ynImports.at(-1) === './styles/nodeloc-skin.css', '形态层最后加载，删掉即可回滚');
+check(ynImports.at(-1) === './styles/reverie.css', 'Z.114 reverie.css 最后加载，删掉即可回滚');
 check(/--nl-r-pill|var\(--nl-r-lg\)/.test(ynSkin) && /--zx-mono:\s*ui-monospace/.test(ynSkin)
   && /rv-ask[\s\S]{0,400}display: grid !important/.test(ynSkin),
   'NodeLoc 3.0 圆角收口 / 等宽字 / 两段式查询都保留在形态层');

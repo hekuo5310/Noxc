@@ -117,11 +117,12 @@ async function run() {
   check(fs.existsSync(fontBin) && fs.statSync(fontBin).size > 30000 && fs.readFileSync(fontBin).subarray(0, 4).toString() === 'wOF2',
     'D1 · Mona Sans Mono VF 自托管 woff2 落盘且魔数正确（零外链）');
   check(/import App from '\.\/App'/.test(main) && /feokSkinCss/.test(main)
-    && (main.match(/^import '\.\/styles\//gm) || []).length === 5
-    && (main.match(/textContent = ''/g) || []).length === 4
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+    && (main.match(/textContent = ''/g) || []).length >= 4
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
-    && /classList\.add\('feok-ui'\)/.test(main),
-    'Z.100 · 功能入口 + 5 层结构 + 布局层保留 + feok.uk 真源视觉层');
+    && !/classList\.add\('feok-ui'\)/.test(main)
+    && /import '\.\/styles\/reverie\.css'/.test(main),
+    'Z.114 · 功能入口 + 6 层结构（reverie.css 最后）+ 后期视觉层停用');
   check(/"morphicons"/.test(pkg) && page.includes("import { MorphIcon } from 'morphicons/react'")
     && page.includes('reducedMotion={reduce}') && page.includes('prefers-reduced-motion'),
     'D5 · morphicons 本地打包，图标形变随系统减少动效降级');
