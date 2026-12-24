@@ -167,9 +167,12 @@ const brokenCred = cors.replace("'Access-Control-Allow-Methods': 'GET, OPTIONS',
   "'Access-Control-Allow-Methods': 'GET, OPTIONS',\n    'Access-Control-Allow-Credentials': 'true',");
 check(brokenCred !== cors && brokenCred.includes("'Access-Control-Allow-Credentials'"),
   'D3 反向：加上 Allow-Credentials 会被 A6 抓到');
-const brokenHtml = delivered.replace('fetch(url, opts)', 'Promise.resolve(new Response("{}"))');
-check(brokenHtml !== delivered && !delivered.includes('Promise.resolve(new Response'),
-  'D4 反向：交付 HTML 不发真请求会被 A12 抓到');
+/* D4 依赖交付文件本体，CI 无该文件时与 A12 一起 skip，不制造假红 */
+if (delivered) {
+  const brokenHtml = delivered.replace('fetch(url, opts)', 'Promise.resolve(new Response("{}"))');
+  check(brokenHtml !== delivered && !delivered.includes('Promise.resolve(new Response'),
+    'D4 反向：交付 HTML 不发真请求会被 A12 抓到');
+}
 const brokenNoStore = route.replace("'Cache-Control': 'no-store',", "'Cache-Control': 'public, max-age=86400',");
 check(brokenNoStore !== route && brokenNoStore.includes('max-age=86400'),
   'D5 反向：改成长期缓存会被 A7 抓到');
