@@ -65,10 +65,18 @@ check(ci.includes('public-whois-api-regression.ts') && !ci.includes('whois-api-h
 check(zh.includes('/api/public/whois') && en.includes('/api/public/whois') &&
   zh.includes('单独交付') && en.includes('delivered separately'),
   'A11 中英文文档给出端点，并说明 HTML 工具页单独交付、不随站点部署');
-const delivered = fs.readFileSync('/data/workspace/公开WHOIS查询工具.html', 'utf8');
-check(delivered.includes('fetch(url, opts)') && delivered.includes("credentials: 'omit'") &&
-  delivered.includes('https://noxc.uk/api/public/whois'),
-  'A12 交付版 HTML 真发 fetch、不带凭据、默认连线上公开端点');
+/* 交付版 HTML 不入库：CI runner 上根本没有这个文件，不能 readFileSync 硬崩。
+   本地（交付文件在 /data/workspace）真验；CI 上诚实标注 skip，不放假绿也不挂红。
+   浏览器级真跑由 scripts/whois-api-html-render.py 在本地完成。 */
+const DELIVERED_PATH = '/data/workspace/公开WHOIS查询工具.html';
+const delivered = fs.existsSync(DELIVERED_PATH) ? fs.readFileSync(DELIVERED_PATH, 'utf8') : '';
+if (delivered) {
+  check(delivered.includes('fetch(url, opts)') && delivered.includes("credentials: 'omit'") &&
+    delivered.includes('https://noxc.uk/api/public/whois'),
+    'A12 交付版 HTML 真发 fetch、不带凭据、默认连线上公开端点');
+} else {
+  console.log('  (skip A12：交付 HTML 不入库，CI 无此文件；本地由 whois-api-html-render.py 真跑)');
+}
 check(fs.existsSync('public/whois-api.html') === false,
   'A12b 仓库不再入库工具页 HTML（按站长要求只交文件，不 push 上线）');
 check(/'\/api\/whois', '\/api\/public\/whois'/.test(debt) &&
