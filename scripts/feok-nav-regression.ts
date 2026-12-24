@@ -57,9 +57,13 @@ function runChecks() {
   const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   const internal = hrefs.filter((h) => h.startsWith('/') && h !== '/');
   const routes = read('src/lib/spaRoutes.ts');
+  /* Z.109：独立静态页（public/*.html）由 ASSETS 直出，刻意不进 SPA 回落清单；
+     这类链接改验真实文件存在，其余导航项仍必须在 SPA 清单里，无死链口径不变。 */
   for (const h of [...new Set(internal)]) {
     const name = h.replace(/^\//, '').replace(/\.html$/, '');
-    check(routes.includes("'" + name + "'"), 'C1 · 导航 ' + h + ' 在 SPA 回落清单里有真实页面');
+    const standalone = h.endsWith('.html') && fs.existsSync('public/' + name + '.html');
+    check(standalone || routes.includes("'" + name + "'"),
+      'C1 · 导航 ' + h + (standalone ? ' 有 ASSETS 直出的真实静态页' : ' 在 SPA 回落清单里有真实页面'));
   }
   for (const dead of ['/status', '/sponsor', '/domain-health', '/pages/documentation']) {
     check(!internal.includes(dead), 'C2 · 死链 ' + dead + ' 已从导航移除');
