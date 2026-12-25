@@ -1455,8 +1455,8 @@ check(!/showcaseRewardPoints:/.test(read('src/index.ts'))
    && !/sShowcaseReward/.test(read('src/app/legacy/admin.ts'))
    && !/showcaseRewardPoints: document/.test(read('src/app/legacy/admin.ts')),
   '积分制度下线：展示奖励积分的后台设置与公开下发已移除');
-check(/const \[effectiveRoots, ai, emailRule, reserved, reservedNl, captcha, nodeloc, github,[\s\S]{0,200}expiry, quota, stats, partnerRootsVisible, partnerCfg, freeRegister\] = await Promise\.all\(/.test(read('src/index.ts')),
-  '积分制度下线后 /api/config 冷缓存仍并发发起 14 个独立子项（含免费开关），不再串行累加 RTT');
+check(/const \[effectiveRoots, ai, emailRule, reserved, reservedNl, captcha, nodeloc, github,[\s\S]{0,200}expiry, quota, stats, partnerRootsVisible, partnerCfg, freeRegister, dnsCfg\] = await Promise\.all\(/.test(read('src/index.ts')),
+  '积分制度下线后 /api/config 冷缓存仍并发发起 15 个独立子项（含免费开关与 DNS 后端配置），不再串行累加 RTT');
 check(read('src/app/lib/i18n.ts').includes('已开启展示，积分 \\+(\\d+)')
    && read('src/app/lib/dict.en.ts').includes('Showcase bonus points (once per account)'),
   '展示奖励提示有英文句式与新词条');
@@ -2617,11 +2617,28 @@ check(/CFBundleURLTypes/.test(read('scripts/flutter-platform-patch.py')),
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of errors) console.error('  ✗ ' + m);
 
+/* ── Z.125 · 面板实拍按后端对应 / 注册下拉限时免费 防回流 ── */
+{
+  const prov125 = read('src/lib/providerDns.ts');
+  const idx125 = read('src/index.ts');
+  const reg125 = read('src/app/legacy/register.ts');
+  check(/k === 'seus' \|\| k === 'spaceship'/.test(prov125)
+    && /recordTypesByProvider: Object\.fromEntries/.test(idx125)
+    && /rootBackends: Object\.fromEntries/.test(idx125),
+    'Z.125 图1=AnyNS / 图2+3=Spaceship 按后端对应，config 下发分组清单');
+  check(/PARTNER_FREE_ROOTS\.indexOf\(d\) >= 0\s*\? '<span class="root-opt-free" title="限时免费">限时免费<\/span>'/.test(reg125),
+    'Z.125 注册下拉：限时免费后缀不再显示 0 NL');
+  check(/z125-backend-types-regression\.ts/.test(read('.github/workflows/deploy.yml'))
+    && /z125-backend-types-audit\.py/.test(read('.github/workflows/deploy.yml')),
+    'Z.125 专项回归与浏览器验收挂进 CI');
+}
+
 /* ── Z.124 · DNS 记录类型 13 种口径全站一致 防回流 ── */
 {
-  check(/\{TYPE_NAMES\.map\(\(t\) =>/.test(read('src/app/pages/ApiConsole.tsx'))
-    && !/\['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CAA', 'PTR'\]/.test(read('src/app/pages/ApiConsole.tsx')),
-    'Z.124 API 控制台下拉与 TYPE_NAMES 同源');
+  const ac124 = read('src/app/pages/ApiConsole.tsx');
+  check(/consoleTypeKeys\.map/.test(ac124) && /siteCfg\?\.recordTypesByProvider/.test(ac124)
+    && !/\['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CAA', 'PTR'\]/.test(ac124),
+    'Z.124 / Z.125 API 控制台下拉与 /api/config 按后端清单同源，无硬编码 9 种');
   check(/共 13 种/.test(read('docs-src/dns.md')) && /13 types/.test(read('docs-src/en/dns.md')),
     'Z.124 中英文档口径为 13 种');
 }

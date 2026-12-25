@@ -6488,3 +6488,13 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - `docs-src/dns.md` 与 `en/dns.md` 仍写「A…SPF、DS、HTTPS 等，共 12 种」，含图外类型且数量错；改成 13 种准确清单，并写明「前端下拉全量 vs 各后端子集」的差别。
 
 验收：`z110-record-types-regression.ts` 补 5 项一致性断言（含反向对照）、health-check 加防回流；全量脚本、文档站生成、24 路由 × 2 视口巡检、完整构建全绿。
+
+
+#### Z.125 · 面板实拍按后端对应 + 注册页后缀下拉清单 bug（2026-12-25）
+
+站长澄清：「anyns 是第一副图，后面是 spaceship，要对应；然后注册域名下拉清单有 bug」。
+
+- **要对应**：图1 = AnyNS 12 种（A AAAA CNAME MX TXT NS SRV CAA HTTPS SVCB TLSA SSHFP），图2+图3 = Spaceship 12 种（A AAAA MX CNAME SRV TXT CAA NS PTR TLSA SVCB HTTPS），Cloudflare 默认 8 种。Z.110 的常量已逐字对应，但前端下拉一律用 13 种并集，选了后端不支持的类型要等服务端拒绝。现在 `recordTypesFor('spaceship')` 与 `seus` 同走 Spaceship 清单；`/api/config` 新增 `recordTypesByProvider`（四份由真常量生成）与 `rootBackends`（与 DNS 写接口 `backendFor` 同源）；域名详情页记录表单、API 控制台域名工作台都按所选域名后端取对应清单，信息缺失时回退全量。
+- **注册下拉 bug**：Z.111 让 fj.kg 限时免费后，服务端 `partnerNlPrices['fj.kg']=0`，但菜单项仍拼 `0 NL` 并挂「限时 50 NL，12/31 后 150 NL」的促销 title，与 /check、下单、须知不一致。现在优先判 `partnerFreeRoots`（服务端只在窗口内下发）显示「限时免费」，窗口一过自动回到 NL 价，前端不自己算时。
+
+验收：`z125-backend-types-regression.ts`（真跑常量与 buildRecord，含反向对照）+ `z125-backend-types-audit.py`（真实构建产物 × Chromium，注册下拉 7 项与限时免费文案、API 控制台四个后端下拉逐字等于对应实拍，13 项），均挂 CI；health-check 防回流。

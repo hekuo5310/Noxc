@@ -35,7 +35,10 @@ export const RECORD_TYPES = ['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CA
 /** 各供应商可写的记录类型：SEUS / Spaceship 面板支持 PTR / HTTPS / SVCB / TLSA 等扩展类型 */
 export function recordTypesFor(provider: string): readonly string[] {
   const k = String(provider).toLowerCase();
-  if (k === 'seus') return SEUS_RECORD_TYPES;
+  /* Z.125 · 面板实拍归属：图1 = AnyNS；图2 + 图3 = Spaceship（SEUS 后端）。
+     Spaceship 导入的根域名在 backendFor 里叫 'spaceship'，必须和 'seus'
+     走同一份 Spaceship 清单，不能落回 Cloudflare 8 种。 */
+  if (k === 'seus' || k === 'spaceship') return SEUS_RECORD_TYPES;
   if (k === 'anyns') return ANYNS_RECORD_TYPES;
   return RECORD_TYPES;
 }

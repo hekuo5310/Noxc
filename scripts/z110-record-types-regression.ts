@@ -63,9 +63,10 @@ check(read('src/routes/records.ts').includes("note: 'Cloudflare 不允许通过 
 {
   const consoleM = read('src/app/pages/ApiConsole.tsx');
   check(/import \{ TYPE_NAMES \} from '\.\.\/\.\.\/lib\/records'/.test(consoleM)
-    && /\{TYPE_NAMES\.map\(\(t\) =>/.test(consoleM)
+    && /consoleTypeKeys\.map/.test(consoleM)
+    && /siteCfg\?\.recordTypesByProvider/.test(consoleM)
     && !/\['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CAA', 'PTR'\]/.test(consoleM),
-    'Z.124 API 控制台下拉读真 TYPE_NAMES，不再硬编码 9 种');
+    'Z.124 / Z.125 API 控制台下拉读 /api/config 按后端清单，不再硬编码 9 种');
   const zh = read('docs-src/dns.md');
   const en = read('docs-src/en/dns.md');
   const list = 'A、AAAA、CNAME、MX、TXT、NS、SRV、CAA、PTR、HTTPS、SVCB、TLSA、SSHFP';

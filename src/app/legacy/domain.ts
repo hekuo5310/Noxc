@@ -508,8 +508,18 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
     return p ? p.label : key;
   }
   
+  /* Z.125 · 记录类型下拉与当前域名的 DNS 后端对应：
+     AnyNS 用图1 12 种、Spaceship/SEUS 用图2+3 12 种、Cloudflare 8 种。
+     cfg.rootBackends 缺字段（旧缓存）时回退 /api/config 的全量清单。 */
+  function typesForDomain() {
+    const all = cfg.recordTypes || [];
+    const root = String(sub?.root_domain || '').toLowerCase();
+    const backend = (cfg.rootBackends || {})[root];
+    const by = cfg.recordTypesByProvider;
+    return backend && by && Array.isArray(by[backend]) && by[backend].length ? by[backend] : all;
+  }
   function openRecordForm(rec, presetBody = null) {
-    const types = cfg.recordTypes;
+    const types = typesForDomain();
     const cur = rec ? rec.type : (presetBody ? presetBody.type : 'A');
     const spec = types.find((t) => t.key === cur);
   

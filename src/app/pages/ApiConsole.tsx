@@ -33,6 +33,11 @@ type Cfg = {
   keys: KeyRow[]; autoCreated: boolean; scopes: string[]; base: string;
   endpoints: { method: string; path: string; desc: string }[];
 };
+/* Z.125 · 按域名后端对应的记录类型清单（/api/config 同源，公开可缓存） */
+type SiteCfg = {
+  recordTypesByProvider?: Record<string, { key: string }[]>;
+  rootBackends?: Record<string, string>;
+};
 type Quota = {
   email: string; quota: number; quotaUnlimited: boolean; used: number;
   request: { id: number; reason: string; status: string; reviewNote: string; createdAt: number } | null;
@@ -55,6 +60,7 @@ const fmt = (t: number | null) => t ? new Date(t).toLocaleDateString('zh-CN') : 
 export default function ApiConsolePage() {
   const [authed, setAuthed] = useState(() => !!(readUserCache() && readUserCache().id));
   const [cfg, setCfg] = useState<Cfg | null>(null);
+  const [siteCfg, setSiteCfg] = useState<SiteCfg | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [oauth, setOauth] = useState<OAuthInfo | null>(null);
   const [reason, setReason] = useState('');
@@ -134,6 +140,8 @@ export default function ApiConsolePage() {
     try {
       const d = await api.get('/api/api-keys');
       setCfg(d); setErr('');
+      /* Z.125：按后端对应的清单在 /api/config，与 key 列表分开取，零改动服务端 */
+      api.get('/api/config').then((s: any) => setSiteCfg(s)).catch(() => setSiteCfg(null));
       /* Z.79：拿到 key 列表就说明会话有效 —— 不依赖 authProbe 单次结果 */
       if (d && Array.isArray(d.keys)) setAuthed(true);
       /* 配额概况与申请状态：API 注册的域名占的就是这个账号的额度 */
@@ -222,6 +230,19 @@ export default function ApiConsolePage() {
     setThemeState(next);
   };
 
+  /* Z.125 · 所选域名的 DNS 后端决定下拉清单：AnyNS=图1、Spaceship=图2+3、
+     Cloudflare=8 种。后端未知时回退全量 TYPE_NAMES。 */
+  const backendOfFqdn = (fqdn: string) => {
+    const backs = siteCfg?.rootBackends || {};
+    return Object.keys(backs).filter((r) => fqdn === r || fqdn.endsWith('.' + r))
+      .sort((a, b) => b.length - a.length)[0];
+  };
+  const selDomain = domains.find((d) => d.id === selId);
+  const selBackend = selDomain ? backendOfFqdn(String(selDomain.fqdn || '').toLowerCase()) : '';
+  const backendKey = selBackend ? String(siteCfg?.rootBackends?.[selBackend] || '') : '';
+  const consoleTypes = (backendKey && siteCfg?.recordTypesByProvider?.[backendKey])
+    || TYPE_NAMES.map((k) => ({ key: k }));
+  const consoleTypeKeys = consoleTypes.map((x: any) => String(x.key));
   const base = cfg?.base || (typeof location !== 'undefined' ? location.origin : 'https://your-domain.example');
   const rootHint = 'noxc.uk';
   const examples: Record<string, string> = {
@@ -467,7 +488,7 @@ export default function ApiConsolePage() {
                         <div className="ak-ops-h" data-en="DNS RECORDS">DNS 记录</div>
                         <div className="ak-ops-form">
                           <select className="ak-input ak-mono" value={rType} onChange={(e) => setRType(e.target.value)}>
-                            {TYPE_NAMES.map((t) => (
+                            {consoleTypeKeys.map((t) => (
                               <option key={t} value={t}>{t}</option>
                             ))}
                           </select>

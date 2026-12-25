@@ -430,11 +430,18 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
                 + esc(String(PARTNER_ROOT_KINDS[d]).toUpperCase()) + '</span>' : '')
           + '</span>'
           + (partnerSet[d]
-              ? '<span class="root-opt-free root-nl-price"' + (PARTNER_NL_PHASE === 'promo'
-                  ? ' title="限时 ' + PARTNER_NL_DEFAULT_PRICE_FALLBACK + ' NL，12/31 后 ' + PARTNER_NL_NEXT_PRICE + ' NL / 个"'
-                  : '') + '>' + esc(String(PARTNER_NL_PRICES[d] ?? PARTNER_NL_DEFAULT_PRICE_FALLBACK)) + ' NL'
-                + (PARTNER_NL_PHASE === 'promo' ? '<span class="dim" style="font-size:9px;margin-left:3px">限时</span>' : '')
-                + '</span>'
+              /* Z.125 · 注册页后缀下拉清单 bug：限时免费后缀的服务端价格是 0，
+                 旧代码直接拼 '0 NL' 还挂「12/31 后 150 NL」的促销 title，
+                 与 /check、下单、注册须知的「限时免费」完全不一致。
+                 现在优先判 PARTNER_FREE_ROOTS（服务端只在窗口内下发），
+                 窗口一过菜单自动回到 NL 价，不需要前端自己算时。 */
+              ? (PARTNER_FREE_ROOTS.indexOf(d) >= 0
+                  ? '<span class="root-opt-free" title="限时免费">限时免费</span>'
+                  : '<span class="root-opt-free root-nl-price"' + (PARTNER_NL_PHASE === 'promo'
+                      ? ' title="限时 ' + PARTNER_NL_DEFAULT_PRICE_FALLBACK + ' NL，12/31 后 ' + PARTNER_NL_NEXT_PRICE + ' NL / 个"'
+                      : '') + '>' + esc(String(PARTNER_NL_PRICES[d] ?? PARTNER_NL_DEFAULT_PRICE_FALLBACK)) + ' NL'
+                    + (PARTNER_NL_PHASE === 'promo' ? '<span class="dim" style="font-size:9px;margin-left:3px">限时</span>' : '')
+                    + '</span>')
               : (paused
                   ? '<span class="root-opt-free" data-en="PAUSED" style="opacity:.75">暂停</span>'
                   : '<span class="root-opt-free">' + esc(costLabel(d)) + '</span>'))

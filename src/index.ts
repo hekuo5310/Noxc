@@ -1,4 +1,6 @@
 import { effectiveRootList } from './lib/rootStore.js';
+import { dnsProvider, backendFor } from './lib/cf.js';
+import { recordTypesFor } from './lib/providerDns.js';
 import { parsePausedRoots as parseDnsPausedRoots, DNS_PAUSED_DEFAULT } from './lib/dnsPause.js';
 import { allSettings } from './lib/settingsCache.js';
 import { DEFAULT_MESSAGE } from './lib/applyGate.js';
@@ -253,7 +255,7 @@ async function buildConfigData(c: any) {
      /api/config 的耗时从「若干次往返相加」压到「最慢的那一次」。
      各函数内部仍走 settingsCache，命中缓存时 0 次 D1，并发不会放大读取量。 */
   const [effectiveRoots, ai, emailRule, reserved, reservedNl, captcha, nodeloc, github,
-    expiry, quota, stats, partnerRootsVisible, partnerCfg, freeRegister] = await Promise.all([
+    expiry, quota, stats, partnerRootsVisible, partnerCfg, freeRegister, dnsCfg] = await Promise.all([
     effectiveRootList(c.env).then((r) => r.map((x) => x.domain)),
     loadAiConfig(c.env).catch(() => null),
     emailRuleOf(c.env),
@@ -277,6 +279,7 @@ async function buildConfigData(c: any) {
     loadPartnerConfig(c.env).catch(() => null),
     /* Z.106：与 nlOfferOf / createDomainCore 同一份开关，走 settingsCache，0 次额外 D1 */
     freeRegisterEnabled(c.env),
+    dnsProvider(c.env),
   ]);
 
   /* 合作方后缀：只有联调通过 + 站长打开显示才拼进 rootDomains。
@@ -379,6 +382,15 @@ async function buildConfigData(c: any) {
     ].join(',')),
     rootApplyPausedFromEnv: parsePausedRoots(c.env.ROOT_APPLY_PAUSED || '').length > 0,
     recordTypes: TYPE_NAMES.map((k) => ({ key: k, ...RECORD_TYPES[k] })),
+    /* Z.125 · 面板实拍「要对应」：图1 = AnyNS，图2+图3 = Spaceship。
+       每份清单由后端真常量生成（规格仍复用 RECORD_TYPES），前端下拉按当前
+       域名的后端取对应那份，不再一律给 13 种并集让服务端事后拒绝。 */
+    recordTypesByProvider: Object.fromEntries(
+      ['cloudflare', 'anyns', 'seus', 'spaceship'].map((k) => [
+        k, recordTypesFor(k).map((x) => ({ key: x, ...RECORD_TYPES[x] })),
+      ])),
+    /* 每个生效根域名的实际后端，前端据此选清单；与 DNS 写接口 backendFor 同源 */
+    rootBackends: Object.fromEntries(rootDomains.map((d) => [d, backendFor(c.env, dnsCfg, d)])),
     ttlChoices: TTL_CHOICES,
     verifyPresets: VERIFY_PRESETS,
     // 托管服务 NS 预设：NS 也是普通 DNS 记录，前端不写死服务器名
