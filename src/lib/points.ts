@@ -145,7 +145,7 @@ export async function getPoints(db, userId, initial = POINT_DEFAULTS.initial) {
   const row = await db.prepare('SELECT points FROM user_points WHERE user_id = ?').bind(userId).first();
   if (row) return row.points;
   await db
-    .prepare('INSERT INTO user_points (user_id, points, updated_at) VALUES (?,?,?)')
+    .prepare('INSERT OR IGNORE INTO user_points (user_id, points, updated_at) VALUES (?,?,?)')
     .bind(userId, initial, Date.now())
     .run();
   return initial;
@@ -166,7 +166,7 @@ export async function ensurePoints(db, userId, { initial = POINT_DEFAULTS.initia
     .first();
   const granted = Math.max(initial, (cnt?.n || 0) * domainCost);
   await db
-    .prepare('INSERT INTO user_points (user_id, points, updated_at) VALUES (?,?,?)')
+    .prepare('INSERT OR IGNORE INTO user_points (user_id, points, updated_at) VALUES (?,?,?)')
     .bind(userId, granted, Date.now())
     .run();
   await db

@@ -93,7 +93,9 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     } catch (e: any) { toast(e.message, 'err'); btnLoginEl.disabled = false; }
   };
   
-  document.getElementById('btnReg').onclick = async () => {
+  document.getElementById('btnReg').onclick = async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    if (btn.disabled) return;
     const email = document.getElementById('rEmail').value.trim();
     const password = document.getElementById('rPass').value;
     if (!email || !password) return toast('请输入邮箱和密码', 'err');
@@ -106,10 +108,11 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
         if (!codeEl.value.trim()) return toast('请填写邮箱验证码', 'err');
         body.code = codeEl.value.trim();
       }
+      btn.disabled = true;
       const d = await api.post('/api/auth/register', body);
       toast(d.isFirstAdmin ? '注册成功，已设为管理员（不限配额）' : '注册成功');
       setTimeout(() => location.href = nextAfterLogin(), 400);
-    } catch (e) { toast(e.message, 'err'); }
+    } catch (e) { toast(e.message, 'err'); btn.disabled = false; }
   };
   
   /* ---------- 忘记密码 ---------- */
@@ -147,18 +150,22 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
   document.getElementById('btnSendReg').onclick = () =>
     sendCode('register', 'rEmail', document.getElementById('btnSendReg'), document.getElementById('rCodeHint'));
   
-  document.getElementById('btnReset').onclick = async () => {
+  document.getElementById('btnReset').onclick = async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    if (btn.disabled) return;
     const email = document.getElementById('fEmail').value.trim();
     const code = document.getElementById('fCode').value.trim();
     const password = document.getElementById('fPass').value;
     if (!email || !code) return toast('请填写邮箱与验证码', 'err');
     if (!password || password.length < 8) return toast('新密码至少 8 位', 'err');
+    btn.disabled = true;
     try {
       await api.post('/api/auth/reset', { email, code, password });
       toast('密码已重置，请使用新密码登录');
       document.getElementById('lEmail').value = email;
       switchTo('login');
     } catch (e) { toast(e.message, 'err'); }
+    finally { btn.disabled = false; }
   };
   
   /* Z.80 · 回车键提交（站长：「有些键的逻辑有问题 例如登录」）。

@@ -11,7 +11,7 @@
  * 这里 toast 明确提示，纯文字工单照常可提交。
  */
 import {
-  api, esc, fmtTime, toast, loadBranding, applyBranding, mountShell,
+  api, esc, fmtTime, toast, loadBranding, applyBranding, mountShell, onDoc, pageInterval,
 } from '../lib/runtime';
 import { currentLang } from '../lib/i18n';
 
@@ -298,9 +298,7 @@ export async function mountTickets(_root: HTMLElement | null): Promise<void> {
   $('btnNew').onclick = openNew;
   $('tkNewCancel').onclick = closeNew;
   $('tkNew').onclick = (ev: any) => { if (ev.target === $('tkNew')) closeNew(); };
-  if (w.__tkEsc) document.removeEventListener('keydown', w.__tkEsc);
-  w.__tkEsc = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { closeNew(); closeLightbox(); } };
-  document.addEventListener('keydown', w.__tkEsc);
+  onDoc('keydown', (ev: KeyboardEvent) => { if (ev.key === 'Escape' && $('tkNew')) { closeNew(); closeLightbox(); } });
   $('tkNewSubmit').onclick = async () => {
     if (sending || uploading) return;
     const subject = String($('tkNewSubject').value || '').trim();
@@ -337,7 +335,7 @@ export async function mountTickets(_root: HTMLElement | null): Promise<void> {
 
   /* 轻量轮询：只在「没在打字 / 没传图 / 页面可见」时刷新，绝不打断输入。
      用户没在输入框里写字才拉，对方回复 20 秒内会出现。 */
-  w.__tkPoll = setInterval(() => {
+  pageInterval(() => {
     if (!activeId || document.hidden || sending || uploading) return;
     const input = $('tkInput') as HTMLTextAreaElement | null;
     if (input && (String(input.value || '').trim() || composerImgs.length)) return;
