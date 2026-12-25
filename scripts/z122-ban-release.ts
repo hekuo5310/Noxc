@@ -102,14 +102,22 @@ async function pushReport(report: any): Promise<void> {
       body: body === undefined ? undefined : JSON.stringify(body) },
   );
   try {
+    const text = JSON.stringify(report, null, 2) + '\n';
     const cur = await api(path);
-    const sha = cur.status === 200 ? (await cur.json()).sha : undefined;
+    let sha: string | undefined;
+    if (cur.status === 200) {
+      const d = await cur.json();
+      sha = d.sha;
+      const old = Buffer.from(String(d.content || '').replace(/\s/g, ''), 'base64').toString('utf8');
+      if (old === text) { console.log('· 报告已存在且内容一致，跳过写入'); return; }
+    }
     const put = await api(path, 'PUT', {
       message: `ops: Z.122 封禁与释放执行报告 [skip ci]`,
-      content: Buffer.from(JSON.stringify(report, null, 2) + '\n').toString('base64'),
+      content: Buffer.from(text).toString('base64'),
       ...(sha ? { sha } : {}),
     });
-    console.log(put.status === 200 || put.status === 201 ? '✔ 报告已写入仓库 ops/' : `· 报告写入返回 ${put.status}`);
+    if (put.status === 200 || put.status === 201) console.log('✔ 报告已写入仓库 ops/');
+    else console.log(`· 报告写入返回 ${put.status}：` + (await put.text()).slice(0, 300));
   } catch (e: any) { console.log('· 报告写入失败（不影响执行）：' + e.message); }
 }
 
@@ -123,10 +131,20 @@ async function main(): Promise<void> {
     console.log('✔ 已执行过，本次跳过：' + String(marker[0].value || '').slice(0, 300));
     /* 首次执行时若写报告的权限不足，后续部署带权限后在这里补写，
        绝不重复执行封禁 / 删除。 */
-    try {
-      const past = JSON.parse(String(marker[0].value || ''));
-      if (past && past.target === TARGET_EMAIL) await pushReport(past);
-    } catch { /* marker 被截断或不是 JSON：不影响跳过语义 */ }
+    let past: any = null;
+    try { past = JSON.parse(String(marker[0].value || '')); } catch { /* 旧 marker 被截断 */ }
+    if (!past || past.target !== TARGET_EMAIL) {
+      /* 早期 marker 存过截断的 JSON：从审计日志重建一份含域名清单的报告，
+         仍然只读，不重复任何封禁 / 删除动作。 */
+      const logs = await query(`SELECT target, detail, created_at FROM audit_log`
+        + ` WHERE action='z122.ban_release' ORDER BY id DESC LIMIT 1`);
+      if (logs.length) past = {
+        at: stamp(), target: logs[0].target, banned: true, banReason: BAN_REASON,
+        released: [], auditDetail: String(logs[0].detail || ''),
+        restoredFromAudit: true, db: DB_NAME, dbId: DB_ID,
+      };
+    }
+    if (past) await pushReport(past);
     return;
   }
 
@@ -180,7 +198,8 @@ async function main(): Promise<void> {
     sessionsRemoved: Number(sessions[0]?.n || 0),
     warnings, db: DB_NAME, dbId: DB_ID,
   };
-  await query(`INSERT INTO settings (key,value) VALUES('${MARKER_KEY}','${JSON.stringify(report).replace(/'/g, "''").slice(0, 900)}')`
+  /* 完整报告写进 marker：以后任何一次部署都能补写 / 复核，不截断。 */
+  await query(`INSERT INTO settings (key,value) VALUES('${MARKER_KEY}','${JSON.stringify(report).replace(/'/g, "''")}')`
     + ` ON CONFLICT(key) DO UPDATE SET value=excluded.value`);
 
   console.log('\n── 执行结果 ──');
