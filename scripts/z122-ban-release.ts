@@ -121,6 +121,12 @@ async function main(): Promise<void> {
   const marker = await query(`SELECT value FROM settings WHERE key='${MARKER_KEY}'`);
   if (marker.length) {
     console.log('✔ 已执行过，本次跳过：' + String(marker[0].value || '').slice(0, 300));
+    /* 首次执行时若写报告的权限不足，后续部署带权限后在这里补写，
+       绝不重复执行封禁 / 删除。 */
+    try {
+      const past = JSON.parse(String(marker[0].value || ''));
+      if (past && past.target === TARGET_EMAIL) await pushReport(past);
+    } catch { /* marker 被截断或不是 JSON：不影响跳过语义 */ }
     return;
   }
 

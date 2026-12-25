@@ -9,7 +9,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # Z.122：一次性运维脚本要把执行报告写回 ops/，需要 contents: write
+      contents: write
 
     # ══════════════════════════════════════════════════════════
     #  Token 说明：CLOUDFLARE_API_TOKEN 与 CF_API_TOKEN 二选一
