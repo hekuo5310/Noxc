@@ -6,6 +6,9 @@
 - Renewal is judged against the current site setting; changing it affects *when* you can renew, not existing expiry dates
 - Releasing a domain does not refund the per-person registration counter
 - Reserved labels (`ai` / `dash` / `nic` baseline) can still be created manually by admins
+- No Cloudflare hosting or CF account integration: we assign second-level names and manage DNS records here, not on your CF account
+- Your quota and used slots are shown at the top of the Domains page; admins can set per-account quotas and review unlimited-quota requests
+- Codes are shown only once (at creation / redemption). No plaintext copy is kept on the page — copy it immediately
 
 ## Email
 

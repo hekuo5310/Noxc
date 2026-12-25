@@ -496,9 +496,11 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       if (r.applyPaused) setApplyPaused(r.applyPausedMessage);   // 页面打开后才暂停也能即时提示
       else syncApplyPause();                                    // 任何检查结果都再核一次当前后缀
       var link =' <a href="/whois?name=' + encodeURIComponent(v) + '" target="_blank" style="font-size:11.5px">whois 详情</a>';
+      /* Z.120：合作方预检暂时拿不到结果时给软提示，不再一律显示「域名不可用」 */
+      var pNote = r.partnerNote ? ' <span class="hint">' + esc(r.partnerNote) + '</span>' : '';
       tip.innerHTML = (r.available
         ? '<span style="color:var(--ok)">' + esc(r.fqdn) + ' 可以注册</span>'
-        : '<span style="color:var(--danger)">' + esc(r.message) + '</span>') + link;
+        : '<span style="color:var(--danger)">' + esc(r.message) + '</span>') + pNote + link;
   
       /* DC 码预览：把「原价 / 抵扣 / 实付」一次性写清，并缓存实付值供确认页显示。
          券不可用时只显示原因，不把「域名可注册」判成失败。 */

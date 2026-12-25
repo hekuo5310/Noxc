@@ -1295,7 +1295,7 @@ const vpDnshe = read('docs-src/dnshe.md');
 const vpDnsheEn = read('docs-src/en/dnshe.md');
 const vpAllPages = [
   'index.md', 'quick-start.md', 'accounts.md', 'dns.md', 'dnshe.md',
-  'settings.md', 'external-domains.md', 'showcase.md', 'faq.md',
+  'settings.md', 'showcase.md', 'faq.md',
 ].flatMap((f) => ['docs-src/' + f, 'docs-src/en/' + f]);
 const docApp = read('src/app/App.tsx');
 check(
@@ -1861,22 +1861,20 @@ check(/自动切换|主推域名/.test(pvDocsZh) && /automatically|primary suffi
 check(/暂停后缀可见性回归/.test(pvCI) && /paused-root-visibility-regression\.ts/.test(pvRegS),
   '专项回归进 CI');
 
-/* D1 读取优化 + 第三方域名接入：5M rows read 事故防回流 */
+/* D1 读取优化：5M rows read 事故防回流 */
 const d1Stats = read('src/lib/publicStats.ts');
 const d1Cache = read('src/lib/configCache.ts');
 const d1Idx = read('src/index.ts');
 const d1Runtime = read('src/app/lib/runtime.ts');
 const d1Reg = read('src/app/legacy/register.ts');
 const d1Schema = read('schema.sql');
-const d1Route = read('src/routes/externalDomains.ts');
 const d1Dash = read('src/app/pages/Dashboard.tsx');
-const d1ExtPage = read('src/app/pages/ExternalDomains.tsx');
 const d1Whois = read('src/routes/whois.ts');
 const d1DocsZh = read('docs-src/settings.md');
 const d1DocsEn = read('docs-src/en/settings.md');
 const d1Readme = read('README.md');
 const d1CI = read('.github/workflows/deploy.yml');
-const d1RegS = read('scripts/d1-read-external-domain-regression.ts');
+const d1RegS = read('scripts/d1-read-regression.ts');
 check(/public_stats_snapshot/.test(d1Stats) && /snapshotTtl/.test(d1Stats)
   && /invalidatePublicStats/.test(d1Stats),
   '公开统计：settings 表一行 JSON 快照 + 写路径主动失效');
@@ -1886,37 +1884,6 @@ check(/getConfigCache\(\)/.test(d1Idx) && /c\.req\.query\('_'\)/.test(d1Idx)
 check(/Date\.now\(\) - brandAt > 60_000/.test(d1Runtime)
   && /600\);/.test(d1Reg) && /15_000/.test(d1Reg) && /checkSeq/.test(d1Reg),
   '前端 SWR 60 秒节流 + 注册页打字节流');
-check(/CREATE TABLE IF NOT EXISTS external_domains/.test(d1Schema)
-  && /idx_external_user/.test(d1Schema)
-  && !/external_domains/.test(d1Stats),
-  '外部域名独立表 + 用户索引，不参与公开统计全表扫描');
-check(/EXTERNAL_LABEL = '（外部域名）'/.test(d1Route)
-  && /externalLabel: EXTERNAL_LABEL/.test(d1Whois)
-  && /id="externalCard"/.test(d1ExtPage),
-  '列表 / WHOIS / 控制台统一标（外部域名）');
-const extTable = d1Schema.slice(d1Schema.indexOf('CREATE TABLE IF NOT EXISTS external_domains'),
-  d1Schema.indexOf('CREATE INDEX IF NOT EXISTS idx_external_user'));
-check(/seusServerToken/.test(d1Route)
-  && !/api_?key|token/i.test(extTable.replace(/verify_token|api_source/g, '')),
-  '站点级 SEUS 令牌只存服务端，外部域名表不存任何凭据');
-check(/validateExternalDomain/.test(d1Route) && /seusConnect/.test(d1Route)
-  && /statusLabel/.test(d1Route),
-  '外部域名新流程：gTLD 校验 → SEUS API 连接 → 待站长批准');
-check(/nsWarning/.test(d1Route) && /NS 未生效前/.test(d1Route),
-  '接口明确提示「NS 未改前记录不生效」，不假装连上 API 就能解析');
-check(/applyCard[\s\S]{0,400}<ExternalDomainsCard \/>/.test(d1Dash),
-  '第三方域名接入放在「注册域名」卡片下面');
-check(/seusRelativeName/.test(read('src/lib/seusBackend.ts'))
-  && /nsDelegatedToSeus/.test(d1Route)
-  && /cloudflare-dns\.com\/dns-query/.test(d1Route),
-  'SEUS 相对名写入 + 公共 DoH 查注册商 NS 委派');
-check(/外部域名|D1 读取优化/.test(d1DocsZh) && /external domain|D1 read/i.test(d1DocsEn)
-  && /附录 Z · 故障排查与已知错误（固定放在文末）/.test(d1Readme)
-  && d1Readme.lastIndexOf('## 附录 Z') > d1Readme.lastIndexOf('## 附录 ·'),
-  '中英文档与 README 写明外部域名；错误统一放文末');
-check(/D1 读取与第三方域名回归/.test(d1CI)
-  && /d1-read-external-domain-regression\.ts/.test(d1RegS), '专项回归进 CI');
-
 /* ── 第二轮 D1 读取优化防回流（2026-11-23，日读取 1.52M/5M 后继续优化） ── */
 const idxSrc = read('src/index.ts');
 const bootSrc = read('src/middleware/bootstrap.ts');
@@ -2037,66 +2004,6 @@ for (const m of unified) {
 check(/d1-read-phase2-regression\.ts/.test(read('.github/workflows/deploy.yml'))
   && /静态资源零 D1/.test(phase2),
   '第二轮专项回归进 CI 且覆盖静态资源零 D1');
-check(!/comingSoon|EXTERNAL_DOMAINS_COMING_SOON/.test(d1Route)
-  && !/即将上线/.test(d1ExtPage) && !/即将上线/.test(d1Dash) && !/即将上线/.test(read('src/app/pages/Register.tsx'))
-  && /### 22\. 第三方域名接入定版流程/.test(d1Readme),
-  '第三方域名接入按站长定版流程开放：闸门已撤、README 第 22 节写清');
-check(/href="\/external-domains"/.test(read('src/app/pages/Register.tsx'))
-  && /api\.post\('\/api\/external-domains/.test(d1ExtPage),
-  '注册页跳独立页面、接入卡片含真实表单提交');
-/* 独立页面：与 /docs 一样可直接打开 / 刷新 / 外链跳入，文档站同步一页 */
-const edApp = read('src/app/App.tsx');
-const edSpa = read('src/lib/spaRoutes.ts');
-const edVpCfg = read('docs-src/.vitepress/config.mts');
-const edRuntime = read('src/app/lib/runtime.ts');
-check(fs.existsSync(path.join(root, 'docs-src/external-domains.md'))
-  && fs.existsSync(path.join(root, 'docs-src/en/external-domains.md'))
-  && /external-domains\.html/.test(edVpCfg) && /\/en\/external-domains\.html/.test(edVpCfg),
-  '中英服务文档各有一页「第三方域名接入」，侧栏可直达');
-check(/'\/external-domains': ExternalDomainsPage/.test(edApp)
-  && /'external-domains'/.test(edSpa)
-  && /key: 'external-domains'/.test(edRuntime),
-  '独立页注册进 SPA 路由 / 回落清单 / 侧栏导航，直达刷新不白屏');
-check(/export default function ExternalDomainsPage/.test(d1ExtPage)
-  && /ed-toc/.test(d1ExtPage) && /id="ed-steps"/.test(d1ExtPage)
-  && /mountShell\('external-domains'/.test(d1ExtPage)
-  && /id="externalCard"/.test(d1ExtPage)
-  && /href="\/external-domains"/.test(d1ExtPage),
-  '独立页是文档式结构（本页目录 / 章节 / 交互区），控制台卡片保留打开入口');
-check(/### 22\./.test(d1Readme) && /\/external-domains/.test(d1Readme),
-  'README 写明独立页面入口');
-/* 第三方域名接入：TXT 所有权验证必须先于改 NS，四处后端守卫 + 前端硬锁 */
-const txRoute = read('src/routes/externalDomains.ts');
-const txPolicy = read('src/lib/externalDomainPolicy.ts');
-const txAdm = read('src/routes/admin.ts');
-const txPage = read('src/app/pages/ExternalDomains.tsx');
-const txAdmUi = read('src/app/legacy/admin.ts');
-const txReadme = read('README.md');
-const txGuide = read('docs-src/external-domains.md');
-const txGuideEn = read('docs-src/en/external-domains.md');
-check(/app\.post\('\/:id\/verify'/.test(txRoute) && /checkOwnership/.test(txRoute)
-  && /verifyGate/.test(txRoute) && /newVerifyToken/.test(txRoute)
-  && /verifyOrder: 'txt-before-ns'/.test(txRoute),
-  'TXT 验证是接入主链路：独立 /verify 接口 + DoH 校验 + 顺序标记');
-check((txRoute.match(/verifyGate\(row\)/g) || []).length >= 2
-  && /verify_status \|\| 'pending'\) !== 'verified'/.test(txAdm),
-  'connect / check-ns / 站长批准三处都复核 verify_status，绕过前端也跳不过');
-check(txPolicy.indexOf('验证 TXT') > 0
-  && txPolicy.slice(txPolicy.indexOf('EXTERNAL_FLOW_HINT')).indexOf('验证 TXT')
-     < txPolicy.slice(txPolicy.indexOf('EXTERNAL_FLOW_HINT')).indexOf('才到注册商把 NS'),
-  '策略文案顺序：先 TXT 验证、后改 NS');
-check(/disabled=\{busy \|\| !it\.verified\}/.test(txPage)
-  && /验证通过前不要改 NS/.test(txPage)
-  && /!x\.verified \?/.test(txAdmUi),
-  '前端未验证时连接按钮硬锁，后台审批未验证不给点批准');
-check(/TXT 验证 → 改 NS/.test(txReadme)
-  && /先做 TXT 所有权验证，再改 NS/.test(txGuide)
-  && /BEFORE the NS change/i.test(txGuideEn),
-  'README 与中英文档都写明「先 TXT 验证、后改 NS」');
-
-
-
-
 /* ── 安卓 App（Material 3 完全原生，零 WebView）· APK 由 GitHub Actions 编译 ── */
 const apGradle = read('android/app/build.gradle');
 const apProps = read('android/gradle.properties');
@@ -2184,8 +2091,8 @@ check(/epPost\("records"/.test(fnDetail) && /epPatch\("recordUpdate"/.test(fnDet
 check(/CaptchaDialog\.show/.test(fnApply) && /captchaToken/.test(fnApply)
   && /validateTrace|passToken/.test(fnCaptcha) && /SeekBar/.test(fnCaptcha),
   '申请子域名含原生滑块拼图，服务端 HMAC/轨迹/一次性票据照常校验');
-check(/notificationsReadAll|ticketCreate|redeem|transferCommit|abuse|externalDomainVerify|chatPosts/.test(fnServices),
-  '用户端服务（通知/工单/兑换/转让/举报/第三方域名/社区）全原生');
+check(/notificationsReadAll|ticketCreate|redeem|transferCommit|abuse|chatPosts/.test(fnServices),
+  '用户端服务（通知/工单/兑换/转让/举报/社区）全原生');
 check(/adminOverview: '\/api\/app\/v1\/admin\/overview'/.test(fnAppRoute)
   && /r\.get\('\/admin\/overview'/.test(fnAppRoute)
   && /private, no-store/.test(fnAppRoute),
@@ -2345,7 +2252,6 @@ check(/### 15\. 界面风格/.test(read('README.md'))
 const anynsClient = read('src/lib/anynsDns.ts');
 const anynsDeleg = read('src/lib/delegation.ts');
 const anynsProv = read('src/lib/providerDns.ts');
-const anynsExt = read('src/routes/externalDomains.ts');
 const anynsReg = read('scripts/anyns-api-regression.ts');
 check(/https:\/\/anyns\.io/.test(anynsClient) && /nhtdns_/.test(anynsClient)
   && /\/api\/dns\/v1\/zones/.test(anynsClient)
@@ -2358,10 +2264,7 @@ check(/provider\.key === 'anyns'/.test(anynsDeleg)
 check(/providerKey === 'anyns'/.test(anynsProv)
   && /anynsRelativeName/.test(anynsProv)
   && /ANYNS_RECORD_TYPES/.test(anynsProv),
-  '第三方域名接入支持 anyns 供应商（相对名 / 记录类型守卫）');
-check(/EXTERNAL_DNS_PROVIDER/.test(anynsExt) && /seusConnect/.test(anynsExt)
-  && !/comingSoon/.test(anynsExt),
-  '第三方接入主流程固定 SEUS DNS；四家供应商只留在适配层 / NS 委派');
+  'NS 委派适配层保留 anyns 供应商（相对名 / 记录类型守卫）');
 check(/anyns-api-regression\.ts/.test(anynsReg) && /anyns-api-regression\.ts/.test(read('.github/workflows/deploy.yml')),
   'AnyNS 专项回归挂进 CI');
 check(/### 19\. AnyNS/.test(read('README.md')) && /### Z\.10 AnyNS/.test(read('README.md')),
@@ -2441,34 +2344,16 @@ const cfBackendSrc = read('src/lib/cf.ts');
 check(/const BACKENDS = \['spaceship', 'cloudflare', 'anyns', 'seus'\]/.test(rootStoreSrc)
   && /anyns_zone_ids/.test(rootStoreSrc) && /anynsZoneId/.test(rootStoreSrc),
   '根域名后端白名单含 anyns，AnyNS zone 映射与 CF Zone 分开存');
-/* 第三方域名定版流程：gTLD / SEUS 站点级后端 / 站长审批 / 后端锁定 */
-const extPolicySrc = read('src/lib/externalDomainPolicy.ts');
 const seusBackendSrc = read('src/lib/seusBackend.ts');
 const adminRouteSrc = read('src/routes/admin.ts');
-const flowRegSrc = read('scripts/external-domain-flow-regression.ts');
-check(/labels\.length !== 2/.test(extPolicySrc) && /GTLD_SET/.test(extPolicySrc)
-  && /RESERVED_REGISTRABLE/.test(extPolicySrc),
-  '准入策略：两段标签 + gTLD 白名单 + 保留域，子域名与 ccTLD 都拒');
-check(/seusBackendCreate/.test(cfBackendSrc) && /seusBackendUpdate/.test(cfBackendSrc)
-  && /seusBackendDelete/.test(cfBackendSrc) && /seusBackendList/.test(cfBackendSrc)
-  && /explicit === 'seus'/.test(cfBackendSrc),
-  'cf.ts 四个写入口都分发到站点级 SEUS 后端');
-check(/seusServerToken/.test(seusBackendSrc) && /'seus_api_token'/.test(adminRouteSrc)
-  && /app\.post\('\/external-domains\/:id\/approve'/.test(adminRouteSrc),
-  '站点级令牌 + 站长审批接口齐备');
-check(/external_root_lock/.test(rootStoreSrc) && /lockedBackend/.test(rootStoreSrc)
-  && /SEUS DNS · 第三方接入（固定）/.test(read('src/app/legacy/admin.ts')),
-  '批准后根域名锁死 SEUS：下拉禁用、切换接口拒绝');
-check(/external-domain-flow-regression\.ts/.test(read('.github/workflows/deploy.yml'))
-  && /validateExternalDomain/.test(flowRegSrc) && /dns_record_create/.test(flowRegSrc),
-  '新流程专项回归进 CI 且真跑 SEUS 写入');
+check(/external_root_lock/.test(rootStoreSrc) && /lockedBackend/.test(rootStoreSrc),
+  '根域名后端锁定名单仍在（共用后端能力，不含接入流程）');
 const admUiNew = read('src/app/legacy/admin.ts');
 check(!/SEUS_API_TOKEN|seusTokenSource/.test(seusBackendSrc)
   && !/SEUS_API_TOKEN/.test(adminRouteSrc) && !/SEUS_API_TOKEN/.test(d1Idx)
   && !/SEUS_API_TOKEN/.test(admUiNew)
-  && /id="sSeusToken"/.test(admUiNew) && !/sSeusZoneIds/.test(admUiNew)
-  && /唯一输入框/.test(d1Readme),
-  'SEUS 令牌只有后台一个输入框：不读环境变量 / Worker Secret，不用重新部署');
+  && !/id="sSeusToken"/.test(admUiNew) && !/seusApiToken|sSeusZoneIds/.test(admUiNew),
+  'Z.120：站点级 SEUS 接入令牌配置入口随接入功能一并移除；共用 DNS 后端仍不读环境变量');
 
 check(/anynsAdminFetchDomains/.test(anynsBackendSrc)
   && /anynsAdminAddRoots/.test(anynsBackendSrc)
@@ -2731,5 +2616,25 @@ check(/CFBundleURLTypes/.test(read('scripts/flutter-platform-patch.py')),
 
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of errors) console.error('  ✗ ' + m);
+
+/* ── Z.120 · 第三方域名接入「完整移除」反向守门（不许回来） ── */
+const rmFiles = ['src/routes/externalDomains.ts', 'src/app/pages/ExternalDomains.tsx',
+  'src/lib/externalDomainPolicy.ts', 'src/lib/externalVerify.ts',
+  'docs-src/external-domains.md', 'docs-src/en/external-domains.md',
+  'scripts/external-domain-flow-regression.ts'];
+check(rmFiles.every((f) => !fs.existsSync(path.join(root, f))),
+  '第三方域名接入专属文件/页面/文档/回归全部不在仓库里');
+const rmCodes = ['src/app/App.tsx', 'src/index.ts', 'src/routes/apiKeys.ts', 'src/routes/admin.ts',
+  'src/app/legacy/admin.ts', 'src/lib/spaRoutes.ts', 'src/app/lib/runtime.ts', 'src/routes/app.ts',
+  'src/lib/appSchema.ts', 'docs-src/.vitepress/config.mts', 'android/app/src/main/java/xyz/noxc/app/Api.java']
+  .map((f) => read(f)).join('\n');
+check(!/external-domains|external_domains|externalDomain(Verify|Connect|CheckNs|Delete|s)|第三方域名接入|接入外部域名|第三方接入域名/.test(rmCodes),
+  '路由/契约/后台/导航/App 端无第三方域名接入残留');
+check(!/external-domain-flow-regression|d1-read-external-domain|第三方域名接入流程回归/.test(read('.github/workflows/deploy.yml'))
+  && /d1-read-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+  'CI 不再跑接入流程回归，D1 读取回归已改名');
+check(!/externalDomain|external-domains/.test(read('flutter/assets/endpoints.json') + read('ios/Noxc/Generated/Endpoints.swift')),
+  'Flutter / iOS 离线契约同步移除接入端点');
+
 console.log(`健康巡检：${ok.length} 通过，${errors.length} 失败`);
 if (errors.length) process.exit(1);

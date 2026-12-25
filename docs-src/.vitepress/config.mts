@@ -15,7 +15,6 @@ const zh = [
   { text: 'API 控制台', link: '/api-console.html' },
   { text: '合作方接入', link: '/partner-api.html' },
   { text: '方向 B · 乐子Domain', link: '/partner-lezidomains.html' },
-  { text: '第三方域名接入', link: '/external-domains.html' },
   { text: '用户案例', link: '/showcase.html' },
   { text: '限制 / FAQ', link: '/faq.html' },
 ];
@@ -29,7 +28,6 @@ const en = [
   { text: 'Energy exchange', link: '/en/energy.html' },
   { text: 'API console', link: '/en/api-console.html' },
   { text: 'Partner API', link: '/en/partner-api.html' },
-  { text: 'Third-party domains', link: '/en/external-domains.html' },
   { text: 'Showcase', link: '/en/showcase.html' },
   { text: 'Limits / FAQ', link: '/en/faq.html' },
 ];

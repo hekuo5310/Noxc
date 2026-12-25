@@ -40,7 +40,7 @@ SHELL = (DIST / 'index.html').read_bytes()  # 缓存，避免运行中读文件
 ROUTES = [
     '/', '/login', '/dashboard', '/domain', '/register', '/checkout', '/whois',
     '/admin', '/chat', '/tickets', '/transfer', '/rewards', '/profile', '/terms',
-    '/report', '/showcase', '/external-domains', '/energy', '/api-console',
+    '/report', '/showcase', '/energy', '/api-console',
     '/orders', '/balance', '/coupons', '/invite', '/ads', '/announcements',
 ]
 

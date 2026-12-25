@@ -1,5 +1,5 @@
 /**
- * D1 读取额度优化 + 第三方域名接入 · 专项回归
+ * D1 读取额度优化 · 专项回归
  *
  * 背景（2026-11-23）：免费版 5M rows read/天 被打满，站点 500。
  * 真因：/api/config 每页/每切页都请求，一次内部十几个 settings 单点 SELECT
@@ -9,12 +9,9 @@
  * 修复：公开统计持久化快照（读 1 行）、config 整响应缓存 + 浏览器 Cache-Control、
  * 全局写后失效、前端 SWR 60s 节流、注册页 600ms + 15s 结果缓存 + 序号丢弃。
  *
- * 另含「第三方域名接入」：独立表、标「（外部域名）」、不占配额、
- * 不参与公开统计、不写本站 DNS。该模块的完整流程（gTLD 校验 / SEUS API
- * 连接 / 站长审批 / 后端锁定）由 scripts/external-domain-flow-regression.ts
- * 真跑；本回归只锁住「独立表 + 统一标签 + 不占统计」这些 D1 侧口径。
+ * Z.120：第三方域名接入已完整移除，本回归只保留 D1 读取额度防回流。
  *
- * 运行：npx tsx scripts/d1-read-external-domain-regression.ts
+ * 运行：npx tsx scripts/d1-read-regression.ts
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +23,6 @@ import {
   getConfigCache, setConfigCache, invalidatePublicConfig,
   CONFIG_CACHE_CONTROL, CONFIG_TTL,
 } from '../src/lib/configCache.js';
-import { EXTERNAL_LABEL } from '../src/routes/externalDomains.js';
 
 const ok: string[] = [];
 const bad: string[] = [];
@@ -37,12 +33,11 @@ const read = (p: string) => fs.readFileSync(path.resolve(p), 'utf8');
 type Row = Record<string, any>;
 type Store = {
   settings: Map<string, string>;
-  ext: Row[];
   seq: number;
   calls: string[];
 };
 let S: Store;
-function fresh(): Store { return { settings: new Map(), ext: [], seq: 0, calls: [] }; }
+function fresh(): Store { return { settings: new Map(), seq: 0, calls: [] }; }
 
 function exec(sql: string, args: any[]) {
   const s = sql.replace(/\s+/g, ' ').trim();
@@ -73,39 +68,6 @@ function exec(sql: string, args: any[]) {
     if (v !== undefined) rows.push({ value: v });
   } else if (/^SELECT key, value FROM settings WHERE key IN/.test(s)) {
     /* config 的批量读取：空库即可 */
-  } else if (/^PRAGMA table_info\(external_domains\)/.test(s)) {
-    for (const n of ['id','fqdn','user_id','note','provider','ns1','ns2','zone_id',
-      'verify_token','verify_status','verified_at','provider_key','created_at']) rows.push({ name: n });
-  } else if (/^INSERT INTO external_domains/.test(s)) {
-    /* 新流程 SQL 里有字面量，bind 的参数是 fqdn,user_id,note,verify_token,created_at */
-    const [fqdn, userId, note, verifyToken, createdAt] = args;
-    const id = ++S.seq;
-    S.ext.push({ id, fqdn, user_id: userId, note, provider: 'dnshe', ns1: '', ns2: '',
-      zone_id: '', verify_token: verifyToken, verify_status: 'pending', verified_at: null,
-      provider_key: '', created_at: createdAt });
-    lastRowId = id; changes = 1;
-  } else if (/^UPDATE external_domains SET verify_status = 'verified'/.test(s)) {
-    const r = S.ext.find((x) => x.id === Number(args[1]));
-    if (r) { r.verify_status = 'verified'; r.verified_at = args[0]; changes = 1; }
-  } else if (/^UPDATE external_domains SET provider = \?/.test(s)) {
-    const [provider, , zoneId, ns1, ns2, id] = args;
-    const r = S.ext.find((x) => x.id === Number(id));
-    if (r) { r.provider = provider; r.provider_key = provider; r.zone_id = zoneId;
-      r.ns1 = ns1; r.ns2 = ns2; changes = 1; }
-  } else if (/^SELECT \* FROM external_domains WHERE user_id = \?/.test(s)) {
-    for (const r of S.ext.filter((x) => x.user_id === Number(args[0]))) rows.push({ ...r });
-  } else if (/^SELECT id FROM external_domains WHERE fqdn = \?$/.test(s)) {
-    const r = S.ext.find((x) => x.fqdn === args[0]);
-    if (r) rows.push({ id: r.id });
-  } else if (/^SELECT COUNT\(\*\) AS n FROM external_domains WHERE user_id = \?/.test(s)) {
-    rows.push({ n: S.ext.filter((x) => x.user_id === Number(args[0])).length });
-  } else if (/^SELECT \* FROM external_domains WHERE id = \?$/.test(s)) {
-    const r = S.ext.find((x) => x.id === Number(args[0]));
-    if (r) rows.push({ ...r });
-  } else if (/^DELETE FROM external_domains WHERE id = \?/.test(s)) {
-    const before = S.ext.length;
-    S.ext = S.ext.filter((x) => x.id !== Number(args[0]));
-    changes = before - S.ext.length;
   } else if (/^INSERT INTO settings\(key, value\) VALUES \(\?, \?\)/.test(s)) {
     S.settings.set(String(args[0]), String(args[1])); changes = 1;
   } else if (/^INSERT INTO audit_log/.test(s)) {
@@ -238,82 +200,8 @@ check(/附录 Z · 故障排查与已知错误（固定放在文末）/.test(rea
 check(/Z\.1 D1 读取额度被打满/.test(readme) && /5M rows read/.test(readme),
   'README 文末记录本次 D1 事故与排查');
 
-/* ───────────── D. 第三方域名接入：D1 侧口径（流程真跑见新专项回归） ───────────── */
-{
-  const flowReg = read('scripts/external-domain-flow-regression.ts');
-  const extRouteNew = read('src/routes/externalDomains.ts');
-  check(EXTERNAL_LABEL === '（外部域名）', '统一标签仍是（外部域名）');
-  check(/external-domain-flow-regression\.ts/.test(read('.github/workflows/deploy.yml'))
-    && /validateExternalDomain/.test(flowReg) && /seusConnect/.test(flowReg),
-    '新流程专项回归进 CI：真跑 gTLD 校验 / SEUS 连接 / 站长审批');
-  check(!/comingSoon|EXTERNAL_DOMAINS_COMING_SOON/.test(extRouteNew),
-    '「即将上线」闸门已撤，接口按站长定版流程开放');
-  check(/CREATE TABLE IF NOT EXISTS external_domains/.test(schema)
-    && /idx_external_user/.test(schema),
-    '外部域名仍用独立表 + 用户索引，不并入 subdomains 全表扫描');
-  check(/SELECT \* FROM external_domains WHERE user_id = \?/.test(extRouteNew)
-    && !/COUNT\(\*\).*subdomains/.test(extRouteNew),
-    '列表按 user_id 索引读本人几行，不碰公开统计');
-}
-
-/* ───────────── E. 前端标签与文档 ───────────── */
-const dash = read('src/app/pages/Dashboard.tsx');
-const edPage = read('src/app/pages/ExternalDomains.tsx');
-const whoisRoute = read('src/routes/whois.ts');
-const whoisUi = read('src/app/legacy/whois.ts');
-const docsZh = read('docs-src/settings.md');
-const docsEn = read('docs-src/en/settings.md');
-check(/第三方域名接入/.test(edPage) && /externalLabel/.test(edPage)
-  && /id="externalCard"/.test(edPage), '控制台有第三方域名接入卡片并标（外部域名）');
-check(/固定 SEUS DNS/.test(edPage) && /用 API 连接/.test(edPage)
-  && /api\.post\('\/api\/external-domains/.test(edPage),
-  '控制台卡片是真表单：固定 SEUS DNS + 提交 + API 连接');
-check(/externalLabel: EXTERNAL_LABEL/.test(whoisRoute)
-  && /r\.externalLabel \|\| '（外部域名）'/.test(whoisUi),
-  'WHOIS 外部域名结果也用同一份（外部域名）标签');
-check(/外部域名/.test(docsZh) && /external domain/i.test(docsEn)
-  && /第三方域名接入/.test(readme), '中英文档与 README 写明外部域名');
-check(/gTLD/.test(docsZh) && /SEUS/.test(docsZh) && /gTLD/.test(docsEn),
-  '中英文设置文档写明 gTLD 准入与固定 SEUS DNS');
-check(/applyCard[\s\S]{0,400}<ExternalDomainsCard \/>/.test(dash),
-  '第三方域名接入放在「注册域名」卡片下面');
-check(!/即将上线/.test(edPage) && !/即将上线/.test(dash) && !/即将上线/.test(read('src/app/pages/Register.tsx')),
-  '控制台与注册页不再标「即将上线」');
-check(/href="\/external-domains"/.test(read('src/app/pages/Register.tsx')),
-  '注册页提供去独立页面提交接入申请的入口');
-const extRoute = read('src/routes/externalDomains.ts');
-const extVerify = read('src/lib/externalVerify.ts');
-const extDns = read('src/lib/providerDns.ts');
-check(/validateExternalDomain/.test(extRoute) && /seusConnect/.test(extRoute)
-  && /statusLabel/.test(extRoute) && /siteTokenReady/.test(extRoute),
-  '后端新流程：gTLD 校验 → SEUS API 连接 → 待站长批准');
-check(/cloudflare-dns\.com\/dns-query/.test(extVerify)
-  && /dns\.google\/resolve/.test(extVerify) && /type\) === 16/.test(extVerify),
-  '所有权验证走公共 DoH JSON，TXT(type=16) 双兜底');
-check(/app\.post\('\/:id\/verify'/.test(extRoute)
-  && /checkOwnership/.test(extRoute) && /verifyGate/.test(extRoute)
-  && /verifyOrder: 'txt-before-ns'/.test(extRoute)
-  && /验证通过前不要改 NS/.test(extRoute),
-  'TXT 验证回到接入主链路，且明确要求验证通过前不要改 NS');
-check(/api\.cloudflare\.com\/client\/v4/.test(extDns)
-  && /isNameInDomain/.test(extDns) && /proxied: false/.test(extDns),
-  'Cloudflare 官方 v4 写入，名称限定本域名，不默认开代理');
-check(/nsWarning/.test(extRoute) && /NS 未生效前/.test(extRoute),
-  '接口明确提示 NS 前提，不假装连上 API 就能全球解析');
-check(!/api_?key/i.test(read('schema.sql').slice(
-  read('schema.sql').indexOf('CREATE TABLE IF NOT EXISTS external_domains'),
-  read('schema.sql').indexOf('CREATE INDEX IF NOT EXISTS idx_external_user')).replace(/verify_token/g,'')),
-  'external_domains 表不存供应商 API key');
-check(!/comingSoon/.test(extRoute) && !/app\.use\('\*'/.test(extRoute),
-  '后端不再有统一 503 闸门，接口按新流程可用');
-check(/api\.(post|del|get)\(/.test(edPage)
-  && /<form/.test(edPage)
-  && /export default function ExternalDomainsPage/.test(edPage),
-  '控制台卡片含表单与接口调用，不再是纯状态说明');
-check(!/即将上线|coming soon/i.test(docsZh) && !/coming soon/i.test(docsEn),
-  '中英文档不再写「即将上线」');
-check(/D1 读取与第三方域名回归/.test(ci)
-  && /d1-read-external-domain-regression\.ts/.test(ci), '专项回归进 CI');
+/* ───────────── D. 防回流入口 ───────────── */
+check(/D1 读取额度回归/.test(ci) && /d1-read-regression\.ts/.test(ci), '专项回归进 CI');
 check(/public_stats_snapshot/.test(health), '健康巡检有防回流断言');
 
 /* ───────────── F. 反向对照 ───────────── */
@@ -326,5 +214,5 @@ check(noThrottle !== runtime && !/Date\.now\(\) - brandAt > 60_000/.test(noThrot
 
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of bad) console.error('  ✗ ' + m);
-console.log(`D1 读取与第三方域名回归：${ok.length} 通过，${bad.length} 失败`);
+console.log(`D1 读取额度回归：${ok.length} 通过，${bad.length} 失败`);
 if (bad.length) process.exit(1);

@@ -1270,7 +1270,6 @@ export const SHELL_NAV = [
   { key: 'domains', name: '域名管理', icon: 'globe', href: '/dashboard', group: '控制台' },
   { key: 'register', name: '注册域名', icon: 'plus', href: '/register', group: '控制台' },
   { key: 'whois', name: 'WHOIS 查询', icon: 'search', href: '/whois', group: '资源管理' },
-  { key: 'external-domains', name: '第三方域名接入', icon: 'globe', href: '/external-domains', group: '资源管理' },
   { key: 'transfer', name: '域名转移', icon: 'swap', href: '/transfer', group: '资源管理' },
   { key: 'energy', name: '能量兑换', icon: 'spark', href: '/energy', group: '用户中心' },
   { key: 'api-console', name: 'API 控制台', icon: 'key', href: '/api-console', group: '用户中心' },
@@ -1708,7 +1707,7 @@ export async function mountShell(active, opt: {
   const catStyle = `--bg:${_av.bg};--fur:${_av.fur};--eye:${_av.eye};--accent:${_av.accent}`;
 
   // 面包屑当前页名
-  const EXTRA_NAME = { admin: '管理后台', terms: '服务条款', domain: '域名详情', register: '注册域名', report: '举报滥用', 'external-domains': '第三方域名接入' };
+  const EXTRA_NAME = { admin: '管理后台', terms: '服务条款', domain: '域名详情', register: '注册域名', report: '举报滥用' };
   const _all = [...SHELL_NAV, { key: 'admin', name: '管理后台' }];
   const _cur = _all.find((x) => x.key === active);
   const curName = (opt.title || (_cur && _cur.name) || EXTRA_NAME[active] || '控制台');

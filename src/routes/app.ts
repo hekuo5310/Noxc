@@ -66,7 +66,6 @@ export function createAppRoutes(buildConfigData: BuildConfig, dispatch?: (c: any
       audit: '/api/admin/audit',
       ips: '/api/admin/ips',
       settings: '/api/admin/settings',
-      externalDomains: '/api/admin/external-domains',
       emailRequests: '/api/admin/email-requests',
       roots: '/api/admin/roots',
     };
@@ -219,12 +218,6 @@ export function createAppRoutes(buildConfigData: BuildConfig, dispatch?: (c: any
         delegationCheck: '/api/subdomains/{id}/delegation/check',
         delegationAlt: '/api/delegation/{id}/delegation',
         delegationAltCheck: '/api/delegation/{id}/delegation/check',
-        // 第三方域名
-        externalDomains: '/api/external-domains',
-        externalDomainVerify: '/api/external-domains/{id}/verify',
-        externalDomainConnect: '/api/external-domains/{id}/connect',
-        externalDomainCheckNs: '/api/external-domains/{id}/check-ns',
-        externalDomainDelete: '/api/external-domains/{id}',
         emailRequest: '/api/email-request',
         emailRequestStatus: '/api/email-request/status',
         captcha: '/api/captcha/challenge',
@@ -250,9 +243,6 @@ export function createAppRoutes(buildConfigData: BuildConfig, dispatch?: (c: any
         adminIpBan: '/api/admin/ips/ban',
         adminIpUnban: '/api/admin/ips/unban',
         adminSettings: '/api/admin/settings',
-        adminExternalDomains: '/api/admin/external-domains',
-        adminExternalApprove: '/api/admin/external-domains/{id}/approve',
-        adminExternalReject: '/api/admin/external-domains/{id}/reject',
         adminEmailRequests: '/api/admin/email-requests',
         adminEmailApprove: '/api/admin/email-requests/{id}/approve',
         adminEmailReject: '/api/admin/email-requests/{id}/reject',
@@ -280,7 +270,6 @@ export function createAppRoutes(buildConfigData: BuildConfig, dispatch?: (c: any
         webConsole: '/dashboard',
         webDocs: '/docs',
         webTerms: '/terms',
-        webExternalDomains: '/external-domains',
         webReport: '/report',
       },
       capabilities: {
@@ -288,7 +277,7 @@ export function createAppRoutes(buildConfigData: BuildConfig, dispatch?: (c: any
           'login', 'register', 'forgotPassword', 'checkin', 'lookup', 'whois',
           'applySubdomain', 'renew', 'deleteSubdomain', 'dnsCreate', 'dnsUpdate',
           'dnsDelete', 'dnsVerify', 'adminReview', 'adminUsers', 'adminSettings',
-          'adminIps', 'adminAudit', 'externalDomains', 'notifications', 'tickets',
+          'adminIps', 'adminAudit', 'notifications', 'tickets',
           'redeem', 'transfer', 'abuse'],
         /* 只剩第三方 OAuth：授权规范强制浏览器安全上下文，用 Custom Tab 在 App 内完成。
            静态文档 / 条款是「阅读」不是「操控」，也走 Custom Tab，但不离开 App。 */

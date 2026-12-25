@@ -6,7 +6,7 @@
   ios/Noxc.xcodeproj/project.pbxproj      Xcode 工程（不依赖 xcodegen，CI 零额外工具）
   ios/Noxc.xcodeproj/xcshareddata/xcschemes/Noxc.xcscheme
   ios/Noxc/Info.plist                    Universal / 分屏 / 多场景 / 中英文 / 字体
-  ios/Noxc/Generated/Endpoints.swift     148 条契约，逐条从 src/routes/app.ts 提取
+  ios/Noxc/Generated/Endpoints.swift     139 条契约，逐条从 src/routes/app.ts 提取
   ios/Noxc/Generated/schema.json         全站功能描述，从 src/lib/appSchema.ts 提取（离线兜底）
   ios/Noxc/Assets.xcassets               AppIcon / 主题色 / 13 张插画（Android WebP 转 PNG）
   ios/Noxc/Fonts/                       两套 OFL 中文字体 + 许可证
@@ -53,7 +53,7 @@ def endpoints() -> dict[str, str]:
     s = (ROOT / 'src/routes/app.ts').read_text(encoding='utf-8')
     blk = s[s.index('endpoints: {'):s.index('      capabilities: {')]
     eps = dict(re.findall(r"^\s*(\w+):\s*'([^']+)',", blk, re.M))
-    if len(eps) < 140:
+    if len(eps) < 130:
         raise SystemExit(f'契约提取异常，只拿到 {len(eps)} 条')
     return eps
 

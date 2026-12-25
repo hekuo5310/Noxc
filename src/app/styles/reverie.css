@@ -766,12 +766,17 @@ html[data-theme="dark"] body .reg-wrap .root-picker-menu {
     min-width: 0 !important;
     padding: 0 !important;
   }
-  html body .reverie-shell .topbar-in .lang-switch > *:not(:first-child) {
+  /* Z.120：旧规则直接隐藏第二个语言按钮，中文状态下手机根本切不到英文。
+     改成两个紧凑圆角按钮都在，斜杠隐藏，各 >=44px 触控，保证来回可切。 */
+  html body .reverie-shell .topbar-in .lang-switch > i {
     display: none !important;
   }
-  html body .reverie-shell .topbar-in .lang-switch > *:first-child {
-    min-width: 44px;
+  html body .reverie-shell .topbar-in .lang-switch > [data-lang-set] {
+    min-width: 40px;
     height: 44px;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
   }
   html body .reverie-shell .topbar-in .theme-btn,
   html body .reverie-shell .topbar-in .tb-stow { display: none !important; }
@@ -853,4 +858,24 @@ html body .reverie-shell .admin-pager .pg-btn:disabled {
 @media (max-width: 860px) {
   html body .reverie-shell .admin-pager { padding: 10px 12px; }
   html body .reverie-shell .admin-pager .pg-btns { gap: 5px; }
+}
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   Z.120 · 手机端 /domain 卡片不再互相压盖（「别人的手机画面」）
+
+   900px 断点把 .detail-layout 收成单列、.detail-side 用 order:-1 提到最前，
+   但 .detail-side 的 position:sticky; top:78px 没跟着撤 —— 整列侧栏卡片
+   （快捷操作 / 域名管理 / 用户案例展示）会粘在视口顶部，滚动时把后面的
+   标签栏与正文压在下面，就是站长截图里「卡片压着标签」的成因。
+   手机端改为静态流式排布，桌面仍保留侧栏吸附。真源 603 行一字未改。
+   ══════════════════════════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  html body .reverie-shell .detail-side {
+    position: static !important;
+    top: auto !important;
+  }
+  html body .reverie-shell .detail-layout {
+    align-items: stretch;
+  }
 }

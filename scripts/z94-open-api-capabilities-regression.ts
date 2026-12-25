@@ -66,7 +66,7 @@ async function run() {
   const key: string = cfg.keys[0].key;
 
   /* ── A. 端点清单逐条可路由（不靠文档空头支票） ── */
-  check(eps.length >= 40, `A1 · 端点清单 ${eps.length} 条，覆盖查/注册/改 DNS/续费/改 NS 等全部能力`);
+  check(eps.length >= 35, `A1 · 端点清单 ${eps.length} 条，覆盖查/注册/改 DNS/续费/改 NS 等全部能力`);
   let reachable = 0;
   const unreachable: string[] = [];
   for (const e of eps) {
@@ -78,7 +78,7 @@ async function run() {
   }
   check(reachable === eps.length, `A2 · ${reachable}/${eps.length} 条端点真跑可路由（未命中：${unreachable.join(', ') || '无'}）`);
   const writes = eps.filter((e) => ['POST', 'PATCH', 'DELETE'].includes(e.method));
-  check(writes.length >= 25, `A3 · 写端点 ${writes.length} 条（改 DNS / 续费 / 改 NS / 释放 / 转移 / 工单等）`);
+  check(writes.length >= 20, `A3 · 写端点 ${writes.length} 条（改 DNS / 续费 / 改 NS / 释放 / 转移 / 工单等）`);
 
   /* ── B. 释放域名：开放了，但必须二次确认 ── */
   insDom(103, 2, 'release.noxc.uk');
@@ -116,8 +116,6 @@ async function run() {
   check(r.success === true, 'D3 · 转移须知');
   r = await j(await post('/api/open/v1/transfer/check', { fqdn: 'edit.noxc.uk' }, bearer(key)));
   check(r.success !== undefined, 'D4 · 转移检查端点可写调用');
-  r = await j(await get('/api/open/v1/external-domains', bearer(key)));
-  check(r.success === true && Array.isArray(r.items || r.domains || []), 'D5 · 第三方接入域名列表');
   r = await j(await post('/api/open/v1/notifications/read-all', {}, bearer(key)));
   check(r.success === true, 'D6 · 通知全部已读');
   r = await j(await post('/api/open/v1/tickets', { subject: 'api test', content: 'hello' }, bearer(key)));
@@ -136,15 +134,15 @@ async function run() {
   const docs = read('docs-src/api-console.md');
   const docsEn = read('docs-src/en/api-console.md');
   check(eps.every((e) => docs.includes(e.path)) && eps.every((e) => docsEn.includes(e.path)),
-    'E1 · 43 条端点在中英文文档表格里逐条可查（清单与文档同源）');
+    'E1 · 端点在中英文文档表格里逐条可查（清单与文档同源）');
   check(['renewDomainCore', 'patchDomainCore', 'deleteDomainCore'].every((f) => sub.includes('export async function ' + f))
     && routes.includes('patchDomainCore(c,') && routes.includes('deleteDomainCore(c,'),
     'E2 · 三个域名写核心从网页端抽出，两端共用');
   check(["openApiRoutes.route('/', delegationRoutes)", "openApiRoutes.route('/', recordsRoutes)",
-    "openApiRoutes.route('/transfer', transferRoutes)", "openApiRoutes.route('/external-domains', externalDomainRoutes)",
+    "openApiRoutes.route('/transfer', transferRoutes)",
     "openApiRoutes.route('/notifications', notificationRoutes)", "openApiRoutes.route('/tickets', ticketRoutes)",
     "openApiRoutes.route('/quota-request', userQuotaRequestRoutes)"].every((x) => routes.includes(x)),
-    'E3 · 7 组网页端路由整包挂载，不另写旁路');
+    'E3 · 6 组网页端路由整包挂载，不另写旁路');
   check(!/route\('\/admin|route\('\/partner|redeemRoutes|profileRoutes|energyRoutes/.test(routes),
     'E4 · 管理员 / 合作方 / 资金 / 账号凭据类路由刻意不开放给 Bearer');
 

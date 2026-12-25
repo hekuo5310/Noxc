@@ -28,8 +28,8 @@ check(/const ADMIN_PAGE_MAX = 5000/.test(src) && /function pageOf\(/.test(src),
 check(!/ORDER BY[^\n`]*LIMIT (500|200|300)`/.test(src)
   && !/LIMIT (500|200|300)'/.test(src),
   'A2 列表 SQL 里不再出现写死的 500 / 200 / 300 上限');
-check((src.match(/LIMIT \? OFFSET \?/g) || []).length === 8,
-  'A3 八处后台列表全部改成 LIMIT ? OFFSET ? 参数化（Z.119 新增 /locks）');
+check((src.match(/LIMIT \? OFFSET \?/g) || []).length === 7,
+  'A3 七处后台列表全部改成 LIMIT ? OFFSET ? 参数化（Z.120 移除接入列表）');
 check(/return ok\(c, \{ items: results, total, limit, offset, hasMore:/.test(src)
   && /return ok\(c, \{ items, total, limit, offset, hasMore:/.test(src),
   'A4 域名与用户列表都返回 total / hasMore（前端可显示真实总量）');
@@ -119,7 +119,7 @@ class MemDB {
     if (/^SELECT APPLIED_AT FROM MIGRATIONS/.test(s)) return first(null);
     if (/^SELECT VALUE FROM SETTINGS/.test(s)) return first(null);
     if (/^SELECT IP, REASON FROM IP_BANS/.test(s)) return rows([]);
-    /* 其余空列表：audit / ips 聚合 / external-domains / email-requests / allowlist */
+    /* 其余空列表：audit / ips 聚合 / email-requests / allowlist */
     if (/^SELECT /.test(s)) return rows([]);
     return done(0);
   }
@@ -183,8 +183,6 @@ async function main() {
     'F1 /audit 默认上限不再是 200');
   const ips = await j('/api/admin/ips');
   check(ips.success === true, 'F2 /ips 参数化后仍可正常返回');
-  const ex = await j('/api/admin/external-domains');
-  check(ex.success === true, 'F3 /external-domains 参数化后仍可正常返回');
   const mail = await j('/api/admin/email-requests');
   check(mail.success === true, 'F4 /email-requests（含白名单）参数化后仍可正常返回');
 

@@ -18,7 +18,7 @@ export interface NavItem {
 
 const EN_NAMES: Record<string, string> = {
   domains: 'Domains', register: 'Register Domain', whois: 'WHOIS Lookup',
-  'external-domains': 'External Domains', transfer: 'Transfer Domain',
+  transfer: 'Transfer Domain',
   energy: 'NodeLoc Energy', rewards: 'Perpetual Domains', tickets: 'Support Tickets',
   chat: 'Community', profile: 'Profile', admin: 'Admin',
 };

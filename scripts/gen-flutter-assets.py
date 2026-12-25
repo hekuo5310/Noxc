@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """从服务端真源生成 Flutter 工程 assets/（唯一真源，重跑即可刷新）。
 
-  assets/endpoints.json   148 条接口契约 ← src/routes/app.ts
+  assets/endpoints.json   139 条接口契约 ← src/routes/app.ts
   assets/schema.json      10 组 / 48 页功能描述 ← src/lib/appSchema.ts
   assets/images/*.png     13 张品牌插画 + 4 张滑块图库 ← Android drawable / public/img/captcha
   assets/fonts/*          两套 OFL 中文字体 + 许可证
@@ -32,7 +32,7 @@ def endpoints() -> dict:
     s = (ROOT / 'src/routes/app.ts').read_text(encoding='utf-8')
     blk = s[s.index('endpoints: {'):s.index('      capabilities: {')]
     eps = dict(re.findall(r"^\s*(\w+):\s*'([^']+)',", blk, re.M))
-    if len(eps) < 140:
+    if len(eps) < 130:
         raise SystemExit(f'契约提取异常，只拿到 {len(eps)} 条')
     return eps
 

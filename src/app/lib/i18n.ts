@@ -12,6 +12,7 @@
  */
 
 import { EXTRA_DICT } from './dict.en';
+import { PATCH_DICT } from './dict.patch';
 
 export type Lang = 'zh' | 'en';
 
@@ -317,7 +318,7 @@ const DICT: Record<string, string> = {
 
 /* 合并后续页面补录的词典。主词典优先（早期词条经过更多真机校对），
    只补空缺，不覆盖。放在 LONG_KEYS 计算之前，子串排序会自动纳入。 */
-for (const [k, v] of Object.entries(EXTRA_DICT)) {
+for (const [k, v] of Object.entries({ ...EXTRA_DICT, ...PATCH_DICT })) {
   if (!DICT[k]) DICT[k] = v;
 }
 
@@ -550,12 +551,26 @@ function translateClause(t: string): string | null {
     let m: RegExpMatchArray | null = null;
     try { m = t.match(re); } catch { continue; }
     if (!m) continue;
-    /* 第二项既可以是回调，也可以直接写死译文常量 */
-    if (typeof fn === 'string') return fn;
-    if (typeof fn !== 'function') continue;
-    try { return fn(m); } catch (e) {
-      if (typeof console !== 'undefined') console.warn('[i18n] pattern', i, 'failed', e);
+    /* 第二项既可以是回调，也可以直接写死译文常量。
+       Z.120：句式回调把 (.+) 原样带回时会产出「Used 0 / 55 个 · 管理员…」
+       这种中英夹生。译文里若还剩中文，先按词典消费，消费不干净就跳过本条
+       句式，绝不把夹生话写进页面。 */
+    let cand: string | null = null;
+    if (typeof fn === 'string') cand = fn;
+    else if (typeof fn === 'function') {
+      try { cand = fn(m); } catch (e) {
+        if (typeof console !== 'undefined') console.warn('[i18n] pattern', i, 'failed', e);
+      }
     }
+    if (typeof cand !== 'string') continue;
+    let fixed = cand;
+    if (/[\u4e00-\u9fa5]/.test(fixed)) {
+      for (const k of LONG_KEYS) {
+        if (fixed.includes(k)) fixed = fixed.split(k).join(DICT[k]);
+      }
+      if (/[\u4e00-\u9fa5]/.test(fixed)) continue;
+    }
+    return fixed;
   }
   // 邮箱 / URL / 纯域名 / 用户输入：不碰
   if (/@|https?:\/\/|www\./i.test(t) || /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(t)) return t;
@@ -650,6 +665,37 @@ function applyDataEn(el: Element): void {
   }
 }
 
+function inSkippedTag(el: Element | null): boolean {
+  for (let q: Element | null = el; q && q !== document.body; q = q.parentElement) {
+    if (SKIP_TAGS.has(q.tagName)) return true;
+  }
+  return false;
+}
+
+function translateAttrs(el: Element): void {
+  let saved = origAttr.get(el);
+  if (!saved) { saved = {}; origAttr.set(el, saved); }
+  for (const a of ATTRS) {
+    const cur = el.getAttribute(a);
+    if (cur === null) continue;
+    /* 页面代码后来把属性改成了新中文（动态下拉 / 筛选器）：认作新原文。
+       英文译文不会再被 observer 当成新原文，因为它是纯英文且下面同值不写。 */
+    if (/[\u4e00-\u9fa5]/.test(cur)) saved[a] = cur;
+    else if (!(a in saved)) saved[a] = cur;
+    const from = saved[a];
+    const to = _lang === 'zh' ? from : translateText(from, 'en');
+    if (cur !== to) el.setAttribute(a, to);   // 同值不写：避免 attributes mutation 回环
+  }
+  // 按钮型 input 的 value
+  if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'button') {
+    const cur = el.getAttribute('value') || '';
+    if (/[\u4e00-\u9fa5]/.test(cur)) saved.value = cur;
+    else if (!('value' in saved)) saved.value = cur;
+    const to = _lang === 'zh' ? saved.value : translateText(saved.value, 'en');
+    if (cur !== to) el.setAttribute('value', to);
+  }
+}
+
 function translateNode(node: Node): void {
   if (node.nodeType === Node.TEXT_NODE) {
     const t = node as Text;
@@ -664,29 +710,29 @@ function translateNode(node: Node): void {
   if (node.nodeType !== Node.ELEMENT_NODE) return;
   const el = node as Element;
   // data-en 优先于 SKIP_TAGS：代码块里的注释也能精确翻译
-  if (el.hasAttribute?.('data-en')) { applyDataEn(el); return; }
+  if (el.hasAttribute?.('data-en')) {
+    /* Z.120：带 data-en 的整句元素常被提前 return，它自己的 aria-label /
+       title 就没翻（登录后台的筛选下拉正是这样）。属性照翻，文本仍由
+       applyDataEn 独占，互不干扰。 */
+    if (!inSkippedTag(el)) translateAttrs(el);
+    applyDataEn(el); return;
+  }
+  /* Z.120：无障碍属性（title / aria-label / placeholder / alt）是界面文案，
+     不是用户内容。旧实现把属性翻译放在 isSkipped() 之后，而 isSkipped 会
+     阻断整棵子树递归 —— 带 data-no-i18n 的容器（WHOIS 根域名下拉、登录页
+     筛选下拉）里的 aria-label 永远切不到英文，正是「有些没翻译」的最后几处。
+     这里只放行属性，文本节点仍按原规则一律不碰，绝不误翻用户内容。 */
+  if (!inSkippedTag(el)) translateAttrs(el);
   if (isSkipped(el)) {
     // <pre><code> 内只放行带 data-en 的注释节点，其余代码文本一律不碰
     if (SKIP_TAGS.has(el.tagName)) {
       el.querySelectorAll<Element>('[data-en]').forEach(applyDataEn);
+    } else if (el.hasAttribute?.('data-no-i18n')) {
+      el.querySelectorAll<Element>('*').forEach((c) => {
+        if (!inSkippedTag(c)) translateAttrs(c);
+      });
     }
     return;
-  }
-
-  let saved = origAttr.get(el);
-  if (!saved) { saved = {}; origAttr.set(el, saved); }
-  for (const a of ATTRS) {
-    const cur = el.getAttribute(a);
-    if (cur === null) continue;
-    if (!(a in saved)) saved[a] = cur;
-    const from = saved[a];
-    el.setAttribute(a, _lang === 'zh' ? from : translateText(from, 'en'));
-  }
-  // 按钮型 input 的 value
-  if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'button') {
-    const cur = el.getAttribute('value') || '';
-    if (!('value' in saved)) saved.value = cur;
-    el.setAttribute('value', _lang === 'zh' ? saved.value : translateText(saved.value, 'en'));
   }
   for (const child of Array.from(el.childNodes)) {
     try { translateNode(child); } catch (e) { /* 单节点失败不阻断整页 */ }
@@ -819,6 +865,14 @@ export function startI18n(): void {
           }
           // 新顶栏出现时补挂切换器
           if (r.addedNodes.length) mountLangSwitch();
+        } else if (r.type === 'attributes' && r.target) {
+          /* Z.120：React / legacy 在元素已存在后才 setAttribute 的界面属性
+             （aria-label / title / placeholder）也要跟着语言走。 */
+          const el = r.target as Element;
+          if (el.nodeType === Node.ELEMENT_NODE
+              && !(el as Element).closest?.('script,style,code,pre,kbd,svg,path,noscript')) {
+            translateAttrs(el);
+          }
         } else if (r.type === 'characterData' && r.target) {
           const t = r.target as Text;
           if (t.parentElement?.tagName === 'TITLE') {
@@ -851,6 +905,7 @@ export function startI18n(): void {
       }
     } finally { _applying = false; }
   });
-  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: [...ATTRS, 'value'] });
   if (document.head) mo.observe(document.head, { childList: true, subtree: true, characterData: true });
 }

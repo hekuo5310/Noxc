@@ -9,7 +9,7 @@ import org.json.JSONObject;
  * 用户端「服务」· 全部原生操控。
  *
  * 通知、工单（新建 / 回复 / 关闭）、兑换码、域名转让、滥用举报、
- * 第三方域名接入（新增 / 验证 / 连接 / 检查 NS / 删除）、账号资料与改密、
+ * 账号资料与改密、
  * NS 委派、社区帖子 —— 全部是 App 内 M3 表单与列表，没有一项要跳浏览器。
  */
 public class ServicesActivity extends OpsActivity {
@@ -191,36 +191,6 @@ public class ServicesActivity extends OpsActivity {
                 JSONObject o = items.optJSONObject(i);
                 if (o == null) continue;
                 card(s(o, "domain"), s(o, "type") + "  ·  " + s(o, "status"));
-            }
-        });
-    }
-
-    /* ── 第三方域名 ── */
-    private void external() {
-        card(getString(R.string.services_external), null,
-                button(R.string.services_external_add, v ->
-                        prompt(getString(R.string.services_domain), "example.com", "", domain -> {
-                            JSONObject b = new JSONObject();
-                            try { b.put("domain", domain); } catch (Exception ignored) { }
-                            epPost("externalDomains", b);
-                        })));
-        load("externalDomains", items -> {
-            if (items == null || items.length() == 0) { empty(); return; }
-            for (int i = 0; i < items.length(); i++) {
-                JSONObject o = items.optJSONObject(i);
-                if (o == null) continue;
-                final String id = String.valueOf(n(o, "id"));
-                card(s(o, "fqdn"), s(o, "status") + "  ·  " + s(o, "verify_status")
-                                + "  ·  NS " + s(o, "ns1") + " / " + s(o, "ns2"),
-                        button(R.string.services_external_verify, v ->
-                                epPost("externalDomainVerify", "id", id)),
-                        button(R.string.services_external_connect, v ->
-                                epPost("externalDomainConnect", "id", id)),
-                        button(R.string.services_external_check_ns, v ->
-                                epPost("externalDomainCheckNs", "id", id)),
-                        button(R.string.admin_delete, v ->
-                                confirm(getString(R.string.admin_delete), s(o, "fqdn"),
-                                        () -> epDelete("externalDomainDelete", "id", id))));
             }
         });
     }

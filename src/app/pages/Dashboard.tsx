@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { mountDashboard } from '../legacy/dashboard';
 import { refreshRuntime, cleanupPage } from '../lib/runtime';
-import { ExternalDomainsCard } from './ExternalDomains';
 
 /** Dashboard —— 由 dashboard.html 迁移，页面结构与交互逻辑 100% 保留 */
 export default function DashboardPage() {
@@ -30,7 +29,6 @@ export default function DashboardPage() {
         </div>
         {/* Z.64：电脑 / iPad 工作区页头右侧动作条（手机端由手机适配层隐藏） */}
         <div className="ws-page-actions">
-          <a className="ws-ghost" href="/external-domains">接入外部域名</a>
           <a className="ws-primary" href="/register">＋ 注册域名</a>
         </div>
           <div className="welcome td-pagehead" id="welcome">
@@ -73,7 +71,6 @@ export default function DashboardPage() {
           <a className="quick" href="/energy"><span className="q-ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 8v9H5v-9h14ZM8 12h3v3H8v-3Z" /></svg></span><span className="q-txt">能量支付</span></a>
           <a className="quick" href="/whois"><span className="q-ico"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l4.4 4.4 1.4-1.4-4.4-4.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z" /></svg></span><span className="q-txt">WHOIS</span></a>
           <a className="quick" href="/chat"><span className="q-ico"><svg viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8l-4 4V4a1 1 0 0 1 1-1Zm2 4v2h12V7H6Zm0 4v2h9v-2H6Z" /></svg></span><span className="q-txt">聊天地</span></a>
-          <a className="quick" href="#externalCard"><span className="q-ico"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2c1.4 0 2.7 2.2 3.3 5.3A16 16 0 0 1 12 10a16 16 0 0 1-3.3-.7C9.3 6.2 10.6 4 12 4ZM4.3 9.2A16 16 0 0 0 8 10a16 16 0 0 0-.1 4 16 16 0 0 0-3.6.8 8 8 0 0 1 0-5.6Zm15.4 0a8 8 0 0 1 0 5.6 16 16 0 0 0-3.6-.8A16 16 0 0 0 16 10a16 16 0 0 0 3.7-.8ZM9.9 14.7A16 16 0 0 1 12 15c.7 0 1.4 0 2.1-.3-.6 2.7-1.4 4.3-2.1 4.3s-1.5-1.6-2.1-4.3Z"/></svg></span><span className="q-txt">外部域名</span></a>
           <a className="quick" href="/showcase"><span className="q-ico"><svg viewBox="0 0 24 24"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9L12 2Z"/></svg></span><span className="q-txt">用户案例</span></a>
         </div>
       
@@ -96,8 +93,6 @@ export default function DashboardPage() {
           <div className="hint" id="applyCardHint">注册入口已独立为单独页面：可先检查名称是否可用、查看 NL 价格，再提交申请。</div>
         </div>
 
-        {/* 第三方域名接入按用户要求放在「注册域名」下面；完整交互见独立页 /external-domains */}
-        <ExternalDomainsCard />
       
         <div className="card td-table-card" id="listAnchor">
           <div className="td-cardhead"><h2>我的域名</h2><span className="td-cardhint">ZONE LIST · 可搜索 / 分页</span></div>

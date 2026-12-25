@@ -30,7 +30,6 @@ import {
 import recordsRoutes from './records.js';
 import delegationRoutes from './delegation.js';
 import transferRoutes from './transfer.js';
-import externalDomainRoutes from './externalDomains.js';
 import notificationRoutes from './notifications.js';
 import ticketRoutes from './tickets.js';
 import { userQuotaRequestRoutes } from './quotaRequests.js';
@@ -76,12 +75,6 @@ userKeyRoutes.get('/', async (c) => {
       { method: 'POST', path: '/api/open/v1/transfer/preview', desc: '转移预览' },
       { method: 'POST', path: '/api/open/v1/transfer/commit', desc: '提交域名转移' },
       { method: 'GET', path: '/api/open/v1/transfer/mine', desc: '我的转移记录' },
-      { method: 'GET', path: '/api/open/v1/external-domains', desc: '我的第三方接入域名' },
-      { method: 'POST', path: '/api/open/v1/external-domains', desc: '提交第三方域名接入' },
-      { method: 'POST', path: '/api/open/v1/external-domains/{id}/verify', desc: '验证 TXT 所有权' },
-      { method: 'POST', path: '/api/open/v1/external-domains/{id}/connect', desc: '连接托管区域' },
-      { method: 'POST', path: '/api/open/v1/external-domains/{id}/check-ns', desc: '检查外部域名 NS' },
-      { method: 'DELETE', path: '/api/open/v1/external-domains/{id}', desc: '移除第三方接入域名' },
       { method: 'GET', path: '/api/open/v1/notifications', desc: '我的通知' },
       { method: 'POST', path: '/api/open/v1/notifications/read', desc: '标记单条通知已读' },
       { method: 'POST', path: '/api/open/v1/notifications/read-all', desc: '全部标记已读' },
@@ -233,8 +226,8 @@ openApiRoutes.post('/domains', async (c) => {
    · 改备注 / 用户案例展示 → patchDomainCore（网页端抽出的核心）
    · 释放域名 → deleteDomainCore，但 Bearer 通道强制 confirm=完整 fqdn 二次确认，
      因为不可恢复且会同步删合作方镜像域名
-   · 域名转移 / 第三方域名接入 / 通知 / 工单 / 配额申请 → 各自整包挂原路由组
-     （路径前缀 /transfer、/external-domains、/notifications、/tickets、/quota-request）
+   · 域名转移 / 通知 / 工单 / 配额申请 → 各自整包挂原路由组
+     （路径前缀 /transfer、/notifications、/tickets、/quota-request）
 
    刻意不开放：/admin/*、/partner/*、能量充值与 NL 支付、券派发、改密码/邮箱/头像
    —— 涉及资金、管理员权限与账号凭据，不该由第三方站点的 key 代操作。 */
@@ -260,7 +253,6 @@ openApiRoutes.delete('/domains/:id', async (c) => {
 
 openApiRoutes.route('/', delegationRoutes);
 openApiRoutes.route('/transfer', transferRoutes);
-openApiRoutes.route('/external-domains', externalDomainRoutes);
 openApiRoutes.route('/notifications', notificationRoutes);
 openApiRoutes.route('/tickets', ticketRoutes);
 openApiRoutes.route('/quota-request', userQuotaRequestRoutes);

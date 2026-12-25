@@ -1260,86 +1260,10 @@ export const APP_SCHEMA: { v: number; api: string; groups: AppGroup[] } = {
   },
   {
    "id": "g_external",
-   "l": "第三方域名",
-   "le": "External domains",
-   "icon": "public",
+   "l": "邮箱申请",
+   "le": "Email requests",
+   "icon": "mail",
    "screens": [
-    {
-     "id": "ext",
-     "l": "接入外部域名",
-     "le": "Connect a domain",
-     "icon": "public",
-     "load": {
-      "ep": "externalDomains",
-      "items": "items"
-     },
-     "forms": [
-      {
-       "id": "add",
-       "l": "登记域名",
-       "le": "Add domain",
-       "ep": "externalDomains",
-       "m": "POST",
-       "fields": [
-        {
-         "k": "domain",
-         "l": "域名",
-         "le": "Domain",
-         "t": "text"
-        },
-        {
-         "k": "note",
-         "l": "备注",
-         "le": "Note",
-         "t": "text"
-        }
-       ]
-      }
-     ],
-     "rowActions": [
-      {
-       "id": "verify",
-       "l": "验证所有权",
-       "le": "Verify",
-       "ep": "externalDomainVerify",
-       "m": "POST",
-       "vars": [
-        "id"
-       ]
-      },
-      {
-       "id": "ns",
-       "l": "检查 NS",
-       "le": "Check NS",
-       "ep": "externalDomainCheckNs",
-       "m": "POST",
-       "vars": [
-        "id"
-       ]
-      },
-      {
-       "id": "connect",
-       "l": "连接",
-       "le": "Connect",
-       "ep": "externalDomainConnect",
-       "m": "POST",
-       "vars": [
-        "id"
-       ]
-      },
-      {
-       "id": "del",
-       "l": "删除",
-       "le": "Delete",
-       "ep": "externalDomainDelete",
-       "m": "DELETE",
-       "vars": [
-        "id"
-       ],
-       "confirm": true
-      }
-     ]
-    },
     {
      "id": "emailreq",
      "l": "邮箱注册申请",
@@ -1662,43 +1586,9 @@ export const APP_SCHEMA: { v: number; api: string; groups: AppGroup[] } = {
     },
     {
      "id": "adm_review2",
-     "l": "第三方审核",
-     "le": "Reviews",
+     "l": "邮箱申请审核",
+     "le": "Email reviews",
      "icon": "list",
-     "load": {
-      "ep": "adminExternalDomains",
-      "items": "items"
-     },
-     "rowActions": [
-      {
-       "id": "approve",
-       "l": "通过",
-       "le": "Approve",
-       "ep": "adminExternalApprove",
-       "m": "POST",
-       "vars": [
-        "id"
-       ]
-      },
-      {
-       "id": "reject",
-       "l": "驳回",
-       "le": "Reject",
-       "ep": "adminExternalReject",
-       "m": "POST",
-       "vars": [
-        "id"
-       ],
-       "fields": [
-        {
-         "k": "reason",
-         "l": "原因",
-         "le": "Reason",
-         "t": "text"
-        }
-       ]
-      }
-     ],
      "actions": [
       {
        "id": "emails",
@@ -2604,22 +2494,6 @@ export const APP_SCHEMA: { v: number; api: string; groups: AppGroup[] } = {
          "l": "AnyNS Token",
          "le": "AnyNS token",
          "g": "8"
-        },
-        {
-         "k": "seusZoneIds",
-         "raw": "seus_zone_ids",
-         "t": "area",
-         "l": "SEUS Zone 映射",
-         "le": "SEUS zone map",
-         "g": "8"
-        },
-        {
-         "k": "seusApiToken",
-         "raw": "seus_api_token",
-         "t": "secret",
-         "l": "SEUS Token",
-         "le": "SEUS token",
-         "g": "8"
         }
        ]
       }
@@ -2777,10 +2651,6 @@ export const APP_SCHEMA: { v: number; api: string; groups: AppGroup[] } = {
           [
            "spaceship",
            "Spaceship"
-          ],
-          [
-           "seus",
-           "SEUS"
           ]
          ]
         }

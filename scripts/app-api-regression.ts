@@ -180,7 +180,7 @@ for (const k of ['siteName', 'announcement', 'nlFlatPrice', 'rootDomains', 'paus
 const eps = guest.body.endpoints || {};
 for (const k of ['check', 'whois', 'records', 'checkin', 'login', 'logout',
   'register', 'verifySend', 'verifyCheck', 'reset', 'oauthNodeloc', 'oauthGithub',
-  'webConsole', 'webDocs', 'webTerms', 'webExternalDomains', 'webReport',
+  'webConsole', 'webDocs', 'webTerms', 'webReport',
   'adminOverview', 'records', 'recordUpdate', 'recordDelete', 'apply',
   'adminApprove', 'adminUserBan', 'adminSettings', 'captcha', 'captchaVerify']) {
   check(typeof eps[k] === 'string' && eps[k].length > 0, `endpoints 契约齐全：${k}`);
@@ -190,7 +190,7 @@ const caps = guest.body.capabilities || {};
 check(Array.isArray(caps.native) && caps.native.includes('admin')
   && caps.native.includes('dnsCreate') && caps.native.includes('dnsUpdate')
   && caps.native.includes('dnsDelete') && caps.native.includes('adminReview')
-  && caps.native.includes('adminSettings') && caps.native.includes('externalDomains')
+  && caps.native.includes('adminSettings')
   && Array.isArray(caps.browserOnly) && caps.browserOnly.length === 1
   && caps.browserOnly[0] === 'oauth',
   'capabilities：管理后台 / DNS 写入全部原生，browserOnly 只剩第三方 OAuth');

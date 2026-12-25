@@ -79,8 +79,6 @@ anynsRoots|anyns_roots|area|AnyNS 后缀|AnyNS roots|8
 anynsZoneId|anyns_zone_id|text|AnyNS Zone ID|AnyNS zone ID|8
 anynsZoneIds|anyns_zone_ids|area|AnyNS Zone 映射|AnyNS zone map|8
 anynsApiToken|anyns_api_token|secret|AnyNS Token|AnyNS token|8
-seusZoneIds|seus_zone_ids|area|SEUS Zone 映射|SEUS zone map|8
-seusApiToken|seus_api_token|secret|SEUS Token|SEUS token|8
 footerIcpHtml|footer_icp_html|area|页脚备案号|Footer ICP|9
 footerContactHtml|footer_contact_html|area|页脚联系方式|Footer contact|9
 whoisHolder|whois_holder|text|WHOIS 持有人|WHOIS holder|9
@@ -311,16 +309,7 @@ def groups(settings_screens):
                             act('suspend', '停用域名', 'Suspend domain', 'abuseAdminSuspend', 'POST',
                                 vars=['id'], confirm=True)]},
         ]},
-        {'id': 'g_external', 'l': '第三方域名', 'le': 'External domains', 'icon': 'public', 'screens': [
-            {'id': 'ext', 'l': '接入外部域名', 'le': 'Connect a domain', 'icon': 'public',
-             'load': {'ep': 'externalDomains', 'items': 'items'},
-             'forms': [form('add', '登记域名', 'Add domain', 'externalDomains', 'POST', [
-                 fld('domain', '域名', 'Domain'), fld('note', '备注', 'Note')])],
-             'rowActions': [act('verify', '验证所有权', 'Verify', 'externalDomainVerify', 'POST', vars=['id']),
-                            act('ns', '检查 NS', 'Check NS', 'externalDomainCheckNs', 'POST', vars=['id']),
-                            act('connect', '连接', 'Connect', 'externalDomainConnect', 'POST', vars=['id']),
-                            act('del', '删除', 'Delete', 'externalDomainDelete', 'DELETE', vars=['id'],
-                                confirm=True)]},
+        {'id': 'g_external', 'l': '邮箱申请', 'le': 'Email requests', 'icon': 'mail', 'screens': [
             {'id': 'emailreq', 'l': '邮箱注册申请', 'le': 'Email request', 'icon': 'mail',
              'forms': [form('req', '提交申请', 'Submit', 'emailRequest', 'POST', [fld('email', '邮箱', 'Email')])],
              'actions': [act('status', '查询状态', 'Status', 'emailRequestStatus', 'GET',
@@ -359,11 +348,7 @@ def groups(settings_screens):
                              fields=[fld('ip', 'IP', 'IP'), fld('reason', '原因', 'Reason')]),
                          act('ipunban', '解封 IP', 'Unban IP', 'adminIpUnban', 'POST',
                              fields=[fld('ip', 'IP', 'IP')])]},
-            {'id': 'adm_review2', 'l': '第三方审核', 'le': 'Reviews', 'icon': 'list',
-             'load': {'ep': 'adminExternalDomains', 'items': 'items'},
-             'rowActions': [act('approve', '通过', 'Approve', 'adminExternalApprove', 'POST', vars=['id']),
-                            act('reject', '驳回', 'Reject', 'adminExternalReject', 'POST', vars=['id'],
-                                fields=[fld('reason', '原因', 'Reason')])],
+            {'id': 'adm_review2', 'l': '邮箱申请审核', 'le': 'Email reviews', 'icon': 'list',
              'actions': [act('emails', '邮箱申请', 'Email requests', 'adminEmailRequests', 'GET', load=True),
                          act('approve2', '通过邮箱', 'Approve email', 'adminEmailApprove', 'POST',
                              fields=[fld('id', 'ID', 'ID', 'num')]),
@@ -382,7 +367,7 @@ def groups(settings_screens):
              'rowActions': [act('backend', '切换后端', 'Switch backend', 'adminRootBackend', 'POST',
                                 vars=['domain'], fields=[fld('backend', '后端', 'Backend', 'select',
                                 opt=[['cloudflare', 'Cloudflare'], ['anyns', 'AnyNS'],
-                                     ['spaceship', 'Spaceship'], ['seus', 'SEUS']])]),
+                                     ['spaceship', 'Spaceship']])]),
                             act('restore', '恢复', 'Restore', 'adminRootRestore', 'POST', vars=['domain']),
                             act('del', '删除', 'Delete', 'adminRootDelete', 'DELETE', vars=['domain'],
                                 confirm=True, danger=True),

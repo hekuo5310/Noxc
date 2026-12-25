@@ -57,7 +57,7 @@ const eps: Record<string, string> = {};
 for (const m of appBlock.matchAll(/^\s*(\w+):\s*'([^']+)',/gm)) eps[m[1]] = m[2];
 const swiftEps: Record<string, string> = {};
 for (const m of endpointsSwift.matchAll(/^\s*"(\w+)":\s*"([^"]+)",/gm)) swiftEps[m[1]] = m[2];
-check(Object.keys(eps).length >= 140, `服务端契约 ${Object.keys(eps).length} 条`);
+check(Object.keys(eps).length >= 130, `服务端契约 ${Object.keys(eps).length} 条`);
 check(JSON.stringify(eps) === JSON.stringify(swiftEps),
   `Endpoints.swift 与 app.ts 逐条同源（${Object.keys(swiftEps).length} 条）`);
 check(schemaTs.includes('export const APP_SCHEMA') && schemaJson.v === 2,

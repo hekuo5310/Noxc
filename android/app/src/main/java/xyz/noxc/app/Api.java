@@ -196,11 +196,6 @@ public final class Api {
             {"delegationCheck", "/api/subdomains/{id}/delegation/check"},
             {"delegationAlt", "/api/delegation/{id}/delegation"},
             {"delegationAltCheck", "/api/delegation/{id}/delegation/check"},
-            {"externalDomains", "/api/external-domains"},
-            {"externalDomainVerify", "/api/external-domains/{id}/verify"},
-            {"externalDomainConnect", "/api/external-domains/{id}/connect"},
-            {"externalDomainCheckNs", "/api/external-domains/{id}/check-ns"},
-            {"externalDomainDelete", "/api/external-domains/{id}"},
             {"emailRequest", "/api/email-request"},
             {"emailRequestStatus", "/api/email-request/status"},
             {"captcha", "/api/captcha/challenge"},
@@ -225,9 +220,6 @@ public final class Api {
             {"adminIpBan", "/api/admin/ips/ban"},
             {"adminIpUnban", "/api/admin/ips/unban"},
             {"adminSettings", "/api/admin/settings"},
-            {"adminExternalDomains", "/api/admin/external-domains"},
-            {"adminExternalApprove", "/api/admin/external-domains/{id}/approve"},
-            {"adminExternalReject", "/api/admin/external-domains/{id}/reject"},
             {"adminEmailRequests", "/api/admin/email-requests"},
             {"adminEmailApprove", "/api/admin/email-requests/{id}/approve"},
             {"adminEmailReject", "/api/admin/email-requests/{id}/reject"},
@@ -254,7 +246,6 @@ public final class Api {
             {"webConsole", "/dashboard"},
             {"webDocs", "/docs"},
             {"webTerms", "/terms"},
-            {"webExternalDomains", "/external-domains"},
             {"webReport", "/report"}
     };
 

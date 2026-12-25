@@ -84,7 +84,7 @@ const appTs = read('src/routes/app.ts');
 const block = appTs.slice(appTs.indexOf('endpoints: {'), appTs.indexOf('      capabilities: {'));
 const server: Record<string, string> = {};
 for (const m of block.matchAll(/^\s*(\w+):\s*'([^']+)',/gm)) server[m[1]] = m[2];
-check(Object.keys(eps).length >= 140, `内置契约 ${Object.keys(eps).length} 条`);
+check(Object.keys(eps).length >= 130, `内置契约 ${Object.keys(eps).length} 条`);
 check(JSON.stringify(eps) === JSON.stringify(server),
   'endpoints.json 与 app.ts 逐条同源');
 check(Array.isArray(sch.groups) && sch.groups.length >= 10,

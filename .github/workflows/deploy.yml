@@ -205,13 +205,9 @@ jobs:
       - name: 暂停后缀可见性回归
         run: npx tsx scripts/paused-root-visibility-regression.ts
 
-      # 第三方域名接入定版流程：gTLD 校验 / SEUS API 连接 / 站长审批 / 后端锁定
-      - name: 第三方域名接入流程回归（gTLD → SEUS DNS → 站长批准）
-        run: npx tsx scripts/external-domain-flow-regression.ts
-
-      # D1 读取额度优化 + 第三方域名接入（快照 1 行 / Token 不落库 / 反向对照）
-      - name: D1 读取与第三方域名回归
-        run: npx tsx scripts/d1-read-external-domain-regression.ts
+      # D1 读取额度优化（快照 1 行 / Token 不落库 / 反向对照）
+      - name: D1 读取额度回归
+        run: npx tsx scripts/d1-read-regression.ts
 
       - name: D1 读取第二轮回归（静态资源零 D1 / 配置统一缓存）
         run: npx tsx scripts/d1-read-phase2-regression.ts
@@ -251,7 +247,7 @@ jobs:
         with:
           node-version: 20
 
-      - name: SEUS DNS 接入回归（MCP Streamable HTTP）
+      - name: SEUS DNS 后端回归（MCP Streamable HTTP）
         run: npx tsx scripts/seus-dns-regression.ts
 
       - name: Material 3 风格皮肤回归（蓝黑主题 / M3 组件 / 全圆角）
@@ -510,6 +506,10 @@ jobs:
               | tail -25 | while IFS= read -r line; do echo "::error::$line"; done
             exit "$code"
           fi
+
+      # Z.120：中英切换零残留 / 手机画面 / 接入移除守门，真跑逐页验收
+      - name: 中英切换与手机画面逐页验收
+        run: python3 scripts/z120-i18n-audit.py
 
       # Z.119：后台所有列表每页 50 条，真跑翻页 / 换 tab / 手机触控
       - name: 后台列表每页 50 条真跑验收

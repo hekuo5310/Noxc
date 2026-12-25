@@ -134,9 +134,15 @@ export async function checkLabelFor(c, u, rawLabel, rawRoot, rawDc) {
     /* 额度预检仍需登录（要带用户邮箱），与公开查名分开 */
     if (u && u.email) {
       const pq = await partnerQuotaCheck(c.env, String(u.email), qRoot0);
-      if (!pq.canRegister) {
+      if (!pq.canRegister && !pq.unavailable) {
         partnerAvail = false;
         partnerMsg = pq.message || partnerMsg;
+      } else if (pq.unavailable) {
+        /* Z.120 · NodeLoc 反馈「不管输入什么都显示域名不可用」：合作方额度
+           预检接口一抖（限流/超时/未就绪）就被当成额度不足，整个后缀所有
+           前缀全变红。这里与查名端点同口径 —— 拿不到结果不硬判可注册，
+           交给提交时的对方校验兜底，只在页面上给一句软提示。 */
+        partnerMsg = `合作方额度预检暂不可用（${pq.message}），提交时以对方结果为准`;
       }
       partnerQuota = {
         canRegister: pq.canRegister,
@@ -210,7 +216,9 @@ export async function checkLabelFor(c, u, rawLabel, rawRoot, rawDc) {
     rootApplyPaused: rootPaused,
     root: qRoot,
     message: hiddenPartner ? `根域名 ${qRoot} 尚未开放注册（合作方接口联调中）`
-      : !partnerAvail ? `合作方：${partnerMsg || '该名称不可注册'}` : r.message,
+      : !partnerAvail ? `合作方：${partnerMsg || '该名称不可注册'}`
+        : (partnerMsg ? `${r.message}（${partnerMsg}）` : r.message),
+    partnerNote: partnerAvail && partnerMsg ? partnerMsg : '',
     partnerHidden: !!hiddenPartner,
     partnerManaged: visiblePartner,
     partnerQuota,

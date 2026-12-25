@@ -219,41 +219,10 @@ async function main() {
   /* ── B. 静态断言 ── */
   const pd = read('src/lib/providerDns.ts');
   const sd = read('src/lib/seusDns.ts');
-  const ed = read('src/routes/externalDomains.ts');
-  const dash = read('src/app/pages/Dashboard.tsx') + '\n' + read('src/app/pages/ExternalDomains.tsx');
-  const reg = read('src/app/pages/Register.tsx');
-  const deploy = read('.github/workflows/deploy.yml');
-  const readme = read('README.md');
-  const hc = read('scripts/health-check.ts');
-
-  check(/'seus'/.test(pd) && /'anyns'/.test(pd) && /cloudflare/.test(pd)
-    && /recordTypesFor/.test(pd),
-    '供应商适配层仍保留四家（NS 委派用）；第三方接入主流程已固定 SEUS');
-  check(/seusConnect/.test(ed) && /validateExternalDomain/.test(ed)
-    && /'seus'/.test(ed),
-    '接入主流程：gTLD 校验 + SEUS API 连接，固定 SEUS DNS');
-  check(/s\.eus\/api\/mcp/.test(sd) && /dns_record_create/.test(sd) && /dns_zones/.test(sd),
-    '适配器只调官方 MCP 工具，不猜裸 REST 路径');
-  check(/Mcp-Session-Id/.test(sd) && /notifications\/initialized/.test(sd),
-    '完整 Streamable HTTP 握手（initialize → session → initialized）');
-  check(/mbt_/.test(sd) && /不落库|只在本次调用/.test(sd), 'Token 只在内存里用');
-  check(/SEUS DNS/.test(dash) && /SEUS DNS/.test(reg) && /mbt_/.test(dash),
-    '控制台 / 注册页都写明固定 SEUS DNS 与 mbt_ Token 口径');
-  check(/verifyGate/.test(read('src/routes/externalDomains.ts'))
-    && /app\.post\('\/:id\/verify'/.test(read('src/routes/externalDomains.ts')),
-    '第三方接入先 TXT 验证再改 NS，SEUS 连接接口有顺序守卫');
-  check(/seus-dns-regression\.ts/.test(deploy), 'SEUS DNS 回归挂进 CI');
-  check(/SEUS DNS/.test(readme) && /s\.eus\/api\/mcp/.test(readme), 'README 记录 SEUS 接入');
-  check(/SEUS|seus/.test(hc), '健康巡检含 SEUS 防回流断言');
-  check(!/comingSoon|EXTERNAL_DOMAINS_COMING_SOON/.test(ed)
-    && !/即将上线/.test(ed),
-    '「即将上线」闸门已撤：第三方域名接入按站长定版流程开放');
-  check(/站长/.test(ed) && /approve|批准/.test(read('src/routes/admin.ts')),
-    '接入申请由站长在站点设置里批准');
 
   for (const m of ok) console.log('  ✓ ' + m);
   for (const m of bad) console.error('  ✗ ' + m);
-  console.log(`SEUS DNS 接入回归：${ok.length} 通过，${bad.length} 失败`);
+  console.log(`SEUS DNS 后端回归：${ok.length} 通过，${bad.length} 失败`);
   if (bad.length) process.exit(1);
 }
 

@@ -307,7 +307,6 @@ export default function HomePage() {
               <span className="st-ico"><Ico name="shield" size={21} /></span>
               <h3 data-en="NS delegation">NS 委派</h3>
               <p data-en="Delegate the whole zone to your own DNS provider, or keep it on the platform.">免费 DNS · 专业级权威解析 · 根域名验证 · 域名托管委派 · DNSSEC 就绪</p>
-              <a className="st-more" href="/external-domains">第三方域名接入 →</a>
             </article>
 
             <article className="card st-card">

@@ -2240,6 +2240,16 @@ async function run() {
 
 run().then(() => {
 
+  /* Z.120 · NodeLoc 反馈：合作方接口抖动不许把所有前缀判成「域名不可用」 */
+  const pa120 = read('src/lib/partnerApi.ts');
+  const sub120 = read('src/routes/subdomains.ts');
+  check(/unavailable: !r\.ok/.test(pa120) && /unavailable: true/.test(pa120),
+    'Z.120 额度预检区分「接口不可用」与「对方明确拒绝」');
+  check(/!pq\.canRegister && !pq\.unavailable/.test(sub120)
+    && /else if \(pq\.unavailable\)/.test(sub120)
+    && /partnerNote/.test(sub120) && /partnerNote/.test(read('src/app/legacy/register.ts')),
+    'Z.120 预检不可用只给软提示，不硬判 available=false');
+
   for (const m of okList) console.log('  ✓ ' + m);
   for (const m of badList) console.log('  ✗ ' + m);
   console.log(`合作方真实契约回归：${okList.length} 通过，${badList.length} 失败`);

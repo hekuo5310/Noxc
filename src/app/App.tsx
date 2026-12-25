@@ -22,7 +22,6 @@ import ProfilePage from './pages/Profile';
 import TermsPage from './pages/Terms';
 import ReportPage from './pages/Report';
 import ShowcasePage from './pages/Showcase';
-import ExternalDomainsPage from './pages/ExternalDomains';
 import EnergyPage from './pages/Energy';
 import ApiConsolePage from './pages/ApiConsole';
 import RewardsPage from './pages/Rewards';
@@ -74,9 +73,6 @@ const ROUTES: Record<string, () => JSX.Element> = {
   '/abuse.html': ReportPage,
   '/showcase': ShowcasePage,
   '/showcase.html': ShowcasePage,
-  /* 第三方域名接入：独立直达页（文档式结构），与 /docs 一样可直接打开 / 刷新 */
-  '/external-domains': ExternalDomainsPage,
-  '/external-domains.html': ExternalDomainsPage,
   /* NodeLoc 能量兑换：独立直达页，和 /docs 一样可直接打开 / 刷新 */
   '/energy': EnergyPage,
   '/energy.html': EnergyPage,

@@ -1,4 +1,6 @@
-import { EXTERNAL_LABEL } from './externalDomains.js';
+/* Z.120：第三方域名接入已整体移除；WHOIS 的「外部域名」只是查询任意域名标签，
+   常量改为本文件自有，不依赖被移除的接入路由。 */
+const EXTERNAL_LABEL = '（外部域名）';
 import { readSetting } from '../lib/settingsCache.js';
 import { Hono } from 'hono';
 import { ok, fail } from '../lib/util.js';

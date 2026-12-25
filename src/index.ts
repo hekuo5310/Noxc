@@ -31,7 +31,6 @@ import { energyDebtGuard } from './middleware/energyDebt.js';
 import { ok, fail, defaultQuotaOf } from './lib/util.js';
 import { RECORD_TYPES, TTL_CHOICES, VERIFY_PRESETS, HOSTING_NS_PRESETS, TYPE_NAMES } from './lib/records.js';
 import authRoutes from './routes/auth.js';
-import externalDomainRoutes from './routes/externalDomains.js';
 import nodelocRoutes from './routes/nodeloc.js';
 import githubRoutes from './routes/github.js';
 import termsRoutes from './routes/terms.js';
@@ -400,10 +399,6 @@ async function buildConfigData(c: any) {
     // 但令牌本体绝不进公开配置（后台 GET 也只回掩码）。
     anynsBackendEnabled: !!String(c.env.ANYNS_API_TOKEN || '').trim()
       || !!String((await allSettings(c.env)).get('anyns_api_token') || '').trim(),
-    // 第三方域名接入：固定 SEUS DNS，公开只给常量与「站点令牌是否已配置」布尔值。
-    // 令牌只来自后台「站点设置」那一个框，不读环境变量；本体绝不进公开配置。
-    externalDomainProvider: 'seus',
-    externalDomainNs: ['a.ns.fs5.net', 'b.ns.fs5.net'],
     seusBackendEnabled: !!String((await allSettings(c.env)).get('seus_api_token') || '').trim(),
     fontBody: s.font_body || 'system',
     fontDisplay: s.font_display || 'system',
@@ -485,8 +480,6 @@ app.route('/api/auth', authRoutes);
 app.route('/oauth', oauthProviderRoutes);
 app.route('/.well-known', oauthDiscoveryRoutes);
 app.route('/api/oauth', oauthPublicRoutes);
-/* 第三方域名接入（外部域名）：独立表，不参与公开统计聚合 */
-app.route('/api/external-domains', externalDomainRoutes);
 // 第三方邮箱注册申请：公开，不需要登录（管理员审批接口在 /api/admin 下）
 app.route('/api', emailRequestRoutes);
 app.route('/api/notifications', notificationRoutes);

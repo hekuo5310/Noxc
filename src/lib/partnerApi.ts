@@ -909,7 +909,7 @@ export function partnerErrorMessage(code: string, fallback: string): string {
  */
 export async function partnerQuotaCheck(env: any, email: string, root: string) {
   const cfg = await loadPartnerConfig(env);
-  if (!partnerStatus(cfg).ready) return { ok: false, canRegister: false, message: '合作方接口尚未就绪' };
+  if (!partnerStatus(cfg).ready) return { ok: false, canRegister: false, unavailable: true, message: '合作方接口尚未就绪' };
   const r = await partnerCall(env, cfg,
     `${cfg.endpoints.quota}?${qs({ email, domain: root })}`);
   const d = r.data || {};
@@ -917,6 +917,9 @@ export async function partnerQuotaCheck(env: any, email: string, root: string) {
   return {
     ok: canRegister,
     canRegister,
+    /* Z.120：接口超时/限流/未就绪 ≠ 对方明确回「额度不足」。
+       /check 不能把暂时拿不到结果硬判成「域名不可用」。 */
+    unavailable: !r.ok,
     banned: !!d.banned,
     code: r.code,
     message: r.ok ? (canRegister ? '可注册' : partnerErrorMessage(r.code, '对方额度不足'))

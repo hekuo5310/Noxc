@@ -6,7 +6,6 @@
  * （Bearer nhtdns_ 管理令牌、zones / records / lines / export / import、
  * DDNS / ACME 独立 scope），本轮把它真正接进：
  *   · NS 委派：填管理令牌 → 幂等建区 → 取回 zone.ns（不是 public_ns）
- *   · 第三方域名接入：作为第四家供应商（闸门仍为「即将上线」，不擅自开放）
  *
  * 两层验证：
  *   A. mock 官方 fetch 真跑 src/lib/anynsDns.ts + delegation.ts + providerDns.ts：
@@ -262,7 +261,7 @@ async function main() {
   check((cert as any)?.cert === 'PEM' && calls.at(-1)?.url.includes('domain=demo.noxc.uk'),
     'GET /api/dns/certs/current 按官方 query domain 拉托管证书');
 
-  /* ═════════ A6. 第三方域名接入：connectProvider / addRecord ═════════ */
+  /* ═════════ A6. AnyNS 供应商适配层：connectProvider / addRecord ═════════ */
   check(recordTypesFor('anyns') === ANYNS_RECORD_TYPES && recordTypesFor('seus').length > 8,
     'recordTypesFor(anyns) 用 AnyNS 图1 的 12 类，不影响 SEUS 类型集');
   handler = (u, init) => {
@@ -297,14 +296,10 @@ async function main() {
     'API key 不落库：每次写记录都要求本次提供');
 
   /* ═════════ B. 静态断言 ═════════ */
-  const extRouteNew = read('src/routes/externalDomains.ts');
   const providerDnsNew = read('src/lib/providerDns.ts');
   check(/'anyns'/.test(providerDnsNew) && /'seus'/.test(providerDnsNew)
     && /'cloudflare'/.test(providerDnsNew) && /'dnshe'/.test(providerDnsNew),
     '供应商适配层四家并存（NS 委派 / 旧 BYOS 链路保留）');
-  check(/EXTERNAL_DNS_PROVIDER/.test(extRouteNew) && /seusConnect/.test(extRouteNew)
-    && !/comingSoon/.test(extRouteNew),
-    '第三方接入主流程固定 SEUS DNS、走 SEUS API 连接，闸门已撤');
   const domainLegacy = read('src/app/legacy/domain.ts');
   check(/\['dnshe', 'anyns'\]\.includes\(deleg\.provider\)/.test(domainLegacy)
     && /API Token（用于检查委派状态）/.test(domainLegacy)
@@ -321,7 +316,7 @@ async function main() {
   check(!/api_key=|token=/.test(ds.replace(/https?:\/\/[^\s"']+/g, '')),
     '客户端不把 token 拼进 URL query（只在 Authorization 头）');
   check(/不落库|不写日志|不回传/.test(ds), '客户端声明 token 只在本次请求内存里用');
-  for (const f of ['src/lib/delegation.ts', 'src/lib/providerDns.ts', 'src/routes/externalDomains.ts']) {
+  for (const f of ['src/lib/delegation.ts', 'src/lib/providerDns.ts']) {
     check(fs.existsSync(path.resolve(f)), `${f} 存在`);
   }
 
