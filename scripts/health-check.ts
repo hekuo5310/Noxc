@@ -2617,6 +2617,20 @@ check(/CFBundleURLTypes/.test(read('scripts/flutter-platform-patch.py')),
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of errors) console.error('  ✗ ' + m);
 
+/* ── Z.121 · API key 代注册「有时候 failed to create domain」防回流 ── */
+{
+  const core121 = read('src/routes/subdomains.ts');
+  const ai121 = read('src/lib/aiReview.ts');
+  check(/opts\.source === 'api' \? \{ budgetMs: 8000 \}/.test(core121)
+    && /budgetMs\?: number/.test(ai121)
+    && (core121.match(/idempotent: true, created: false/g) || []).length >= 2
+    && /if \(neg && pos\) return null/.test(ai121)
+    && /skipTextOut/.test(core121),
+    'Z.121 API key 创建：短 AI 预算 / 重试幂等 / 歧义不误杀 / 降级文案诚实');
+  check(/api-key-create-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+    'Z.121 专项回归挂进 CI');
+}
+
 /* ── Z.120 · 第三方域名接入「完整移除」反向守门（不许回来） ── */
 const rmFiles = ['src/routes/externalDomains.ts', 'src/app/pages/ExternalDomains.tsx',
   'src/lib/externalDomainPolicy.ts', 'src/lib/externalVerify.ts',

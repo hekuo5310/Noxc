@@ -412,10 +412,15 @@ export function parseVerdict(text: string): { approve: boolean; reason: string }
   if (yes) return { approve: true, reason: (yes[2] || 'AI 审核通过').trim().slice(0, 160) || 'AI 审核通过' };
 
   const low = s.toLowerCase();
-  if (/(拒绝|不通过|违规|驳回|reject|deny|block)/.test(low))
-    return { approve: false, reason: s.slice(0, 160) };
-  if (/(通过|同意|正常|可用|approve|yes|ok|true)/.test(low))
-    return { approve: true, reason: 'AI 审核通过' };
+  const neg = /(拒绝|不通过|违规|驳回|reject|deny|block)/.test(low);
+  const pos = /(通过|同意|正常|可用|approve|pass|yes|ok|true)/.test(low);
+  /* Z.121 ·「api key 有时候 failed to create domain」的成因之一：模型偶尔
+     复述提示词里的「应当拒绝的情形」再给 PASS，或回复里两种词都出现。
+     旧实现见 reject 就判 REJECT → 同名申请时通过时驳回的假随机。
+     信号冲突时返回 null 让调用方降级放行（提示词本就要求「不确定倾向批准」）。*/
+  if (neg && pos) return null;
+  if (neg) return { approve: false, reason: s.slice(0, 160) };
+  if (pos) return { approve: true, reason: 'AI 审核通过' };
   if (/^(true|false|yes|no)$/i.test(low))
     return { approve: /^(true|yes)$/i.test(low), reason: 'AI 审核完成' };
   return null;
@@ -805,7 +810,8 @@ export interface AiReviewOutcome {
  * 不再遍历一串对当前网关无效的通用模型名；失败即回落人工并给出具体原因。
  */
 export async function aiReviewDetailed(
-  env: any, input: ReviewInput, opts: { forceRoot?: boolean } = {},
+  env: any, input: ReviewInput,
+  opts: { forceRoot?: boolean; budgetMs?: number } = {},
 ): Promise<AiReviewOutcome> {
   const root = normalizeDomain(input.root);
   let cfg = await loadAiConfig(env).catch(() => null);
@@ -859,7 +865,10 @@ export async function aiReviewDetailed(
 
   const ctl = new AbortController();
   // Workers AI 每个模型自带 12s 超时，4 个候选最多 48s；给足预算别被提前掐断
-  const budget = cfg.provider === 'workers-ai' ? 48000 : AI_REVIEW_BUDGET_MS;
+  /* Z.121：调用方可给更短的预算（API key 代注册是服务到服务调用，
+     第三方一般 10~30s 就超时）。超时照样走 skip() 降级，不会抛异常。 */
+  const budget = Number(opts.budgetMs) > 0 ? Number(opts.budgetMs)
+    : cfg.provider === 'workers-ai' ? 48000 : AI_REVIEW_BUDGET_MS;
   const timer = setTimeout(() => ctl.abort(), budget);
   try {
     const prompt = buildReviewPrompt(input);

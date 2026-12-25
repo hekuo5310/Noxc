@@ -6441,3 +6441,15 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - 今早两帖（申请 bug 复发、DNS 解析坏了）正文以截图为主，公开文字版读不到具体步骤/后缀，需开帖看截图再定范围；活动结束后新注册域名巡查、+50 补偿站内通知、TG 管理员申请方式与反馈渠道口径、NodeLoc 旧 FAQ 帖更新，属运营动作，未代为回帖或改动外部内容。
 
 **验收** `scripts/z120-i18n-audit.py`：20 项全过（静态契约、24 页英文零残留、真点中↔英双向、手机 390 侧栏 static / 卡片与标签零交叠 / 双语言按钮 ≥44px / 零溢出、接入移除守门、实拍）；`partner-api-regression.ts` 加 2 条 Z.120 断言共 312 项；全量 88 脚本、24 路由 × 2 视口巡检、完整构建全绿。
+
+
+#### Z.121 · API key 代注册「有时候 failed to create domain」收尾（2026-12-25）
+
+站长反馈 API key 创建域名时好时坏。真跑 Hono + 内存 D1 把开放 API 鉴权 → checkLabelFor → createDomainCore → AI 审核全链路串起来，找出四条「有时候」的来源：
+
+- **AI 审核同步阻塞**：`createDomainCore` 里 AI 审核是同步调用，Workers AI 4 个候选最多 48s；第三方站点通常在 10~30s 断开，于是整条创建被当成失败，而域名其实已写库。API 通道改给 8s 预算（`aiReviewDetailed` 新增 `budgetMs`），超时走既有 `free-ai-unavailable` 降级免审核即时放行，网页通道 48s 预算不变；后台 `queueAiBatch` 继续兜底复审。
+- **重试放大链**：调用方超时后重试，`lookupLabel` 先判「该子域名已被注册」(409)，原来的「单域名队列」幂等分支根本走不到，越重试越像 failed。在占用判定之前给 API 通道一条同名本人 `pending` 的 200 幂等返回（`idempotent:true`、同一 id），不同名仍按原规则拦，单域名队列语义不破。
+- **模型回复歧义误杀**：`parseVerdict` 全文兜底见「拒绝」就判 REJECT，模型偶尔复述提示词的「应当拒绝的情形」再给 PASS 就会被随机驳回。冲突信号改返回 null（降级放行，符合提示词「不确定倾向批准」），明确 PASS/REJECT 照常解析。
+- **降级文案误导**：免费分支 AI 未生效其实已即时放行，但 `explainAiSkip` 写「已回落人工审核」，调用方会以为还在排队。返回 `aiSkipText` 与审计 detail 统一覆盖成「AI 自动审核未生效…本次降级为免审核即时放行，未冒充已审」并附原网关诊断；真被驳回时额外给 `created:false` 与可展示的 `message`。
+
+验收 `scripts/api-key-create-regression.ts`：23 项全过（AI 正常 PASS / 网关全挂 / 慢网关 8s 截断实测 8003ms / 歧义不误杀 / 真驳回原因可展示 / 超时重试幂等 / 不同名仍拦 / 静态防回流 + 反向对照），挂进 CI；health-check 加 Z.121 防回流断言。

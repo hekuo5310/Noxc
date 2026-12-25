@@ -49,13 +49,16 @@ check(/freeLocalRoot/.test(lib) && /partnerRoots\.includes/.test(lib),
 check(/const freeReg = !isAdmin && !paidNl && await freeRegistrationRoot/.test(core) &&
   /const autoApprove = freeReg \? \(aiApproved \|\| freeAiUnavailable\)/.test(core),
   'A5 createDomainCore 免费分支：AI 通过才叫自动审核通过');
-check(/\}, \{ forceRoot: freeReg \}\)/.test(core) && !/!freeReg\) \{\s*\n\s*try \{\s*\n\s*const out = await aiReviewDetailed/.test(core),
+check(/\}, \{\s*forceRoot: freeReg,/.test(core)
+  && !/!freeReg\) \{\s*\n\s*try \{\s*\n\s*const out = await aiReviewDetailed/.test(core),
   'A6 免费注册强制送审：真调用 aiReviewDetailed（forceRoot），不再跳过 AI');
 check(/free-ai-pass/.test(core) && /free-ai-reject/.test(core) && /free-ai-unavailable/.test(core),
   'A6b 审批来源可枚举：AI 通过 / AI 驳回 / AI 未生效降级（不冒充已审）');
-check(/opts: \{ forceRoot\?: boolean \}/.test(read('src/lib/aiReview.ts'))
+check(/opts: \{ forceRoot\?: boolean; budgetMs\?: number \}/.test(read('src/lib/aiReview.ts'))
   && /if \(!forced && \(!root \|\| !rootInAiList/.test(read('src/lib/aiReview.ts')),
   'A6c 强制送审绕过 ai_review_roots 名单限制，本站自有后缀也能被审');
+check(/opts\.source === 'api' \? \{ budgetMs: 8000 \}/.test(core),
+  'A6d Z.121：API key 代注册用短 AI 预算，网页免费注册仍用完整预算');
 check(/const payable = \(isAdmin \|\| paidNl \|\| freeReg\) \? 0 : dc\.payable;/.test(core) &&
   /const dc = !isAdmin && !freeReg && pool === POOL_NORMAL/.test(core),
   'A7 免费注册不扣积分、不消耗优惠码');

@@ -429,6 +429,18 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
 
   const lk = await lookupLabel(c, v.label, reqRoot);
   if (!lk.ok) return fail(c, lk.message);
+  /* Z.121 ·「api key 有时候 failed to create domain」的放大链：
+     调用方在 AI 网关慢 / 自己超时后重试，服务端其实已经把域名写进库了。
+     重试时 lookupLabel 先判「该子域名已被注册」(409)，原来的
+     「单域名队列」幂等分支根本走不到 —— 越重试越像 failed。
+     在占用判定之前给 API 通道一条同名本人 pending 的 200 幂等返回。 */
+  if (opts.source === 'api' && !lk.available && lk.row
+      && String(lk.row.status) === 'pending' && lk.isMine) {
+    return ok(c, {
+      id: lk.row.id, fqdn: lk.row.fqdn, status: 'pending',
+      idempotent: true, created: false, aiQueued: queueAiBatch(c, 'api-retry'),
+    });
+  }
   /* ★ NL 专售：后台「指定域名」列出的名称必须走 NodeLoc 收银台，
      否则用户能用普通积分 / 免费渠道绕过站长定的 NL 价格。
      放在占用校验之前，提示更明确；管理员自建不受限。 */
@@ -480,6 +492,17 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
       .bind(u.id)
       .first();
     if (pending) {
+      /* Z.121：调用方在上一次请求超时后重试，其实第一次已经写入了 pending。
+         同名重试不该再回 409「已有一个待审核申请」，否则越重试越像
+         "failed to create domain"。返回同一条申请的 200 幂等响应；
+         不同名仍按原规则拦，单域名队列语义不破。 */
+      if (opts.source === 'api'
+          && String(pending.fqdn || '').toLowerCase() === `${v.label}.${reqRoot}`) {
+        return ok(c, {
+          id: pending.id, fqdn: pending.fqdn, status: 'pending',
+          idempotent: true, created: false, aiQueued: queueAiBatch(c, 'api-retry'),
+        });
+      }
       return fail(
         c,
         `你已有一个待审核的申请（${pending.fqdn}），同一时间只能申请一个域名。请等待审核完成，或被驳回后再申请。`,
@@ -585,7 +608,15 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
     try {
       const out = await aiReviewDetailed(c.env, {
         fqdn, label: v.label, root: reqRoot, note: String(note || ''),
-      }, { forceRoot: freeReg });
+      }, {
+        forceRoot: freeReg,
+        /* Z.121：API key 代注册是服务到服务调用，第三方站点常在 10~30s 断开。
+           AI 网关抖动时同步审核最多拖 48s，整条创建就变成
+           "failed to create domain"，而域名其实已经写进库了。
+           API 通道只给 8s 预算；超时走既有 free-ai-unavailable 免审核放行
+           （来源写进审计，后台队列继续重试），网页通道预算不变。 */
+        ...(opts.source === 'api' ? { budgetMs: 8000 } : {}),
+      });
       ai = out.verdict;
       aiDiag = out.diag;
     } catch { /* 失败即降级，不卡申请 */ }
@@ -603,6 +634,12 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
      降级为「免审核即时放行」并在审批来源、审计和前端诊断里明写，
      不把用户卡进人工队列；站长可在后台「AI 自动审核」看到未生效原因。 */
   const freeAiUnavailable = freeReg && !ai;
+  /* Z.121：免费分支里 AI 未生效其实已经即时放行，但 explainAiSkip 写的是
+     「已回落人工审核」，API 调用方会误以为域名还在排队、从而报 failed。
+     覆盖成诚实文案，附上原诊断便于站长查网关。 */
+  const skipTextOut = freeAiUnavailable
+    ? `AI 自动审核未生效（${aiDiag?.skipText || '审核模块异常'}）：本次降级为免审核即时放行，未冒充已审`
+    : (aiDiag?.skipText || '');
   const approvalSource = aiRejected ? (freeReg ? 'free-ai-reject' : 'ai-reject')
     : aiApproved ? (freeReg ? 'free-ai-pass' : 'ai-pass')
       : isAdmin ? 'admin'
@@ -718,7 +755,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
     detail.push(freeDetail);
     if (aiApproved) detail.push(`AI 自动审核通过 → 即时开通 · 模型 ${ai.model || '自动探测'} · 耗时 ${aiElapsedMs}ms · ${ai.reason}`);
     else if (aiRejected) detail.push(`AI 自动审核驳回，不写入开通 · 模型 ${ai.model || '自动探测'} · ${ai.reason}`);
-    else detail.push(`AI 自动审核未生效（${aiDiag?.skipText || '审核模块异常'}）：本次降级为免审核放行，未冒充已审`);
+    else detail.push(skipTextOut);
   }
   if (visiblePartner) detail.push(`合作方 ${partnerResp?.partnerName || 'nic.fj.kg'} 接口代注册 · 本地仅镜像`);
   if (isAdmin) detail.push('管理员自建，免审核（AI 未调用）');
@@ -754,13 +791,16 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
     id: res.meta?.last_row_id,
     fqdn,
     status,
+    created: status !== 'rejected',
+    /** Z.121：AI 驳回给调用方一句可直接展示的原因，别只留一个 status 让人猜「failed」 */
+    ...(aiRejected ? { message: `AI 审核未通过：${statusReason || '请修改用途说明后再试'}` } : {}),
     aiReviewed: !!ai,
     aiReason: ai ? String(ai.reason || '') : '',
     aiModel: ai ? String(ai.model || '') : '',
     aiElapsedMs,
     approvalSource,
     aiSkip: isAdmin ? 'admin' : ai ? null : (aiDiag?.skipReason || 'unavailable'),
-    aiSkipText: isAdmin ? '管理员免审核' : (aiDiag?.skipText || ''),
+    aiSkipText: isAdmin ? '管理员免审核' : skipTextOut,
     aiAttempts: aiDiag?.attempts || [],
     aiQueued,
     reserved: isReserved,

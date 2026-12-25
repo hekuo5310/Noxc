@@ -507,6 +507,10 @@ jobs:
             exit "$code"
           fi
 
+      # Z.121：API key 代注册时好时坏（AI 抖动 / 超时重试），真跑全链路回归
+      - name: API key 创建域名回归
+        run: npx tsx scripts/api-key-create-regression.ts
+
       # Z.120：中英切换零残留 / 手机画面 / 接入移除守门，真跑逐页验收
       - name: 中英切换与手机画面逐页验收
         run: python3 scripts/z120-i18n-audit.py
