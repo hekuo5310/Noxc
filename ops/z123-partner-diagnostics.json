@@ -1,0 +1,212 @@
+{
+  "at": "2026-12-25 14:15:34 CST",
+  "db": "subdomain-hub-db",
+  "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869",
+  "partnerEnabled": true,
+  "partnerProtocol": "zerexa-noxc-v1",
+  "serviceAccounts": 2,
+  "servicePartnerIds": [
+    "zerexa",
+    "lezidomains"
+  ],
+  "visibleRootsConfigured": 11,
+  "displayRoots": true,
+  "lastTestOk": true,
+  "singleCharRegAllowed": false,
+  "freeRegisterEnabled": true,
+  "aiReviewEnabled": true,
+  "aiBudgetMs": {
+    "openApi": 8000,
+    "partnerApi": 6000
+  },
+  "clientTimeoutHint": "feok pkg/noxc/client.go HTTP timeout = 20s",
+  "counts": {
+    "auditSampled": 30,
+    "domainCreates": 29,
+    "partnerOrApiCreates": 2,
+    "aiDegraded": 0
+  },
+  "recent": [
+    {
+      "action": "subdomain.create",
+      "target": "cgg.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 716ms · 个人项目网站使用，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 716ms · 个人项目网站使用，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798179178134
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cgf.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 662ms · 个人项目网站使用，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 662ms · 个人项目网站使用，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798178923251
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cu.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 732ms · 学习交流理由合理。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 732ms · 学习交流理由合理。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798178803886
+    },
+    {
+      "action": "subdomain.create",
+      "target": "zu.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1905ms · 学习交流为合理用途。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1905ms · 学习交流为合理用途。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798178660620
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cge.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 604ms · 个人项目网站使用，理由清晰。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 604ms · 个人项目网站使用，理由清晰。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798178611670
+    },
+    {
+      "action": "subdomain.create",
+      "target": "uv.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 756ms · 学习交流为合理用途。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 756ms · 学习交流为合理用途。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798178522803
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cgd.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 556ms · 个人项目网站使用，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 556ms · 个人项目网站使用，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798178196678
+    },
+    {
+      "action": "subdomain.create",
+      "target": "zju4281.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 491ms · 域名无明显违规。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 491ms · 域名无明显违规。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798177992628
+    },
+    {
+      "action": "subdomain.create",
+      "target": "zju428.v-1.top",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 657ms · 域名无明显违规。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 657ms · 域名无明显违规。 · v-1.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798177921235
+    },
+    {
+      "action": "subdomain.create",
+      "target": "zju428.nloc.im",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 413ms · 学习用途正常 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 413ms · 学习用途正常 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798177879320
+    },
+    {
+      "action": "subdomain.create",
+      "target": "bg.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 682ms · 学习交流是合理用途。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 682ms · 学习交流是合理用途。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798177731676
+    },
+    {
+      "action": "subdomain.create",
+      "target": "zju428.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 356ms · 学习用途正常 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 356ms · 学习用途正常 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798177722606
+    },
+    {
+      "action": "subdomain.create",
+      "target": "medd.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · API key nk_8d4fd63fb…… 代注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 480ms · 域名无明显违规，理由简单但尚可接受。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 480ms · 域名无明显违规，理由简单但尚可接受。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798177701542
+    },
+    {
+      "action": "subdomain.create",
+      "target": "zju428.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 382ms · 学习用途正常 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 382ms · 学习用途正常 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798177652729
+    },
+    {
+      "action": "subdomain.create",
+      "target": "kc.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 557ms · 学习交流理由合理。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 557ms · 学习交流理由合理。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798177641088
+    },
+    {
+      "action": "subdomain.create",
+      "target": "vg.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 601ms · 学习交流为合理用途。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 601ms · 学习交流为合理用途。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798177591118
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cgc.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 684ms · 个人项目网站使用，理由清晰。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 684ms · 个人项目网站使用，理由清晰。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798177424989
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cgb.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 489ms · 个人项目网站使用，理由清晰。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 489ms · 个人项目网站使用，理由清晰。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798177289299
+    },
+    {
+      "action": "z122.ban_release",
+      "target": "een@muse.ai",
+      "detail": "封禁 een@muse.ai（#401）并释放 60 个域名：yingying.meoy.top、n.nloc.im、c.nloc.im、o.nloc.im、c.meoy.top、e.nloc.im、d.nloc.im、g.nloc.im、f.nloc.im、h.nloc.im、a.nloc.im、i.nloc.im、k.nloc.im、l.nloc.im、j.nloc.im、q.nloc.im、p.nloc.im、b.nloc.im、t.nloc.im、v.nloc.im、u.nloc.im、w.nloc.im、r.nloc.im、z.nloc.im、y.nloc.im、b.meoy.top、d.meoy.top、f.meoy.top、f.v-1.top、d.v-1.top、c.v-1.top、h.v-1.top、g.v-1.top、r.v-1.top、q.v-1.top、p.v-1.t",
+      "at": 1798177046359
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cga.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 526ms · 个人项目网站使用，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 526ms · 个人项目网站使用，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798176281004
+    },
+    {
+      "action": "subdomain.create",
+      "target": "bc.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1873ms · 学习交流为合理用途。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1873ms · 学习交流为合理用途。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798175856134
+    },
+    {
+      "action": "subdomain.create",
+      "target": "ig.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 717ms · 学习交流理由合理。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 717ms · 学习交流理由合理。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798175458085
+    },
+    {
+      "action": "subdomain.create",
+      "target": "eg.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 637ms · 学习交流理由合理。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 637ms · 学习交流理由合理。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798175377843
+    },
+    {
+      "action": "subdomain.create",
+      "target": "ios.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 913ms · 个人项目演示与学习测试，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 913ms · 个人项目演示与学习测试，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798172642534
+    },
+    {
+      "action": "subdomain.create",
+      "target": "tesila.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 408ms · 个人博客与网站使用，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 408ms · 个人博客与网站使用，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798172054104
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cgk.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 429ms · 个人博客与网站使用，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 429ms · 个人博客与网站使用，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798172000611
+    },
+    {
+      "action": "subdomain.create",
+      "target": "1241251rwfas.v-1.top",
+      "detail": "approved · 来源 free-ai-pass · API key nk_8d4fd63fb…… 代注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 560ms · 域名前缀无明显违规，理由简单但无明显问题。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 560ms · 域名前缀无明显违规，理由简单但无明显问题。 · v-1.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798171590003
+    },
+    {
+      "action": "subdomain.create",
+      "target": "liuba.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 498ms · 个人博客与网站使用，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 498ms · 个人博客与网站使用，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798171487015
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cgz.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 515ms · 个人博客与网站使用，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 515ms · 个人博客与网站使用，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798171417989
+    },
+    {
+      "action": "subdomain.create",
+      "target": "buy.fj.kg",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 743ms · 个人项目演示与学习测试，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 743ms · 个人项目演示与学习测试，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798171184382
+    }
+  ],
+  "note": "只读诊断：不含 token / API key 明文；审计 detail 的 key 前缀已脱敏。"
+}
