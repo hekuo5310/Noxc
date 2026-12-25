@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-25 13:44:17 CST",
+  "target": "een@muse.ai",
+  "banned": true,
+  "banReason": "站长指令：封禁并释放全部域名（Z.122）",
+  "released": [],
+  "auditDetail": "封禁 een@muse.ai（#401）并释放 60 个域名：yingying.meoy.top、n.nloc.im、c.nloc.im、o.nloc.im、c.meoy.top、e.nloc.im、d.nloc.im、g.nloc.im、f.nloc.im、h.nloc.im、a.nloc.im、i.nloc.im、k.nloc.im、l.nloc.im、j.nloc.im、q.nloc.im、p.nloc.im、b.nloc.im、t.nloc.im、v.nloc.im、u.nloc.im、w.nloc.im、r.nloc.im、z.nloc.im、y.nloc.im、b.meoy.top、d.meoy.top、f.meoy.top、f.v-1.top、d.v-1.top、c.v-1.top、h.v-1.top、g.v-1.top、r.v-1.top、q.v-1.top、p.v-1.top、w.v-1.top、y.v-1.top、yy.noxc.cc、bb.noxc.cc、ww.noxc.cc、zz.noxc.cc、vv.noxc.uk、yy.noxc.uk、aa.noxc.cc、dd.noxc.cc、ee.noxc.cc、ff.noxc.cc、gg.noxc.cc、hh.noxc.cc、jj.noxc.cc、pp.noxc.cc、oo.noxc.cc、ee.noxc.uk、qq.noxc.cc、vv.noxc.cc、rr.noxc.cc、pp.noxc.uk、rr.noxc.uk、tt.noxc.cc · DNS 59 条 · 合作方镜像 0 条",
+  "restoredFromAudit": true,
+  "db": "subdomain-hub-db",
+  "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869"
+}
