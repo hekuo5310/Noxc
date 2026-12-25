@@ -2,7 +2,7 @@
  * Login 页面控制器（由 index.html 内联脚本平移）
  * 外部符号由 runtime 提供；DOM 查询作用于当前挂载的页面。
  */
-import { api, toast, loadBranding, applyBranding, authProbe } from '../lib/runtime';
+import { api, toast, loadBranding, applyBranding, authProbe, trapModal, onCleanup } from '../lib/runtime';
 
 import type { LegacyCtx } from '../lib/types';
 
@@ -299,9 +299,10 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     unknown: '申请服务暂不可用，请稍后再试',
   };
 
+  let erRelease: ((opts?: { restoreFocus?: boolean }) => void) | null = null;
   function openEmailRequest() {
     const old = document.getElementById('erMask');
-    if (old) old.remove();
+    if (old) { if (erRelease) erRelease({ restoreFocus: false }); erRelease = null; old.remove(); }
     const mask = document.createElement('div');
     mask.id = 'erMask';
     mask.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(17,19,24,.42);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px';
@@ -326,15 +327,24 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
 
     const el = (id: string) => document.getElementById(id) as HTMLInputElement | null;
     const statusEl = document.getElementById('erStatus');
-    const close = () => mask.remove();
+    /* 统一关闭：任何路径（取消 / 遮罩 / Esc / 切页）都 release 陷阱并移除监听，
+       不再只在 Esc 分支摘监听、其它路径泄漏。 */
+    const close = () => {
+      if (erRelease) erRelease();
+      erRelease = null;
+      mask.remove();
+    };
     const showStatus = (s: string) => { if (statusEl) statusEl.textContent = REQ_STATUS_TEXT[s] || s; };
     const mailValue = () => (el('erEmail')?.value || '').trim().toLowerCase();
 
     (el('erEmail') as HTMLInputElement).value = (document.getElementById('rEmail') as HTMLInputElement)?.value || '';
     mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
     document.getElementById('erCancel')!.onclick = close;
-    const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onEsc); } };
-    document.addEventListener('keydown', onEsc);
+    erRelease = trapModal(mask.querySelector('.card') as HTMLElement, {
+      onEscape: close,
+      initialFocus: '#erEmail',
+    });
+    onCleanup(() => { if (document.getElementById('erMask') === mask) close(); });
 
     document.getElementById('erCheck')!.onclick = async () => {
       const mail = mailValue();
@@ -370,7 +380,6 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
         btn.textContent = original;
       }
     };
-    (el('erEmail') as HTMLInputElement).focus();
   }
 
   const reqLink = document.getElementById('emailReqLink');
