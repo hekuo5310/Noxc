@@ -4311,7 +4311,9 @@ html[data-theme="dark"] .reg-domain-box {
 .reg-notice.blue {
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));}
-.reg-notice.blue b {
+/* 只有横幅开头的 <b>!</b> 是圆形图标；正文里的 <b>强调</b> 保持普通行内文字，
+   否则会被压成 18px 宽逐字竖排并溢出横幅。 */
+.reg-notice.blue > b:first-child {
   display: inline-grid;
   place-items: center;
   width: 18px;
@@ -4319,7 +4321,9 @@ html[data-theme="dark"] .reg-domain-box {
   border: 1.5px solid currentColor;
   border-radius: 50%;
   margin-right: 8px;
-  font-size: 12px;}
+  font-size: 12px;
+  vertical-align: -3px;
+  flex: none;}
 .reg-pane {
   display: none;
   animation: fade .3s var(--ease);}
