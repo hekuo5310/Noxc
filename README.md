@@ -6478,3 +6478,13 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 
 
 **线上诊断**：`scripts/z123-partner-diagnostics.ts` 在部署后只读查 D1（partner 开关 / 服务账号数 / 最近 30 条审计 / 单字符与免费开关 / AI 预算），写 stdout、CI Step Summary 与 `ops/z123-partner-diagnostics.json`，不含任何凭据，可重复执行。
+
+
+#### Z.124 · DNS 记录类型口径全站一致（2026-12-25）
+
+站长重发三张面板实拍，确认「现在只支持这些 dns 记录」：Z.110 已按三图并集把 `TYPE_NAMES` 定为 **13 种**（A AAAA CNAME MX TXT NS SRV CAA PTR HTTPS SVCB TLSA SSHFP），AnyNS 12 种、Spaceship/SEUS 12 种、Cloudflare 默认 8 种各自是后端子集，SOA/NAPTR/DS 已移除。这轮做全站一致性核查，修掉两处还在飘的旧文案：
+
+- `ApiConsole.tsx` 的 DNS 记录类型下拉仍硬编码 9 种（漏 HTTPS/SVCB/TLSA/SSHFP），改成直接 import `TYPE_NAMES`，与 `/api/config` 同源，不会再手抄漂移。
+- `docs-src/dns.md` 与 `en/dns.md` 仍写「A…SPF、DS、HTTPS 等，共 12 种」，含图外类型且数量错；改成 13 种准确清单，并写明「前端下拉全量 vs 各后端子集」的差别。
+
+验收：`z110-record-types-regression.ts` 补 5 项一致性断言（含反向对照）、health-check 加防回流；全量脚本、文档站生成、24 路由 × 2 视口巡检、完整构建全绿。

@@ -12,7 +12,9 @@
 
 ## 支持的记录类型
 
-A、AAAA、CNAME、MX、TXT、NS、CAA、SRV、PTR、SPF、DS、HTTPS 等，共 12 种，均支持自定义 TTL。
+A、AAAA、CNAME、MX、TXT、NS、SRV、CAA、PTR、HTTPS、SVCB、TLSA、SSHFP，**共 13 种**，均支持自定义 TTL。这是前端下拉的全量清单；SOA / NAPTR / DS / SPF 等不在其中，SOA 仅由 `/soa` 只读端点展示。
+
+实际能否写入还取决于该根域名配置的 DNS 后端：Cloudflare 默认 8 种（A、AAAA、CNAME、TXT、MX、NS、SRV、CAA），AnyNS 12 种，Spaceship/SEUS 12 种；选了后端不支持的类型会被明确回「该供应商不支持的记录类型」，不会静默忽略。
 
 ## NS 记录
 

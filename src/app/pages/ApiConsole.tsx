@@ -6,6 +6,8 @@ import {
 import { setLang as setI18nLang, currentLang, type Lang } from '../lib/i18n';
 import { apiConsoleCss } from '../../html/apiConsoleCss';
 import { liquidGlassCss } from '../../html/liquidGlassCss';
+/* Z.124 · 记录类型下拉与 /api/config 共用同一份常量，不再手抄一份 9 种清单 */
+import { TYPE_NAMES } from '../../lib/records';
 
 /**
  * API 控制台 · 独立直达页 /api-console（宽幅开发者工作台）
@@ -465,7 +467,7 @@ export default function ApiConsolePage() {
                         <div className="ak-ops-h" data-en="DNS RECORDS">DNS 记录</div>
                         <div className="ak-ops-form">
                           <select className="ak-input ak-mono" value={rType} onChange={(e) => setRType(e.target.value)}>
-                            {['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CAA', 'PTR'].map((t) => (
+                            {TYPE_NAMES.map((t) => (
                               <option key={t} value={t}>{t}</option>
                             ))}
                           </select>

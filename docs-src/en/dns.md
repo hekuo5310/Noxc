@@ -12,7 +12,9 @@ The Save button is disabled immediately on click and shows "Saving…", so a slo
 
 ## Record types
 
-A, AAAA, CNAME, MX, TXT, NS, CAA, SRV, PTR, SPF, DS, HTTPS and more — 12 types, all with custom TTL.
+A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR, HTTPS, SVCB, TLSA, SSHFP — **13 types**, all with custom TTL. This is the full list in the UI dropdown; SOA / NAPTR / DS / SPF are not included, and SOA is only shown by the read-only `/soa` endpoint.
+
+Whether a type can actually be written also depends on the DNS backend configured for the root domain: Cloudflare allows 8 by default (A, AAAA, CNAME, TXT, MX, NS, SRV, CAA), AnyNS 12, Spaceship/SEUS 12. An unsupported type is rejected with an explicit error instead of being silently ignored.
 
 ## NS records
 

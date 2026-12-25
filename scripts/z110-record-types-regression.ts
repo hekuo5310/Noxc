@@ -59,6 +59,24 @@ for (const t of ['SOA', 'NAPTR', 'DS']) {
 check(read('src/routes/records.ts').includes("note: 'Cloudflare 不允许通过 API"),
   'C4 移除 SOA 类型后 /soa 只读端点仍给出说明，不引用已删常量');
 
+/* ── Z.124 · 全站口径一致性：控制台下拉 / 中英文档不许再手抄旧清单 ── */
+{
+  const consoleM = read('src/app/pages/ApiConsole.tsx');
+  check(/import \{ TYPE_NAMES \} from '\.\.\/\.\.\/lib\/records'/.test(consoleM)
+    && /\{TYPE_NAMES\.map\(\(t\) =>/.test(consoleM)
+    && !/\['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CAA', 'PTR'\]/.test(consoleM),
+    'Z.124 API 控制台下拉读真 TYPE_NAMES，不再硬编码 9 种');
+  const zh = read('docs-src/dns.md');
+  const en = read('docs-src/en/dns.md');
+  const list = 'A、AAAA、CNAME、MX、TXT、NS、SRV、CAA、PTR、HTTPS、SVCB、TLSA、SSHFP';
+  check(zh.includes(list) && /共 13 种/.test(zh), 'Z.124 中文文档列全 13 种');
+  check(/13 types/.test(en) && /SVCB, TLSA, SSHFP/.test(en), 'Z.124 英文文档列全 13 种');
+  check(!/SPF、DS|DS、HTTPS/.test(zh) && !/SPF, DS|DS, HTTPS/.test(en),
+    'Z.124 中英文档不再列出图外类型 SPF / DS');
+  check(/Cloudflare 默认 8 种/.test(zh) && /Cloudflare allows 8 by default/.test(en),
+    'Z.124 文档写明后端差异，不把前端清单当成每个后端都支持');
+}
+
 /* ── D. 静态守门 / 反向对照 ── */
 const ci = read('.github/workflows/deploy.yml');
 check(ci.includes('z110-record-types-regression.ts'),

@@ -2617,6 +2617,15 @@ check(/CFBundleURLTypes/.test(read('scripts/flutter-platform-patch.py')),
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of errors) console.error('  ✗ ' + m);
 
+/* ── Z.124 · DNS 记录类型 13 种口径全站一致 防回流 ── */
+{
+  check(/\{TYPE_NAMES\.map\(\(t\) =>/.test(read('src/app/pages/ApiConsole.tsx'))
+    && !/\['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SRV', 'CAA', 'PTR'\]/.test(read('src/app/pages/ApiConsole.tsx')),
+    'Z.124 API 控制台下拉与 TYPE_NAMES 同源');
+  check(/共 13 种/.test(read('docs-src/dns.md')) && /13 types/.test(read('docs-src/en/dns.md')),
+    'Z.124 中英文档口径为 13 种');
+}
+
 /* ── Z.123 · 合作方 B2B 支付注册链路 防回流 ── */
 {
   const core123 = read('src/routes/subdomains.ts');
