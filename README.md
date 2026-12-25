@@ -6464,3 +6464,17 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 **② 单字符禁令**：新增 `src/lib/singleChar.ts`，`checkLabelFor`（网页 /check + 开放 API /check）与 `createDomainCore`（网页注册 + API key 代注册 + 合作方 B2B 通道）共用同一份判定，拦在报价 / 积分 / AI 审核 / 合作方代注册之前，不产生任何扣费。只管新建：已有单字符域名的 DNS / 续期 / 展示 / 转移 / WHOIS 一概不动。管理员自建（后台补发）与已付款 NL 兑换单豁免，避免制造退款工单。默认全站禁止，`settings.single_char_reg_allowed=1` 或 `ALLOW_SINGLE_CHAR=1` 可一键放开，不需重新发版。
 
 **验收**：`z122-single-char-regression.ts` 26 项（判定、/check 同源、API 无旁路、管理员与已付款豁免、历史域名不受影响、静态防回流与反向对照）；`z122-ban-release-regression.ts` 13 项真跑运维脚本（mock CF API：目标全释放 / 别人域名一根不动 / 只删 2 条 CF 记录 / 审计齐全 / 重复执行零改动 / 目标是管理员时拒绝且零删除）。两者挂进 CI，health-check 加防回流断言。
+
+
+#### Z.123 · feok 支付回调「registration provider request failed」排查与修复（2026-12-25）
+
+站长反馈 feok 那边付款后报 `{"error":"Failed to process payment: registration provider request failed"}`，怀疑是 Noxc 接口问题。对照 `lezi-fun/feok-sub` 源码定位：`plugins/drivers.go` 的 `upstreamError()` 会把任何非已知错误抹成这句，`pkg/noxc/client.go` 的 HTTP 客户端超时是 **20 秒**；支付成功回调走 `GET /api/partner/v1/domains → GET /check → POST /domains → POST /nameservers` 四步，任一步超时或非已知错误都会显示该文案。
+
+我们这侧两个真实来源：
+- **合作方 B2B 通道漏了 Z.121 的短预算**：`createDomainCore` 的 AI 审核是同步的，免费注册强制送审时最多 48 秒；Z.121 只给 `opts.source === 'api'`（开放 API）加了 8 秒预算，`partner-api` 仍走完整预算，feok 20 秒就断开。现在 `partner-api` 给 6 秒预算，超时走既有 `free-ai-unavailable` 免审核即时放行（来源写进审计，后台队列继续复审），改 NS 委派还有余量。
+- **Z.122 单字符禁令生效**：B2B 通道不是旁路，单字符 `/check` 回 `available:false`、`POST /domains` 回 403，都会被 feok 抹成通用文案。现在 `/check` 显式放大 `singleCharBlocked` / `singleCharMessage`，`/status` 回 `singleCharRegAllowed` 与 `aiBudgetMs`，新增 **`GET /api/partner/v1/diagnostics`**（专用 key，端点地图第 10 个）回开关、服务账号数、禁令状态、AI 预算、最近 20 条审计摘要与对方 20s 超时口径，绝不回 key / token 明文。中英 partner-api 文档同步补「先调 /diagnostics」的排障步骤。
+
+验收 `scripts/z123-partner-payment-regression.ts`：22 项真跑 Hono + 内存 D1，完整模拟 feok `Register()` 四步（正常双字符全链路 43ms、慢 AI 网关 6s 截断仍成功、单字符明确字段且不写库、诊断端点不泄密、/status 10 端点、通道关闭回 partnerDisabled、静态防回流与反向对照），挂进 CI；`partner-api-regression` / `partner-lezi-regression` 的 9 端点断言同步为 10。
+
+
+**线上诊断**：`scripts/z123-partner-diagnostics.ts` 在部署后只读查 D1（partner 开关 / 服务账号数 / 最近 30 条审计 / 单字符与免费开关 / AI 预算），写 stdout、CI Step Summary 与 `ops/z123-partner-diagnostics.json`，不含任何凭据，可重复执行。

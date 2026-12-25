@@ -177,7 +177,7 @@ async function main() {
     'C4 /status 自证：NS 委派放行 + 暂停期边界说明');
   check(sj.keyPrefix === lezi.keyPrefix && !JSON.stringify(sj).includes(lezi.apiKey),
     'C5 /status 只回 key 前缀，不回明文');
-  check(Object.keys(sj.endpoints || {}).length === 9, 'C6 接口地图仍是 9 个端点');
+  check(Object.keys(sj.endpoints || {}).length === 10, 'C6 接口地图含 10 个端点（Z.123 新增 /diagnostics）');
   const stZ = await app.request('/api/partner/v1/status', { headers: H(zerexa.apiKey) }, env);
   check((await stZ.json()).partnerId === 'zerexa', 'C7 zerexa 旧 key 仍可用，互不串账号');
 

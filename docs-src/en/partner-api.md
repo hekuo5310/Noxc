@@ -30,6 +30,7 @@ curl -s https://<noxc-host>/api/partner/v1/status \
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /status` | Partner state, visible roots, endpoint map |
+| `GET /diagnostics` | Self-diagnosis: switches, service accounts, single-char ban state, recent audit summary (no credentials) |
 | `GET /roots` | Available Noxc suffixes |
 | `GET /check?label=&root=` | Name availability |
 | `GET /domains` | Domains listed under the service account |
@@ -130,6 +131,7 @@ partner domains are always rejected.
 
 ## 7. Integration checklist
 
+0. On a flattened error like `registration provider request failed`, call `GET /diagnostics` first → check `partnerEnabled` / `serviceAccounts` / `singleCharRegAllowed` / `recent`
 1. `GET /status` → check `partner` / `visibleRoots` / `endpoints`
 2. `GET /roots` + `GET /check` → confirm suffix and label
 3. `POST /domains` → note the `fqdn`

@@ -31,6 +31,7 @@ curl -s https://<本站域名>/api/partner/v1/status \
 | 接口 | 用途 |
 | --- | --- |
 | `GET /status` | 合作方状态、可见后缀、接口地图 |
+| `GET /diagnostics` | 排障自证：开关、服务账号数、单字符禁令状态、最近审计摘要（不含任何凭据） |
 | `GET /roots` | 本站可注册后缀清单 |
 | `GET /check?label=&root=` | 查名是否可用 |
 | `GET /domains` | 列出本专用账号名下已上架的域名 |
@@ -141,6 +142,7 @@ curl -s -X POST https://<本站域名>/api/partner/v1/nameservers \
 
 ## 7. 联调顺序
 
+0. 出现 `registration provider request failed` 这类抹平文案时，先 `GET /diagnostics` → 看 `partnerEnabled` / `serviceAccounts` / `singleCharRegAllowed` / `recent`
 1. `GET /status` → 确认 `partner` / `visibleRoots` / `endpoints`
 2. `GET /roots` + `GET /check` → 确认后缀与名字可用
 3. `POST /domains` → 上架，记下 `fqdn`

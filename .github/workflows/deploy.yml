@@ -389,6 +389,9 @@ jobs:
       # Z.122：一次性封禁 / 释放运维脚本真跑自测（mock CF API，须留在 Node 24 段）
       - name: 封禁释放运维自测
         run: npx tsx scripts/z122-ban-release-regression.ts
+      # Z.123：feok 支付回调 registration provider request failed，真跑 B2B 注册链路
+      - name: 合作方支付注册链路回归
+        run: npx tsx scripts/z123-partner-payment-regression.ts
       # Z.95：外观风格桥接层（真 Profile.tsx 点五套风格看计算色）
       - name: 外观风格桥接层回归
         run: npx tsx scripts/z95-ui-style-bridge-regression.ts
@@ -674,6 +677,17 @@ jobs:
       # 脚本自带 settings.z122_ban_release_done 幂等锁，重复部署只会跳过。
       - name: 封禁账号并释放全部域名（Z.122 一次性）
         run: npx tsx scripts/z122-ban-release.ts
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ env.CF_AUTH_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ env.D1_DATABASE_ID }}
+          D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME || 'subdomain-hub-db' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+
+      # Z.123：合作方通道线上只读诊断，确认 feok 支付回调是不是我们这侧接口问题
+      - name: 合作方通道线上诊断（Z.123 只读）
+        run: npx tsx scripts/z123-partner-diagnostics.ts
         env:
           CLOUDFLARE_API_TOKEN: ${{ env.CF_AUTH_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

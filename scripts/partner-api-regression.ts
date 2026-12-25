@@ -895,8 +895,8 @@ async function run() {
     let rm: any = await j(await get('/api/partner/v1/status', PH));
     check(rm.success === true && rm.endpoints?.dnsRecordsWrite === 'POST /api/partner/v1/dns/records'
       && rm.endpoints?.nameserversWrite === 'POST /api/partner/v1/nameservers'
-      && Object.keys(rm.endpoints).length === 9,
-      'Z46-1 · 真跑：/status 下发 9 个端点契约，明确含改 DNS / 改 NS');
+      && Object.keys(rm.endpoints).length === 10,
+      'Z46-1 · 真跑：/status 下发 10 个端点契约，明确含改 DNS / 改 NS 与 Z.123 诊断');
     check(rm.dnsGuide?.records?.includes('{fqdn}')
       && rm.dnsGuide?.nameservers?.includes('{fqdn}')
       && rm.dnsGuide?.docs === '/docs/partner-api.html'

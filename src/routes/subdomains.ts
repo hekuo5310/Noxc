@@ -621,12 +621,15 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
         fqdn, label: v.label, root: reqRoot, note: String(note || ''),
       }, {
         forceRoot: freeReg,
-        /* Z.121：API key 代注册是服务到服务调用，第三方站点常在 10~30s 断开。
-           AI 网关抖动时同步审核最多拖 48s，整条创建就变成
-           "failed to create domain"，而域名其实已经写进库了。
-           API 通道只给 8s 预算；超时走既有 free-ai-unavailable 免审核放行
-           （来源写进审计，后台队列继续重试），网页通道预算不变。 */
-        ...(opts.source === 'api' ? { budgetMs: 8000 } : {}),
+        /* Z.121 / Z.123：API key 与合作方 B2B 代注册都是服务到服务调用。
+           AI 网关抖动时同步审核最多拖 48s：开放 API 侧变成
+           "failed to create domain"；feok 侧 HTTP 客户端只有 20s 超时，
+           支付回调直接报 "registration provider request failed"。
+           API 通道 8s、合作方通道 6s（给后续改 NS 委派留足余量）；
+           超时走既有 free-ai-unavailable 免审核放行（来源写进审计，
+           后台队列继续重试），网页通道预算不变。 */
+        ...(opts.source === 'api' ? { budgetMs: 8000 }
+          : opts.source === 'partner-api' ? { budgetMs: 6000 } : {}),
       });
       ai = out.verdict;
       aiDiag = out.diag;

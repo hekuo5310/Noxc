@@ -2617,6 +2617,18 @@ check(/CFBundleURLTypes/.test(read('scripts/flutter-platform-patch.py')),
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of errors) console.error('  ✗ ' + m);
 
+/* ── Z.123 · 合作方 B2B 支付注册链路 防回流 ── */
+{
+  const core123 = read('src/routes/subdomains.ts');
+  const route123 = read('src/routes/partner.ts');
+  check(/opts\.source === 'partner-api' \? \{ budgetMs: 6000 \}/.test(core123)
+    && /\/diagnostics/.test(route123)
+    && /singleCharBlocked: !!data\.singleCharBlocked/.test(route123),
+    'Z.123 合作方通道 6s AI 预算 / 诊断端点 / 单字符可机读字段');
+  check(/z123-partner-payment-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+    'Z.123 专项回归挂进 CI');
+}
+
 /* ── Z.122 · 单字符域名注册禁令 / 封禁释放运维 防回流 ── */
 {
   const core122 = read('src/routes/subdomains.ts');

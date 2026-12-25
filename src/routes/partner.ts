@@ -27,6 +27,7 @@ import {
 import { listRoots, defaultRoot, normalizeDomain, matchRoot } from '../lib/roots.js';
 import { verifyApiKey, extractApiKey } from '../lib/apiKeys.js';
 import { checkLabelFor, createDomainCore } from './subdomains.js';
+import { singleCharRegBlocked } from '../lib/singleChar.js';
 import { RECORD_TYPES, buildRecord, resolveHost } from '../lib/records.js';
 import { cfCreate, cfUpdate, cfDelete, cfErrorMessage } from '../lib/cf.js';
 import { dnsPauseConfig, dnsPauseBlockMessage } from '../lib/dnsPause.js';
@@ -371,6 +372,7 @@ partnerAdminRoutes.post('/partner/service-account', async (c) => {
     且只给路径 / 方法，绝不下发任何凭据。 */
 export const PARTNER_SERVICE_ENDPOINTS = {
   status: 'GET /api/partner/v1/status',
+  diagnostics: 'GET /api/partner/v1/diagnostics',
   roots: 'GET /api/partner/v1/roots',
   check: 'GET /api/partner/v1/check',
   domainsList: 'GET /api/partner/v1/domains',
@@ -424,6 +426,10 @@ partnerServiceRoutes.get('/status', async (c) => {
     nsDelegationAllowed: !!acc?.nsDelegationAllowed,
     nsDelegationNote: '可整体替换 NS 委派（2–10 台）；暂停解析期间不放行，上游写失败旧委派原样保留',
     visibleRoots: await partnerVisibleRoots(c.env),
+    /* Z.123：让对方能自证「注册被挡是不是单字符禁令」，不必猜接口故障 */
+    singleCharRegAllowed: !(await singleCharRegBlocked(c.env, 'a')),
+    singleCharBlockedHint: 'GET /check 回 singleCharBlocked:true 时该前缀已停止注册；POST /domains 会回 403 + 同名字段',
+    aiBudgetMs: 6000,
     keyPrefix: c.get('partnerAuth').prefix,
     endpoints: PARTNER_SERVICE_ENDPOINTS,
     /* 上架后的下一步：改 DNS 记录 / 改 NS 委派都在这里，别再去翻对话记录 */
@@ -433,6 +439,52 @@ partnerServiceRoutes.get('/status', async (c) => {
       docs: '/docs/partner-api.html',
       scope: '仅专用服务账号名下、Noxc 自有后缀的域名；合作镜像域名在对方控制台管理',
     },
+  });
+});
+
+/** Z.123 · 合作方专用诊断端点：把「接口问题」变成可自证的状态。
+    只回开关 / 计数 / 最近审计摘要，绝不回 key、token、邮箱、密钥。
+    feok 支付回调报 "registration provider request failed" 时，先调这里看
+    enabled / serviceAccounts / 最近注册是否被拦 / AI 是否降级。 */
+partnerServiceRoutes.get('/diagnostics', async (c) => {
+  const cfg = await loadPartnerConfig(c.env);
+  const accounts = (cfg.accounts || []).filter((a: any) => Number(a.serviceUserId) > 0);
+  let recent: any[] = [];
+  try {
+    const { results } = await c.env.DB.prepare(
+      `SELECT action, target, detail, created_at FROM audit_log
+       WHERE action IN ('subdomain.create','partner.nameservers','admin.partner.service-account','z122.ban_release')
+       ORDER BY id DESC LIMIT 20`
+    ).all();
+    recent = (results || []).map((r: any) => ({
+      action: String(r.action), target: String(r.target || '').slice(0, 120),
+      /* detail 里可能带 API key 前缀与来源，脱敏后再回传 */
+      detail: String(r.detail || '').replace(/(nk_[A-Za-z0-9_\-]{0,24})[A-Za-z0-9_\-]*/g, '$1…').slice(0, 400),
+      at: Number(r.created_at || 0),
+    }));
+  } catch { /* 审计表未就绪 */ }
+  let blocked = 0;
+  try {
+    const r: any = await c.env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM audit_log WHERE action='subdomain.create' AND detail LIKE '%单字符%'"
+    ).first();
+    blocked = Number(r?.n || 0);
+  } catch { /* 忽略 */ }
+  return ok(c, {
+    partnerEnabled: !!cfg.enabled,
+    protocol: cfg.protocol,
+    serviceAccounts: accounts.length,
+    serviceKeyPrefixes: accounts.map((a: any) => String(a.partnerId || '')).slice(0, 10),
+    visibleRoots: await partnerVisibleRoots(c.env),
+    roots: cfg.roots,
+    singleCharRegAllowed: !(await singleCharRegBlocked(c.env, 'a')),
+    singleCharBlockedHint: 'Z.122 起禁止新建单字符域名；GET /check 回 singleCharBlocked:true',
+    aiBudgetMs: 6000,
+    aiDegradePolicy: 'timeout/unavailable → free-ai-unavailable 免审核即时放行，来源写进审计，后台队列继续复审',
+    clientTimeoutHint: 'noxc client HTTP timeout 20s；本端 POST /domains 的 AI 预算 6s，改 NS 委派另算',
+    singleCharBlocksInAudit: blocked,
+    recent,
+    endpoints: PARTNER_SERVICE_ENDPOINTS,
   });
 });
 
@@ -450,6 +502,13 @@ partnerServiceRoutes.get('/check', async (c) => {
   return ok(c, {
     ...data, nlOnly: false, nlOnlyExempt: true,
     nlOnlyRoots: (await loadPartnerConfig(c.env)).roots,
+    /* Z.123 · feok 支付回调报 "registration provider request failed"：
+       noxc client 的 upstreamError 会把任何非已知错误抹平，对方看不到
+       我们这边真实原因。/check 在这里把单字符禁令显式放大成可机读字段，
+       让对方的日志与我们的诊断端点都能一眼定位（不泄任何凭据）。 */
+    singleCharBlocked: !!data.singleCharBlocked,
+    singleCharMessage: data.singleCharBlocked ? data.message : '',
+    aiBudgetMs: 6000,
     via: 'partner-api',
   });
 });
