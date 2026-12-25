@@ -292,7 +292,7 @@ app.post('/users/:id/ban', async (c) => {
   // 踢下线
   await c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
   // 停用其全部子域名
-  await c.env.DB.prepare("UPDATE subdomains SET status = 'suspended', reason = ?, updated_at = ? WHERE user_id = ?")
+  await c.env.DB.prepare("UPDATE subdomains SET status = 'suspended', reason = ?, updated_at = ? WHERE user_id = ? AND status = 'approved'")
     .bind(String(reason || '账号已封禁').slice(0, 200), now(), id)
     .run();
 
@@ -468,7 +468,7 @@ app.post('/ips/ban', async (c) => {
     // 踢下线
     await c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.id).run();
     // 停用其全部子域名
-    await c.env.DB.prepare("UPDATE subdomains SET status = 'suspended', reason = ? WHERE user_id = ?")
+    await c.env.DB.prepare("UPDATE subdomains SET status = 'suspended', reason = ? WHERE user_id = ? AND status = 'approved'")
       .bind(why, row.id)
       .run();
 

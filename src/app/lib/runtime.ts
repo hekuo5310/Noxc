@@ -24,6 +24,9 @@ function track(target: any, type: string, fn: any, opts?: any) {
 const __docOn = (type: string, fn: any, opts?: any) => track(document, type, fn, opts);
 /** 供各页面控制器注册 document 级事件：随 SPA 切页自动注销，避免重复监听累积 */
 export const onDoc = __docOn;
+/** window 级事件 / 定时器同样登记切页清理，页面控制器不要裸 addEventListener/setInterval */
+export const onWin = (type: string, fn: any, opts?: any) => track(window, type, fn, opts);
+export const pageInterval = (fn: any, ms?: number) => __setInterval(fn, ms);
 const __winOn = (type: string, fn: any, opts?: any) => track(window, type, fn, opts);
 const __setInterval = (fn: any, ms?: number) => {
   const id = setInterval(fn, ms);
@@ -201,17 +204,17 @@ function renderDebtOverlay(d: DebtView): void {
   const rows = orders.map((o) => {
     const label = o.paybackUrl ? '继续付回' : '去付回';
     return '<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;' +
-      'padding:10px 12px;border:1px solid #2c3440;border-radius:14px;margin-top:8px">' +
+      'padding:10px 12px;border:1px solid #2c3440;border-radius:10px;margin-top:8px">' +
       '<div style="min-width:0"><div style="font-size:13px"><b>' + debtEsc(o.amount) +
       ' 能量</b> <span style="color:#8b95a5">· 当时扣 ' + debtEsc(o.points) + ' 积分</span></div>' +
       '<div class="mono" style="font-size:11px;color:#8b95a5;word-break:break-all">' +
       debtEsc(o.orderId) + '</div></div>' +
       '<button class="btn sm" data-debt-pay="' + debtEsc(o.orderId) + '" ' +
-      'style="flex:none;border-radius:999px;white-space:nowrap">' + label + ' →</button></div>';
+      'style="flex:none;border-radius:8px;white-space:nowrap">' + label + ' →</button></div>';
   }).join('');
 
   el.innerHTML = '<div style="width:min(560px,100%);background:#161a20;color:#f3f5f8;' +
-    'border:1px solid #2c3440;border-radius:24px;padding:22px;' +
+    'border:1px solid #2c3440;border-radius:10px;padding:22px;' +
     'box-shadow:0 24px 80px rgba(0,0,0,.5)">' +
     '<div style="font-size:12px;letter-spacing:.08em;color:#8b95a5">NOXC · 暂时性限制</div>' +
     '<h2 style="margin:8px 0 6px;font-size:21px">需要先付回能量</h2>' +
@@ -224,8 +227,8 @@ function renderDebtOverlay(d: DebtView): void {
     '<div style="margin-top:10px;max-height:44vh;overflow:auto">' + (rows ||
       '<div style="font-size:13px;color:#8b95a5">正在整理订单…</div>') + '</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">' +
-    '<button class="btn primary" id="noxcDebtPayAll" style="border-radius:999px">立即付回 →</button>' +
-    '<button class="btn ghost" id="noxcDebtCheck" style="border-radius:999px">我已付回，检查状态</button>' +
+    '<button class="btn primary" id="noxcDebtPayAll" style="border-radius:8px">立即付回 →</button>' +
+    '<button class="btn ghost" id="noxcDebtCheck" style="border-radius:8px">我已付回，检查状态</button>' +
     '</div>' +
     '<p style="margin:14px 0 0;font-size:12px;line-height:1.6;color:#8b95a5">' +
     '每笔订单对应一张 NodeLoc 收银台，请逐笔付回。付回后点「检查状态」，服务端会' +
@@ -743,7 +746,8 @@ export function fmtDate(ts) {
 }
 
 export function copyText(t) {
-  navigator.clipboard?.writeText(t).then(() => toast('已复制'), () => toast('复制失败', 'err'));
+  if (!navigator.clipboard?.writeText) { toast('当前环境不支持自动复制，请手动复制', 'err'); return; }
+  navigator.clipboard.writeText(t).then(() => toast('已复制'), () => toast('复制失败', 'err'));
 }
 
 /** 配额显示：负数（或管理员）显示 ∞ */
@@ -1977,10 +1981,10 @@ export async function mountShell(active, opt: {
   };
   __docOn('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
-      e.preventDefault();
       const el = document.getElementById('label') || document.getElementById('qName') || document.getElementById('whoisName');
-      if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-      else location.href = '/dashboard';
+      if (!el) return;   // 本页没有搜索框：不拦截、不跳走，未保存编辑不丢
+      e.preventDefault();
+      el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   });
 

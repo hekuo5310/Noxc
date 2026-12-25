@@ -476,7 +476,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         ${it.alreadyAdded ? '' : `<input class="input sp-zone" data-i="${i}" placeholder="CF Zone ID（可选）" style="width:170px;padding:6px 9px;font-size:12px">`}
       </label>`).join('');
     mask.innerHTML = `
-      <div style="background:#fff;border-radius:18px;width:min(640px,96vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(20,28,50,.25);overflow:hidden">
+      <div style="background:#fff;border-radius:10px;width:min(640px,96vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(20,28,50,.25);overflow:hidden">
         <div style="padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px">
           <b style="font-size:16px">从 Spaceship 添加根域名</b>
           <span class="dim" style="margin-left:auto;font-size:12px">共 ${items.length} 个</span>
@@ -538,7 +538,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         </span>
       </label>`).join('');
     mask.innerHTML = `
-      <div style="background:#fff;border-radius:18px;width:min(640px,96vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(20,28,50,.25);overflow:hidden">
+      <div style="background:#fff;border-radius:10px;width:min(640px,96vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(20,28,50,.25);overflow:hidden">
         <div style="padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px">
           <b style="font-size:16px">从 AnyNS 添加根域名</b>
           <span class="dim" style="margin-left:auto;font-size:12px">共 ${items.length} 个解析区域</span>
@@ -1251,7 +1251,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                 并把应用回调地址设为下方显示的 <span class="mono">/api/energy/callback</span>。
                 <b>只在这里填，不用环境变量、不用 Worker Secret、保存即生效</b>；令牌只回掩码，绝不进公开配置。
               </div>
-              <div id="sNlPayModeHint" class="hint" style="margin:0 0 8px;padding:8px 10px;border-radius:12px"></div>
+              <div id="sNlPayModeHint" class="hint" style="margin:0 0 8px;padding:8px 10px;border-radius:10px"></div>
               <div class="hint" style="margin:0 0 10px">
                 <b>只填这四个</b> —— 对应 NodeLoc「应用详情」里的
                 <b>商户号 / 密钥 / 应用编号 / 原生接口令牌</b>。
@@ -1280,7 +1280,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                 <button class="btn sm ghost" id="btnEnergyRefresh" type="button">刷新订单</button>
               </div>
               <div class="hint" id="energyHint" style="margin-top:8px">载入中…</div>
-              <div id="sNlEmergencyBar" class="hint" style="margin:10px 0 8px;padding:8px 10px;border-radius:12px"></div>
+              <div id="sNlEmergencyBar" class="hint" style="margin:10px 0 8px;padding:8px 10px;border-radius:10px"></div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
                 <button class="btn sm ghost" id="btnEnergyPause" type="button">紧急止血（关闭转出）</button>
                 <button class="btn sm" id="btnEnergyBatchRefund" type="button">全部退回（生成付回单）</button>
@@ -1295,7 +1295,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                 三个按钮都会先<b>关闭转出</b>止血，避免边退边被继续拿走。
               </div>
 
-              <details id="sNlAdvanced" style="margin:12px 0 10px;border:1px solid var(--zx-hair);border-radius:14px;padding:8px 12px">
+              <details id="sNlAdvanced" style="margin:12px 0 10px;border:1px solid var(--zx-hair);border-radius:10px;padding:8px 12px">
                 <summary style="cursor:pointer;font-size:13px">高级设置（一般不用改 · 已配好默认值）</summary>
                 <div class="hint" style="margin:8px 0">
                   <b>官方流程</b>：能量星球点「新建应用」→ 填<b>一个回调地址</b> → <b>等管理员审核通过</b> →

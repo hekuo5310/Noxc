@@ -174,6 +174,9 @@ app.get('/api/health', (c) =>
 app.get('/api/avatar/:key', async (c) => {
   const key = String(c.req.param('key') || '');
   if (!/^[A-Za-z0-9._-]{1,120}$/.test(key)) return c.text('bad key', 400);
+  /* 工单图片与头像同桶：tk- 前缀是鉴权读取的工单图，公开代理必须拒绝，
+     否则拿到 key 就能绕过工单归属校验读截图。 */
+  if (key.startsWith('tk-')) return c.text('not found', 404);
   // 与上传一致：绑定存在即启用（R2 由 CI 自动绑定）
   if (!c.env.AVATARS) {
     return c.text('avatar storage not configured', 404);

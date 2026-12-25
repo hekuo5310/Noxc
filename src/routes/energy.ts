@@ -391,7 +391,7 @@ async function settle(c: any, id: string): Promise<{ ok: boolean; duplicate?: bo
       }
       const detailText = alreadyRefunded
         ? `${conflict}；该订单已退回 NL，不重复退款 [refund:manual]`
-        : `${conflict}；已发起全额退款${rf.ok ? '' : '（退款接口失败，需站长人工处理）'}：${String(rf.message || '').slice(0, 160)}`;
+        : `${conflict}；已发起全额退款${rf.ok ? '' : '（退款接口失败，需站长人工处理）'}：${String(rf.message || '').slice(0, 160)}${rf.ok ? ' [refund:done]' : ''}`;
       await finishReserved(env, id, false, detailText);
       await audit(c, uid, 'energy.reserved.conflict', id,
         `${fqdn}：${conflict}；${alreadyRefunded ? '已退过，跳过重复退款' : `退款 ${rf.ok ? '成功' : '失败'} ${Number(o.amount)} 能量`}`);
@@ -1126,11 +1126,15 @@ app.post('/reserved/retry', async (c) => {
     return ok(c, { ok: true, already: true, orderId: o.order_id,
       fqdn: o.target_fqdn, status: 'approved', message: '域名已经开通，无需补发' });
   }
-  if (!['failed', 'completed', 'redeeming'].includes(String(o.status))) {
+  /* completed 单已交付过：删域名后不许靠 retry 免费重开新有效期 */
+  if (String(o.status) === 'completed') {
+    return fail(c, '这笔订单已完成开通，不能补发；域名已删除需重新注册', 409);
+  }
+  if (!['failed', 'redeeming'].includes(String(o.status))) {
     return fail(c, '这笔订单当前状态不能补发（可能还没付款）', 409);
   }
   const upd = await c.env.DB.prepare(
-    "UPDATE nodeloc_energy_orders SET status = 'pending', detail = ?, updated_at = ? WHERE order_id = ? AND status IN ('failed','completed','redeeming')"
+    "UPDATE nodeloc_energy_orders SET status = 'pending', detail = ?, updated_at = ? WHERE order_id = ? AND status IN ('failed','redeeming')"
   ).bind(`用户自助补发（原状态 ${o.status}，金额 ${Number(o.amount)} NL 未变）`, now(), o.order_id).run();
   if (Number(upd.meta?.changes ?? 1) === 0) return fail(c, '订单状态刚变化，请刷新后再试', 409);
   let r: any;
@@ -1155,9 +1159,12 @@ app.post('/reserved/retry', async (c) => {
   if (r.taken) {
     const amount = Number(o.amount);
     const rf = await refundReservedOrder(c, fresh || o, '域名已被占用，自动退款');
+    /* 退款失败不写 [refund:done] 护栏、状态回 failed，允许再次补发重试退款 */
     await c.env.DB.prepare(
-      "UPDATE nodeloc_energy_orders SET status = 'refunded', detail = ?, updated_at = ? WHERE order_id = ?"
-    ).bind(`${o.target_fqdn} 已被占用；${rf.ok ? `已自动退款 ${amount} NL` : '自动退款失败，请联系站长'} [refund:done]`, now(), o.order_id).run();
+      "UPDATE nodeloc_energy_orders SET status = ?, detail = ?, updated_at = ? WHERE order_id = ?"
+    ).bind(rf.ok ? 'refunded' : 'failed',
+      `${o.target_fqdn} 已被占用；${rf.ok ? `已自动退款 ${amount} NL [refund:done]` : '自动退款失败，请联系站长或稍后重试补发'}`,
+      now(), o.order_id).run();
     await audit(c, u.id, 'energy.reserved.self_retry_taken', o.order_id,
       `${o.target_fqdn} 已被占用；自动退款 ${rf.ok ? '成功' : '失败'} ${amount} NL`);
     return ok(c, {
@@ -1568,8 +1575,8 @@ async function reservedDelivered(env: any, o: any): Promise<boolean> {
   const fqdn = String(o?.target_fqdn || '').trim().toLowerCase();
   if (!fqdn) return false;
   const row: any = await env.DB.prepare(
-    "SELECT id FROM subdomains WHERE fqdn = ? AND status <> 'rejected' LIMIT 1"
-  ).bind(fqdn).first().catch(() => null);
+    "SELECT id FROM subdomains WHERE fqdn = ? AND user_id = ? AND status <> 'rejected' LIMIT 1"
+  ).bind(fqdn, Number(o?.user_id || 0)).first().catch(() => null);
   return !!row;
 }
 
