@@ -12,7 +12,10 @@
  *     确认成功后才重查，全部到期广告决策完遮罩才移除。
  */
 /* 刻意不 import runtime 的 api：那会形成 runtime ↔ gate 的循环依赖。
-   这里用原生 fetch 保证每次都是真查（不走 sharedGet 缓存），决策后立刻见效。 */
+   这里用原生 fetch 保证每次都是真查（不走 sharedGet 缓存），决策后立刻见效。
+   焦点陷阱走独立的 modalTrap 模块，同样避开循环依赖。 */
+import { trapModal } from './modalTrap';
+
 const gateGet = async (p: string): Promise<any> => {
   const r = await fetch(p, { credentials: 'same-origin', headers: { 'X-Lang': 'zh' } });
   return r.json().catch(() => null);
@@ -40,10 +43,15 @@ type GateView = { blocked: boolean; ads: GateAd[]; priceNL: number; periodDays: 
 
 let bound = false;
 
+let gateTrapRelease: ((opts?: { restoreFocus?: boolean }) => void) | null = null;
+let gateTrigger: HTMLElement | null = null;
 function removeOverlay(): void {
   const el = document.getElementById(OVERLAY_ID);
   if (el) el.remove();
   document.body.style.overflow = '';
+  if (gateTrapRelease) gateTrapRelease();
+  gateTrapRelease = null;
+  gateTrigger = null;
 }
 
 /** 吞掉一切试图关掉弹窗的键盘/鼠标路径（只留刷新 F5 / Cmd+R 之类给浏览器）。 */
@@ -137,6 +145,12 @@ function renderOverlay(d: GateView): void {
     if (r?.success && r.blocked) renderOverlay(r);
     else removeOverlay();
   };
+  /* 强制闸门：只加焦点陷阱，不给 Esc 关闭（故意不可关闭，勿改） */
+  if (gateTrapRelease) gateTrapRelease({ restoreFocus: false });
+  gateTrapRelease = trapModal(el, {
+    trigger: gateTrigger || undefined,
+    onTrigger: (t) => { gateTrigger = t; },
+  });
   (el.querySelector('#adGateRenewAll') as HTMLElement | null)!.onclick = () => void act('renew');
   (el.querySelector('#adGateDeclineAll') as HTMLElement | null)!.onclick = () => void act('decline');
 }
