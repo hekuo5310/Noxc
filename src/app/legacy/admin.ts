@@ -2160,6 +2160,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         pending: '待支付 / 处理中', completed: '已完成', failed: '失败',
         refunded: '已退款', cancelled: '已撤销', disputed: '争议冻结（待追回）',
         expired: '已过期', redeeming: '付款已确认 · 开通中',
+        processing: '转账处理中', settling: '入账处理中', refunding: '退款处理中',
       } as Record<string, string>)[s] || s;
       async function loadEnergyOrders() {
         const box = document.getElementById('energyOrderBox');
