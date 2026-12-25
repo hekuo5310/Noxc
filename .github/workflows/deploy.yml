@@ -382,6 +382,12 @@ jobs:
       # Z.121：API key 代注册时好时坏（AI 抖动 / 超时重试），node:sqlite 真跑，须留在 Node 24 段
       - name: API key 创建域名回归
         run: npx tsx scripts/api-key-create-regression.ts
+      # Z.122：单字符域名注册禁令真跑回归（node:sqlite，须留在 Node 24 段）
+      - name: 单字符域名禁令回归
+        run: npx tsx scripts/z122-single-char-regression.ts
+      # Z.122：一次性封禁 / 释放运维脚本真跑自测（mock CF API，须留在 Node 24 段）
+      - name: 封禁释放运维自测
+        run: npx tsx scripts/z122-ban-release-regression.ts
       # Z.95：外观风格桥接层（真 Profile.tsx 点五套风格看计算色）
       - name: 外观风格桥接层回归
         run: npx tsx scripts/z95-ui-style-bridge-regression.ts
@@ -662,3 +668,15 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ env.CF_AUTH_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Z.122 一次性运维：封禁 een@muse.ai 并释放其全部域名。
+      # 脚本自带 settings.z122_ban_release_done 幂等锁，重复部署只会跳过。
+      - name: 封禁账号并释放全部域名（Z.122 一次性）
+        run: npx tsx scripts/z122-ban-release.ts
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ env.CF_AUTH_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ env.D1_DATABASE_ID }}
+          D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME || 'subdomain-hub-db' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}

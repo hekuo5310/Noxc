@@ -6,6 +6,7 @@ import { nlOfferOf, freeRegistrationRoot } from '../lib/reservedNl.js';
 import { cfDelete, cfErrorMessage } from '../lib/cf.js';
 import { UNLIMITED_POINTS, ensurePoints, addPoints, domainCost } from '../lib/points.js';
 import { pointRules } from './points.js';
+import { singleCharRegBlocked, SINGLE_CHAR_BLOCK_MESSAGE } from '../lib/singleChar.js';
 import { expiryRules, computeExpiry, expiryState, renewExpiry, migrateLegacyPerpetual, ensureExpiryColumns } from '../lib/expiry.js';
 import { defaultRoot, isAllowedRoot, listRoots } from '../lib/roots.js';
 /* 合作方深度接入：隐藏闸 / 对方可用性 / 代注册 / 本地镜像 */
@@ -112,6 +113,8 @@ export async function checkLabelFor(c, u, rawLabel, rawRoot, rawDc) {
      可见之后还要实时问对方一次可用性 —— 本地只存镜像，对方已注册的名字
      本地表里根本没有，不能只看 lookupLabel 就说「可注册」。 */
   const qRoot0 = String(rawRoot || '').trim().toLowerCase().replace(/\.+$/, '');
+  /* Z.122：/check 与真正提交共用同一份禁令，避免「显示可注册、提交才失败」。 */
+  const scBlocked = await singleCharRegBlocked(c.env, rawLabel);
   const visiblePartner = (await partnerVisibleRoots(c.env)).includes(qRoot0);
   const hiddenPartner = !visiblePartner && !!qRoot0 && await isConfiguredPartnerRoot(c.env, qRoot0);
   let partnerAvail = true;
@@ -210,14 +213,16 @@ export async function checkLabelFor(c, u, rawLabel, rawRoot, rawDc) {
     ? await nlOfferOf(c.env, label, !!r.isReserved, !!r.available, offerRoot)
     : null;
   return {
-    available: hiddenPartner ? false : (r.available && partnerAvail),
+    available: hiddenPartner ? false : (r.available && partnerAvail && !scBlocked),
+    singleCharBlocked: !!scBlocked,
     applyPaused: (gate.paused || rootPaused || hiddenPartner) && !isAdmin,
     applyPausedMessage: rootPaused ? rootApplyMessage(qRoot, gate.message) : gate.message,
     rootApplyPaused: rootPaused,
     root: qRoot,
     message: hiddenPartner ? `根域名 ${qRoot} 尚未开放注册（合作方接口联调中）`
-      : !partnerAvail ? `合作方：${partnerMsg || '该名称不可注册'}`
-        : (partnerMsg ? `${r.message}（${partnerMsg}）` : r.message),
+      : scBlocked ? SINGLE_CHAR_BLOCK_MESSAGE
+        : !partnerAvail ? `合作方：${partnerMsg || '该名称不可注册'}`
+          : (partnerMsg ? `${r.message}（${partnerMsg}）` : r.message),
     partnerNote: partnerAvail && partnerMsg ? partnerMsg : '',
     partnerHidden: !!hiddenPartner,
     partnerManaged: visiblePartner,
@@ -400,6 +405,12 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
 
   const v = validateLabel(label);
   if (!v.ok) return fail(c, v.error);
+  /* Z.122 · 从现在开始禁止注册单字符域名。放在所有报价 / 积分 / AI 审核之前：
+     拦下就不产生任何扣费、送审或合作方代注册。管理员自建与已付款 NL 兑换单
+     按口径豁免；网页、开放 API、合作方 B2B 通道一律走这里，无旁路。 */
+  if (!isAdmin && !paidNl && await singleCharRegBlocked(c.env, v.label)) {
+    return fail(c, SINGLE_CHAR_BLOCK_MESSAGE, 403, { singleCharBlocked: true });
+  }
 
   // 与 /check、/api/whois 使用同一套判定，避免「显示可注册、提交却说已注册」
   // 根域名：body.root 指定或取默认；非法则报错（提前声明，下面多处复用）

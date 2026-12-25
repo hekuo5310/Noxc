@@ -6453,3 +6453,14 @@ Z.103.1 把内容层配色全改完，站长实机又给两张截图：点「域
 - **降级文案误导**：免费分支 AI 未生效其实已即时放行，但 `explainAiSkip` 写「已回落人工审核」，调用方会以为还在排队。返回 `aiSkipText` 与审计 detail 统一覆盖成「AI 自动审核未生效…本次降级为免审核即时放行，未冒充已审」并附原网关诊断；真被驳回时额外给 `created:false` 与可展示的 `message`。
 
 验收 `scripts/api-key-create-regression.ts`：23 项全过（AI 正常 PASS / 网关全挂 / 慢网关 8s 截断实测 8003ms / 歧义不误杀 / 真驳回原因可展示 / 超时重试幂等 / 不同名仍拦 / 静态防回流 + 反向对照），挂进 CI；health-check 加 Z.121 防回流断言。
+
+
+#### Z.122 · 封禁与释放 / 单字符域名注册禁令（2026-12-25）
+
+站长口径：「封禁 een@muse.ai 然后释放他的所有域名 并从现在开始 禁止注册单字符域名」。
+
+**① 一次性运维（CI 执行）**：`scripts/z122-ban-release.ts` 用 Cloudflare D1 REST 真跑，目标邮箱写死、不接受命令行传参；必须精确匹配到唯一非管理员用户才动手；所有 DELETE 限定在该 `user_id` 名下；先打印完整清单再删 CF 侧 DNS 记录（只认 32 位 CF id，anyns/seus/spaceship 后端只删本地）→ dns_records → partner_domains → subdomains → sessions → 封禁 → audit_log → `settings.z122_ban_release_done` 幂等锁。审计、CI Step Summary、`ops/z122-ban-release-report.json` 三处留痕；重复部署只会打印「已执行过」。释放不可恢复，合作方镜像在对方站点的记录需另行核对（脚本在报告里标注）。
+
+**② 单字符禁令**：新增 `src/lib/singleChar.ts`，`checkLabelFor`（网页 /check + 开放 API /check）与 `createDomainCore`（网页注册 + API key 代注册 + 合作方 B2B 通道）共用同一份判定，拦在报价 / 积分 / AI 审核 / 合作方代注册之前，不产生任何扣费。只管新建：已有单字符域名的 DNS / 续期 / 展示 / 转移 / WHOIS 一概不动。管理员自建（后台补发）与已付款 NL 兑换单豁免，避免制造退款工单。默认全站禁止，`settings.single_char_reg_allowed=1` 或 `ALLOW_SINGLE_CHAR=1` 可一键放开，不需重新发版。
+
+**验收**：`z122-single-char-regression.ts` 26 项（判定、/check 同源、API 无旁路、管理员与已付款豁免、历史域名不受影响、静态防回流与反向对照）；`z122-ban-release-regression.ts` 13 项真跑运维脚本（mock CF API：目标全释放 / 别人域名一根不动 / 只删 2 条 CF 记录 / 审计齐全 / 重复执行零改动 / 目标是管理员时拒绝且零删除）。两者挂进 CI，health-check 加防回流断言。

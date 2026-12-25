@@ -2617,6 +2617,23 @@ check(/CFBundleURLTypes/.test(read('scripts/flutter-platform-patch.py')),
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of errors) console.error('  ✗ ' + m);
 
+/* ── Z.122 · 单字符域名注册禁令 / 封禁释放运维 防回流 ── */
+{
+  const core122 = read('src/routes/subdomains.ts');
+  const ops122 = read('scripts/z122-ban-release.ts');
+  check(/singleCharRegBlocked/.test(core122) && /singleCharBlocked: !!scBlocked/.test(core122)
+    && fs.existsSync(path.resolve('src/lib/singleChar.ts')),
+    'Z.122 提交与 /check 共用单字符禁令');
+  check(/const TARGET_EMAIL = 'een@muse\.ai'/.test(ops122)
+    && /MARKER_KEY/.test(ops122) && /users\.length !== 1/.test(ops122)
+    && /WHERE subdomain_id IN \(SELECT id FROM subdomains WHERE user_id=\$\{uid\}\)/.test(ops122),
+    'Z.122 一次性运维：目标锁定、幂等、删除限定单账号');
+  check(/z122-single-char-regression\.ts/.test(read('.github/workflows/deploy.yml'))
+    && /z122-ban-release\.ts/.test(read('.github/workflows/deploy.yml'))
+    && /z122-ban-release-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+    'Z.122 两个回归与一次性步骤挂进 CI');
+}
+
 /* ── Z.121 · API key 代注册「有时候 failed to create domain」防回流 ── */
 {
   const core121 = read('src/routes/subdomains.ts');
