@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, refreshRuntime, cleanupPage } from '../lib/runtime';
 import { Frame } from './WorkspacePages';
+import { adsCss } from '../../html/adsCss';
 
 /**
  * Z.104 · 广告推广位
@@ -123,6 +124,7 @@ export default function AdsPage() {
     <Frame crumb="广告推广" kicker="PROMOTE" title="广告推广位"
       sub={`每月 ${priceNL} 能量（NL），${periodDays} 天一期 · 上传 Logo 与文案即可上线`}>
       <div className="ads-page">
+        <style>{adsCss}</style>
         <div className="ads-hero">
           <div>
             <h3>新广告推广位</h3>

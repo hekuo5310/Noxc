@@ -116,7 +116,7 @@ def main():
     code = bundle()
     errors = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path='/usr/local/bin/chromium', args=['--no-sandbox'])
+        browser = pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': '/usr/local/bin/chromium'} if Path('/usr/local/bin/chromium').exists() else {}))
 
         # ── A. 0 条投放：完全不挂 DOM ──
         ctx, page = make_page(browser, [], js_errors=errors)

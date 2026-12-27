@@ -38,3 +38,27 @@ body.page-admin textarea { font-family: var(--yn-mono); font-size: 13px; }
   }
   body.page-admin .wrap > h1 { font-size: 24px; }
 }
+
+/* Z.119 分页条（上游 reverie.css 同名规则移植，令牌换 --yn-*） */
+body.page-admin .admin-pager {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; margin: 14px 0 4px; padding: 12px 16px;
+  background: var(--yn-card); border: 1px solid var(--yn-line); border-radius: 10px;
+  color: var(--yn-text); font-size: 13px;
+}
+body.page-admin .admin-pager .pg-info { color: var(--yn-muted); font-family: var(--yn-mono); font-size: 12.5px; }
+body.page-admin .admin-pager .pg-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+body.page-admin .admin-pager .pg-btn {
+  min-height: 44px; min-width: 44px; padding: 0 12px;
+  border: 1px solid var(--yn-line); border-radius: 8px;
+  background: var(--yn-card-2); color: var(--yn-text);
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+body.page-admin .admin-pager .pg-btn.on {
+  background: var(--yn-mint); border-color: var(--yn-mint); color: var(--yn-on-mint);
+}
+body.page-admin .admin-pager .pg-btn:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 860px) {
+  body.page-admin .admin-pager { padding: 10px 12px; }
+  body.page-admin .admin-pager .pg-btns { gap: 5px; }
+}

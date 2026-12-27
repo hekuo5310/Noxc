@@ -1432,3 +1432,49 @@ html body .showcase-title { margin: 14px 0 6px; font-size: 16px; }
 html body .showcase-owner, html body .showcase-desc { color: var(--yn-muted); font-size: 13px; margin: 4px 0; }
 html body .showcase-fqdn { color: var(--yn-mint-text); font-family: var(--yn-mono); font-size: 13px; }
 html body .showcase-note { color: var(--yn-muted); font-size: 14px; }
+
+/* ── Z.126 后缀菜单不遮挡表单（上游 reverie.css 同名修复移植） ──
+   展开改为文档流内整行块把下方表单往下推，限高滚动，关闭不占位。 */
+html body .reg-wrap .reg-domain-box { flex-wrap: wrap; }
+html body .reg-wrap .root-picker { display: contents; }
+html body .reg-wrap .root-picker-menu {
+  display: none !important; position: static !important; order: 10;
+  flex: 1 1 100%; width: 100% !important; min-width: 0 !important;
+  max-width: none !important; max-height: min(46vh, 320px) !important;
+  margin-top: 8px; transform: none !important; overflow-y: auto;
+}
+html body .reg-wrap .root-picker-menu.show {
+  display: block !important; opacity: 1 !important; visibility: visible !important;
+}
+html body .reg-wrap .root-picker-menu .root-group-label {
+  padding: 8px 8px 5px; font-size: 11px; letter-spacing: .04em;
+  color: var(--yn-muted); border-top: 1px dashed var(--yn-line); margin-top: 6px;
+}
+html body .reg-wrap .root-picker-menu .root-group-label:first-child { border-top: none; margin-top: 0; }
+html body .reg-wrap .root-picker-menu .root-opt-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 2px 2px 8px;
+}
+html body .reg-wrap .root-picker-menu .root-opt-grid .root-opt {
+  flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 9px 4px !important; text-align: center; font-size: 11.5px !important; min-width: 0;
+}
+html body .reg-wrap .root-picker-menu .root-opt-name { white-space: normal; word-break: break-all; line-height: 1.25; }
+html body .reg-wrap .root-picker-menu .root-opt-free { font-size: 10px; opacity: .82; }
+@media (max-width: 640px) {
+  html body .reg-wrap .root-picker-menu .root-opt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  html body .reg-wrap .root-picker-menu .root-opt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* z117 巡检真溢出修复：产品卡网格不被代码块 min-content 撑宽 */
+.st-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st-grid > * { min-width: 0; }
+.st-code { overflow-x: auto; }
+@media (max-width: 1024px) { .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 768px) {
+  .st-grid { grid-template-columns: minmax(0, 1fr); }
+  .steps { flex-wrap: wrap; }
+  .steps .step { min-width: 0; }
+}
+html body .pc-av-btn { min-height: 28px; padding: 4px 10px; }

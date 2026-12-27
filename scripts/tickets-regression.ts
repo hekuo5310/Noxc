@@ -384,9 +384,9 @@ async function main() {
     'E7 · iPad / 手机断点与列表↔聊天切换都在');
   check(/tk-item[^>]*data-no-glass/.test(ctrl) && /tk-prev-x[^>]*data-no-glass/.test(ctrl),
     'E8b · 列表项 / 缩略图删除钮带 data-no-glass，不会被全站液态玻璃按钮材质盖掉选中态');
-  check(/ticketsCss \+ liquidGlassCss/.test(page)
-    && /import \{ ticketsCss \}/.test(page),
-    'E8 · 样式由页面注入，不动 main.tsx 的 5 层 CSS 顺序');
+  check(/<style>\{ticketsCss\}<\/style>/.test(page)
+    && /import \{ ticketsCss \}/.test(page) && !/liquidGlassCss/.test(page),
+    'E8 · yunamo 重做工单样式由页面注入，不再叠 liquid glass，不动 main.tsx 6 层顺序');
   check(/data-en=/.test(page) && /currentLang/.test(ctrl) && /X-Lang/.test(ctrl),
     'E9 · 中英双语标注保留，上传请求也带界面语言');
   check(/app\.post\('\/upload'/.test(route) && /app\.get\('\/image\/:key'/.test(route)
@@ -411,9 +411,9 @@ async function main() {
   const brokenRead = route.replace("if (!bind) return fail(c, '图片不存在或尚未发送', 404);", '');
   check(brokenRead !== route && /if \(!bind\) return fail/.test(route),
     'F3 · 反向对照：去掉「图片必须挂在工单里」，D6 会真的失败');
-  const brokenPage = page.replace('ticketsCss + liquidGlassCss', 'ticketsCss');
-  check(brokenPage !== page && /ticketsCss \+ liquidGlassCss/.test(page),
-    'F4 · 反向对照：不注入 liquid glass，E8 会真的失败');
+  const brokenPage = page.replace('<style>{ticketsCss}</style>', '');
+  check(brokenPage !== page && /<style>\{ticketsCss\}<\/style>/.test(page),
+    'F4 · 反向对照：撤掉工单样式注入，E8 会真的失败');
 }
 
 main().then(() => {

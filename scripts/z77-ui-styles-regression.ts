@@ -47,12 +47,12 @@ check(/var\(--m3-surface-container\)/.test(bodyAfterTokens) && /var\(--m3-on-sur
 
 /* C. 入口 + 个人资料页 */
 check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
-  && !/createElement\('style'\)/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && ((main.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(main))
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
-    && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+  'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
 check(profile.includes('function ThemePicker') && profile.includes('ui-style-grid') && profile.includes('ui-style-opt')
   && profile.includes('<ThemePicker />'), 'C3 个人资料页挂载外观风格选择卡');
 check(profile.includes("localStorage.setItem('noxc-ui-style'") && profile.includes('dataset.themeStyle = id'),

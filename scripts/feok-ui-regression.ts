@@ -55,7 +55,7 @@ check((main.match(/^import '\.\/styles\//gm) || []).length === 6
   && /yunamoRealCss/.test(main)
   && /import App from '\.\/App'/.test(main)
   && /import '\.\/styles\/yunamo\.css'/.test(main)
-  && !/import '\.\/styles\/reverie\.css'/.test(main),
+  && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
   'A7 · yunamo 重做：6 层底座 + yunamo.css 最后加载，hero 真源注入');
 check(!/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
   'A8 四层纯皮肤内容确实为空');

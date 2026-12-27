@@ -109,12 +109,12 @@ def probe(page):
         headline: (q('.y-headline')?.textContent || '').trim().slice(0, 60),
         preview: !!q('.domain-preview'), chips: n('.example-chips button'),
         rvHead: !!q('.rv-head.st-nav'), actions: !!q('.st-head-actions'),
-        stLang: !!q('.st-lang'), motion: !!q('.yn-motion'),
+        stLang: !!q('.st-lang'), motion: !!q('.motion-toggle'),
         feokNavLayer: n('.feok-nav-layer'), mobileBar: n('.mobile-bar'),
         sidebar: n('.desktop-sidebar'), feokStage: n('.feok-stage'),
         feokUi: document.documentElement.classList.contains('feok-ui'),
         reverieCss: !!document.getElementById('noxc-yunamo-real'),
-        ids: ['searchForm','qName','qRoot','results','ynSampleRoot','feokPrice','ynMotion','stLang','bg']
+        ids: ['searchForm','qName','qRoot','results','ynSampleRoot','feokPrice','stLang','bg']
           .filter((id) => !document.getElementById(id)),
         price: (q('#feokPrice')?.textContent || '').trim(),
         logoOk: (() => { const i = q('.rv-brand img'); return !!i && i.complete && i.naturalWidth > 0; })(),
@@ -153,7 +153,7 @@ def main():
         check('专属域名' in a['headline'] and a['preview'] and a['chips'] == 3,
               'A4 双栏标题 / 域名预览 / 3 个示例 chip 都在')
         check(a['rvHead'] and a['actions'] and a['stLang'] and a['motion'],
-              'B1 reverie 顶栏 + 语言 + 动效开关都在')
+              'B1 yunamo 顶栏 + 语言 + 动效开关都在')
         check(a['feokNavLayer'] == 0 and a['mobileBar'] == 0 and a['sidebar'] == 0 and a['feokStage'] == 0,
               'B2 首页不再叠 Z.61 feok 导航层 / 侧栏 / feok 舞台')
         check(not a['feokUi'] and a['reverieCss'], 'B3 首页摘掉 feok-ui，注入 reverie 真源 CSS')
@@ -187,8 +187,8 @@ def main():
 
         # E 内页没被回退带走：仍走 feok 导航 + feok-ui
         ctx3, _, i = open_page(browser, '/dashboard', 1440)
-        check(i['feokNavLayer'] == 1, 'E1 /dashboard 仍有全站 feok 导航层')
-        check(i['feokUi'], 'E2 内页切回后 html.fek-ui 恢复（Z.100 真源视觉层仍在）')
+        check(i['feokNavLayer'] == 0, 'E1 /dashboard 走 yunamo 壳，无 feok 导航层')
+        check(not i['feokUi'] and i['reverieCss'], 'E2 内页无 feok-ui，yunamo hero 真源 style 在位')
         check(not i['yunamo'], 'E3 内页不套 reverie hero')
         check(not i['jsErrors'], 'E4 内页零 JS 错误')
         ctx3.close()
@@ -197,7 +197,7 @@ def main():
 
     for c in CHECKS:
         print(('  ✓ ' if c['ok'] else '  ✗ ') + c['msg'])
-    print('Z.113 reverie 首页回退真跑实拍：%d 通过，%d 失败' %
+    print('yunamo 首页真跑实拍：%d 通过，%d 失败' %
           (sum(x['ok'] for x in CHECKS), sum(not x['ok'] for x in CHECKS)))
     if IMAGES:
         print('图片: ' + ' '.join(IMAGES))

@@ -343,12 +343,12 @@ async function run() {
     && /Z\.30/.test(readme),
     'F9 · 回归进 CI、README Z.29 / Z.30 复盘');
   check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
-    && (main.match(/^import '\.\/styles\//gm) || []).length === 9
-    && !/createElement\('style'\)/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+    && ((main.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(main))
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
     && !/classList\.add\('feok-ui'\)/.test(main)
-    && /import '\.\/styles\/reverie\.css'/.test(main),
-    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+    'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
   check(!/#[0-9a-fA-F]{3,8}\b/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')),
     'F11 · 形态层零颜色字面量，色值只在 design-system.css');
 

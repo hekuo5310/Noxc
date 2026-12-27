@@ -210,7 +210,7 @@ def main():
     html = html.replace('/img/avatar/miku-headset.webp', (ROOT / 'public/img/avatar/miku-headset.webp').as_uri())
     doc.write_text(html, encoding='utf-8')
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path='/usr/local/bin/chromium', args=['--no-sandbox'])
+        browser = pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': '/usr/local/bin/chromium'} if Path('/usr/local/bin/chromium').exists() else {}))
         pg = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=1,
                               is_mobile=True, has_touch=True)
         errors = []
@@ -258,7 +258,7 @@ def main():
         check(d['allThemeBtns'] == 0 and d['colorScheme'] == 'dark' and d['bodyBg'] == 'rgb(8, 11, 20)',
               tag + '强制黑夜：主题按钮 0 个 / color-scheme dark / 底色 #080b14（%d / %s / %s）'
               % (d['allThemeBtns'], d['colorScheme'], d['bodyBg']))
-        for href in ['/dashboard', '/register', '/whois', '/profile', '/rewards', '/energy', '/docs']:
+        for href in ['/dashboard', '/register', '/whois', '/profile', '/rewards', '/energy', 'https://docs.noxc.uk']:
             check(href in d['workspace'], tag + '抽屉工作区入口 ' + href)
         check(not errors, tag + '零 JS 错误' + (('：' + errors[0][:100]) if errors else ''))
 

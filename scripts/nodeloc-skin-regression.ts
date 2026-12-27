@@ -71,12 +71,12 @@ const readme = read('README.md');
 
   const imports = [...mainSrc.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
   check(/import App from '\.\/App'/.test(mainSrc) && !/feokSkinCss|demoVisualCss/.test(mainSrc)
-    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 9
-    && !/createElement\('style'\)/.test(mainSrc)
+    && (mainSrc.match(/^import '\.\/styles\//gm) || []).length === 6
+    && ((mainSrc.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(mainSrc))
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainSrc)
     && !/classList\.add\('feok-ui'\)/.test(mainSrc)
-    && /import '\.\/styles\/reverie\.css'/.test(mainSrc),
-    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(mainSrc) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainSrc),
+    'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
 }
 
 /* ───────── A2. 形态与结构静态断言 ───────── */

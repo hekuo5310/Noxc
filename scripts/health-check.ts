@@ -854,8 +854,8 @@ const ftRuntime = read('src/app/lib/runtime.ts');
 check(!/document\.querySelector\('\.site-foot'\)\s*\|\|\s*document\.querySelector\('footer'\)/.test(ftRuntime),
   '底部署名不再被任意 footer 吞掉（旧过宽去重已删除）');
 check(/if \(document\.querySelector\('\.site-foot'\)\) return;/.test(ftRuntime) &&
-      /Noxc \+ GitHub 链接/.test(ftRuntime) && /href="\/docs">服务文档/.test(ftRuntime),
-  'mountSiteFooter 只对自己去重，仍注入 Noxc / GitHub / 服务文档');
+      /Noxc \+ GitHub 链接/.test(ftRuntime) && /href=\"https:\/\/docs\.noxc\.uk\">服务文档/.test(ftRuntime),
+  'mountSiteFooter 只对自己去重，仍注入 Noxc / GitHub / 服务文档（外跳 docs.noxc.uk）');
 check(/refreshRuntime[\s\S]{0,400}mountSiteFooter\(\)/.test(ftRuntime),
   '切页后 refreshRuntime 仍会重挂底部署名');
 
@@ -1262,24 +1262,25 @@ check(
   '页面说明、英文词条与动态数量句式都齐，英文模式不夹生'
 );
 
-/* 站内服务文档入口：导航 / 页脚 / 根域名页 / 静态导出都要指向 /docs */
+/* Z.132 文档入口：导航 / 页脚 / 根域名页 / 静态导出 / API 响应全部外跳 docs.noxc.uk */
 const docIndex = read('src/index.ts');
 const docRuntime = read('src/app/lib/runtime.ts');
 const docHome = read('src/app/pages/Home.tsx');
+const DOCS_SITE_RE = /https:\/\/docs\.noxc\.uk/;
 check(
-  /href="\/docs"/.test(docRuntime) && /href="\/docs"/.test(docHome + read('src/html/feokFrontHtml.ts')) &&
+  DOCS_SITE_RE.test(docRuntime) && DOCS_SITE_RE.test(docHome + read('src/html/feokFrontHtml.ts')) &&
   /服务文档/.test(mdDict),
-  '控制台 / 首页 / 英文词条都有服务文档入口'
+  '控制台 / 首页 / 英文词条都有服务文档入口，且指向 docs.noxc.uk'
 );
 check(
-  /data-go="\/docs"/.test(read('src/html/root-meoy.ts')) &&
-  /data-go="\/docs"/.test(read('src/html/root-v1.ts')),
-  '两个根域名页也挂服务文档入口'
+  DOCS_SITE_RE.test(read('src/html/root-meoy.ts')) && DOCS_SITE_RE.test(read('src/html/root-v1.ts')) &&
+  !/data-go="\/docs"/.test(read('src/html/root-meoy.ts') + read('src/html/root-v1.ts')),
+  '两个根域名页的文档入口是外链，不再走 data-go 拼本站 PANEL'
 );
 check(
   /dist\/client\/docs/.test(read('scripts/build-docs.py')) &&
   /python3 scripts\/build-docs\.py/.test(read('package.json')),
-  'Z.100 · feok.uk 形态文档站由 build-docs.py 生成到 dist/client/docs/，随 Worker 一起部署'
+  'Z.100 · 旧文档产物仍由 build-docs.py 生成，但已不作站内入口（Z.132 起 /docs* 只外跳）'
 );
 
 /* 服务文档：VitePress 静态站（原来是一整份 TypeScript 模板字符串）。
@@ -1350,8 +1351,9 @@ check(/fetch\('\/api\/config'/.test(vpAnn) && /announcement\.value\s*=/.test(vpA
 check(
   /async function docsAsset/.test(docIndex) &&
   !/new URL\('\/docs\/index\.html', c\.req\.url\)/.test(docIndex) &&
-  !/docsHtml/.test(docIndex) && !/c\.html\(docsHtml\)/.test(docIndex),
-  '/docs 走 VitePress 静态产物，ASSETS 规范化 3xx 由 docsAsset 内部消化，不再外吐重定向'
+  !/docsHtml/.test(docIndex) && !/c\.html\(docsHtml\)/.test(docIndex) &&
+  /c\.redirect\(DOCS_SITE, 302\)/.test(docIndex),
+  '/docs* 统一 302 外跳 docs.noxc.uk；历史 docsAsset 仅留作重定向循环回归的反向对照'
 );
 check(
   /docs:build/.test(read('package.json')) &&
@@ -1641,7 +1643,7 @@ const srMissing = srRoutes.filter((r) => {
 });
 check(srMissing.length === 0, `前端每个直达路径都在唯一来源里有页面名${srMissing.length ? '，缺：' + srMissing.join(', ') : ''}`);
 check(/SPA 直达回落回归/.test(srReg) && /spa-routes-regression\.ts/.test(srCI),
-  '专项回归进 CI：真跑 Hono 验证 /report 回落、未知路径不误伤、/docs 走 VitePress 静态页');
+  '专项回归进 CI：真跑 Hono 验证 /report 回落、未知路径不误伤、/docs* 外跳 docs.noxc.uk');
 
 /* 首页「已开通域名」展开：按根域名分组 + 最热后缀 HOT。
    以前 publicStats 只回两个总数，首页没法看到各后缀分别注册了多少。 */
@@ -1687,8 +1689,8 @@ check(/async function docsAsset\(/.test(drIdx) && /seen\.has\(key\)/.test(drIdx)
   'docsAsset 内部跟随 ASSETS 规范化 3xx + 自指检测 + 不外吐 3xx');
 check(!/new URL\('\/docs\/index\.html', c\.req\.url\)/.test(drIdx),
   '旧的「/docs 显式改写 index.html」写法已删除（循环根因）');
-check(/docsAsset\(c, '\/docs\/'\)/.test(drIdx) && /docsAsset\(c, reqUrl\.pathname\)/.test(drIdx),
-  '/docs 与 /docs/* 统一走内部消化');
+check(/c\.redirect\(DOCS_SITE, 302\)/.test(drIdx) && /path\.startsWith\('\/docs\/'\)/.test(drIdx),
+  '/docs* 统一 302 外跳 docs.noxc.uk，不再走内部消化');
 check(/服务文档重定向循环回归/.test(drCI) && /docs-redirect-regression\.ts/.test(drReg),
   '专项回归进 CI：模拟 ASSETS 规范化 + 病态自指 + 反向对照');
 check(/太多重新导向/.test(drReadme), 'README 记录了这次循环的根因与规避方式');
@@ -2572,8 +2574,9 @@ check(/紧急止血与「全部退回」/.test(read('docs-src/energy.md')) &&
   '中英文档与 README 记录紧急止血与批量退回及硬限制');
 check(/nl_energy_debt_gate/.test(read('schema.sql')) &&
       /energyDebtGuard/.test(read('src/index.ts')) &&
-      /ENERGY_DEBT_CODE/.test(read('src/middleware/energyDebt.ts')),
-  '欠能量闸门：schema 默认开启 + 服务端中间件挂载');
+      /ENERGY_DEBT_CODE/.test(read('src/lib/energyDebt.ts')) &&
+      /checkAdGate/.test(read('src/index.ts')),
+  '欠能量闸门：schema 默认开启 + 服务端中间件挂载 + 开放 API 复检');
 check(/mountEnergyDebtGate/.test(read('src/app/lib/runtime.ts')) &&
       /noxcDebtOverlay/.test(read('src/app/lib/runtime.ts')) &&
       !/mountEnergyDebtGate/.test(read('src/app/main.tsx')),
@@ -2613,8 +2616,189 @@ check(/CFBundleURLTypes/.test(read('scripts/flutter-platform-patch.py')),
   '两端注册 noxc:// 回跳 scheme');
 
 
-for (const m of ok) console.log('  ✓ ' + m);
-for (const m of errors) console.error('  ✗ ' + m);
+/* ── Z.126 · 注册页后缀菜单不被 textarea 盖住 防回流（PR1 文档流方案） ── */
+{
+  const css126 = read('src/app/styles/reverie.css');
+  check(/Z\.126 · 后缀面板不再遮挡表单/.test(css126)
+    && /\.reg-wrap \.root-picker-menu \{[\s\S]{0,400}position: static !important/.test(css126)
+    && /flex: 1 1 100%/.test(css126)
+    && /max-height: min\(46vh, 320px\) !important/.test(css126),
+    'Z.126 后缀菜单改为文档流内整行块 + 限高滚动，零遮挡');
+  check(/\.root-opt-grid/.test(css126) && /display: none !important/.test(css126),
+    'Z.126 补回网格排布，关闭时不占位');
+  check(/z126-root-menu-audit\.py/.test(read('.github/workflows/deploy.yml')),
+    'Z.126 三视口 × 深浅色浏览器验收挂进 CI');
+}
+
+/* ── Z.135 · 后台数据存储双源并存 / CSV 互通 / 渐进迁移 防回流 ── */
+{
+  const lib = read('src/lib/dataStore.ts');
+  const idx = read('src/index.ts');
+  const boot = read('src/middleware/bootstrap.ts');
+  const adm = read('src/app/pages/Admin.tsx');
+  const leg = read('src/app/legacy/admin.ts');
+  check(/DS_KEYS/.test(lib) && /buildSchemaSql/.test(lib) && /maybeAutoFailover/.test(lib)
+    && /readSetting/.test(lib) && !/env\.[A-Z_]*(SUPABASE|DB_NAME)/.test(lib),
+    'Z.135 配置只从 settings 读（后台填凭据与 SQL 库名），建库 SQL 与故障切换同源');
+  check(/\/api\/admin\/datastore', dataStoreRoutes\)/.test(idx)
+    && /maybeAutoFailover\(c\.env\)/.test(boot),
+    'Z.135 路由与自动故障切换都挂上了');
+  check(/data-tab="datastore"/.test(adm) && /if \(tab === 'datastore'\)/.test(leg)
+    && /\/api\/admin\/datastore\/import/.test(leg),
+    'Z.135 后台单开数据存储页，真调汇出汇入');
+  check(/z135-datastore-regression\.ts/.test(read('.github/workflows/deploy.yml'))
+    && /z135-datastore-audit\.py/.test(read('.github/workflows/deploy.yml')),
+    'Z.135 专项回归与浏览器验收挂进 CI');
+}
+
+/* ── Z.134 · D1 索引审计与 OAuth 热查询补索引 防回流 ── */
+{
+  const lib = read('src/lib/oauthIndexes.ts');
+  const boot = read('src/middleware/bootstrap.ts');
+  check(/idx_oauth_apps_owner/.test(lib) && /idx_oauth_consents_user/.test(lib)
+    && /idx_oauth_tokens_app_user/.test(lib) && /oauth_indexes_v1/.test(lib),
+    'Z.134 OAuth 三张热表补索引，settings marker 跨 isolate 幂等');
+  check(/ensureOAuthIndexes\(c\.env\)/.test(boot)
+    && /z134-oauth-index-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+    'Z.134 补索引挂在 bootstrap，专项回归挂进 CI');
+  check(/(CREATE INDEX|CREATE UNIQUE INDEX)/.test(read('schema.sql')),
+    'Z.134 schema.sql 里本就有全库索引基线');
+}
+
+/* ── Z.133 · 控制台「人人可申请 Noxc OAuth」+ 文档按 docs.noxc.uk 跳转 防回流 ── */
+{
+  const c = read('src/app/pages/ApiConsole.tsx');
+  check(/function OAuthApplyPanel\(\)/.test(c) && /<OAuthApplyPanel \/>/.test(c)
+    && /api\.req\('POST', '\/api\/oauth-apps'/.test(c)
+    && /api\.get\('\/api\/oauth-apps'\)/.test(c),
+    'Z.133 API 控制台内嵌开放登录申请区块，真调 /api/oauth-apps（AI 自动审核）');
+  check(!/应用由站长在「站点设置 → Noxc OAuth 应用」登记/.test(c)
+    && /任何登录用户都能在控制台里直接申请接入/.test(c),
+    'Z.133 旧「站长登记」口径已删，改为任何登录用户可申请');
+  check(/id="oauth-apply-docs"/.test(c) && /href="https:\/\/docs\.noxc\.uk"/.test(c)
+    && /z133-open-oauth-console-regression\.ts/.test(read('.github/workflows/deploy.yml'))
+    && /z133-open-oauth-console-audit\.py/.test(read('.github/workflows/deploy.yml')),
+    'Z.133 文档按 docs.noxc.uk 跳转，专项回归与浏览器验收都挂进 CI');
+}
+
+/* ── Z.132 · 文档入口外跳 docs.noxc.uk 防回流 ── */
+{
+  const SITE = 'https://docs.noxc.uk';
+  const files = [
+    'src/app/lib/runtime.ts', 'src/app/pages/Announcements.tsx', 'src/app/pages/ApiConsole.tsx',
+    'src/app/pages/Energy.tsx', 'src/app/pages/HomeReverie.tsx', 'src/app/pages/OpenLogin.tsx',
+    'src/app/pages/Showcase.tsx', 'src/html/root-meoy.ts', 'src/html/root-v1.ts',
+    'src/html/feokFrontHtml.ts', 'src/html/feokAdminPortalHtml.ts',
+    'src/routes/oauthProvider.ts', 'src/routes/partner.ts', 'src/routes/partnerV2.ts',
+    'scripts/api-console-render.py', 'scripts/desktop-workspace-render.py',
+    'scripts/energy-pay-render.py', 'scripts/tech-render.py',
+  ];
+  const noLocal = files.filter((f) => /href=["']\/docs|href: '\/docs'|data-go="\/docs"/.test(read(f)));
+  check(noLocal.length === 0 && files.every((f) => read(f).includes(SITE)),
+    'Z.132 所有文档入口与 API docs 字段都指向 docs.noxc.uk，无本地 /docs 残留' + (noLocal.length ? '：' + noLocal.join('、') : ''));
+  const idx = read('src/index.ts');
+  check(/const DOCS_SITE = 'https:\/\/docs\.noxc\.uk'/.test(idx)
+    && /c\.redirect\(DOCS_SITE, 302\)/.test(idx)
+    && /path\.startsWith\('\/docs\/'\)/.test(idx),
+    'Z.132 /docs* 服务端只做一次 302 外跳');
+  check(/z132-docs-entry-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+    'Z.132 文档入口真跑回归挂进 CI');
+}
+
+/* ── Z.131 · 服务条款 DNS 托管与后端说明 防回流 ── */
+{
+  const t = read('src/routes/terms.ts');
+  check(/const TERMS_VERSION = '2026-12-26'/.test(t)
+    && (t.match(/id: 'hosting'/g) || []).length === 2
+    && /Spaceship（DNS API 托管）：nloc\.im、noxc\.uk、v-1\.top、noxc\.cc/.test(t)
+    && /AnyNS（anyns\.io 管理 API 托管）：meoy\.top/.test(t)
+    && /Cloudflare、Spaceship、AnyNS/.test(t)
+    && /6\. Data & enforcement/.test(t) && /7\. Changes to these terms/.test(t),
+    'Z.131 服务条款：版本 / 中英托管章节 / 五后缀映射 / 上游免责口径齐备');
+  check(/z131-terms-hosting-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+    'Z.131 服务条款真跑回归挂进 CI');
+}
+
+/* ── Z.130 · 按真实后端补删 DNS 残留 防回流 ── */
+{
+  const src = read('scripts/z130-provider-dns-purge.ts');
+  const ci = read('.github/workflows/deploy.yml');
+  check(/z122\.ban_release/.test(src) && /root_dns_backends/.test(src)
+    && /absoluteName/.test(src) && /z130_provider_dns_purge_v3/.test(src)
+    && /const norm =/.test(src)
+    && /zoneHints\(/.test(src)
+    && /purgeSpaceship/.test(src) && /purgeAnyns/.test(src),
+    'Z.130 后端 DNS 清理：审计清单 / 后端分发 / 名字归一 / 幂等锁齐备');
+  check(/z130-provider-dns-purge\.ts/.test(ci) && /z130-provider-dns-purge-regression\.ts/.test(ci),
+    'Z.130 清理与真跑回归都挂进 CI');
+}
+
+/* ── Z.129 · 补删 een@muse.ai 释放后残留 DNS 记录 防回流 ── */
+{
+  const src = read('scripts/z129-orphan-dns-cleanup.ts');
+  const ci = read('.github/workflows/deploy.yml');
+  check(/z122\.ban_release/.test(src) && /FQDN_RE/.test(src)
+    && /created >= releasedAt/.test(src)
+    && /subdomain_id NOT IN \(SELECT id FROM subdomains\)/.test(src)
+    && /z129_orphan_dns_cleanup_v3/.test(src)
+    && /configuredZones\(\)/.test(src),
+    'Z.129 残留 DNS 清理：审计清单 / 白名单 / 时间护栏 / 孤儿限定 / 幂等锁齐备');
+  check(/z129-orphan-dns-cleanup\.ts/.test(ci) && /z129-orphan-dns-cleanup-regression\.ts/.test(ci),
+    'Z.129 清理与真跑回归都挂进 CI');
+}
+
+/* ── Z.128 · 开放登录：所有人可申请接入 + AI 自动审核 防回流 ── */
+{
+  const lib128 = read('src/lib/oauthAppRequests.ts');
+  const ai128 = read('src/lib/aiReview.ts');
+  const page128 = read('src/app/pages/OpenLogin.tsx');
+  const idx128 = read('src/index.ts');
+  check(/aiReviewOAuthApp/.test(ai128) && /buildOAuthAppReviewPrompt/.test(ai128)
+    && /aiReviewOAuthApp/.test(lib128) && /createOAuthApp\(env, userId/.test(lib128),
+    'Z.128 接入申请走 AI 审核，通过后复用协议层登记应用');
+  check(/owner_user_id = \?/.test(lib128) && /MAX_APPS_PER_USER/.test(lib128)
+    && /revokeMyConsent/.test(lib128),
+    'Z.128 owner 隔离 / 每人上限 / 撤销授权都在数据层');
+  check(/oauthAppsRoutes/.test(idx128) && /app\.use\('\/api\/oauth-apps', requireAuth\)/.test(idx128)
+    && /'\/open-login': OpenLoginPage/.test(read('src/app/App.tsx'))
+    && /'open-login'/.test(read('src/lib/spaRoutes.ts'))
+    && /key: 'open-login'/.test(read('src/app/lib/runtime.ts')),
+    'Z.128 页面 / 回落 / 导航 / 用户路由四处接线齐备');
+  check(/openLoginCss/.test(page128) && /clientSecret/.test(page128)
+    && /我授权过的/.test(page128) && /接口地址/.test(page128),
+    'Z.128 独立页含申请 / 授权记录 / 接口地址三块');
+  check(/z128-open-login-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+    'Z.128 专项回归挂进 CI');
+  const ci128 = read('.github/workflows/deploy.yml');
+  check(ci128.indexOf('z128-open-login-regression.ts') > ci128.indexOf('切换 Node 24')
+    && ci128.indexOf('z128-open-login-regression.ts') < ci128.indexOf('切回 Node 20（构建与部署沿用既有版本）'),
+    'Z.128 真跑回归在 CI 的 Node 24 段（node:sqlite 需要 22.5+）');
+  check(/z128-open-login-audit\.py/.test(read('.github/workflows/deploy.yml'))
+    && /'\/open-login'/.test(read('scripts/z117-fullsite-audit.py')),
+    'Z.128 浏览器验收与全站巡检都覆盖开放登录页');
+  check(/min-height: 44px/.test(read('src/html/openLoginCss.ts')),
+    'Z.128 手机触控目标 ≥44px');
+  check(/'开放登录': 'Open Login'/.test(read('src/app/lib/i18n.ts'))
+    && /data-en/.test(read('src/app/pages/OpenLogin.tsx')),
+    'Z.128 英文模式文案跟语言切换，不留中文残留');
+}
+
+/* ── Z.127 · 被驳回域名释放 防回流 ── */
+{
+  const c127 = read('src/routes/subdomains.ts');
+  const lib127 = read('src/lib/rejectedRelease.ts');
+  check(/Z\.127/.test(c127) && /reclaimable: true/.test(c127)
+    && /if \(!aiRejected\) \{/.test(c127)
+    && /subdomain\.rejected-release/.test(c127),
+    'Z.127 驳回名称放行、不落 rejected 行、同名回收');
+  check(/sweepRejected/.test(read('src/middleware/bootstrap.ts'))
+    && /releaseRejectedRow/.test(read('src/lib/aiBatch.ts'))
+    && /releaseRejectedRow/.test(read('src/routes/admin.ts'))
+    && /AND status = 'rejected'/.test(lib127),
+    'Z.127 一次性 sweep 与三处释放接线齐备且带状态守卫');
+  check(/z127-rejected-release-regression\.ts/.test(read('.github/workflows/deploy.yml')),
+    'Z.127 专项回归挂进 CI');
+}
 
 /* ── Z.125 · 面板实拍按后端对应 / 注册下拉限时免费 防回流 ── */
 {
@@ -2704,5 +2888,7 @@ check(!/external-domain-flow-regression|d1-read-external-domain|第三方域名�
 check(!/externalDomain|external-domains/.test(read('flutter/assets/endpoints.json') + read('ios/Noxc/Generated/Endpoints.swift')),
   'Flutter / iOS 离线契约同步移除接入端点');
 
+for (const m of ok) console.log('  ✓ ' + m);
+for (const m of errors) console.error('  ✗ ' + m);
 console.log(`健康巡检：${ok.length} 通过，${errors.length} 失败`);
 if (errors.length) process.exit(1);

@@ -46,12 +46,12 @@ function run() {
     && orbit.includes('export const blueOrbitCss = String.raw`'),
     'B1 · 星空是独立可回滚的一层常量');
   check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
-    && (main.match(/^import '\.\/styles\//gm) || []).length === 9
-    && !/createElement\('style'\)/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+    && ((main.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(main))
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
     && !/classList\.add\('feok-ui'\)/.test(main)
-    && /import '\.\/styles\/reverie\.css'/.test(main),
-    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+    'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
   check(patch.includes('noxc-orbit-track') && patch.includes('蓝色星轨 + 信号点叠回真源 hero'),
     'B3 · 星轨 SVG 由显式 patch 注入首页真源舞台，原文 fixture 不动');
   check((orbit.match(/@keyframes orbit/g) || []).length >= 4,
