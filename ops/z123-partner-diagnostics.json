@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-27 19:54:49 CST",
+  "at": "2026-12-28 00:29:41 CST",
   "db": "subdomain-hub-db",
   "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869",
   "partnerEnabled": true,
@@ -27,6 +27,12 @@
     "aiDegraded": 0
   },
   "recent": [
+    {
+      "action": "subdomain.create",
+      "target": "pro.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 799ms · 用途正常，理由清晰。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 799ms · 用途正常，理由清晰。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798380481447
+    },
     {
       "action": "subdomain.create",
       "target": "xiaoqi.fj.kg",
@@ -200,12 +206,6 @@
       "target": "canon.fj.kg",
       "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 628ms · 个人学习和测试用途，未发现违规行为。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 628ms · 个人学习和测试用途，未发现违规行为。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
       "at": 1798214265995
-    },
-    {
-      "action": "subdomain.create",
-      "target": "hi.nloc.im",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 665ms · 域名前缀与理由匹配，未发现违规内容。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 665ms · 域名前缀与理由匹配，未发现违规内容。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798213239395
     }
   ],
   "note": "只读诊断：不含 token / API key 明文；审计 detail 的 key 前缀已脱敏。"
