@@ -517,7 +517,7 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- 站点品牌（站点名 / Logo，管理员可在后台改） ---------- */
-export const DEFAULT_BRAND = { siteName: 'Noxc', logoUrl: '/img/logo.jpg', faviconUrl: '/favicon.ico', footerIcpHtml: '', footerContactHtml: '', fontBody: 'system', fontDisplay: 'system', defaultQuota: 5, announcement: '', dnsPausedRoots: [] as string[], migrationNotice: '' };
+export const DEFAULT_BRAND = { siteName: 'Noxc', logoUrl: '/img/logo.jpg?v=20261228', faviconUrl: '/favicon.ico?v=20261228', footerIcpHtml: '', footerContactHtml: '', fontBody: 'system', fontDisplay: 'system', defaultQuota: 5, announcement: '', dnsPausedRoots: [] as string[], migrationNotice: '' };
 export let brandPromise = null;
 /* stale-while-revalidate：切页先用上一次的值立刻渲染，网络刷新放后台。
    以前每个页面都 await 一次 /api/config，接口一慢整页就卡在骨架上。 */
@@ -1718,7 +1718,7 @@ export async function mountShell(active, opt: {
   if (!host || !side) return;
 
   // 品牌 + 用户信息都走 sessionStorage 缓存，命中时不等待任何网络往返 —— 切页零阻塞
-  let brand = readBrandCache() || { siteName: 'Noxc', logoUrl: '/img/logo.jpg' };
+  let brand = readBrandCache() || { siteName: 'Noxc', logoUrl: '/img/logo.jpg?v=20261228' };
   let me = readUserCache();
 
   // 无缓存时才等网络（首次进入 / 硬刷新）
@@ -1742,7 +1742,7 @@ export async function mountShell(active, opt: {
   document.querySelectorAll('[data-brand-name]').forEach((el) => (el.textContent = brand.siteName));
   // 后台刷新品牌（不阻塞渲染），拿到后再就地更新
   api.get('/api/config').then((cfg) => {
-    const b = { siteName: cfg.siteName || cfg.site_name || 'Noxc', logoUrl: cfg.logoUrl || cfg.logo_url || '/img/logo.jpg' };
+    const b = { siteName: cfg.siteName || cfg.site_name || 'Noxc', logoUrl: cfg.logoUrl || cfg.logo_url || '/img/logo.jpg?v=20261228' };
     writeBrandCache(b);
     if (b.siteName !== brand.siteName || b.logoUrl !== brand.logoUrl) applyBrand(b);
     try { applyDefaultQuota(cfg.defaultQuota); } catch {}

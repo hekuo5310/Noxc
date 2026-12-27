@@ -10,12 +10,12 @@ export const spaShellHtml = String.raw`<!doctype html>
   <meta name="theme-color" content="#0a0b0d">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Noxc · 二级域名分发</title>
-  <link rel="icon" href="/favicon.ico">
-  <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
-  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="icon" href="/favicon.ico?v=20261228">
+  <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png?v=20261228">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=20261228">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta property="og:title" content="Noxc · Free Subdomains">
-  <meta property="og:image" content="/img/og-image.png">
+  <meta property="og:image" content="/img/og-image.png?v=20261228">
   <!-- yunamo 重做：无满铺壁纸，字体只留 Inter / Noto Sans SC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

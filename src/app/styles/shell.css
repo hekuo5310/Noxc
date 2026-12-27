@@ -5039,12 +5039,12 @@ table .mono, .tablewrap .mono {
 html[data-theme="dark"] img[data-logo-img],
 html[data-theme="dark"] #navLogo,
 html[data-theme="dark"] .rv-fbrand img {
-  content: url('/img/logo-light.png');}
+  content: url('/img/logo-light.png?v=20261228');}
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) img[data-logo-img],
   html:not([data-theme="light"]) #navLogo,
   html:not([data-theme="light"]) .rv-fbrand img {
-    content: url('/img/logo-light.png');}
+    content: url('/img/logo-light.png?v=20261228');}
 }
 
 /* ── from index.css ──────────────────────────────────────── */
@@ -8096,7 +8096,7 @@ h1 em, h2 em {
   opacity: .13 !important;
   transform: none !important;}
 html[data-theme="dark"] .rv-art {
-  background-image: url('/img/logo-light.png');
+  background-image: url('/img/logo-light.png?v=20261228');
   opacity: .16 !important;}
 .rv-frame:hover .rv-art { transform: none !important;}
 .rv-art-veil,

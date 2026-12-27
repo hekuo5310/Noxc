@@ -4,14 +4,14 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /img/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=0, must-revalidate
 
 # Z.67：首页蓝色星球图 549KB，是最大的静态资源，重复访问不该再回源
 /brand/*
   Cache-Control: public, max-age=604800
 
 /favicon.ico
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=0, must-revalidate
 
 /manifest.webmanifest
   Cache-Control: public, max-age=86400
