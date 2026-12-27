@@ -1,0 +1,40 @@
+/* yunamo-admin.css · 后台专属样式（路由懒加载，不进首屏 bundle）
+   Admin.tsx 在 useEffect 里动态 import 本文件。令牌用 yunamo.css 的 --yn-*。
+   12 tab 功能与 legacy/admin.ts 的 id/class 契约不动，只换视觉。 */
+body.page-admin .wrap > h1 { font-size: 30px; font-weight: 700; margin: 0 0 8px; }
+body.page-admin #envTip { margin-bottom: 24px; font-size: 14px; }
+body.page-admin .stat-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px;
+}
+body.page-admin .stat {
+  background: var(--yn-card); border: 1px solid var(--yn-line); border-radius: 16px;
+  padding: 20px; display: flex; flex-direction: column; gap: 6px;
+}
+body.page-admin .stat .l { order: 1; font-size: 12px; color: var(--yn-faint); }
+body.page-admin .stat .v {
+  order: 2; font-size: 28px; font-weight: 700; line-height: 1.2;
+  font-family: var(--yn-mono); color: var(--yn-text);
+}
+body.page-admin .tabs {
+  display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  margin-bottom: 16px;
+}
+body.page-admin .tabs::-webkit-scrollbar { display: none; }
+body.page-admin .tabs .tab { white-space: nowrap; }
+body.page-admin .card { padding: 8px; }
+body.page-admin td { font-size: 13px; padding: 12px 14px; }
+body.page-admin th { padding: 10px 14px; }
+body.page-admin .field { margin-bottom: 16px; }
+body.page-admin .grid2, body.page-admin .grid3 {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+}
+body.page-admin textarea { font-family: var(--yn-mono); font-size: 13px; }
+@media (max-width: 1024px) {
+  body.page-admin .stat-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  body.page-admin .stat-grid, body.page-admin .grid2, body.page-admin .grid3 {
+    grid-template-columns: 1fr;
+  }
+  body.page-admin .wrap > h1 { font-size: 24px; }
+}

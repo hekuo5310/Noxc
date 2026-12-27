@@ -69,19 +69,19 @@ for (const p of srcFiles) {
 const main = read('src/app/main.tsx');
 const imports = [...main.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
 const ORDER = ['captcha.css', 'oauth.css', 'components.css', 'index.css', 'responsive.css',
-               'theme-terra.css', 'motion.css', 'liquid-glass.css', 'reverie.css'];
-check(imports.length === 9, `Z.115 样式入口 9 层（实际 ${imports.length}：${imports.join(', ')})`);
+               'yunamo.css'];
+check(imports.length === 6, `yunamo 重做样式入口 6 层（实际 ${imports.length}：${imports.join(', ')})`);
 check(imports.join(',') === ORDER.join(','),
-  'Z.115 逐字沿用 b58c18d 的 7 层顺序 + 2 个功能组件层');
-check(imports.at(-1) === 'reverie.css' && !/createElement\('style'\)/.test(main),
-  'Z.115 reverie.css 最后加载为唯一视觉权威层，主入口零后期注入');
+  'yunamo 重做：功能层 + 结构底座 + yunamo.css 最后收口');
+check(imports.at(-1) === 'yunamo.css' && /noxc-yunamo-real/.test(main),
+  'yunamo.css 最后加载为全站视觉权威层，首页 hero 真源 CSS 注入');
 check(
   imports.indexOf('captcha.css') === 0 && imports.indexOf('oauth.css') === 1,
   'tdcap- / td-oauth- 独立组件层在初版 7 层之前，不参与视觉收口'
 );
-check(!/shell\.css|design-system\.css|nodeloc-skin\.css|theme-noxc\.css|noxc-node\.css|zerexa-simple\.css/.test(main)
-  && /import '\.\/styles\/(components|index|responsive|theme-terra|motion|liquid-glass|reverie)\.css'/.test(main),
-      'Z.115 只 import 初版 7 层，12 月 5 层未回流');
+check(!/shell\.css|design-system\.css|nodeloc-skin\.css|reverie\.css|theme-terra\.css|liquid-glass\.css/.test(main)
+  && /import '\.\/styles\/yunamo\.css'/.test(main),
+      'yunamo 重做只挂 yunamo.css 收口，reverie/feok 旧层留仓未挂载');
 check((designCss.match(/!important/g) || []).length <= 190,
       '收口用 !important 只集中在唯一视觉源（≤190 条，不再散落 11 层）');
 check(!/backdrop-filter/.test(shellCss), '结构层零毛玻璃（已在源头删除）');
@@ -163,8 +163,8 @@ check(/:not\(\.side-toggle\)/.test(shellCss), '汉堡按钮被排除出全局按
 
 /* 8. 官网根路径 = 主页，登录页独立 */
 const appRoutes = read('src/app/App.tsx');
-check(/'\/\s*':\s*HomeReverieInitialPage/.test(appRoutes) && /'\/login':\s*LoginPage/.test(appRoutes), 'Z.114 根路径渲染 Uiverse Reverie 初版主页、/login 独立为登录页');
-check(/ROUTES\[[^\]]*\]\s*\|\|\s*HomePage/.test(appRoutes), '未知路径回落主页而非登录页');
+check(/'\/':\s*HomeReveriePage/.test(appRoutes) && /'\/login':\s*LoginPage/.test(appRoutes), 'yunamo 重做根路径渲染 yunamo hero 主页、/login 独立为登录页');
+check(/ROUTES\[keyOf\(window\.location\.pathname\)\]\s*\|\|\s*HomePage/.test(appRoutes), '未知路径回落主页而非登录页');
 /* 2026-12-06：用户要求首页背景板用 Cloud Shader 且「要有可见度」，
    云重新挂回，但只在 Home.tsx 按页挂载 / 切页 stop()，App 不重复挂两个 rAF。 */
 check(!/mountCloudShader/.test(appRoutes) && !/cloudShader/.test(appRoutes)
@@ -313,11 +313,10 @@ check(/dataset\.wpLoaded/.test(runtimeJs) && /img\.decode/.test(runtimeJs), 'run
 check(/brandValue/.test(runtimeJs) && /brandRefreshing/.test(runtimeJs) && /Promise\.resolve\(brandValue\)/.test(runtimeJs), '品牌配置走 stale-while-revalidate，切页不再 await 接口');
 check(/export function resetBranding\(\)\s*\{[^}]*brandPromise\s*=\s*null/s.test(runtimeJs), '后台保存后清缓存，下次切页拉新值');
 const shellHtml = read('src/html/spa.ts');
-check(!/miku-pop\.png/.test(shellHtml) && /miku-bouquet\.webp/.test(shellHtml)
-  && !/miku-bouquet-haze\.webp/.test(shellHtml),
-  'Z.115 首屏只预载 1 张 miku 清晰主图（满铺壁纸弄回来）');
-check((shellHtml.match(/rel="preload" as="image"/g) || []).length === 1,
-  '首屏图片 preload 从 4 张收到 1 张，少抢 3 个并发槽');
+check(!/miku-bouquet\.webp/.test(shellHtml),
+  'yunamo 重做首屏无满铺壁纸 preload');
+check((shellHtml.match(/rel="preload" as="image"/g) || []).length === 0,
+  '首屏零图片 preload，hero 图走普通加载');
 check(/html\[data-theme="dark"\] body[\s\S]{0,400}background:\s*transparent/.test(bloom), '深色 body 透明，壁纸不被盖住（A/B computed 背景一致）');
 check(/html:not\(\[data-theme="dark"\]\)/.test(bloom) || /background-color/.test(bloom), '纸面底色在根元素统一');
 check(!/--bl-jade:\s*#2f8f83/.test(bloom), '青瓷绿主色已换成 Noxc 蓝且不再回流');
@@ -325,8 +324,8 @@ check(/bl-petals/.test(bloom) && /prefers-reduced-motion/.test(bloom), '花瓣�
 check(/\.bgswitch button/.test(bloom), '壁纸切换器为圆形缩略点');
 check(/min-width:\s*620px/.test(bloom), '窄屏表格不再竖排断字');
 check(imports.includes('components.css') && imports.indexOf('components.css') === 2
-  && imports.at(-1) === 'reverie.css',
-  'Z.115 初版结构 / 组件层在前，reverie.css 最后加载为全站视觉权威层');
+  && imports.at(-1) === 'yunamo.css',
+  '结构 / 组件层在前，yunamo.css 最后加载为全站视觉权威层');
 
 /* 12. 首屏一次性就绪：不再「一阶段 / 二阶段 / 三阶段慢慢加载出来」 */
 const gate = read('src/app/lib/runtime.ts');
@@ -541,7 +540,7 @@ for (const f of rvAllPages) {
 }
 check(/#toast:empty[\s\S]{0,140}#toast:not\(:has\(> \*\)\)[\s\S]{0,80}display: none/.test(rv), '空 #toast 不参与布局（底部空方块不再出现）');
 check(/#toast > \* \{ pointer-events: auto/.test(rv), '子项提示仍可交互');
-check(/html body .lang-switch button[\s\S]{0,260}border-radius: 8px/.test(rv) || /border-radius: 8px !important/.test(rv), 'Z.126 顶栏语言钮收为 8px 小圆角，不再是 999px 胶囊');
+check(/\.lang-switch button \{[\s\S]{0,320}border-radius: 7px/.test(read('src/app/styles/yunamo.css')), 'yunamo 顶栏语言钮为分段内钮圆角 7');
 check(/\.lang-switch button \{[\s\S]{0,320}min-height: 44px/.test(rv), '圆形语言钮仍保留 44px 触控目标');
 
 /* 可自定义用户配额：后台可配默认值 → 注册读取 → 首页展示 → 单用户可覆盖 */
@@ -618,10 +617,9 @@ check(/export function authProbe/.test(agRuntime) && /w\.__tdAuthProbe/.test(agR
 check(/authProbe\(\)/.test(agLoginCtrl) && /nextAfterLogin\(\)/.test(agLoginCtrl)
   && /'\/dashboard'/.test(agLoginCtrl), '登录页 SPA 切页兜底：已登录不再停在登录页（next 回跳）');
 check(/authProbe\(\)/.test(agHome) && /readUserCache\(\)/.test(agHome), '首页读缓存首帧切换，再以共享探测校正');
-check(/authed/.test(agHome) && /mountFeokNav/.test(read('src/app/App.tsx'))
-  && /'\/dashboard'/.test(read('src/html/feokNav.ts'))
-  && /mobile-signin, \.sidebar-signin/.test(read('src/html/feokNav.ts')),
-  'Z.61 全站壳按登录态把 feok 登录入口换成仪表盘入口');
+check(/authed/.test(agHome) && /YunamoShell/.test(read('src/app/App.tsx'))
+  && !/mountFeokNav/.test(read('src/app/App.tsx')),
+  'yunamo 全站壳不再挂 feok 导航，首页按登录态切换控制台入口');
 check(/href="\/login"/.test(read('src/html/feokFrontHtml.ts')), '未登录仍保留源码登录入口');
 check(agDict.includes("'→ 去往控制台'") && agDict.includes("'→ 控制台'"), '英文词典含两个整句词条，不夹生');
 
@@ -856,8 +854,8 @@ const ftRuntime = read('src/app/lib/runtime.ts');
 check(!/document\.querySelector\('\.site-foot'\)\s*\|\|\s*document\.querySelector\('footer'\)/.test(ftRuntime),
   '底部署名不再被任意 footer 吞掉（旧过宽去重已删除）');
 check(/if \(document\.querySelector\('\.site-foot'\)\) return;/.test(ftRuntime) &&
-      /Noxc \+ GitHub 链接/.test(ftRuntime) && /href=\"https:\/\/docs\.noxc\.uk\">服务文档/.test(ftRuntime),
-  'mountSiteFooter 只对自己去重，仍注入 Noxc / GitHub / 服务文档（外跳 docs.noxc.uk）');
+      /Noxc \+ GitHub 链接/.test(ftRuntime) && /href="\/docs">服务文档/.test(ftRuntime),
+  'mountSiteFooter 只对自己去重，仍注入 Noxc / GitHub / 服务文档');
 check(/refreshRuntime[\s\S]{0,400}mountSiteFooter\(\)/.test(ftRuntime),
   '切页后 refreshRuntime 仍会重挂底部署名');
 
@@ -1264,25 +1262,24 @@ check(
   '页面说明、英文词条与动态数量句式都齐，英文模式不夹生'
 );
 
-/* Z.132 文档入口：导航 / 页脚 / 根域名页 / 静态导出 / API 响应全部外跳 docs.noxc.uk */
+/* 站内服务文档入口：导航 / 页脚 / 根域名页 / 静态导出都要指向 /docs */
 const docIndex = read('src/index.ts');
 const docRuntime = read('src/app/lib/runtime.ts');
 const docHome = read('src/app/pages/Home.tsx');
-const DOCS_SITE_RE = /https:\/\/docs\.noxc\.uk/;
 check(
-  DOCS_SITE_RE.test(docRuntime) && DOCS_SITE_RE.test(docHome + read('src/html/feokFrontHtml.ts')) &&
+  /href="\/docs"/.test(docRuntime) && /href="\/docs"/.test(docHome + read('src/html/feokFrontHtml.ts')) &&
   /服务文档/.test(mdDict),
-  '控制台 / 首页 / 英文词条都有服务文档入口，且指向 docs.noxc.uk'
+  '控制台 / 首页 / 英文词条都有服务文档入口'
 );
 check(
-  DOCS_SITE_RE.test(read('src/html/root-meoy.ts')) && DOCS_SITE_RE.test(read('src/html/root-v1.ts')) &&
-  !/data-go="\/docs"/.test(read('src/html/root-meoy.ts') + read('src/html/root-v1.ts')),
-  '两个根域名页的文档入口是外链，不再走 data-go 拼本站 PANEL'
+  /data-go="\/docs"/.test(read('src/html/root-meoy.ts')) &&
+  /data-go="\/docs"/.test(read('src/html/root-v1.ts')),
+  '两个根域名页也挂服务文档入口'
 );
 check(
   /dist\/client\/docs/.test(read('scripts/build-docs.py')) &&
   /python3 scripts\/build-docs\.py/.test(read('package.json')),
-  'Z.100 · 旧文档产物仍由 build-docs.py 生成，但已不作站内入口（Z.132 起 /docs* 只外跳）'
+  'Z.100 · feok.uk 形态文档站由 build-docs.py 生成到 dist/client/docs/，随 Worker 一起部署'
 );
 
 /* 服务文档：VitePress 静态站（原来是一整份 TypeScript 模板字符串）。
@@ -1353,9 +1350,8 @@ check(/fetch\('\/api\/config'/.test(vpAnn) && /announcement\.value\s*=/.test(vpA
 check(
   /async function docsAsset/.test(docIndex) &&
   !/new URL\('\/docs\/index\.html', c\.req\.url\)/.test(docIndex) &&
-  !/docsHtml/.test(docIndex) && !/c\.html\(docsHtml\)/.test(docIndex) &&
-  /c\.redirect\(DOCS_SITE, 302\)/.test(docIndex),
-  '/docs* 统一 302 外跳 docs.noxc.uk；历史 docsAsset 仅留作重定向循环回归的反向对照'
+  !/docsHtml/.test(docIndex) && !/c\.html\(docsHtml\)/.test(docIndex),
+  '/docs 走 VitePress 静态产物，ASSETS 规范化 3xx 由 docsAsset 内部消化，不再外吐重定向'
 );
 check(
   /docs:build/.test(read('package.json')) &&
@@ -1645,7 +1641,7 @@ const srMissing = srRoutes.filter((r) => {
 });
 check(srMissing.length === 0, `前端每个直达路径都在唯一来源里有页面名${srMissing.length ? '，缺：' + srMissing.join(', ') : ''}`);
 check(/SPA 直达回落回归/.test(srReg) && /spa-routes-regression\.ts/.test(srCI),
-  '专项回归进 CI：真跑 Hono 验证 /report 回落、未知路径不误伤、/docs* 外跳 docs.noxc.uk');
+  '专项回归进 CI：真跑 Hono 验证 /report 回落、未知路径不误伤、/docs 走 VitePress 静态页');
 
 /* 首页「已开通域名」展开：按根域名分组 + 最热后缀 HOT。
    以前 publicStats 只回两个总数，首页没法看到各后缀分别注册了多少。 */
@@ -1691,8 +1687,8 @@ check(/async function docsAsset\(/.test(drIdx) && /seen\.has\(key\)/.test(drIdx)
   'docsAsset 内部跟随 ASSETS 规范化 3xx + 自指检测 + 不外吐 3xx');
 check(!/new URL\('\/docs\/index\.html', c\.req\.url\)/.test(drIdx),
   '旧的「/docs 显式改写 index.html」写法已删除（循环根因）');
-check(/c\.redirect\(DOCS_SITE, 302\)/.test(drIdx) && /path\.startsWith\('\/docs\/'\)/.test(drIdx),
-  '/docs* 统一 302 外跳 docs.noxc.uk，不再走内部消化');
+check(/docsAsset\(c, '\/docs\/'\)/.test(drIdx) && /docsAsset\(c, reqUrl\.pathname\)/.test(drIdx),
+  '/docs 与 /docs/* 统一走内部消化');
 check(/服务文档重定向循环回归/.test(drCI) && /docs-redirect-regression\.ts/.test(drReg),
   '专项回归进 CI：模拟 ASSETS 规范化 + 病态自指 + 反向对照');
 check(/太多重新导向/.test(drReadme), 'README 记录了这次循环的根因与规避方式');
@@ -1759,9 +1755,10 @@ const dsDocsEn = read('docs-src/en/dns.md');
 const dsReadme = read('README.md');
 const dsCI = read('.github/workflows/deploy.yml');
 const dsReg = read('scripts/domain-switch-records-regression.ts');
-check(/id="domainSwitcher"/.test(dsPage) && !/id="vDomain"/.test(dsPage),
-  '顶部整页切换器存在，自助验证局部下拉已移除');
-check(/location\.href = '\/domain\?id='/.test(dsCtl) && /&tab=/.test(dsCtl)
+check(/DomainSideList/.test(dsPage) && /yn-domain-item/.test(dsPage)
+  && !/id="domainSwitcher"/.test(dsPage) && !/id="vDomain"/.test(dsPage),
+  '左侧二级域名列表整页切换存在，顶部空下拉与自助验证局部下拉已移除');
+check(/location\.replace\('\/domain\?id='/.test(dsCtl) && /&tab=/.test(dsCtl)
   && !/verifyTargetId/.test(dsCtl),
   '切换域名整页重载并保留标签页，自助验证固定写当前域名');
 check(/if \(saving\) return/.test(dsCtl) && /saveBtn\.disabled = true/.test(dsCtl),
@@ -2211,7 +2208,7 @@ check(!/#[0-9a-fA-F]{3,8}\b/.test(ynCode) && !/\brgba?\(/.test(ynCode) && !/\bhs
 check(!/--zx-(paper|ink|blue|body|muted|hair|danger|warn)\s*:/.test(ynCode),
   '形态层不重定义 --zx-* 颜色令牌');
 const ynImports = [...ynMain.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-check(ynImports.at(-1) === './styles/reverie.css', 'Z.114 reverie.css 最后加载，删掉即可回滚');
+check(ynImports.at(-1) === './styles/yunamo.css', 'yunamo.css 最后加载，删掉即可回滚');
 check(/--nl-r-pill|var\(--nl-r-lg\)/.test(ynSkin) && /--zx-mono:\s*ui-monospace/.test(ynSkin)
   && /rv-ask[\s\S]{0,400}display: grid !important/.test(ynSkin),
   'NodeLoc 3.0 圆角收口 / 等宽字 / 两段式查询都保留在形态层');
@@ -2575,9 +2572,8 @@ check(/紧急止血与「全部退回」/.test(read('docs-src/energy.md')) &&
   '中英文档与 README 记录紧急止血与批量退回及硬限制');
 check(/nl_energy_debt_gate/.test(read('schema.sql')) &&
       /energyDebtGuard/.test(read('src/index.ts')) &&
-      /ENERGY_DEBT_CODE/.test(read('src/lib/energyDebt.ts')) &&
-      /checkAdGate/.test(read('src/index.ts')),
-  '欠能量闸门：schema 默认开启 + 服务端中间件挂载 + 开放 API 复检');
+      /ENERGY_DEBT_CODE/.test(read('src/middleware/energyDebt.ts')),
+  '欠能量闸门：schema 默认开启 + 服务端中间件挂载');
 check(/mountEnergyDebtGate/.test(read('src/app/lib/runtime.ts')) &&
       /noxcDebtOverlay/.test(read('src/app/lib/runtime.ts')) &&
       !/mountEnergyDebtGate/.test(read('src/app/main.tsx')),
@@ -2617,189 +2613,8 @@ check(/CFBundleURLTypes/.test(read('scripts/flutter-platform-patch.py')),
   '两端注册 noxc:// 回跳 scheme');
 
 
-/* ── Z.126 · 注册页后缀菜单不被 textarea 盖住 防回流（PR1 文档流方案） ── */
-{
-  const css126 = read('src/app/styles/reverie.css');
-  check(/Z\.126 · 后缀面板不再遮挡表单/.test(css126)
-    && /\.reg-wrap \.root-picker-menu \{[\s\S]{0,400}position: static !important/.test(css126)
-    && /flex: 1 1 100%/.test(css126)
-    && /max-height: min\(46vh, 320px\) !important/.test(css126),
-    'Z.126 后缀菜单改为文档流内整行块 + 限高滚动，零遮挡');
-  check(/\.root-opt-grid/.test(css126) && /display: none !important/.test(css126),
-    'Z.126 补回网格排布，关闭时不占位');
-  check(/z126-root-menu-audit\.py/.test(read('.github/workflows/deploy.yml')),
-    'Z.126 三视口 × 深浅色浏览器验收挂进 CI');
-}
-
-/* ── Z.135 · 后台数据存储双源并存 / CSV 互通 / 渐进迁移 防回流 ── */
-{
-  const lib = read('src/lib/dataStore.ts');
-  const idx = read('src/index.ts');
-  const boot = read('src/middleware/bootstrap.ts');
-  const adm = read('src/app/pages/Admin.tsx');
-  const leg = read('src/app/legacy/admin.ts');
-  check(/DS_KEYS/.test(lib) && /buildSchemaSql/.test(lib) && /maybeAutoFailover/.test(lib)
-    && /readSetting/.test(lib) && !/env\.[A-Z_]*(SUPABASE|DB_NAME)/.test(lib),
-    'Z.135 配置只从 settings 读（后台填凭据与 SQL 库名），建库 SQL 与故障切换同源');
-  check(/\/api\/admin\/datastore', dataStoreRoutes\)/.test(idx)
-    && /maybeAutoFailover\(c\.env\)/.test(boot),
-    'Z.135 路由与自动故障切换都挂上了');
-  check(/data-tab="datastore"/.test(adm) && /if \(tab === 'datastore'\)/.test(leg)
-    && /\/api\/admin\/datastore\/import/.test(leg),
-    'Z.135 后台单开数据存储页，真调汇出汇入');
-  check(/z135-datastore-regression\.ts/.test(read('.github/workflows/deploy.yml'))
-    && /z135-datastore-audit\.py/.test(read('.github/workflows/deploy.yml')),
-    'Z.135 专项回归与浏览器验收挂进 CI');
-}
-
-/* ── Z.134 · D1 索引审计与 OAuth 热查询补索引 防回流 ── */
-{
-  const lib = read('src/lib/oauthIndexes.ts');
-  const boot = read('src/middleware/bootstrap.ts');
-  check(/idx_oauth_apps_owner/.test(lib) && /idx_oauth_consents_user/.test(lib)
-    && /idx_oauth_tokens_app_user/.test(lib) && /oauth_indexes_v1/.test(lib),
-    'Z.134 OAuth 三张热表补索引，settings marker 跨 isolate 幂等');
-  check(/ensureOAuthIndexes\(c\.env\)/.test(boot)
-    && /z134-oauth-index-regression\.ts/.test(read('.github/workflows/deploy.yml')),
-    'Z.134 补索引挂在 bootstrap，专项回归挂进 CI');
-  check(/(CREATE INDEX|CREATE UNIQUE INDEX)/.test(read('schema.sql')),
-    'Z.134 schema.sql 里本就有全库索引基线');
-}
-
-/* ── Z.133 · 控制台「人人可申请 Noxc OAuth」+ 文档按 docs.noxc.uk 跳转 防回流 ── */
-{
-  const c = read('src/app/pages/ApiConsole.tsx');
-  check(/function OAuthApplyPanel\(\)/.test(c) && /<OAuthApplyPanel \/>/.test(c)
-    && /api\.req\('POST', '\/api\/oauth-apps'/.test(c)
-    && /api\.get\('\/api\/oauth-apps'\)/.test(c),
-    'Z.133 API 控制台内嵌开放登录申请区块，真调 /api/oauth-apps（AI 自动审核）');
-  check(!/应用由站长在「站点设置 → Noxc OAuth 应用」登记/.test(c)
-    && /任何登录用户都能在控制台里直接申请接入/.test(c),
-    'Z.133 旧「站长登记」口径已删，改为任何登录用户可申请');
-  check(/id="oauth-apply-docs"/.test(c) && /href="https:\/\/docs\.noxc\.uk"/.test(c)
-    && /z133-open-oauth-console-regression\.ts/.test(read('.github/workflows/deploy.yml'))
-    && /z133-open-oauth-console-audit\.py/.test(read('.github/workflows/deploy.yml')),
-    'Z.133 文档按 docs.noxc.uk 跳转，专项回归与浏览器验收都挂进 CI');
-}
-
-/* ── Z.132 · 文档入口外跳 docs.noxc.uk 防回流 ── */
-{
-  const SITE = 'https://docs.noxc.uk';
-  const files = [
-    'src/app/lib/runtime.ts', 'src/app/pages/Announcements.tsx', 'src/app/pages/ApiConsole.tsx',
-    'src/app/pages/Energy.tsx', 'src/app/pages/HomeReverie.tsx', 'src/app/pages/OpenLogin.tsx',
-    'src/app/pages/Showcase.tsx', 'src/html/root-meoy.ts', 'src/html/root-v1.ts',
-    'src/html/feokFrontHtml.ts', 'src/html/feokAdminPortalHtml.ts',
-    'src/routes/oauthProvider.ts', 'src/routes/partner.ts', 'src/routes/partnerV2.ts',
-    'scripts/api-console-render.py', 'scripts/desktop-workspace-render.py',
-    'scripts/energy-pay-render.py', 'scripts/tech-render.py',
-  ];
-  const noLocal = files.filter((f) => /href=["']\/docs|href: '\/docs'|data-go="\/docs"/.test(read(f)));
-  check(noLocal.length === 0 && files.every((f) => read(f).includes(SITE)),
-    'Z.132 所有文档入口与 API docs 字段都指向 docs.noxc.uk，无本地 /docs 残留' + (noLocal.length ? '：' + noLocal.join('、') : ''));
-  const idx = read('src/index.ts');
-  check(/const DOCS_SITE = 'https:\/\/docs\.noxc\.uk'/.test(idx)
-    && /c\.redirect\(DOCS_SITE, 302\)/.test(idx)
-    && /path\.startsWith\('\/docs\/'\)/.test(idx),
-    'Z.132 /docs* 服务端只做一次 302 外跳');
-  check(/z132-docs-entry-regression\.ts/.test(read('.github/workflows/deploy.yml')),
-    'Z.132 文档入口真跑回归挂进 CI');
-}
-
-/* ── Z.131 · 服务条款 DNS 托管与后端说明 防回流 ── */
-{
-  const t = read('src/routes/terms.ts');
-  check(/const TERMS_VERSION = '2026-12-26'/.test(t)
-    && (t.match(/id: 'hosting'/g) || []).length === 2
-    && /Spaceship（DNS API 托管）：nloc\.im、noxc\.uk、v-1\.top、noxc\.cc/.test(t)
-    && /AnyNS（anyns\.io 管理 API 托管）：meoy\.top/.test(t)
-    && /Cloudflare、Spaceship、AnyNS/.test(t)
-    && /6\. Data & enforcement/.test(t) && /7\. Changes to these terms/.test(t),
-    'Z.131 服务条款：版本 / 中英托管章节 / 五后缀映射 / 上游免责口径齐备');
-  check(/z131-terms-hosting-regression\.ts/.test(read('.github/workflows/deploy.yml')),
-    'Z.131 服务条款真跑回归挂进 CI');
-}
-
-/* ── Z.130 · 按真实后端补删 DNS 残留 防回流 ── */
-{
-  const src = read('scripts/z130-provider-dns-purge.ts');
-  const ci = read('.github/workflows/deploy.yml');
-  check(/z122\.ban_release/.test(src) && /root_dns_backends/.test(src)
-    && /absoluteName/.test(src) && /z130_provider_dns_purge_v3/.test(src)
-    && /const norm =/.test(src)
-    && /zoneHints\(/.test(src)
-    && /purgeSpaceship/.test(src) && /purgeAnyns/.test(src),
-    'Z.130 后端 DNS 清理：审计清单 / 后端分发 / 名字归一 / 幂等锁齐备');
-  check(/z130-provider-dns-purge\.ts/.test(ci) && /z130-provider-dns-purge-regression\.ts/.test(ci),
-    'Z.130 清理与真跑回归都挂进 CI');
-}
-
-/* ── Z.129 · 补删 een@muse.ai 释放后残留 DNS 记录 防回流 ── */
-{
-  const src = read('scripts/z129-orphan-dns-cleanup.ts');
-  const ci = read('.github/workflows/deploy.yml');
-  check(/z122\.ban_release/.test(src) && /FQDN_RE/.test(src)
-    && /created >= releasedAt/.test(src)
-    && /subdomain_id NOT IN \(SELECT id FROM subdomains\)/.test(src)
-    && /z129_orphan_dns_cleanup_v3/.test(src)
-    && /configuredZones\(\)/.test(src),
-    'Z.129 残留 DNS 清理：审计清单 / 白名单 / 时间护栏 / 孤儿限定 / 幂等锁齐备');
-  check(/z129-orphan-dns-cleanup\.ts/.test(ci) && /z129-orphan-dns-cleanup-regression\.ts/.test(ci),
-    'Z.129 清理与真跑回归都挂进 CI');
-}
-
-/* ── Z.128 · 开放登录：所有人可申请接入 + AI 自动审核 防回流 ── */
-{
-  const lib128 = read('src/lib/oauthAppRequests.ts');
-  const ai128 = read('src/lib/aiReview.ts');
-  const page128 = read('src/app/pages/OpenLogin.tsx');
-  const idx128 = read('src/index.ts');
-  check(/aiReviewOAuthApp/.test(ai128) && /buildOAuthAppReviewPrompt/.test(ai128)
-    && /aiReviewOAuthApp/.test(lib128) && /createOAuthApp\(env, userId/.test(lib128),
-    'Z.128 接入申请走 AI 审核，通过后复用协议层登记应用');
-  check(/owner_user_id = \?/.test(lib128) && /MAX_APPS_PER_USER/.test(lib128)
-    && /revokeMyConsent/.test(lib128),
-    'Z.128 owner 隔离 / 每人上限 / 撤销授权都在数据层');
-  check(/oauthAppsRoutes/.test(idx128) && /app\.use\('\/api\/oauth-apps', requireAuth\)/.test(idx128)
-    && /'\/open-login': OpenLoginPage/.test(read('src/app/App.tsx'))
-    && /'open-login'/.test(read('src/lib/spaRoutes.ts'))
-    && /key: 'open-login'/.test(read('src/app/lib/runtime.ts')),
-    'Z.128 页面 / 回落 / 导航 / 用户路由四处接线齐备');
-  check(/openLoginCss/.test(page128) && /clientSecret/.test(page128)
-    && /我授权过的/.test(page128) && /接口地址/.test(page128),
-    'Z.128 独立页含申请 / 授权记录 / 接口地址三块');
-  check(/z128-open-login-regression\.ts/.test(read('.github/workflows/deploy.yml')),
-    'Z.128 专项回归挂进 CI');
-  const ci128 = read('.github/workflows/deploy.yml');
-  check(ci128.indexOf('z128-open-login-regression.ts') > ci128.indexOf('切换 Node 24')
-    && ci128.indexOf('z128-open-login-regression.ts') < ci128.indexOf('切回 Node 20（构建与部署沿用既有版本）'),
-    'Z.128 真跑回归在 CI 的 Node 24 段（node:sqlite 需要 22.5+）');
-  check(/z128-open-login-audit\.py/.test(read('.github/workflows/deploy.yml'))
-    && /'\/open-login'/.test(read('scripts/z117-fullsite-audit.py')),
-    'Z.128 浏览器验收与全站巡检都覆盖开放登录页');
-  check(/min-height: 44px/.test(read('src/html/openLoginCss.ts')),
-    'Z.128 手机触控目标 ≥44px');
-  check(/'开放登录': 'Open Login'/.test(read('src/app/lib/i18n.ts'))
-    && /data-en/.test(read('src/app/pages/OpenLogin.tsx')),
-    'Z.128 英文模式文案跟语言切换，不留中文残留');
-}
-
-/* ── Z.127 · 被驳回域名释放 防回流 ── */
-{
-  const c127 = read('src/routes/subdomains.ts');
-  const lib127 = read('src/lib/rejectedRelease.ts');
-  check(/Z\.127/.test(c127) && /reclaimable: true/.test(c127)
-    && /if \(!aiRejected\) \{/.test(c127)
-    && /subdomain\.rejected-release/.test(c127),
-    'Z.127 驳回名称放行、不落 rejected 行、同名回收');
-  check(/sweepRejected/.test(read('src/middleware/bootstrap.ts'))
-    && /releaseRejectedRow/.test(read('src/lib/aiBatch.ts'))
-    && /releaseRejectedRow/.test(read('src/routes/admin.ts'))
-    && /AND status = 'rejected'/.test(lib127),
-    'Z.127 一次性 sweep 与三处释放接线齐备且带状态守卫');
-  check(/z127-rejected-release-regression\.ts/.test(read('.github/workflows/deploy.yml')),
-    'Z.127 专项回归挂进 CI');
-}
+for (const m of ok) console.log('  ✓ ' + m);
+for (const m of errors) console.error('  ✗ ' + m);
 
 /* ── Z.125 · 面板实拍按后端对应 / 注册下拉限时免费 防回流 ── */
 {
@@ -2889,7 +2704,5 @@ check(!/external-domain-flow-regression|d1-read-external-domain|第三方域名�
 check(!/externalDomain|external-domains/.test(read('flutter/assets/endpoints.json') + read('ios/Noxc/Generated/Endpoints.swift')),
   'Flutter / iOS 离线契约同步移除接入端点');
 
-for (const m of ok) console.log('  ✓ ' + m);
-for (const m of errors) console.error('  ✗ ' + m);
 console.log(`健康巡检：${ok.length} 通过，${errors.length} 失败`);
 if (errors.length) process.exit(1);

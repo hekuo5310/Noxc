@@ -117,7 +117,9 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
     const syncYunamoMotion = () => {
       const running = yunamoStage.classList.contains('orbit-active');
       yunamoToggle.setAttribute('aria-pressed', running ? 'false' : 'true');
-      yunamoToggle.textContent = running ? '暂停动效' : '恢复动效';
+      const label = running ? '暂停动效' : '恢复动效';
+      const textNode = Array.from(yunamoToggle.childNodes).find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+      if (textNode) textNode.textContent = label; else yunamoToggle.append(label);
     };
     syncYunamoMotion();
     yunamoToggle.addEventListener('click', () => {
@@ -190,18 +192,18 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
       /* Z.55：首页价格标记跟 /api/config 的 nlFlatPrice 走（后台可改），
          与注册页 / 支付页同源；不新增任何请求，也不写死 10。 */
       const feokPrice = document.getElementById('feokPrice');
-      if (feokPrice && cfg.freeRegister) {
-        /* Z.106：本站自有后缀免费 + AI 自动审核，覆盖真源里默认的「10 NL」价签。
-           保留 <b id="feokPrice"> 节点，只换文字与它后面的说明，不动舞台结构。 */
+      const feokLine = document.getElementById('feokPriceLine');
+      const feokNote = document.getElementById('feokPriceNote');
+      /* 价格行只在拿到真实配置后显示：免费 / NL 价二选一，
+         配置缺失或请求失败时整行隐藏，不留空缺数字。 */
+      if (feokPrice && feokLine && cfg.freeRegister) {
         feokPrice.textContent = '免费';
-        const line = feokPrice.parentElement;
-        if (line) {
-          for (const n of Array.from(line.childNodes)) {
-            if (n !== feokPrice && n.nodeType === 3) n.textContent = ' / 个 · AI 自动审核即时开通';
-          }
-        }
-      } else if (feokPrice && cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0) {
+        if (feokNote) feokNote.textContent = ' / 个 · AI 自动审核即时开通';
+        feokLine.hidden = false;
+      } else if (feokPrice && feokLine && cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0) {
         feokPrice.textContent = Number(cfg.nlFlatPrice) + ' NL';
+        if (feokNote) feokNote.textContent = ' / 个 · NodeLoc 能量支付';
+        feokLine.hidden = false;
       }
       const expiry = cfg.expiry || {};
       renderSuffix(ROOTS, expiry);

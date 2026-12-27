@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, refreshRuntime, cleanupPage } from '../lib/runtime';
+import { api, mountShell, refreshRuntime, cleanupPage } from '../lib/runtime';
 
 /**
  * Z.64 · 工作区补齐四页（电脑 / iPad 界面按 yunamo 工作区实机截图）
@@ -24,7 +24,7 @@ export function Frame({ crumb, kicker, title, sub, action, children }: {
     document.body.className = '';
     document.documentElement.setAttribute('data-skin', 'doc');
     (window as any).MEOY_PUBLIC_PAGE = false;
-    try { refreshRuntime(); } catch { /* 首屏 GET 结束后统一放行 */ }
+    mountShell('domains', { title: crumb }).then(() => refreshRuntime()).catch(() => {});
     return () => { cleanupPage(); };
   }, []);
   return (

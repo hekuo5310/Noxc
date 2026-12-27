@@ -34,6 +34,22 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
   ];
   
   async function loadAll() {
+    /* 无 ?id= 进来（书签/手输 /domain）：选名下第一个域名整页跳过去，
+       没有域名则给空状态，不再让 sub.fqdn 抛错停在「加载中…」。 */
+    if (!subId) {
+      const mine = await api.get('/api/subdomains').catch(() => ({ items: [] }));
+      const first = (mine.items || []).find((x) => x.status === 'approved' || x.status === 'pending')
+        || (mine.items || [])[0];
+      if (first) { location.replace('/domain?id=' + encodeURIComponent(first.id)); return; }
+      const fq = document.getElementById('fqdn'); if (fq) fq.textContent = '我的域名';
+      const box = document.getElementById('overviewBox');
+      if (box) box.innerHTML = '<div class="empty">暂无域名，<a href="/register">先注册一个</a></div>';
+      const rec = document.getElementById('recList');
+      if (rec) rec.innerHTML = '<tr><td colspan="6" class="empty">暂无域名</td></tr>';
+      const del = document.getElementById('delegationBox');
+      if (del) del.innerHTML = '<div class="empty">暂无域名</div>';
+      return;
+    }
     /* 原来 5 个接口串行：config → 我的域名 → 域名详情 → providers → delegation，
        响应慢时首屏要等五段往返。前三个互相独立，先并行；委派的两个也并行。 */
     const [cfgRes, myRes, d] = await Promise.all([
@@ -52,10 +68,10 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
       });
     }
     cfg.hostingNsPresets = nsList;
-    presets = cfg.verifyPresets;
+    presets = Array.isArray(cfg.verifyPresets) ? cfg.verifyPresets : [];
     myDomains = (myRes.items || []).filter((x) => x.status === 'approved' || x.status === 'pending');
     sub = d.subdomain;
-    records = d.records;
+    records = Array.isArray(d.records) ? d.records : [];
     document.getElementById('fqdn').textContent = sub.fqdn;
     /* ★ 根域名按「当前这条域名」推导，不再用全局默认 ROOT_DOMAIN：
        打开 xxx.noxc.uk 就该显示 noxc.uk；合作域名 fujian.fj.kg 不属于
@@ -68,6 +84,28 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
     document.getElementById('subLbl').textContent = sub.fqdn;
     applyVerifyScopeUi(rootBase);
     document.getElementById('statusBadge').innerHTML = statusBadge(sub.status);
+    const ext = document.getElementById('fqdnExt') as HTMLAnchorElement | null;
+    if (ext) ext.href = 'https://' + sub.fqdn;
+    const meta = document.getElementById('ynDomainMeta');
+    if (meta) {
+      const exp = (!sub.expires_at || Number(sub.perpetual) === 1)
+        ? '永久有效' : '到期 ' + fmtDate(sub.expires_at);
+      meta.textContent = [
+        sub.root_domain ? '根域名 ' + sub.root_domain : '',
+        sub.created_at ? '创建于 ' + fmtDate(sub.created_at) : '',
+        exp,
+      ].filter(Boolean).join(' · ');
+    }
+    const stLine = document.getElementById('ynDomainStatus');
+    if (stLine) {
+      const ok = sub.status === 'approved' && !sub.dnsPaused;
+      const label = sub.dnsPaused ? '暂停解析'
+        : sub.status === 'approved' ? '正常 · 已同步'
+        : sub.status === 'pending' ? '审核中'
+        : sub.status === 'suspended' ? '已停用' : String(sub.status || '');
+      stLine.innerHTML = `<span class="yn-dot${ok ? '' : ' warn'}"></span><span>${esc(label)}</span>`
+        + `<span class="badge ${ok ? 'ok' : 'warn'}">${(records || []).length} 条 DNS 记录</span>`;
+    }
     renderDomainSwitcher();
     renderPresets();
     renderTpl();
@@ -149,7 +187,7 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
       box.innerHTML = `
         <div class="row between" style="margin-bottom:10px">
           <div>
-            <span class="badge inf">已托管</span>
+            <span class="badge ok">已托管</span>
             <b style="margin-left:8px">${esc(deleg.providerName)}</b>
           </div>
           <button class="btn sm danger" id="btnUnDelegate">取消托管</button>
@@ -674,7 +712,7 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
     } catch (e) { toast(e.message, 'err'); }
   };
   
-  document.getElementById('copyFqdn').onclick = () => copyText(sub.fqdn);
+  document.getElementById('copyFqdn').onclick = () => { if (sub) copyText(sub.fqdn); };
   
   /* ---------- 概览 ---------- */
   function renderOverview() {
@@ -682,11 +720,11 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
     if (!sub) return;
     const rc = (records || []).length;
     const perpetual = Number(sub.perpetual) === 1 || !sub.expires_at;
-    let expText = '永久有效', expCls = 'var(--ok)';
+    let expText = '永久有效', expCls = 'var(--yn-mint-text)';
     if (!perpetual) {
       const left = Math.ceil((Number(sub.expires_at) - Date.now()) / 86400000);
       expText = left > 0 ? left + ' 天后到期' : '已过期';
-      expCls = left > 180 ? 'var(--ok)' : left > 0 ? 'var(--warn)' : 'var(--danger)';
+      expCls = left > 180 ? 'var(--yn-mint-text)' : left > 0 ? 'var(--yn-warn)' : 'var(--yn-danger-text)';
     }
     const st = sub.dnsPaused ? '<span style="color:var(--warn)">暂停解析</span>'
              : sub.status === 'approved' ? '<span style="color:var(--ok)">正常</span>'
@@ -695,7 +733,7 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
              : esc(sub.status);
     box.innerHTML = `<div class="stat-grid">
       <div class="stat"><div class="stat-k">域名状态</div><div class="stat-v">${st}</div></div>
-      <div class="stat"><div class="stat-k">DNS</div><div class="stat-v">${rc > 0 ? '<span style="color:var(--ok)">已解析</span>' : '<span style="color:var(--muted)">未添加记录</span>'}</div></div>
+      <div class="stat"><div class="stat-k">DNS</div><div class="stat-v">${rc > 0 ? '<span style="color:var(--yn-mint-text)">已解析</span>' : '<span style="color:var(--yn-muted)">未添加记录</span>'}</div></div>
       <div class="stat"><div class="stat-k">DNS 记录</div><div class="stat-v mono">${rc} 条</div></div>
       <div class="stat"><div class="stat-k">有效期</div><div class="stat-v" style="color:${expCls}">${expText}</div></div>
     </div>`;
@@ -737,7 +775,7 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
     };
   });
   
-  mountShell('domains').then(async () => {
+  mountShell('domains', { title: '域名详情' }).then(async () => {
     try { applyBranding(await loadBranding()); } catch (e) {}
     loadAll().catch((e) => console.error('域名详情加载失败', e));
   }).catch((e) => console.error('初始化失败', e));

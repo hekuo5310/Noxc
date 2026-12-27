@@ -171,24 +171,23 @@ export default function HomePage() {
             <span><b data-site-name>Noxc</b><i>Free subdomains</i></span>
           </a>
           <nav className="rv-nav st-nav-links" aria-label="主导航">
-            <a href="/">Home</a>
-            <a href="/register">Domains</a>
-            <a href="#products">Products</a>
-            <a href="#how">How it works</a>
-            <a href="/whois.html">Health</a>
-            <a href="https://docs.noxc.uk">Help</a>
+            <a href="/" data-en="Home">首页</a>
+            <a href="/register" data-en="Domains">域名</a>
+            <a href="#products" data-en="Products">产品</a>
+            <a href="#how" data-en="How it works">使用方式</a>
+            <a href="/whois.html" data-en="Health">域名健康</a>
+            <a href="/docs/" data-en="Help">帮助</a>
           </nav>
           {/* 动作组独立成一块：iPad / 窄屏时导航整行下沉，右侧按钮仍留在第一行，
               不会被 6 个链接挤出视口（旧版全部塞进 <nav> 导致 EN/ZH 被裁）。 */}
           <div className="st-head-actions">
+            {!authed && <a className="rv-pill line sm rv-login st-login" href="/login" data-en="Log in">登录</a>}
             {authed
-              ? <a className="rv-pill line sm rv-login st-login" href="/dashboard">→ 去往控制台</a>
-              : <a className="rv-pill line sm rv-login st-login" href="/login">登录</a>}
-            <a className="rv-pill ink sm zx-nav-cta" href="/register">立即注册 <Ico name="arrowUp" size={14} /></a>
+              ? <a className="rv-pill ink sm zx-nav-cta" href="/dashboard"><span data-en="Open console">进入控制台</span><Ico name="arrowUp" size={14} /></a>
+              : <a className="rv-pill ink sm zx-nav-cta" href="/register"><span data-en="Get started">立即注册</span><Ico name="arrowUp" size={14} /></a>}
             {authed
               ? <a className="rv-pill ink sm rv-mobile-cta zx-nav-cta" href="/dashboard">→ 控制台</a>
               : <a className="rv-pill ink sm rv-mobile-cta zx-nav-cta" href="/register">注册 <Ico name="arrowUp" size={14} /></a>}
-            <button type="button" className="yn-motion yn-motion-float" id="ynMotion" aria-pressed="false" data-en="Pause motion">暂停动效</button>
             {/* 顶栏内的语言切换：替代 runtime 注入的浮动 .lang-switch（store 顶栏不挂浮岛） */}
             <button type="button" className="st-lang" id="stLang" aria-label="Switch language" onClick={() => {
               try {
@@ -254,7 +253,7 @@ export default function HomePage() {
         <section className="rv-sec rv-reveal st-section" style={{ '--i': 2 } as CSSProperties} id="products">
           <div className="st-section-head">
             <p className="rv-sec-no st-sec-no">01 <span>/</span> PRODUCTS</p>
-            <h2 className="rv-h2 st-h2">Everything after the dot</h2>
+            <h2 className="rv-h2 st-h2" data-en="Everything after the dot">点号之后，一切就绪</h2>
             <p className="rv-sec-lede st-sec-lede" data-en="Start with a free subdomain, then grow with the services around it.">从一个免费子域名开始，周边的服务慢慢加，全部在同一个控制台。</p>
           </div>
 
@@ -313,7 +312,7 @@ export default function HomePage() {
               <span className="st-ico"><Ico name="spark" size={21} /></span>
               <h3 data-en="Free technical support">免费技术支持</h3>
               <p data-en="Built-in tickets and community chat; ask any time and we will help.">内置工单系统与讨论区，遇到问题可随时提交，社区与管理员共同协助。</p>
-              <a className="st-more" href="https://docs.noxc.uk">服务文档 →</a>
+              <a className="st-more" href="/docs">服务文档 →</a>
             </article>
           </div>
 
@@ -358,10 +357,37 @@ export default function HomePage() {
           </div>
         </section>
 
+
+        {/* ══ FAQ 手风琴（yunamo 首页结构） ══ */}
+        <section className="rv-sec st-section" id="faq-list" aria-label="常见问题">
+          <div className="st-section-head">
+            <p className="rv-sec-no st-sec-no">05 <span>/</span> FAQ</p>
+            <h2 className="rv-h2 st-h2" data-en="Frequently asked questions">常见问题</h2>
+          </div>
+          <div className="y-faq">
+            <details>
+              <summary data-en="Is it really free?">真的免费吗？</summary>
+              <p data-en="Every email gets a free quota you can check in the console. Some partner suffixes are priced in NL points; the price is always shown before you submit.">每个邮箱都有免费额度，可在控制台查看。部分合作后缀按 NL 积分计价，提交前会明确显示价格。</p>
+            </details>
+            <details>
+              <summary data-en="What DNS records can I add?">可以添加哪些 DNS 记录？</summary>
+              <p data-en="12 record types including A, AAAA, CNAME, MX, TXT, NS, SRV and CAA, with custom TTL and optional Cloudflare proxy on supported types.">支持 A、AAAA、CNAME、MX、TXT、NS、SRV、CAA 等 12 种记录类型，可自定义 TTL，支持的类型可开启 Cloudflare 代理。</p>
+            </details>
+            <details>
+              <summary data-en="Can I delegate to my own DNS provider?">可以委派到自己的 DNS 服务商吗？</summary>
+              <p data-en="Yes. On the domain page you can delegate the whole zone with NS records, or keep it on the platform and manage records here.">可以。在域名详情页用 NS 记录把整个区域委派给自己的 DNS 服务商，也可以留在平台直接管理记录。</p>
+            </details>
+            <details>
+              <summary data-en="How long is a domain valid?">域名有效期多久？</summary>
+              <p data-en="Validity follows the site settings shown on this page; renewal opens when less than half of the term remains.">有效期以本页显示的站点设置为准；剩余不足一半时即可续期。</p>
+            </details>
+          </div>
+        </section>
+
         {/* ══ CTA ══ */}
         <section className="rv-cta rv-reveal st-cta" style={{ '--i': 7 } as CSSProperties}>
           <div>
-            <h2>Ready to explore?</h2>
+            <h2 data-en="Ready to explore?">准备好开始了吗？</h2>
             <p data-en="Browse all products, or start with a free domain first.">浏览全部服务，或者先注册一个免费域名。</p>
           </div>
           <a className="rv-pill ink lg st-btn-primary" href="#products">浏览全部服务 <Ico name="arrow" size={17} /></a>
@@ -378,7 +404,7 @@ export default function HomePage() {
               <p className="st-fslogan">Free domain first. Everything else follows.</p>
             </div>
             <div className="rv-fcol st-foot-col"><h4 data-en="Product">产品</h4><a href="/register">免费子域名</a><a href="/whois">WHOIS 查询</a><a href="/dashboard">域名管理</a><a href="/energy">能量兑换</a><a href="/showcase">用户案例</a></div>
-            <div className="rv-fcol st-foot-col"><h4 data-en="Support">支援</h4><a href="https://docs.noxc.uk">服务文档</a><a href="/terms">服务条款</a><a href="/report">举报滥用</a><a href="/dashboard">申请纪录</a></div>
+            <div className="rv-fcol st-foot-col"><h4 data-en="Support">支援</h4><a href="/docs">服务文档</a><a href="/terms">服务条款</a><a href="/report">举报滥用</a><a href="/dashboard">申请纪录</a></div>
             <div className="rv-fcol st-foot-col"><h4 data-en="Legal">条款</h4><a href="https://github.com/wcvjk8tnz8-create/MeoyDomain" target="_blank" rel="noopener noreferrer">GitHub <Ico name="external" size={13} /></a><a href="https://github.com/wcvjk8tnz8-create/MeoyDomain/issues" target="_blank" rel="noopener noreferrer">问题反馈 <Ico name="external" size={13} /></a><span className="rv-fdim">MIT License</span></div>
           </div>
           <div className="rv-fbottom st-foot-bottom">
