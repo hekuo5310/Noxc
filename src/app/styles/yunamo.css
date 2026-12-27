@@ -81,6 +81,45 @@ html[data-theme="dark"] {
   --yn-overlay: rgba(0, 0, 0, .6);
 }
 
+/* ── 首页恒深色 ─────────────────────────────────────────────────────
+   hero 真源 CSS（yunamoRealCss，注入式加载在本文件之后）把首页
+   .rv-main/.st-page 背景写死 rgb(var(--y-bg))，而 --y-* 默认深色、
+   浅色变体只认 [data-theme=yunamo-light]（本站主题从不设置该值，
+   浅色 = 无 data-theme）。结果浅色主题下首页底是深色、--yn-text
+   却是近黑：FAQ 问题、区块标题、CTA 标题、footer 标题黑底黑字
+   （2026-12-27 生产截图）。首页视觉本就是深色星球图，故把深色
+   --yn-* 令牌作用域到首页 body，文字/卡片/边框与底色同主题；
+   内页不受影响，浅色主题内页仍浅色。 */
+body.page-home.page-store {
+  --yn-bg: #0a0b0d;
+  --yn-bar: #0b100e;
+  --yn-card: #111316;
+  --yn-card-2: #1a1d21;
+  --yn-input: #050807;
+  --yn-line: #22262b;
+  --yn-line-strong: #2a2e35;
+  --yn-text: #ededed;
+  --yn-muted: #9aa0a8;
+  --yn-faint: #80868e;
+  --yn-mint: #3ee6b4;
+  --yn-mint-text: #3ee6b4;
+  --yn-mint-hover: #8ff2d3;
+  --yn-on-mint: #04110c;
+  --yn-mint-tint: rgba(62, 230, 180, .10);
+  --yn-mint-line: rgba(62, 230, 180, .35);
+  --yn-hover: rgba(255, 255, 255, .05);
+  --yn-selected: rgba(255, 255, 255, .07);
+  --yn-seg: #141a17;
+  --yn-seg-on: #2a3330;
+  --yn-danger: #ff5a52;
+  --yn-danger-text: #ff8a84;
+  --yn-warn: #f2c14e;
+  --yn-info: #7ab8ff;
+  --yn-shadow-pop: 0 24px 64px rgba(0, 0, 0, .5);
+  --yn-overlay: rgba(0, 0, 0, .6);
+  color: var(--yn-text);
+}
+
 /* ── 基础 ─────────────────────────────────────────────────────────── */
 html { background: var(--yn-bg); }
 body {
@@ -735,6 +774,7 @@ pre.code, .code-box { padding: 14px 16px; overflow-x: auto; }
 .y-faq { max-width: 820px; margin-top: 32px; }
 .y-faq details { border-bottom: 1px solid var(--yn-line); }
 .y-faq summary { padding: 18px 4px; font-size: 16px; font-weight: 600; cursor: pointer;
+  color: var(--yn-text);
   list-style: none; display: flex; justify-content: space-between; align-items: center; }
 .y-faq summary::-webkit-details-marker { display: none; }
 .y-faq summary::after { content: "+"; color: var(--yn-mint-text); font-size: 20px; }
@@ -747,9 +787,13 @@ pre.code, .code-box { padding: 14px 16px; overflow-x: auto; }
   background: var(--yn-mint-tint);
   display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
 }
-.rv-cta h2 { font-size: 32px; font-weight: 700; margin: 0 0 8px; }
+.rv-cta h2 { font-size: 32px; font-weight: 700; margin: 0 0 8px; color: var(--yn-text); }
 .rv-cta p { color: var(--yn-muted); margin: 0; }
-.nk-foot, .rv-foot, .st-foot { border-top: 1px solid var(--yn-line); background: var(--yn-bar); }
+/* components.css .nk-foot 用 hsl(var(--secondary)) !important 抢背景，
+   浅色下是浅灰底，配深色令牌文字会白底白字；此处同级 !important 收口 */
+html body .nk-foot, html body .rv-foot, html body .st-foot {
+  border-top: 1px solid var(--yn-line) !important;
+  background: var(--yn-bar) !important; color: var(--yn-text) !important; }
 .rv-wrap, .st-foot-wrap { max-width: 1160px; margin: 0 auto; padding: 56px 24px 32px; }
 .rv-foot-in, .st-foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; }
 .rv-fbrand, .st-fbrand { display: flex; align-items: center; gap: 10px;
@@ -767,6 +811,21 @@ pre.code, .code-box { padding: 14px 16px; overflow-x: auto; }
   border-top: 1px solid var(--yn-line); color: var(--yn-faint); font-size: 12px;
 }
 .rv-fbottom a { color: var(--yn-faint); text-decoration: none; }
+/* footer 标题/品牌显式走令牌（不靠继承，防旧层变量回流） */
+.nk-foot, .rv-foot, .st-foot { color: var(--yn-text); }
+.rv-fbrand, .st-fbrand, .rv-fcol h4, .st-foot-col h4 { color: var(--yn-text); }
+/* 注入式全站页脚（runtime mountSiteFooter）与控制台页脚：
+   旧层用 hsl(var(--muted-foreground))/var(--ink-2)，与 yunamo 令牌
+   脱钩，统一收口到 --yn-*（首页作用域内自动深色） */
+.site-foot { border-top: 1px solid var(--yn-line); color: var(--yn-muted); }
+.site-foot-in { color: var(--yn-muted); }
+.sf-brand { color: var(--yn-text); }
+.sf-link { color: var(--yn-muted); border-color: var(--yn-line); }
+.sf-link:hover { color: var(--yn-mint-text); border-color: var(--yn-mint-line);
+  background: var(--yn-mint-tint); }
+.main-foot { color: var(--yn-muted); }
+.main-foot a { color: var(--yn-muted); }
+.main-foot a:hover { color: var(--yn-text); }
 
 /* ── 响应式：≤1024 收侧栏为抽屉，≤768 单列 ───────────────────────── */
 @media (max-width: 1024px) {
@@ -1478,3 +1537,83 @@ html body .reg-wrap .root-picker-menu .root-opt-free { font-size: 10px; opacity:
   .steps .step { min-width: 0; }
 }
 html body .pc-av-btn { min-height: 28px; padding: 4px 10px; }
+
+/* ── 2026-12-27 全站复查修复（对比度审计 <3:1 真问题清零） ──────────
+   根因同类：页面内嵌样式用恒深色的 --y-* / 旧层蓝系硬编码，与
+   --yn-* 主题令牌脱钩。此处统一收口，不改布局文案。 */
+
+/* 公告条：runtime 注入，旧层样式已撤下导致贴左无 padding。
+   居中、令牌色、背景分隔；控制台内收成圆角条。 */
+html body .site-announcement {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  text-align: center; padding: 10px 16px; font-size: 13px; line-height: 1.6;
+  color: var(--yn-text); background: var(--yn-mint-tint);
+  border-bottom: 1px solid var(--yn-mint-line);
+}
+html body .site-announcement .sa-dot {
+  flex: none; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--yn-mint-text);
+}
+html body .site-announcement .sa-text { color: var(--yn-text); }
+html body .main .site-announcement {
+  border: 1px solid var(--yn-mint-line); border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+/* 页脚链接间距：footerLinks/备案/联系方式多时挤成一串，改 flex 换行 */
+html body .main-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+}
+html body .site-foot-in {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 8px 16px; padding: 18px 16px;
+}
+html body .sf-icp, html body .sf-contact { margin-left: 0; }
+
+/* /checkout：内嵌样式用恒深色 --y-*，浅色下白字。映射到 --yn-* */
+html body .checkout-back { color: var(--yn-muted); }
+html body .checkout-back:hover { color: var(--yn-mint-text); }
+html body .checkout-kicker { color: var(--yn-mint-text); }
+html body .checkout-title { color: var(--yn-text); }
+html body .checkout-sub { color: var(--yn-muted); }
+html body .checkout-globe {
+  background: var(--yn-mint-tint); border-color: var(--yn-line);
+  color: var(--yn-mint-text);
+}
+html body .checkout-domain b { color: var(--yn-text); }
+html body .checkout-domain small { color: var(--yn-muted); }
+html body .checkout-term { border-color: var(--yn-line); background: var(--yn-bg); }
+html body .checkout-term b { color: var(--yn-text); }
+html body .checkout-term span { color: var(--yn-muted); }
+html body .checkout-hint { color: var(--yn-faint); }
+html body .checkout-row > span:first-child { color: var(--yn-muted); }
+html body .checkout-row > span:last-child { color: var(--yn-text); }
+html body .checkout-total { border-top-color: var(--yn-line); }
+html body .checkout-total b { color: var(--yn-text); }
+html body .checkout-per { color: var(--yn-faint); }
+html body .checkout-actions { border-top-color: var(--yn-line); }
+html body .checkout-err { color: var(--yn-danger-text); }
+html body .checkout-note { color: var(--yn-muted); }
+
+/* /ads：旧层蓝系硬编码，浅色下蓝字浅底。改令牌色 */
+html body .ads-page .ads-price { color: var(--yn-muted); }
+html body .ads-page .ads-price b { color: var(--yn-mint-text); }
+html body .ads-page .ads-head .ads-count { color: var(--yn-faint); }
+html body .ads-page .ads-go { color: var(--yn-mint-text); border-color: var(--yn-mint-line); }
+html body .ads-page .ads-hint { color: var(--yn-faint); }
+html body .ads-page .ads-btn {
+  border-color: var(--yn-mint-line); background: var(--yn-mint-tint);
+  color: var(--yn-mint-text);
+}
+html body .ads-page .ads-btn.ghost { border-color: var(--yn-line-strong); color: var(--yn-muted); }
+
+/* 薄荷底配深字（与主按钮 --yn-on-mint 一致）：
+   /energy 品牌标与支付钮、/api-console 选中 tab 原白字薄荷底 1.39 */
+html body .np-brand .np-mark { color: var(--yn-on-mint); }
+html body .np-pay { color: var(--yn-on-mint); }
+html body .np-btn.primary { color: var(--yn-on-mint); }
+html body .ak-tab.on { color: var(--yn-on-mint); }
+
+/* 首页浅色（首页恒深色作用域）：代码行与引言黑字深底 1.06 */
+html body .st-code { color: var(--yn-text); font-family: var(--yn-mono); font-size: 13px; }
+html body .rv-quote p, html body .st-quote p { color: var(--yn-text); margin: 0; }

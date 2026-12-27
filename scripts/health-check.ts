@@ -853,9 +853,9 @@ check(/home-i18n-regression\.ts/.test(read('.github/workflows/deploy.yml')),
 const ftRuntime = read('src/app/lib/runtime.ts');
 check(!/document\.querySelector\('\.site-foot'\)\s*\|\|\s*document\.querySelector\('footer'\)/.test(ftRuntime),
   '底部署名不再被任意 footer 吞掉（旧过宽去重已删除）');
-check(/if \(document\.querySelector\('\.site-foot'\)\) return;/.test(ftRuntime) &&
+check(/if \(document\.querySelector\('\.site-foot, \.nk-foot'\)\) return;/.test(ftRuntime) &&
       /Noxc \+ GitHub 链接/.test(ftRuntime) && /href=\"https:\/\/docs\.noxc\.uk\">服务文档/.test(ftRuntime),
-  'mountSiteFooter 只对自己去重，仍注入 Noxc / GitHub / 服务文档（外跳 docs.noxc.uk）');
+  'mountSiteFooter 对自己与首页自带 .nk-foot 去重（防双 footer），无自带页脚时仍注入 Noxc / GitHub / 服务文档（外跳 docs.noxc.uk）');
 check(/refreshRuntime[\s\S]{0,400}mountSiteFooter\(\)/.test(ftRuntime),
   '切页后 refreshRuntime 仍会重挂底部署名');
 
