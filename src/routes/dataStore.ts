@@ -22,12 +22,14 @@ import { ok, fail, audit } from '../lib/util.js';
 import {
   loadStoreConfig, saveStoreConfig, maskedConfig, buildSchemaSql,
   probeD1, probeSupabase, CSV_CONTRACT, CSV_KINDS, DS_TABLES,
-  qualifiedTable, physicalTable, NUMERIC_BACKUP_COLS, type StoreConfig, type CsvKind, type Backend,
+  qualifiedTable, physicalTable, NUMERIC_BACKUP_COLS, isNumericBackupCol,
+  type StoreConfig, type CsvKind, type Backend,
 } from '../lib/dataStore.js';
 import { createSupabaseDb, SqlTranslationError } from '../lib/supabaseDb.js';
 import { describeSupabaseSchema, analyzeSchema } from '../lib/datastoreInspect.js';
 import {
-  COLS, USERS_COLS, SUBDOMAINS_COLS, toCsv, csvToObjects, csvNum,
+  COLS, USERS_COLS, SUBDOMAINS_COLS, COMBINED_COLS, COMBINED_USER_COLS,
+  COMBINED_USER_ROW, COMBINED_SUB_ROW, toCsv, csvToObjects, csvNum,
   EMAIL_RE, FQDN_RE, USER_ROLES, USER_STATUSES, SUB_STATUSES, rootOfFqdn,
 } from '../lib/backupFormat.js';
 
@@ -35,6 +37,9 @@ const app = new Hono();
 const MAX_TEXT = 2 * 1024 * 1024;
 const MAX_ROWS = 20_000;
 const isKind = (v: unknown): v is CsvKind => CSV_KINDS.includes(v as CsvKind);
+/** Z.139 · 第 4 种汇出/汇入物：33 列合并宽表（不进 CsvKind，避免牵动旧两张表的契约） */
+const isCombinedKind = (v: unknown) => v === 'combined';
+const isAnyKind = (v: unknown) => isKind(v) || isCombinedKind(v);
 const isBackend = (v: unknown): v is Backend => v === 'd1' || v === 'supabase';
 
 function requireAdmin(c: any): boolean {
@@ -42,7 +47,7 @@ function requireAdmin(c: any): boolean {
   return !!u && u.role === 'admin' && u.status !== 'banned';
 }
 const ask = (c: any) => c.get('user')?.id;
-const csvFilename = (kind: CsvKind, source: Backend) =>
+const csvFilename = (kind: string, source: Backend) =>
   `noxc-${kind}-${source}-${new Date().toISOString().slice(0, 10)}.csv`;
 
 function download(c: any, body: string, name: string): Response {
@@ -54,6 +59,33 @@ function download(c: any, body: string, name: string): Response {
     },
   });
 }
+
+/** Z.139 · 从 D1 组装「用户行 + 子域名行」的 33 列合并视图，
+    与 /api/admin/backup/export/combined 的行模型逐字一致。 */
+async function combinedRowsFromD1(env: any): Promise<Record<string, unknown>[]> {
+  const u: any = await env.DB.prepare(`SELECT ${USERS_COLS.join(',')} FROM users ORDER BY id ASC`).all();
+  const cols = SUBDOMAINS_COLS.filter((k) => k !== 'owner_email');
+  const s: any = await env.DB.prepare(
+    `SELECT ${cols.map((k) => 's.' + k).join(',')}, u.email AS owner_email
+     FROM subdomains s LEFT JOIN users u ON u.id = s.user_id ORDER BY s.id ASC`).all();
+  const rows: Record<string, unknown>[] = [];
+  for (const r of (u.results || []) as any[]) {
+    const o: Record<string, unknown> = { row_kind: COMBINED_USER_ROW };
+    USERS_COLS.forEach((k, i) => { o[COMBINED_USER_COLS[i]] = r[k] ?? ''; });
+    rows.push(o);
+  }
+  for (const r of (s.results || []) as any[]) {
+    const o: Record<string, unknown> = { row_kind: COMBINED_SUB_ROW };
+    SUBDOMAINS_COLS.forEach((k) => { o[k] = r[k] ?? ''; });
+    rows.push(o);
+  }
+  return rows;
+}
+
+/* 合并表里用户行只填 u_* 段、前半段 id 为空；域名行反过来。
+   判重必须按行类型取对应列，否则所有用户行都塌成同一个 key。 */
+const combinedKey = (kind: unknown, id: unknown, uId: unknown) =>
+  `${kind}:${String(kind) === COMBINED_USER_ROW ? (uId ?? '') : (id ?? '')}`;
 
 /** 目标库：CSV 汇出汇入显式指定，不受 active 影响 —— 两个源可以自由对倒 */
 function dbOf(env: any, cfg: StoreConfig, source: Backend): any {
@@ -168,7 +200,8 @@ app.get('/sql', async (c) => {
  *
  *  严格守住「慢慢迁移、两个并存」：只往 Supabase 写副本，
  *  **不改 active、不改 migratedTables、不删 D1 任何一行**。
- *  顺序 users → subdomains → settings：id 原样复制，子域名的 user_id 不需要重映射。
+ *  顺序 users → subdomains → settings → combined：id 原样复制，子域名的
+ *  user_id 不需要重映射；第 4 张是 Z.139 的 33 列合并宽表（由 D1 实时组装）。
  *  merge 口径（ON CONFLICT DO NOTHING），重复执行安全。
  */
 app.post('/sync', async (c) => {
@@ -185,22 +218,32 @@ app.post('/sync', async (c) => {
     { table: 'users', cols: USERS_COLS.filter((x) => x !== 'owner_email'), pk: 'id' },
     { table: 'subdomains', cols: SUBDOMAINS_COLS.filter((x) => x !== 'owner_email'), pk: 'id' },
     { table: 'settings', cols: ['key', 'value'], pk: 'key' },
+    { table: 'combined', cols: [...COMBINED_COLS], pk: '' },
   ];
   const tables: { table: string; physical: string; total: number; insert: number; skip: number }[] = [];
   try {
     for (const p of plan) {
       const physical = physicalTable(cfg, p.table);
       const target = qualifiedTable(cfg, p.table);
-      const src: any = await c.env.DB.prepare(
-        `SELECT ${p.cols.map((k) => q(k)).join(',')} FROM ${p.table} ORDER BY ${q(p.pk)} ASC`).all();
-      const rows: any[] = src?.results || [];
-      const got: any = await sb.prepare(
-        `SELECT ${q(p.pk)} AS ds_pk FROM ${target}`).all();
-      const existing = new Set<string>((got?.results || []).map((x: any) => String(x.ds_pk)));
+      /* 合并宽表在 D1 里不是一张实体表，按与导出端点相同的行模型实时拼 */
+      const rows: any[] = p.table === 'combined'
+        ? await combinedRowsFromD1(c.env)
+        : ((await c.env.DB.prepare(
+            `SELECT ${p.cols.map((k) => q(k)).join(',')} FROM ${p.table} ORDER BY ${q(p.pk)} ASC`).all())?.results || []);
+      /* 合并表 id 必重复，用 (row_kind, id) 组合判重，不能拿单列当键 */
+      const existing = new Set<string>();
+      if (p.table === 'combined') {
+        const got: any = await sb.prepare(
+          `SELECT ${q('row_kind')}, ${q('id')}, ${q('u_id')} FROM ${target}`).all();
+        for (const x of (got?.results || [])) existing.add(combinedKey(x.row_kind, x.id, x.u_id));
+      } else {
+        const got: any = await sb.prepare(`SELECT ${q(p.pk)} AS ds_pk FROM ${target}`).all();
+        for (const x of (got?.results || [])) if (x.ds_pk != null) existing.add(String(x.ds_pk));
+      }
       const fresh: any[] = [];
       let skip = 0;
       for (const r of rows) {
-        const key = String(r[p.pk] ?? '');
+        const key = p.table === 'combined' ? combinedKey(r.row_kind, r.id, r.u_id) : String(r[p.pk] ?? '');
         if (!key || existing.has(key)) { skip++; continue; }
         existing.add(key); fresh.push(r);
       }
@@ -228,7 +271,7 @@ app.post('/sync', async (c) => {
     active: cfg.active, migratedTables: cfg.migratedTables,
     hint: dryRun
       ? '这是预览，尚未写入 Supabase。确认数字后点「开始复制」。'
-      : '已把 D1 的 users / subdomains / settings 复制到 Supabase。主数据源与「已迁移」勾选都没动，两个源仍然并存；确认无误后再去「慢慢迁移」按表勾选。',
+      : '已把 D1 的 users / subdomains / settings / 合并宽表复制到 Supabase。主数据源与「已迁移」勾选都没动，两个源仍然并存；确认无误后再去「慢慢迁移」按表勾选。',
   });
 });
 
@@ -238,12 +281,18 @@ app.get('/export', async (c) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
   const kind = String(c.req.query('kind') || '');
   const source = String(c.req.query('source') || '');
-  if (!isKind(kind)) return fail(c, '不支持的 CSV 类型（users / subdomains）', 400);
+  if (!isAnyKind(kind)) return fail(c, '不支持的 CSV 类型（users / subdomains / combined）', 400);
   if (!isBackend(source)) return fail(c, '不支持的来源（d1 / supabase）', 400);
   const cfg = await loadStoreConfig(c.env);
   try {
     const db = dbOf(c.env, cfg, source);
     let rows: any[] = [];
+    if (kind === 'combined') {
+      rows = source === 'd1' ? await combinedRowsFromD1(c.env) : ((await db.prepare(
+        `SELECT ${COMBINED_COLS.map((k) => `"${k}"`).join(',')} FROM ${qualifiedTable(cfg, 'combined')} ORDER BY "row_kind" ASC, "id" ASC`).all())?.results || []);
+      await audit(c, ask(c), 'datastore.export', `${source}/combined`, `${rows.length} 行合并 CSV`);
+      return download(c, toCsv(COMBINED_COLS, rows), csvFilename('combined', source));
+    }
     if (kind === 'users') {
       const cols = USERS_COLS.join(',');
       const r: any = await db.prepare(`SELECT ${cols} FROM ${userTable(cfg, source)} ORDER BY id ASC`).all();
@@ -404,13 +453,71 @@ async function importCsv(c: any, cfg: StoreConfig, kind: CsvKind, target: Backen
   return r;
 }
 
+/** Z.139 · 合并宽表 CSV → Supabase 合并表（33 列，按 row_kind + id 判重）。
+ *  D1 里没有这张实体表，明确拒绝；要还原两张业务表请用「数据备份 → 重新汇入」。 */
+async function importCombinedCsv(c: any, cfg: StoreConfig, target: Backend,
+  data: string, dryRun: boolean, mode: 'merge' | 'replace'): Promise<Counters> {
+  const r = newCounters();
+  if (target !== 'supabase') throw new Error('合并宽表只存在于 Supabase；要还原到 D1 请用「数据备份 → 重新汇入」选合并 CSV');
+  if (data.length > MAX_TEXT) throw new Error(`文本超过 ${MAX_TEXT / 1024 / 1024}MB 上限`);
+  const parsed = csvToObjects(data, COMBINED_COLS);
+  if (parsed.error) throw new Error(parsed.error);
+  if (parsed.items.length > MAX_ROWS) throw new Error(`行数超过上限 ${MAX_ROWS}`);
+  r.total = parsed.items.length;
+  const db = createSupabaseDb(cfg);
+  const table = qualifiedTable(cfg, 'combined');
+  const q = (s: string) => `"${s}"`;
+  const got: any = await db.prepare(`SELECT ${q('row_kind')}, ${q('id')}, ${q('u_id')} FROM ${table}`).all();
+  const existing = new Set<string>((got?.results || [])
+    .map((x: any) => combinedKey(x.row_kind, x.id, x.u_id)));
+  let inserts: Record<string, unknown>[] = [];
+  const flush = async () => {
+    if (!inserts.length || dryRun) { inserts = []; return; }
+    const holders = `(${COMBINED_COLS.map(() => '?').join(',')})`;
+    for (let i = 0; i < inserts.length; i += 50) {
+      const batch = inserts.slice(i, i + 50);
+      const stmt = `INSERT INTO ${table} (${COMBINED_COLS.map(q).join(',')}) VALUES ${batch.map(() => holders).join(',')} ON CONFLICT DO NOTHING`;
+      await db.prepare(stmt).bind(...batch.flatMap((v) => COMBINED_COLS.map((k) => v[k] ?? null))).run();
+    }
+    inserts = [];
+  };
+  for (const [i, o] of parsed.items.entries()) {
+    const row = i + 2;
+    const kind = String(o.row_kind || '').trim().toLowerCase();
+    if (kind !== COMBINED_USER_ROW && kind !== COMBINED_SUB_ROW) { skipRow(r, row, 'row_kind 不是 user / subdomain'); continue; }
+    const vals: Record<string, unknown> = {};
+    for (const k of COMBINED_COLS) {
+      const raw = String(o[k] ?? '');
+      vals[k] = isNumericBackupCol(k) ? csvNum(raw) : raw.slice(0, 2000);
+    }
+    const idCol = kind === COMBINED_USER_ROW ? 'u_id' : 'id';
+    const key = combinedKey(kind, vals.id, vals.u_id);
+    if (existing.has(key)) {
+      if (mode === 'merge') { skipRow(r, row, '已存在（只补缺失模式）'); continue; }
+      if (!dryRun) {
+        const upd = COMBINED_COLS.filter((k) => k !== 'id' && k !== 'u_id' && k !== 'row_kind');
+        await db.prepare(
+          `UPDATE ${table} SET ${upd.map((k) => `${q(k)} = ?`).join(', ')} WHERE ${q('row_kind')} = ? AND ${q(idCol)} = ?`
+        ).bind(...upd.map((k) => vals[k] ?? null), kind, vals[idCol] ?? null).run();
+      }
+      r.update++; continue;
+    }
+    existing.add(key); inserts.push(vals); r.insert++;
+    if (inserts.length >= 50) await flush();
+  }
+  await flush();
+  if (r.skip > r.skipped.length && r.warnings.length < 20)
+    r.warnings.push(`另有 ${r.skip - r.skipped.length} 行被跳过，未逐一列出`);
+  return r;
+}
+
 app.post('/import', async (c) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
   const body = await c.req.json().catch(() => ({}));
   const kind = String(body.kind || '');
   const target = String(body.target || '');
   const mode = String(body.mode || 'merge');
-  if (!isKind(kind)) return fail(c, '不支持的 CSV 类型（users / subdomains）', 400);
+  if (!isAnyKind(kind)) return fail(c, '不支持的 CSV 类型（users / subdomains / combined）', 400);
   if (!isBackend(target)) return fail(c, '不支持的目标（d1 / supabase）', 400);
   if (mode !== 'merge' && mode !== 'replace') return fail(c, '不支持的汇入模式', 400);
   const data = String(body.data || '');
@@ -418,7 +525,9 @@ app.post('/import', async (c) => {
   const dryRun = !!body.dryRun;
   const cfg = await loadStoreConfig(c.env);
   try {
-    const report = await importCsv(c, cfg, kind, target, data, dryRun, mode);
+    const report = isCombinedKind(kind)
+      ? await importCombinedCsv(c, cfg, target, data, dryRun, mode as 'merge' | 'replace')
+      : await importCsv(c, cfg, kind as CsvKind, target, data, dryRun, mode as 'merge' | 'replace');
     await audit(c, ask(c), 'datastore.import', `${target}/${kind}`,
       `${dryRun ? '预览' : '汇入'} · ${report.total} 行 → 新增 ${report.insert} / 更新 ${report.update} / 跳过 ${report.skip}`);
     return ok(c, { kind, target, mode, dryRun, ...report,

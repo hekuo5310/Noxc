@@ -452,6 +452,8 @@ jobs:
         run: npx tsx scripts/z137-checkout-regression.ts
       - name: Z.138 合并 CSV / 后台合并表回归
         run: npx tsx scripts/z138-combined-regression.ts
+      - name: Z.139 合并宽表接入 Supabase 全链路回归
+        run: npx tsx scripts/z139-combined-supabase-regression.ts
 
       - name: 切回 Node 20（构建与部署沿用既有版本）
         uses: actions/setup-node@v4

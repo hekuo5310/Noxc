@@ -1034,10 +1034,11 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
               <div class="field" style="margin:0"><label>表前缀（可选）</label><input id="dsPrefix" placeholder="留空则用 users / subdomains / settings"></div>
               <div class="field" style="margin:0"><label>用户表实际名（覆盖）</label><input id="dsTblUsers" placeholder="留空则用 users"></div>
               <div class="field" style="margin:0"><label>子域名表实际名（覆盖）</label><input id="dsTblSubs" placeholder="如 noxc（CSV 上传时填的名字）"></div>
+              <div class="field" style="margin:0"><label>合并表实际名（覆盖）</label><input id="dsTblCombined" placeholder="上传合并 CSV 时填的名字，如 noxc_combined"></div>
             </div>
             <div style="margin-top:10px"><button class="btn sm primary" id="dsSaveCfg">保存配置</button>
               <span class="hint" id="dsCfgState" style="margin-left:10px"></span></div>
-            <div class="hint" style="margin-top:10px">库名 / schema / 前缀只允许小写字母、数字、下划线，生成建库 SQL 与 PostgREST profile 都从这几项派生；不会猜测，也不会把库名拼进任何 URL。<br><b>表名覆盖</b>专供「Table Editor 上传 CSV 自动建表」：把上传框里填的名字（如 <code>noxc</code>）填到「子域名表实际名」，汇出/汇入/建库 SQL/结构自检就都用这个名字，不会去猜。留空则用默认表名；settings 表不允许覆盖。</div>
+            <div class="hint" style="margin-top:10px">库名 / schema / 前缀只允许小写字母、数字、下划线，生成建库 SQL 与 PostgREST profile 都从这几项派生；不会猜测，也不会把库名拼进任何 URL。<br><b>表名覆盖</b>专供「Table Editor 上传 CSV 自动建表」：把上传框里填的名字（如 <code>noxc</code>）填到「子域名表实际名」；上传 33 列合并 CSV 建的表则填到「合并表实际名」。汇出/汇入/建库 SQL/结构自检/一键复制就都用这个名字，不会去猜。留空则用默认表名。</div>
           </div>
 
           <div class="card" style="padding:16px 18px">
@@ -1045,7 +1046,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             <div class="hint" style="margin-bottom:12px">CSV 编码沿用站点「数据备份」：UTF-8 BOM + CRLF、RFC4180 引号、公式注入防护、固定列清单。CSV 不含 SQL 方言类型，所以 <b>D1 导出的文件可直接汇入 Supabase，反之亦然</b>；类型差异只在建库 DDL 里处理（INTEGER→bigint、TEXT→text、时间统一 bigint 毫秒）。</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
               <div class="field" style="margin:0;flex:1;min-width:150px"><label>数据表</label>
-                <select id="dsCsvKind"><option value="users">用户 CSV</option><option value="subdomains">子域名 CSV</option></select></div>
+                <select id="dsCsvKind"><option value="users">用户 CSV</option><option value="subdomains">子域名 CSV</option><option value="combined">用户·域名合并 CSV（33 列）</option></select></div>
               <div class="field" style="margin:0;flex:1;min-width:150px"><label>汇出来源</label>
                 <select id="dsCsvSource"><option value="d1">D1</option><option value="supabase">Supabase</option></select></div>
               <button class="btn sm" id="dsExport">下载 CSV</button>
@@ -1063,12 +1064,12 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
               <button class="btn sm primary" id="dsConfirm" disabled>确认汇入</button>
             </div>
             <div id="dsCsvResult" class="hint" style="margin-top:10px;white-space:pre-wrap;line-height:1.7"></div>
-            <div class="hint" style="margin-top:10px">汇入子域名前请先汇入用户；跨库时按 CSV 的 owner_email 在目标库反查 user_id。覆盖模式也不改用户密码哈希与角色。单文件 2MB / 20000 行。</div>
+            <div class="hint" style="margin-top:10px">汇入子域名前请先汇入用户；跨库时按 CSV 的 owner_email 在目标库反查 user_id。覆盖模式也不改用户密码哈希与角色。单文件 2MB / 20000 行。<br><b>合并 CSV</b>只汇入 Supabase 的合并表（D1 里没有这张实体表）；要还原成两张业务表请用「数据备份 → 重新汇入」。</div>
           </div>
 
           <div class="card" style="padding:16px 18px">
             <div style="font-weight:800;font-size:15px;margin-bottom:6px">慢慢迁移 · 按表推进</div>
-            <div class="hint" style="margin-bottom:12px">可以先用建库脚本建标准表，也可以走 Supabase Table Editor 的「上传 CSV」自动建表——后者表名与列类型是推断出来的，请点「检查表结构」，把生成的对齐 SQL 在 SQL Editor 跑一次补齐主键、唯一索引与列类型（不删表、不动数据行）。再把 D1 的 CSV 汇入 Supabase；确认数据一致后勾选「已迁移」。未勾选的表仍走 D1，<b>43 条业务 API 一行都不动</b>，避免迁移期写错。</div>
+            <div class="hint" style="margin-bottom:12px">可以先用建库脚本建标准表，也可以走 Supabase Table Editor 的「上传 CSV」自动建表——后者表名与列类型是推断出来的，请点「检查表结构」，把生成的对齐 SQL 在 SQL Editor 跑一次补齐主键、唯一索引与列类型（不删表、不动数据行）。合并宽表的 <code>id</code> 在用户行与域名行会重复，对齐脚本会自动补一列自增 <code>row_key</code> 当主键，<b>不要去勾 id 当主键</b>。再把 D1 的 CSV 汇入 Supabase；确认数据一致后勾选「已迁移」。未勾选的表仍走 D1，<b>43 条业务 API 一行都不动</b>，避免迁移期写错。</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
               <button class="btn sm" id="dsSql">下载建库 SQL（按所填库名生成）</button>
               <button class="btn sm" id="dsInspect">检查表结构（CSV 上传后用）</button>
@@ -1080,6 +1081,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
               <label class="hint" style="display:inline-flex;gap:6px;align-items:center;margin:0;cursor:pointer"><input type="checkbox" class="dsMig" value="users" style="width:15px;height:15px"> users 已迁移</label>
               <label class="hint" style="display:inline-flex;gap:6px;align-items:center;margin:0;cursor:pointer"><input type="checkbox" class="dsMig" value="subdomains" style="width:15px;height:15px"> subdomains 已迁移</label>
               <label class="hint" style="display:inline-flex;gap:6px;align-items:center;margin:0;cursor:pointer"><input type="checkbox" class="dsMig" value="settings" style="width:15px;height:15px"> settings 已迁移</label>
+              <label class="hint" style="display:inline-flex;gap:6px;align-items:center;margin:0;cursor:pointer"><input type="checkbox" class="dsMig" value="combined" style="width:15px;height:15px"> 合并宽表已迁移</label>
               <button class="btn sm" id="dsSaveMig">保存迁移进度</button>
             </div>
             <div class="hint" style="margin-top:10px">D1 故障自动切换：开启后每 30 秒最多探测一次，只有 D1 真探针失败、Supabase 健康、备用源为 supabase 时才把主源切过去并写审计；两边都不健康时不切。配置从本进程配置缓存读，冷启动且 D1 完全不可用时需人工切一次。</div>
@@ -1110,6 +1112,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         $('dsPrefix').value = cfg.tablePrefix || '';
         $('dsTblUsers').value = cfg.tableNames?.users || '';
         $('dsTblSubs').value = cfg.tableNames?.subdomains || '';
+        $('dsTblCombined').value = cfg.tableNames?.combined || '';
         $('dsCfgState').textContent = `service_role ${cfg.serviceKeyConfigured ? '已配置' : '未填'} · access token ${cfg.accessTokenConfigured ? '已配置' : '未填'} · 库名 ${cfg.sqlDatabase}`;
         document.querySelectorAll('.dsMig').forEach((b: any) => { b.checked = (cfg.migratedTables || []).includes(b.value); });
         $('dsMigrationState').textContent = `SQL 库名 ${cfg.sqlDatabase} · 已迁移 ${(cfg.migratedTables || []).join(', ') || '无'}`;
@@ -1133,7 +1136,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         serviceKey: $('dsKey').value, accessToken: $('dsToken').value,
         sqlDatabase: $('dsDb').value, sqlSchema: $('dsSchema').value,
         tablePrefix: $('dsPrefix').value,
-        tableNames: { users: $('dsTblUsers').value, subdomains: $('dsTblSubs').value },
+        tableNames: { users: $('dsTblUsers').value, subdomains: $('dsTblSubs').value, combined: $('dsTblCombined').value },
       }, $('dsSaveCfg')).then(() => { $('dsKey').value = ''; $('dsToken').value = ''; });
       $('dsSaveMig').onclick = () => save({
         migratedTables: Array.from(document.querySelectorAll('.dsMig')).filter((b: any) => b.checked).map((b: any) => b.value),

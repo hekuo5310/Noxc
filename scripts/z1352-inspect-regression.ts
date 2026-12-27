@@ -15,7 +15,7 @@ import { Hono } from 'hono';
 import dataStoreRoutes from '../src/routes/dataStore.js';
 import {
   loadStoreConfig, saveStoreConfig, maskedConfig, physicalTable, qualifiedTable,
-  EXPECTED_TABLE_COLS, type StoreConfig,
+  EXPECTED_TABLE_COLS, TABLE_KEYS, DS_TABLES, type StoreConfig,
 } from '../src/lib/dataStore.js';
 import { analyzeSchema, describeSupabaseSchema, type SchemaSnapshot } from '../src/lib/datastoreInspect.js';
 import { invalidateSettings } from '../src/lib/settingsCache.js';
@@ -50,7 +50,7 @@ function snapshot(cfg: StoreConfig, opts: { inferred?: boolean; indexes?: boolea
   const columns: SchemaSnapshot['columns'] = [];
   const idxRows: SchemaSnapshot['indexes'] = [];
   const rl: SchemaSnapshot['rls'] = [];
-  for (const t of ['users', 'subdomains', 'settings'] as const) {
+  for (const t of DS_TABLES) {
     if (skip.includes(t)) continue;
     const name = physicalTable(cfg, t);
     for (const c of EXPECTED_TABLE_COLS[t]) {
@@ -61,9 +61,10 @@ function snapshot(cfg: StoreConfig, opts: { inferred?: boolean; indexes?: boolea
     }
     if (extra && t === 'subdomains') columns.push({ table_name: name, column_name: 'owner_email', data_type: 'text' });
     if (indexes) {
-      const key = { users: 'id', subdomains: 'id', settings: 'key' }[t];
-      idxRows.push({ table_name: name, column_name: key, indisprimary: true, indisunique: true });
-      if (t !== 'settings') idxRows.push({ table_name: name, column_name: t === 'users' ? 'email' : 'fqdn', indisprimary: false, indisunique: true });
+      idxRows.push({ table_name: name, column_name: TABLE_KEYS[t].pk, indisprimary: true, indisunique: true });
+      if (t === 'users') idxRows.push({ table_name: name, column_name: 'email', indisprimary: false, indisunique: true });
+      if (t === 'subdomains') idxRows.push({ table_name: name, column_name: 'fqdn', indisprimary: false, indisunique: true });
+      if (t === 'combined') idxRows.push({ table_name: name, column_name: 'row_kind', indisprimary: false, indisunique: false });
     }
     if (rls) rl.push({ relname: name, relrowsecurity: true });
   }

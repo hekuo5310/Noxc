@@ -206,8 +206,9 @@ async function main() {
     check(root.status === 200 && root.body.csvContract?.dialectNeutral === true
       && (root.body.csvContract?.columns?.users || []).length === USERS_COLS.length,
       'C1 GET / 回脱敏配置 + CSV 契约（固定列与 backupFormat 同源）');
-    check(root.body.kinds?.join(',') === 'users,subdomains' && root.body.tables?.length === 3,
-      'C2 端点只开放两张 CSV 表 + 三张迁移表');
+    check(root.body.kinds?.join(',') === 'users,subdomains' && root.body.tables?.length === 4
+      && (root.body.csvContract?.columns?.combined || []).length === 33,
+      'C2 CSV 契约仍两张原表，迁移/自检清单扩到四张（含 33 列合并宽表）');
 
     const t1 = await call('POST', '/api/admin/datastore/test', { backend: 'd1' });
     const t2 = await call('POST', '/api/admin/datastore/test', { backend: 'supabase' });
@@ -412,9 +413,9 @@ async function main() {
     check(read('src/lib/dataStore.ts').includes('readSetting') && !/env\.[A-Z_]*(SUPABASE|DB_NAME)/.test(read('src/lib/dataStore.ts')),
       'F8 配置只从 settings 读，没有偷偷回落到环境变量');
     const ddlRls = buildSchemaSql(CFG);
-    check((ddlRls.match(/ENABLE ROW LEVEL SECURITY/g) || []).length === 3
+    check((ddlRls.match(/ENABLE ROW LEVEL SECURITY/g) || []).length === 4
       && /ALTER TABLE "public"\."users" ENABLE ROW LEVEL SECURITY/.test(ddlRls),
-      'F9 建库 SQL 给三张表都开 RLS（SQL Editor 建表不自动开，防 Data API 裸奔）');
+      'F9 建库 SQL 给四张表都开 RLS（SQL Editor 建表不自动开，防 Data API 裸奔）');
     check(!/CREATE POLICY|TO anon|TO authenticated/.test(ddlRls),
       'F10 不给 anon / authenticated 发 policy：后端用 service_role 绕过 RLS');
     check(CSV_CONTRACT.columns.users.join(',') === USERS_COLS.join(','),

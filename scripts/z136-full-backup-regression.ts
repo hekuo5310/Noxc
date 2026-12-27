@@ -56,9 +56,15 @@ const baseCfg = (): StoreConfig => ({ active: 'd1', fallback: 'supabase', autoFa
 async function main() {
   const d1 = new DatabaseSync(':memory:'); seed(d1);
   const sb = new DatabaseSync(':memory:'); sb.exec("ATTACH DATABASE ':memory:' AS public");
+  /* 合并宽表的 Postgres identity 语法 node:sqlite 不支持，夹具用等价 SQLite DDL */
+  const sbCols = COLS; void sbCols;
+  {
+    const cc: string = (await import('../src/lib/backupFormat.js')).COMBINED_COLS.join('","');
+    sb.exec(`CREATE TABLE public.combined ("row_key" INTEGER PRIMARY KEY AUTOINCREMENT, "${cc}")`);
+  }
   for (const chunk of buildSchemaSql(baseCfg()).split(';')) {
     const t = chunk.split('\n').filter((l) => !/^\s*--/.test(l) && !/^CREATE SCHEMA/.test(l.trim())).join('\n').trim();
-    if (!t || /^CREATE (UNIQUE )?INDEX/i.test(t)) continue;
+    if (!t || /^CREATE (UNIQUE )?INDEX/i.test(t) || /"public"\."combined"/i.test(t)) continue;
     try { sb.exec(t + ';'); } catch {}
   }
   let sqlLog: string[] = [];
@@ -154,9 +160,9 @@ async function main() {
     invalidateSettings(); sqlLog = [];
     const dry = await call('POST', '/api/admin/datastore/sync', { dryRun: true });
     check(dry.status === 200 && dry.j.dryRun === true, 'C1 预览 200');
-    check(dry.j.tables?.length === 3 && dry.j.tables.map((x: any) => x.table).join(',') === 'users,subdomains,settings',
-      'C2 复制顺序 users→subdomains→settings');
-    check(dry.j.total >= 36 && dry.j.insert >= 36, 'C3 统计覆盖三张表全量');
+    check(dry.j.tables?.length === 4 && dry.j.tables.map((x: any) => x.table).join(',') === 'users,subdomains,settings,combined',
+      'C2 复制顺序 users→subdomains→settings→combined');
+    check(dry.j.total >= 36 && dry.j.insert >= 36, 'C3 统计覆盖四张表全量');
     check(dry.j.active === 'd1' && dry.j.migratedTables?.length === 0, 'C4 主源仍是 d1、未勾迁移');
     check(sb.prepare('SELECT count(*) c FROM public.subdomains').get().c === 0, 'C5 预览不写 Supabase');
     check(sqlLog.every((q) => /^\s*SELECT/i.test(q)), 'C6 预览只发只读查询');
@@ -164,13 +170,13 @@ async function main() {
     const real = await call('POST', '/api/admin/datastore/sync', { dryRun: false });
     check(real.status === 200 && real.j.insert >= 36, 'C7 正式复制成功');
     check(sb.prepare('SELECT count(*) c FROM public.users').get().c === 2
-      && sb.prepare('SELECT count(*) c FROM public.subdomains').get().c === 30, 'C8 Supabase 侧三表齐全');
+      && sb.prepare('SELECT count(*) c FROM public.subdomains').get().c === 30, 'C8 Supabase 侧原三表齐全');
     check(sb.prepare('SELECT user_id FROM public.subdomains LIMIT 1').get().user_id === 7, 'C9 id 原样复制，user_id 不需重映射');
     check(d1.prepare('SELECT count(*) c FROM subdomains').get().c === 30, 'C10 D1 一行没删');
     check(real.j.active === 'd1' && real.j.migratedTables?.length === 0, 'C11 正式复制后仍未切主源/未勾迁移');
     const cfg = await loadStoreConfig(env);
     check(cfg.active === 'd1' && cfg.migratedTables.length === 0, 'C12 settings 里也确实没被偷偷改');
-    check(sqlLog.filter((q) => /^INSERT/i.test(q)).length <= 6, 'C13 50 行批量写（30 域名只需 1 条 INSERT）');
+    check(sqlLog.filter((q) => /^INSERT/i.test(q)).length <= 10, 'C13 50 行批量写（含合并表 32 行仍是 1 条 INSERT）');
     const again = await call('POST', '/api/admin/datastore/sync', { dryRun: false });
     check(again.status === 200 && again.j.insert === 0 && again.j.skip >= 36, 'C14 重复执行幂等，不重复插');
     check(/ON CONFLICT DO NOTHING/.test(sqlLog.filter((q) => /^INSERT/i.test(q))[0] || ''), 'C15 merge 口径');

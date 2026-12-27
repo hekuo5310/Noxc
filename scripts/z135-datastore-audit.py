@@ -40,6 +40,7 @@ CONTRACT = {'encoding': 'UTF-8 with BOM, CRLF (RFC 4180)', 'dialectNeutral': Tru
 CSV = '﻿id,email,password_hash,role,status,created_at\r\n9,carol@example.com,HASH-C,user,active,1700000003000\r\n'
 SQL = '-- SQL 库名: postgres    schema: public\nCREATE SCHEMA IF NOT EXISTS "public";\n'
 POSTS = []
+GETS = []
 
 def js(route, obj):
     route.fulfill(status=200, content_type='application/json', body=json.dumps(obj, ensure_ascii=False))
@@ -48,6 +49,7 @@ def handler(route):
     req = route.request
     path = urlparse(req.url).path
     method = req.method
+    if method == 'GET': GETS.append(req.url)
     if method == 'POST':
         try: POSTS.append({'path': path, 'body': json.loads(req.post_data or '{}')})
         except Exception: POSTS.append({'path': path, 'body': {}})
@@ -82,6 +84,10 @@ def handler(route):
                           'update': 0, 'skip': 0, 'skipped': [], 'warnings': [],
                           'hint': '预览未写入' if b.get('dryRun') else '汇入完成'})
     if path == '/api/admin/datastore/export':
+        q = urlparse(req.url).query
+        if 'kind=combined' in q:
+            return route.fulfill(status=200, content_type='text/csv; charset=utf-8',
+                headers={'Content-Disposition': 'attachment; filename="noxc-combined-supabase.csv"'}, body=CSV)
         return route.fulfill(status=200, content_type='text/csv; charset=utf-8',
             headers={'Content-Disposition': 'attachment; filename="noxc-users-d1.csv"'}, body=CSV)
     if path == '/api/admin/datastore/sql':
@@ -135,8 +141,9 @@ def main():
               and '库名 postgres' in pg.locator('#dsCfgState').inner_text(),
               'A2 密钥只显示「已配置」，SQL 库名可见，真值不出现在页面')
         check(pg.locator('#dsExport').count() == 1 and pg.locator('#dsPreview').count() == 1
-              and pg.locator('#dsSql').count() == 1 and pg.locator('.dsMig').count() == 3,
-              'A3 CSV 汇出汇入 / 建库 SQL / 三张迁移表都在页上')
+              and pg.locator('#dsSql').count() == 1 and pg.locator('.dsMig').count() == 4
+              and pg.locator('#dsTblCombined').count() == 1,
+              'A3 CSV 汇出汇入 / 建库 SQL / 四张迁移表与合并表名覆盖都在页上')
 
         pg.fill('#dsDb', 'appdb')
         tap(pg, '#dsSaveCfg')
@@ -159,6 +166,14 @@ def main():
         with pg.expect_download(timeout=6000) as dl:
             tap(pg, '#dsExport')
         check(dl.value.suggested_filename == 'noxc-users-d1.csv', 'C1 下载 CSV 真触发')
+        # Z.139：下拉选合并 CSV 后真点下载
+        pg.select_option('#dsCsvKind', 'combined')
+        with pg.expect_download(timeout=6000) as dlc:
+            tap(pg, '#dsExport')
+        check(dlc.value.suggested_filename == 'noxc-combined-supabase.csv'
+              and any('kind=combined' in u for u in GETS),
+              'C1b 合并 CSV 下拉项真点可下载，并请求 kind=combined')
+        pg.select_option('#dsCsvKind', 'users')
         with pg.expect_download(timeout=6000) as dl2:
             tap(pg, '#dsSql')
         check(dl2.value.suggested_filename.endswith('.sql'), 'C2 建库 SQL 只生成下载，不自动执行')
