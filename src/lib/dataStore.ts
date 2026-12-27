@@ -18,7 +18,7 @@
  *   · 迁移按表推进：migratedTables 是「已经搬到 Supabase 的表」清单，
  *     默认空 = 本轮不动任何一条业务 API 的读路径（慢慢迁移，不写错）。
  */
-import { readSetting, invalidateSettings } from './settingsCache.js';
+import { readSetting, allSettings, invalidateSettings } from './settingsCache.js';
 import { USERS_COLS, SUBDOMAINS_COLS, COMBINED_COLS, COLS } from './backupFormat.js';
 
 export type Backend = 'd1' | 'supabase';
@@ -39,6 +39,9 @@ export const DS_KEYS = {
   tablePrefix: 'ds_sql_table_prefix',
   tableNames: 'ds_table_names',
   migratedTables: 'ds_migrated_tables',
+  /* Z.141 · 站长：「一边有数据汇入，另一边也要汇入数据，不然一堆数据就没了」
+     默认开启：CSV 汇入 / 一键复制都把同一批数据落到两个源，避免迁移期另一边缺行。 */
+  mirrorWrites: 'ds_mirror_writes',
   failoverAt: 'ds_failover_at',
   failoverReason: 'ds_failover_reason',
 } as const;
@@ -84,6 +87,7 @@ export type StoreConfig = {
   tablePrefix: string;      /* 表前缀，允许同一库里并存多个站点 */
   tableNames: TableNameOverrides; /* CSV 上传自动建表时的实际表名覆盖 */
   migratedTables: DsTable[];
+  mirrorWrites: boolean;        /* 汇入一边时自动汇入另一边（默认 true） */
   failoverAt: number;
   failoverReason: string;
 };
@@ -92,7 +96,7 @@ export const DEFAULT_CONFIG: StoreConfig = {
   active: 'd1', fallback: 'supabase', autoFailover: false,
   supabaseUrl: '', serviceKey: '', accessToken: '', projectRef: '',
   sqlDatabase: 'postgres', sqlSchema: 'public', tablePrefix: '', tableNames: {},
-  migratedTables: [], failoverAt: 0, failoverReason: '',
+  migratedTables: [], mirrorWrites: true, failoverAt: 0, failoverReason: '',
 };
 
 /** 后台 GET 的脱敏形状：只回「是否已配置」，永不回传凭据真值 */
@@ -103,6 +107,7 @@ export function maskedConfig(cfg: StoreConfig): Record<string, unknown> {
     sqlDatabase: cfg.sqlDatabase, sqlSchema: cfg.sqlSchema, tablePrefix: cfg.tablePrefix,
     tableNames: cfg.tableNames,
     migratedTables: cfg.migratedTables,
+    mirrorWrites: cfg.mirrorWrites,
     failoverAt: cfg.failoverAt, failoverReason: cfg.failoverReason,
     serviceKeyConfigured: !!cfg.serviceKey, accessTokenConfigured: !!cfg.accessToken,
     d1Configured: true,
@@ -115,9 +120,15 @@ const num = (v: unknown, d: number) => {
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : d;
 };
 
-/** 从 settings 表读配置；不走环境变量。缺失项用 DEFAULT_CONFIG 补齐。 */
-export async function loadStoreConfig(env: any): Promise<StoreConfig> {
-  const get = async (k: string) => String((await readSetting(env, k)) ?? '');
+/** 从 settings 表读配置；不走环境变量。缺失项用 DEFAULT_CONFIG 补齐。
+ *  fresh=true 时强制全表重读一次（不经 5 分钟 isolate 缓存）：后台点保存 /
+ *  测连通 / 健康检查带 ?_= 走这条路，避免「写进 D1 了，另一个 isolate
+ *  还拿旧缓存，页面看起来没保存」。steady 路径仍命中缓存，零额外 D1。 */
+export async function loadStoreConfig(env: any, fresh = false): Promise<StoreConfig> {
+  const map = fresh ? await allSettings(env, true) : null;
+  const get = async (k: string) => map
+    ? (map.get(k) ?? '')
+    : String((await readSetting(env, k)) ?? '');
   const active = await get(DS_KEYS.active);
   const fallback = await get(DS_KEYS.fallback);
   let migrated: DsTable[] = [];
@@ -148,6 +159,8 @@ export async function loadStoreConfig(env: any): Promise<StoreConfig> {
     tablePrefix: await get(DS_KEYS.tablePrefix),
     tableNames,
     migratedTables: migrated,
+    /* 只有显式写 0/false/off 才关闭；缺省 / 脏值都按「两边都写」的保险口径 */
+    mirrorWrites: !/^(0|false|off)$/i.test(await get(DS_KEYS.mirrorWrites)),
     failoverAt: num(await get(DS_KEYS.failoverAt), 0),
     failoverReason: await get(DS_KEYS.failoverReason),
   };
@@ -166,6 +179,7 @@ export async function saveStoreConfig(env: any, body: any, current: StoreConfig)
   if (!['d1', 'supabase', 'none'].includes(fallback)) return { cfg: current, error: '备用源只能是 supabase / d1 / none' };
   set(DS_KEYS.fallback, fallback);
   set(DS_KEYS.autoFailover, body.autoFailover ? '1' : '0');
+  if (body.mirrorWrites !== undefined) set(DS_KEYS.mirrorWrites, body.mirrorWrites ? '1' : '0');
 
   const url = String(body.supabaseUrl ?? current.supabaseUrl).trim().replace(/\/+$/, '');
   if (url && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(url)) return { cfg: current, error: 'Supabase URL 必须是 https 域名' };
@@ -224,7 +238,7 @@ export async function saveStoreConfig(env: any, body: any, current: StoreConfig)
     ).bind(k, v).run();
   }
   invalidateSettings();
-  return { cfg: await loadStoreConfig(env) };
+  return { cfg: await loadStoreConfig(env, true) };
 }
 
 /** 表名带前缀（唯一来源，DDL / REST / 导入导出都从这里取） */

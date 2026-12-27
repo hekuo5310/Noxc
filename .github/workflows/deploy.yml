@@ -454,6 +454,10 @@ jobs:
         run: npx tsx scripts/z138-combined-regression.ts
       - name: Z.139 合并宽表接入 Supabase 全链路回归
         run: npx tsx scripts/z139-combined-supabase-regression.ts
+      - name: Z.140 数据存储保存即时生效回归
+        run: npx tsx scripts/z140-save-fresh-regression.ts
+      - name: Z.141 双源镜像写入与 Supabase OAuth 回归
+        run: npx tsx scripts/z141-mirror-oauth-regression.ts
 
       - name: 切回 Node 20（构建与部署沿用既有版本）
         uses: actions/setup-node@v4

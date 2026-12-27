@@ -2,7 +2,7 @@
  * Z.135 · 后台「数据存储」页的服务端（仅管理员）
  *
  * 端点（全部挂在 /api/admin/datastore，受 /api/admin/* 的 requireAuth + requireAdmin）：
- *   GET  /                    配置（脱敏）/ CSV 契约 / 表清单 / 迁移进度
+ *   GET  /                    配置（脱敏）/ CSV 契约 / 表清单 / 迁移进度（?_= 强制 fresh）
  *   POST /config              后台表单保存（凭据与 SQL 库名写 settings，不进环境变量）
  *   POST /test               真跑单源连通性探针
  *   GET  /health              两源健康（低频，不进轮询）
@@ -16,6 +16,8 @@
  * 安全：管理员二次校验、固定列白名单、所有 SQL 参数化（D1）或严格字面量
  * 转义（Supabase）、行数与文本上限、状态/邮箱/域名逐个校验。
  * CSV 编码与 backupFormat 完全一致，故与原有「数据备份」页的导出物互通。
+ * Z.140：任意端点带 ?_= 会绕过 settings 的 5 分钟 isolate 缓存强读 D1，
+ * 保证后台保存后立刻跨 isolate 生效，不会出现「点了保存却还是旧值」。
  */
 import { Hono } from 'hono';
 import { ok, fail, audit } from '../lib/util.js';
@@ -26,6 +28,10 @@ import {
   type StoreConfig, type CsvKind, type Backend,
 } from '../lib/dataStore.js';
 import { createSupabaseDb, SqlTranslationError } from '../lib/supabaseDb.js';
+import {
+  OAUTH_TABLES, buildOAuthSchemaSql, mirrorRows,
+  OAUTH_CSV_NOTE, otherBackend, reconcileSimple,
+} from '../lib/supabaseOAuth.js';
 import { describeSupabaseSchema, analyzeSchema } from '../lib/datastoreInspect.js';
 import {
   COLS, USERS_COLS, SUBDOMAINS_COLS, COMBINED_COLS, COMBINED_USER_COLS,
@@ -102,18 +108,20 @@ function subTable(cfg: StoreConfig, source: Backend): string {
 
 app.get('/', async (c) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
-  const cfg = await loadStoreConfig(c.env);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
   return ok(c, {
     config: maskedConfig(cfg), csvContract: CSV_CONTRACT,
     kinds: CSV_KINDS, tables: DS_TABLES,
-    note: '凭据与 SQL 库名全部存后台 settings，不从环境变量读取；两个源始终并存，切换不删除另一边配置。',
+    oauthTables: OAUTH_TABLES, oauthCsvNote: OAUTH_CSV_NOTE,
+    note: '凭据与 SQL 库名全部存后台 settings，不从环境变量读取；两个源始终并存，切换不删除另一边配置。'
+      + '开启「镜像写入」后，CSV 汇入会同时落到两个源；OAuth 表走独立的结构化通道，不进 CSV。',
   });
 });
 
 app.post('/config', async (c) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
   const body = await c.req.json().catch(() => ({}));
-  const cur = await loadStoreConfig(c.env);
+  const cur = await loadStoreConfig(c.env, !!c.req.query('_'));
   const { cfg, error } = await saveStoreConfig(c.env, body, cur);
   if (error) return fail(c, error, 400);
   await audit(c, ask(c), 'datastore.config', `${cfg.active}/${cfg.sqlDatabase}`,
@@ -126,7 +134,7 @@ app.post('/test', async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const backend = String(body.backend || 'supabase');
   if (!isBackend(backend)) return fail(c, '不支持的数据源', 400);
-  const cfg = await loadStoreConfig(c.env);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
   const probe = backend === 'd1' ? await probeD1(c.env, cfg) : await probeSupabase(c.env, cfg);
   await audit(c, ask(c), 'datastore.test', backend, `${probe.ok ? '通过' : '失败'} · ${probe.message}`);
   return ok(c, { probe });
@@ -134,7 +142,7 @@ app.post('/test', async (c) => {
 
 app.get('/health', async (c) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
-  const cfg = await loadStoreConfig(c.env);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
   const [d1, supabase] = await Promise.all([probeD1(c.env, cfg), probeSupabase(c.env, cfg)]);
   return ok(c, { active: cfg.active, fallback: cfg.fallback, autoFailover: cfg.autoFailover,
     migratedTables: cfg.migratedTables, probes: [d1, supabase],
@@ -148,7 +156,7 @@ app.post('/failover', async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const to = String(body.backend || '');
   if (!isBackend(to)) return fail(c, '目标数据源只能是 d1 或 supabase', 400);
-  const cfg = await loadStoreConfig(c.env);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
   if (to === cfg.active) return fail(c, `当前主源已经是 ${to}`, 400);
   const probe = to === 'd1' ? await probeD1(c.env, cfg) : await probeSupabase(c.env, cfg);
   if (!probe.ok) return fail(c, `目标源健康检查未通过，拒绝切换：${probe.message}`, 409);
@@ -167,7 +175,7 @@ app.post('/failover', async (c) => {
  *  只查系统表，不执行任何 DDL；fixSql 交给站长手动粘进 SQL Editor。 */
 app.get('/inspect', async (c) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
-  const cfg = await loadStoreConfig(c.env);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
   let report: any;
   try {
     report = analyzeSchema(cfg, await describeSupabaseSchema(cfg));
@@ -183,7 +191,7 @@ app.get('/inspect', async (c) => {
 /** 只生成，不自动执行：库名 / schema / 前缀均来自后台配置 */
 app.get('/sql', async (c) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
-  const cfg = await loadStoreConfig(c.env);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
   const sql = buildSchemaSql(cfg);
   await audit(c, ask(c), 'datastore.sql', cfg.sqlDatabase, '生成建库 SQL（未执行）');
   return new Response(sql, {
@@ -208,7 +216,7 @@ app.post('/sync', async (c) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
   const body: any = await c.req.json().catch(() => ({}));
   const dryRun = body?.dryRun === true;
-  const cfg = await loadStoreConfig(c.env);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
   const probe = await probeSupabase(c.env, cfg);
   if (!probe.ok) return fail(c, `Supabase 未就绪，拒绝复制：${probe.message}`, 409);
 
@@ -275,6 +283,82 @@ app.post('/sync', async (c) => {
   });
 });
 
+/* ─────────── Z.141 · Supabase OAuth 通道 / 两源补齐 ─────────── */
+
+/** 只生成不执行：OAuth 4 张表的 PostgreSQL 建库脚本（含索引与 RLS）。 */
+app.get('/oauth-sql', async (c) => {
+  if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
+  const sql = buildOAuthSchemaSql(cfg);
+  await audit(c, ask(c), 'datastore.oauth-sql', cfg.sqlDatabase, '生成 Supabase OAuth 建库 SQL（未执行）');
+  return new Response(sql, {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8',
+      'Content-Disposition': `attachment; filename="noxc-${cfg.sqlDatabase}-oauth-schema.sql"`,
+      'Cache-Control': 'no-store, private' },
+  });
+});
+
+/** OAuth 应用 / 授权 / 令牌的双向对齐：两边各读一次，只补缺失，不覆盖不删除。
+ *  不进 CSV（含密钥与令牌哈希），仅后台直连结构化复制。 */
+app.post('/oauth-mirror', async (c) => {
+  if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
+  const body: any = await c.req.json().catch(() => ({}));
+  const dryRun = body?.dryRun === true;
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
+  const probe = await probeSupabase(c.env, cfg);
+  if (!probe.ok) return fail(c, `Supabase 未就绪，拒绝对齐：${probe.message}`, 409);
+  const tables: any[] = [];
+  try {
+    for (const t of OAUTH_TABLES) tables.push(await mirrorRows(c.env, cfg, t, dryRun));
+  } catch (e: any) {
+    const m = String(e?.message || e);
+    const hint = /does not exist|relation|undefined_table|42P01|no such table/i.test(m)
+      ? '（目标表不存在：先在「Supabase OAuth」下载建库 SQL 到 SQL Editor 跑一次）' : '';
+    return fail(c, `OAuth 对齐中断：${m.slice(0, 180)}${hint}`, 502);
+  }
+  const sum = tables.reduce((a, x) => ({ toSupabase: a.toSupabase + x.toSupabase, toD1: a.toD1 + x.toD1 }),
+    { toSupabase: 0, toD1: 0 });
+  await audit(c, ask(c), 'datastore.oauth-mirror', cfg.sqlDatabase,
+    `${dryRun ? '预览' : '执行'} · 补到 Supabase ${sum.toSupabase} / 补到 D1 ${sum.toD1} · 未切主源`);
+  return ok(c, { dryRun, tables, ...sum, oauthTables: OAUTH_TABLES, csvNote: OAUTH_CSV_NOTE,
+    hint: dryRun ? '这是预览，尚未写入。确认数字后点「开始对齐」。'
+      : 'OAuth 应用 / 授权 / 令牌已在两边齐平；只补缺失行，没有覆盖或删除，主数据源未变。' });
+});
+
+/** 全量补齐：3 张标准表 + OAuth 4 张表双向对差，只补缺失。
+ *  合并宽表在 D1 里不是实体表，不参与（D1 侧请用「数据备份 → 重新汇入」）。 */
+app.post('/reconcile', async (c) => {
+  if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
+  const body: any = await c.req.json().catch(() => ({}));
+  const dryRun = body?.dryRun === true;
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
+  const probe = await probeSupabase(c.env, cfg);
+  if (!probe.ok) return fail(c, `Supabase 未就绪，拒绝对齐：${probe.message}`, 409);
+  const tables: any[] = [];
+  try {
+    const simple: { table: string; cols: string[]; pk: string[] }[] = [
+      { table: 'users', cols: USERS_COLS.filter((x) => x !== 'owner_email'), pk: ['id'] },
+      { table: 'subdomains', cols: SUBDOMAINS_COLS.filter((x) => x !== 'owner_email'), pk: ['id'] },
+      { table: 'settings', cols: ['key', 'value'], pk: ['key'] },
+    ];
+    for (const s of simple) tables.push(await reconcileSimple(c.env, cfg,
+      { ...s, sbTable: qualifiedTable(cfg, s.table) }, dryRun));
+    for (const t of OAUTH_TABLES) tables.push(await mirrorRows(c.env, cfg, t, dryRun));
+  } catch (e: any) {
+    const m = String(e?.message || e);
+    const hint = /does not exist|relation|undefined_table|42P01|no such table/i.test(m)
+      ? '（目标表不存在：先下载建库 SQL / OAuth 建库 SQL 在 SQL Editor 各跑一次）' : '';
+    return fail(c, `两边对齐中断：${m.slice(0, 180)}${hint}`, 502);
+  }
+  const sum = tables.reduce((a, x) => ({ toSupabase: a.toSupabase + x.toSupabase, toD1: a.toD1 + x.toD1 }),
+    { toSupabase: 0, toD1: 0 });
+  await audit(c, ask(c), 'datastore.reconcile', cfg.sqlDatabase,
+    `${dryRun ? '预览' : '执行'} · 补到 Supabase ${sum.toSupabase} / 补到 D1 ${sum.toD1} · 未切主源`);
+  return ok(c, { dryRun, tables, ...sum,
+    hint: dryRun ? '这是预览，尚未写入。确认数字后点「开始对齐」。'
+      : '两边缺的行已互相补齐；只 INSERT 缺失行，没有覆盖、删除或切换主源。合并宽表不参与（D1 无实体表）。' });
+});
+
 /* ───────────────────────── CSV 汇出 ───────────────────────── */
 
 app.get('/export', async (c) => {
@@ -283,7 +367,7 @@ app.get('/export', async (c) => {
   const source = String(c.req.query('source') || '');
   if (!isAnyKind(kind)) return fail(c, '不支持的 CSV 类型（users / subdomains / combined）', 400);
   if (!isBackend(source)) return fail(c, '不支持的来源（d1 / supabase）', 400);
-  const cfg = await loadStoreConfig(c.env);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
   try {
     const db = dbOf(c.env, cfg, source);
     let rows: any[] = [];
@@ -361,6 +445,16 @@ function normalizeRow(kind: CsvKind, o: Record<string, string>): { vals: Record<
   vals.label = vals.label || fqdn.split('.')[0];
   vals.root_domain = vals.root_domain || rootOfFqdn(fqdn);
   vals.status = SUB_STATUSES.has(String(o.status || '')) ? o.status : 'approved';
+  /* Z.141 · D1 的 subdomains 有 NOT NULL 列，而 CSV 里这些列常为空 →
+     csvNum('') = null，INSERT OR IGNORE 会**静默整行忽略**却回报成功，
+     正是站长说的「一堆数据就没了」。汇入前按 schema.sql 的默认值补齐；
+     apply_pool 空串也归一到 'normal'，与建表 DEFAULT 一致。 */
+  vals.perpetual = vals.perpetual ?? 0;
+  vals.ai_attempts = vals.ai_attempts ?? 0;
+  vals.showcase = vals.showcase ?? 0;
+  vals.created_at = vals.created_at ?? Date.now();
+  vals.updated_at = vals.updated_at ?? Date.now();
+  vals.apply_pool = vals.apply_pool || 'normal';
   return { vals, reason: '' };
 }
 
@@ -408,7 +502,12 @@ async function importCsv(c: any, cfg: StoreConfig, kind: CsvKind, target: Backen
     const stmt = target === 'd1'
       ? `INSERT OR IGNORE INTO ${table} (${use.join(',')}) VALUES ${inserts.map(() => holders).join(',')}`
       : `INSERT INTO ${table} (${use.map(q).join(',')}) VALUES ${inserts.map(() => holders).join(',')} ON CONFLICT DO NOTHING`;
-    await db.prepare(stmt).bind(...inserts.flatMap((v) => use.map((k) => v[k] ?? null))).run();
+    const res: any = await db.prepare(stmt).bind(...inserts.flatMap((v) => use.map((k) => v[k] ?? null))).run();
+    /* INSERT OR IGNORE 会把约束冲突的行静默吞掉：回报数字必须与实际 changes 对齐 */
+    if (target === 'd1') {
+      const changes = Number(res?.meta?.changes ?? res?.changes ?? 0);
+      if (changes < inserts.length) pushWarning(`D1 本批 ${inserts.length} 行只写入 ${changes} 行（非空列缺值或唯一约束冲突），被忽略的行请检查 CSV`);
+    }
     inserts = [];
   };
 
@@ -523,15 +622,34 @@ app.post('/import', async (c) => {
   const data = String(body.data || '');
   if (!data) return fail(c, '请先选择 CSV 文件', 400);
   const dryRun = !!body.dryRun;
-  const cfg = await loadStoreConfig(c.env);
+  const cfg = await loadStoreConfig(c.env, !!c.req.query('_'));
   try {
-    const report = isCombinedKind(kind)
-      ? await importCombinedCsv(c, cfg, target, data, dryRun, mode as 'merge' | 'replace')
-      : await importCsv(c, cfg, kind as CsvKind, target, data, dryRun, mode as 'merge' | 'replace');
+    const runOne = (t: Backend) => isCombinedKind(kind)
+      ? importCombinedCsv(c, cfg, t, data, dryRun, mode as 'merge' | 'replace')
+      : importCsv(c, cfg, kind as CsvKind, t, data, dryRun, mode as 'merge' | 'replace');
+    const report = await runOne(target as Backend);
+    /* Z.141 · 站长：「一边有数据汇入，另一边也要汇入数据，不然一堆数据就没了」。
+       同一份 CSV 在两个源都跑一遍，只补缺失 / 覆盖同名，不跨源删除任何行。
+       合并宽表在 D1 里不是实体表，不镜像（D1 侧请用「数据备份 → 重新汇入」）。 */
+    const mirrorTarget: Backend | null = cfg.mirrorWrites && body.mirror !== false && !isCombinedKind(kind)
+      ? otherBackend(target as Backend) : null;
+    let mirrorReport: Counters | null = null;
+    let mirrorError = '';
+    if (mirrorTarget) {
+      try { mirrorReport = await runOne(mirrorTarget); }
+      catch (e: any) { mirrorError = String(e?.message || e).slice(0, 200); }
+    }
     await audit(c, ask(c), 'datastore.import', `${target}/${kind}`,
-      `${dryRun ? '预览' : '汇入'} · ${report.total} 行 → 新增 ${report.insert} / 更新 ${report.update} / 跳过 ${report.skip}`);
+      `${dryRun ? '预览' : '汇入'} · ${report.total} 行 → 新增 ${report.insert} / 更新 ${report.update} / 跳过 ${report.skip}`
+      + (mirrorTarget ? ` · 镜像 ${mirrorTarget} ${mirrorError ? '失败：' + mirrorError : `新增 ${mirrorReport?.insert ?? 0}`}` : ''));
     return ok(c, { kind, target, mode, dryRun, ...report,
-      hint: dryRun ? '预览未写入。确认数字后再点「确认汇入」。' : '汇入完成，可到另一源再做一次比对。' });
+      mirror: mirrorTarget ? { target: mirrorTarget, ...(mirrorReport || {}), error: mirrorError } : null,
+      mirrorSkippedReason: !mirrorTarget && isCombinedKind(kind)
+        ? '合并宽表只存在于 Supabase；要还原 D1 的两张业务表请用「数据备份 → 重新汇入」。' : '',
+      hint: dryRun ? '预览未写入（两边都只预览）。确认数字后再点「确认汇入」。'
+        : mirrorTarget && !mirrorError ? '汇入完成：两边都写入了同一份数据，没有删除任何一行。'
+        : mirrorError ? `已汇入 ${target}，但另一源 ${mirrorTarget} 未写入：${mirrorError}。可在后台点「两边对齐」补差。`
+        : '汇入完成。' });
   } catch (e: any) {
     const msg = e instanceof SqlTranslationError ? e.message : String(e?.message || e).slice(0, 200);
     return fail(c, `汇入失败：${msg}`, 400);

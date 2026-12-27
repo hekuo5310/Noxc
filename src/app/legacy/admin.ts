@@ -1010,6 +1010,8 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                 <select id="dsFallback"><option value="supabase">Supabase</option><option value="d1">D1</option><option value="none">不自动切换</option></select></label>
               <label class="hint" style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer">
                 <input type="checkbox" id="dsAuto" style="width:15px;height:15px"> D1 故障自动切到 Supabase</label>
+              <label class="hint" style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+                <input type="checkbox" id="dsMirror" style="width:15px;height:15px"> 镜像写入：汇入一边，另一边也汇入（默认开）</label>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
               <button class="btn sm primary" id="dsSaveMode">保存数据源设置</button>
@@ -1043,7 +1045,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
 
           <div class="card" style="padding:16px 18px">
             <div style="font-weight:800;font-size:15px;margin-bottom:6px">CSV 自由汇出 / 汇入（两边互通）</div>
-            <div class="hint" style="margin-bottom:12px">CSV 编码沿用站点「数据备份」：UTF-8 BOM + CRLF、RFC4180 引号、公式注入防护、固定列清单。CSV 不含 SQL 方言类型，所以 <b>D1 导出的文件可直接汇入 Supabase，反之亦然</b>；类型差异只在建库 DDL 里处理（INTEGER→bigint、TEXT→text、时间统一 bigint 毫秒）。</div>
+            <div class="hint" style="margin-bottom:12px">CSV 编码沿用站点「数据备份」：UTF-8 BOM + CRLF、RFC4180 引号、公式注入防护、固定列清单。CSV 不含 SQL 方言类型，所以 <b>D1 导出的文件可直接汇入 Supabase，反之亦然</b>；类型差异只在建库 DDL 里处理（INTEGER→bigint、TEXT→text、时间统一 bigint 毫秒）。<br><b>开启「镜像写入」时，一份 CSV 会同时汇入两个源</b>：选 Supabase 就也写 D1，选 D1 就也写 Supabase，避免迁移期另一边缺数据；不会跨源删除任何行。</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
               <div class="field" style="margin:0;flex:1;min-width:150px"><label>数据表</label>
                 <select id="dsCsvKind"><option value="users">用户 CSV</option><option value="subdomains">子域名 CSV</option><option value="combined">用户·域名合并 CSV（33 列）</option></select></div>
@@ -1065,6 +1067,20 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
             </div>
             <div id="dsCsvResult" class="hint" style="margin-top:10px;white-space:pre-wrap;line-height:1.7"></div>
             <div class="hint" style="margin-top:10px">汇入子域名前请先汇入用户；跨库时按 CSV 的 owner_email 在目标库反查 user_id。覆盖模式也不改用户密码哈希与角色。单文件 2MB / 20000 行。<br><b>合并 CSV</b>只汇入 Supabase 的合并表（D1 里没有这张实体表）；要还原成两张业务表请用「数据备份 → 重新汇入」。</div>
+          </div>
+
+          <div class="card" style="padding:16px 18px">
+            <div style="font-weight:800;font-size:15px;margin-bottom:6px">Supabase OAuth · 两边都有数据</div>
+            <div class="hint" style="margin-bottom:12px">Noxc OAuth 的应用、授权码、令牌、授权记录原本只在 D1；切到 Supabase 后会「一堆数据就没了」。这里给 Supabase 也建同样的 4 张表，并把两边缺的行互相补齐。<br><b>含密钥 / 令牌哈希，不提供 CSV 下载</b>，只走后台直连的结构化对齐；不参与上面「按表迁移」的勾选，也不切主源。只补缺失行，不覆盖、不删除。</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <button class="btn sm" id="dsOauthSql">下载 OAuth 建库 SQL</button>
+              <button class="btn sm" id="dsOauthPreview">预览双向对齐</button>
+              <button class="btn sm primary" id="dsOauthGo" disabled>开始 OAuth 对齐</button>
+              <button class="btn sm" id="dsReconcilePreview">预览两边全量补齐</button>
+              <button class="btn sm" id="dsReconcileGo" disabled>开始全量补齐</button>
+            </div>
+            <div id="dsOauthResult" class="hint" style="margin-top:10px;white-space:pre-wrap;line-height:1.7"></div>
+            <div class="hint" style="margin-top:8px">「两边全量补齐」＝ 3 张标准表 + OAuth 4 张表一起双向对差；合并宽表在 D1 里没有实体表，不参与（D1 侧用「数据备份 → 重新汇入」）。所有操作都先预览再执行。</div>
           </div>
 
           <div class="card" style="padding:16px 18px">
@@ -1105,6 +1121,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         $('dsActive').value = cfg.active;
         $('dsFallback').value = cfg.fallback;
         $('dsAuto').checked = !!cfg.autoFailover;
+        $('dsMirror').checked = cfg.mirrorWrites !== false;
         $('dsUrl').value = cfg.supabaseUrl || '';
         $('dsRef').value = cfg.projectRef || '';
         $('dsDb').value = cfg.sqlDatabase || 'postgres';
@@ -1118,18 +1135,30 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         $('dsMigrationState').textContent = `SQL 库名 ${cfg.sqlDatabase} · 已迁移 ${(cfg.migratedTables || []).join(', ') || '无'}`;
         if (cfg.failoverAt) status.textContent = `上次切换：${new Date(cfg.failoverAt).toLocaleString('zh-CN')} · ${cfg.failoverReason || ''}`;
       }
-      async function refresh() { fill(await api.get('/api/admin/datastore')); }
+      /* Z.140 · 带时间戳强制绕过前端 sharedGet 与后端 5 分钟 settings 缓存，
+         否则保存后刷新到的可能还是另一个 isolate 的旧值（看起来像没保存）。 */
+      const freshUrl = (p: string) => `${p}?_=${Date.now()}`;
+      async function refresh() { fill(await api.get(freshUrl('/api/admin/datastore'))); }
       function say(msg: string, err = false) { settingsFeedback(msg, err ? 'err' : 'ok'); }
 
       async function save(body: any, btn: any) {
         return busy(btn, async () => {
-          await api.post('/api/admin/datastore/config', body);
-          await refresh(); say('已保存');
-        });
+          try {
+            /* POST 带 ?_= 强读 D1；返回体直接带脱敏新配置，不依赖后续 GET 落到哪个 isolate */
+            const j: any = await api.post(freshUrl('/api/admin/datastore/config'), body);
+            if (j?.config) fill({ config: j.config }); else await refresh();
+            say('已保存');
+          } catch (e: any) {
+            /* 以前错误被 busy 的 Promise 吞掉，按钮恢复但页面毫无反应 = 「按保存没保存」 */
+            say('保存失败：' + (e?.message || '请求失败'), true);
+            throw e;
+          }
+        }).catch(() => {});
       }
       $('dsSaveMode').onclick = () => save({
         active: $('dsActive').value, fallback: $('dsFallback').value,
         autoFailover: $('dsAuto').checked,
+        mirrorWrites: $('dsMirror').checked,
       }, $('dsSaveMode'));
       $('dsSaveCfg').onclick = () => save({
         supabaseUrl: $('dsUrl').value, projectRef: $('dsRef').value,
@@ -1144,7 +1173,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
 
       async function testOne(backend: string, btn: any) {
         return busy(btn, async () => {
-          const j = await api.post('/api/admin/datastore/test', { backend });
+          const j = await api.post(freshUrl('/api/admin/datastore/test'), { backend });
           const p = j.probe;
           status.textContent = `[${backend}] ${p.ok ? '通过' : '失败'} · ${p.latencyMs}ms · ${p.dialect} · ${p.message}`;
           say(p.ok ? '连通性通过' : '连通性失败', !p.ok);
@@ -1153,7 +1182,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
       $('dsTestD1').onclick = () => testOne('d1', $('dsTestD1'));
       $('dsTestSb').onclick = () => testOne('supabase', $('dsTestSb'));
       $('dsHealth').onclick = () => busy($('dsHealth'), async () => {
-        const j = await api.get('/api/admin/datastore/health');
+        const j = await api.get(freshUrl('/api/admin/datastore/health'));
         status.textContent = j.probes.map((p: any) =>
           `[${p.backend}] ${p.ok ? 'OK' : 'FAIL'} ${p.latencyMs}ms · ${p.message}`).join('\n')
           + `\n自动切换就绪：${j.readyForFailover ? '是' : '否'} · 已迁移：${j.migratedTables.join(', ') || '无'}`;
@@ -1161,7 +1190,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
       $('dsFailover').onclick = () => busy($('dsFailover'), async () => {
         const to = cfg.active === 'd1' ? 'supabase' : 'd1';
         if (!window.confirm(`确认把主数据源从 ${cfg.active} 切到 ${to}？两个源的配置都会保留，可随时切回。`)) return;
-        const j = await api.post('/api/admin/datastore/failover', { backend: to });
+        const j = await api.post(freshUrl('/api/admin/datastore/failover'), { backend: to });
         await refresh(); status.textContent = `已切到 ${to} · ${j.probe.message}`; say('切换完成');
       });
 
@@ -1185,11 +1214,53 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         const name = await grab('/api/admin/datastore/sql', 'noxc-schema.sql');
         csvResult.textContent = `已生成 ${name}（只生成不执行，请到 Supabase SQL Editor 跑一次）`;
       });
+      /* Z.141 · Supabase OAuth 双向对齐 / 两源全量补齐 */
+      const oauthResult = $('dsOauthResult');
+      let oauthPending: 'oauth' | 'reconcile' | null = null;
+      const showAlign = (j: any, dry: boolean) => {
+        const lines = [
+          (dry ? '预览（未写入）' : '对齐完成') + ` · 补到 Supabase ${j.toSupabase} / 补到 D1 ${j.toD1}`,
+          ...(j.tables || []).map((t: any) =>
+            `  ${t.table}：D1 ${t.d1Rows} / Supabase ${t.supabaseRows} → 补 ${t.toSupabase}/${t.toD1}`),
+          j.hint || '',
+        ];
+        oauthResult.textContent = lines.filter(Boolean).join('\n');
+      };
+      const alignPath = () => oauthPending === 'oauth' ? '/api/admin/datastore/oauth-mirror' : '/api/admin/datastore/reconcile';
+      $('dsOauthSql').onclick = () => busy($('dsOauthSql'), async () => {
+        const name = await grab('/api/admin/datastore/oauth-sql', 'noxc-oauth-schema.sql');
+        oauthResult.textContent = `已生成 ${name}（只生成不执行，请到 Supabase SQL Editor 跑一次）`;
+      });
+      async function alignPreview(kind: 'oauth' | 'reconcile', btn: any) {
+        return busy(btn, async () => {
+          oauthResult.textContent = '正在读取两边数据…';
+          const path = kind === 'oauth' ? '/api/admin/datastore/oauth-mirror' : '/api/admin/datastore/reconcile';
+          const j = await api.post(freshUrl(path), { dryRun: true });
+          showAlign(j, true);
+          oauthPending = kind;
+          $('dsOauthGo').disabled = kind !== 'oauth';
+          $('dsReconcileGo').disabled = kind !== 'reconcile';
+        });
+      }
+      $('dsOauthPreview').onclick = () => alignPreview('oauth', $('dsOauthPreview'));
+      $('dsReconcilePreview').onclick = () => alignPreview('reconcile', $('dsReconcilePreview'));
+      async function alignGo(btn: any) {
+        if (!oauthPending) return say('请先预览', true);
+        return busy(btn, async () => {
+          const j = await api.post(freshUrl(alignPath()), { dryRun: false });
+          showAlign(j, false);
+          oauthPending = null; $('dsOauthGo').disabled = true; $('dsReconcileGo').disabled = true;
+          say('两边已补齐');
+        });
+      }
+      $('dsOauthGo').onclick = () => alignGo($('dsOauthGo'));
+      $('dsReconcileGo').onclick = () => alignGo($('dsReconcileGo'));
+
       let fixSql = '';
       $('dsInspect').onclick = () => busy($('dsInspect'), async () => {
         const box = $('dsInspectResult');
         box.textContent = '正在读取 Supabase 系统表…';
-        const j = await api.get('/api/admin/datastore/inspect');
+        const j = await api.get(freshUrl('/api/admin/datastore/inspect'));
         fixSql = j.fixSql || '';
         $('dsFixSql').disabled = j.aligned;
         const lines = [j.aligned ? '✅ 结构已对齐' : '⚠️ ' + j.note,
@@ -1227,6 +1298,13 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         ];
         for (const s of (j.skipped || []).slice(0, 8)) lines.push(`  第 ${s.row} 条：${s.reason}`);
         for (const w of (j.warnings || [])) lines.push('  ' + w);
+        if (j.mirror) {
+          const m = j.mirror;
+          lines.push(m.error
+            ? `镜像到 ${m.target}：失败 · ${m.error}`
+            : `镜像到 ${m.target}：共 ${m.total ?? 0} 条 → 新增 ${m.insert ?? 0} / 更新 ${m.update ?? 0} / 跳过 ${m.skip ?? 0}`);
+        }
+        if (j.mirrorSkippedReason) lines.push('  ' + j.mirrorSkippedReason);
         lines.push(j.hint || '');
         csvResult.textContent = lines.filter(Boolean).join('\n');
       }

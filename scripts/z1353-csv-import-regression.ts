@@ -79,7 +79,9 @@ console.log('sb rows',sb.prepare('SELECT count(*) c FROM public.subdomains').get
 console.log('--- real d1'); const b=await call('d1',false);console.log(b.status,b.message||'',b.insert,b.skip,b.warnings?.slice(0,3));
 console.log('d1 rows',d1.prepare('SELECT count(*) c FROM subdomains').get());
 check(a.status === 200 && a.insert >= 1180, 'C1 真实规模 CSV 汇入 Supabase 全量成功');
-check(b.status === 200 && b.insert >= 1180, 'C2 同一份 CSV 汇入 D1 全量成功');
+/* Z.141 镜像写入默认开：第一次汇入 Supabase 时已把同一份 CSV 写到 D1，
+   所以这里再汇入 D1 应当全部跳过（幂等），而不是再插 1185 行。 */
+check(b.status === 200 && b.insert === 0 && b.skip >= 1180, 'C2 Z.141 镜像后同一份 CSV 再汇入 D1 幂等，不重复插入');
 check(sb.prepare('SELECT count(*) c FROM public.subdomains').get().c >= 1180, 'C3 Supabase 侧行数落库正确');
 check(d1.prepare('SELECT count(*) c FROM subdomains').get().c >= 1180, 'C4 D1 侧行数落库正确');
 check(sqlCount < 60, `C5 请求次数收敛（${sqlCount} 次，旧逐行逻辑需 2370+ 次）`);

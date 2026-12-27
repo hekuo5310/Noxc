@@ -6616,6 +6616,25 @@ Z.129 v3 的线上报告把根因钉死：`root_dns_backends` 显示 `noxc.uk / 
 验收 `scripts/z134-oauth-index-regression.ts`（Node 24 段）：还原 schema.sql + 全部运行时 DDL 到内存库，统计索引数、反向对照证明补索引前确实 3 条 SCAN、逐条核对新索引名与既有 6 条热查询本来走索引、真跑 marker 幂等与冷启动零 DDL，共 24 项。
 
 
+#### Z.141 · 两边一起存数据 + Supabase OAuth 通道（2026-12-27）
+
+站长口径：「两边，一边有数据汇入，另一边也要汇入数据，不然一堆数据就没了」「然后新增 supabase 的 oauth」。
+
+- **镜像写入（默认开）**：`ds_mirror_writes` 存 settings，后台「数据存储」可关。开启时 `/api/admin/datastore/import` 把**同一份 CSV 在两个源各跑一遍**（选 Supabase 也写 D1，选 D1 也写 Supabase），预览两边都只预览，返回体带 `mirror` 分段统计；单笔可传 `mirror:false` 只写一边。只补缺失 / 覆盖同名，**绝不跨源删除**。合并宽表在 D1 里不是实体表，不镜像并明确引导到「数据备份 → 重新汇入」。
+- **Supabase OAuth**：Noxc OAuth Provider 的 4 张表（`oauth_apps` / `oauth_codes` / `oauth_tokens` / `oauth_consents`）原本只在 D1 由 `ensureOAuthTables()` 建。新增 `GET /api/admin/datastore/oauth-sql` 生成逐列对齐的 PostgreSQL 建库脚本（主键、唯一与查询索引、RLS；不给 anon 建 policy）；`POST /api/admin/datastore/oauth-mirror` 与 `POST /api/admin/datastore/reconcile` 做**双向补齐**：两边各读一次全量，按主键求差集，50 行一批 `INSERT OR IGNORE`（Supabase 侧等价 `ON CONFLICT DO NOTHING`），不覆盖、不删除、不切主源，支持 dryRun 与幂等。`reconcile` 覆盖 3 张标准表 + 4 张 OAuth 表共 7 张。
+- **刻意不进 CSV、不改既有契约**：OAuth 表含 `client_secret_hash` / `token_hash` 等凭据材料，只走后台直连的结构化通道；也不塞进 `DS_TABLES`，所以「四张表清单 / 原建库 SQL / 渐进迁移勾选 / 一键复制」的口径一行未动。
+
+验收 `scripts/z141-mirror-oauth-regression.ts`（Node 24 段）：内存 D1 + 内存模拟 Postgres 真跑，覆盖镜像汇入两边落行 / 关开与单笔跳过 / 合并表不镜像 / OAuth DDL 逐列比对 / 双向补齐与幂等 / 全量补齐 / 反向对照 / 前端·CI·README 守门。
+
+#### Z.140 · 数据存储「按保存也没保存」修复（2026-12-27）
+
+站长反馈后台「数据存储」点保存配置没生效（页面仍显示 `service_role 未填 · access token 未填`）。根因不是填错：`loadStoreConfig` 走 `readSetting` → `settingsCache` 的 isolate 内 5 分钟全表缓存；保存发生在 isolate A 并失效 A 的缓存，紧接着的刷新 GET 被路由到 isolate B，B 仍拿旧值。前端 `save()` 又没有 catch，请求失败时按钮恢复、页面毫无反应，同样像「没保存」。
+
+- `loadStoreConfig(env, fresh)`：`fresh` 时用 `allSettings(env, true)` 强读一次 D1 全表（仍只 1 次 SELECT），稳态路径继续命中缓存、零额外 D1 读。
+- `/api/admin/datastore/*` 的 10 处配置读取全部接上 `?_=` fresh 判定；后台保存 / 刷新 / 测连通 / 健康 / 切换 / 检查结构都带时间戳。
+- `POST /config` 返回体直接带脱敏新配置，前端 `fill()` 立刻回填，不依赖后续 GET 落到哪个 isolate；`save()` 加 catch，失败弹中文错误不再静默。
+- 反向对照：鉴权、脱敏、四张表清单、两张原 CSV 契约、只存 settings 不进环境变量均未变。
+
 #### Z.139 · 把上传的合并宽表接入后台全链路（2026-12-27）
 
 站长把 33 列合并 CSV 上传到 Supabase Table Editor，实拍 1,882 行、33 列、`No primary keys selected`，要求「做完这个」。关键点：合并 CSV 的 `id` 在用户行与子域名行**必然重复**，且用户行前半段 `id` 为空、只有 `u_id` 有值 —— 所以**不能勾 id 当主键**，判重也必须按 `row_kind` 取对应列，否则所有用户行会塌成同一个键。
