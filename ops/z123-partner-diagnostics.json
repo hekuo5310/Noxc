@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-27 00:11:52 CST",
+  "at": "2026-12-27 14:35:42 CST",
   "db": "subdomain-hub-db",
   "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869",
   "partnerEnabled": true,
@@ -22,11 +22,29 @@
   "clientTimeoutHint": "feok pkg/noxc/client.go HTTP timeout = 20s",
   "counts": {
     "auditSampled": 30,
-    "domainCreates": 30,
-    "partnerOrApiCreates": 0,
+    "domainCreates": 29,
+    "partnerOrApiCreates": 1,
     "aiDegraded": 0
   },
   "recent": [
+    {
+      "action": "partner.nameservers",
+      "target": "kdj.noxc.uk",
+      "detail": "委派到 alpha.feok.uk, bravo.feok.uk, charlie.feok.uk, delta.feok.uk · 合作方专用接口",
+      "at": 1798352142650
+    },
+    {
+      "action": "subdomain.create",
+      "target": "kdj.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 合作方专用接口 nk_5683bd2c0…… 代注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 860ms · 域名无明显违规，理由简单但尚可接受。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 860ms · 域名无明显违规，理由简单但尚可接受。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798352141374
+    },
+    {
+      "action": "subdomain.create",
+      "target": "cto.fj.kg",
+      "detail": "approved · 来源 nl-paid · NodeLoc 能量收银台已付款 50 NL 兑换 · 已付款 NL 兑换 · 不扣本站积分 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 未触发：审核模块异常，已回落人工审核 · 积分为 0，免费开通",
+      "at": 1798338978930
+    },
     {
       "action": "subdomain.create",
       "target": "novahub.noxc.cc",
@@ -188,24 +206,6 @@
       "target": "dedyn.nloc.im",
       "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1048ms · 理由合理，未发现违规内容。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1048ms · 理由合理，未发现违规内容。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
       "at": 1798212387850
-    },
-    {
-      "action": "subdomain.create",
-      "target": "ib.fj.kg",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 431ms · 博客用途正常 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 431ms · 博客用途正常 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798210495382
-    },
-    {
-      "action": "subdomain.create",
-      "target": "hb.fj.kg",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 674ms · 博客用途正常 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 674ms · 博客用途正常 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798210425413
-    },
-    {
-      "action": "subdomain.create",
-      "target": "fb.fj.kg",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1061ms · 博客用途正常，域名前缀无明显违规。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1061ms · 博客用途正常，域名前缀无明显违规。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798210377697
     }
   ],
   "note": "只读诊断：不含 token / API key 明文；审计 detail 的 key 前缀已脱敏。"
