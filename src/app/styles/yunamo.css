@@ -746,6 +746,12 @@ pre.code, .code-box { padding: 14px 16px; overflow-x: auto; }
   background: var(--yn-mint-tint); border: 1px solid var(--yn-mint-line);
   color: var(--yn-mint-text);
 }
+/* 首页 PRODUCTS 记录类型芯片：显式令牌色+行高，防旧层把文字压没（空 pill） */
+html body.page-store .st-tags .nk-tag {
+  color: var(--yn-mint-text) !important; background: var(--yn-mint-tint) !important;
+  border: 1px solid var(--yn-mint-line) !important;
+  font-size: 12px !important; line-height: 1.5 !important; padding: 4px 10px !important;
+}
 .nk-suffix, .rv-suffix { display: flex; flex-wrap: wrap; gap: 8px; }
 .st-sub { margin-top: 72px; }
 .yn-steps, .st-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;

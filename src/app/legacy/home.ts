@@ -61,8 +61,11 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
   function renderTags() {
     const box = document.getElementById('rtTags');
     if (!RT.length) return;
-    const show = RT.slice(0, 13).map((t) => `<span class="nk-tag mono">${esc(t.key)}</span>`).join('');
-    const rest = RT.slice(13).map((t) => `<span class="nk-tag mono">${esc(t.key)}</span>`).join('');
+    /* recordTypes 正常为 {key,...} 对象；兼容字符串条目，避免芯片渲染成空 pill */
+    const keyOf = (t) => String((t && typeof t === 'object' ? t.key : t) || '').trim();
+    const keys = RT.map(keyOf).filter(Boolean);
+    const show = keys.slice(0, 13).map((k) => `<span class="nk-tag mono">${esc(k)}</span>`).join('');
+    const rest = keys.slice(13).map((k) => `<span class="nk-tag mono">${esc(k)}</span>`).join('');
     box.innerHTML = show + (rest ? `<span class="nk-tag-hidden" id="rtRest">${rest}</span>` : '');
     const more = document.getElementById('rtMore');
     if (!rest) { more.style.display = 'none'; return; }
