@@ -34,7 +34,7 @@ export const YUNAMO_HERO_PATCH: Array<{ from: RegExp; to: string; why: string }>
     to: '$1为个人网站、演示或开源项目选一个名字，自助管理 DNS，连接你已经在用的主机。$2',
     why: 'lead 文案本站化（本站是 NL 付费，不能照抄「真的免费」）' },
   { from: /(<p data-v-14cfb57f="" class="hero-enter max-w-\[500px\][\s\S]*?<\/p>)/g,
-    to: '$1<p data-v-14cfb57f="" class="hero-enter noxc-price-line" style="--enter-delay: 260ms; text-shadow: rgba(0, 0, 0, 0.35) 0px 2px 30px;"><b id="feokPrice">10 NL</b> / 个 · NodeLoc 能量支付</p>',
+    to: '$1<p data-v-14cfb57f="" class="noxc-price-line" id="feokPriceLine" hidden style="--enter-delay: 260ms; text-shadow: rgba(0, 0, 0, 0.35) 0px 2px 30px;"><b id="feokPrice"></b><span id="feokPriceNote"></span></p>',
     why: '本站价格行，值由 /api/config 的 nlFlatPrice 覆盖，零写死' },
   { from: /(<span data-v-14cfb57f="" class="text-y-muted">\.noxc\.uk<\/span>)/g,
     to: '<span data-v-14cfb57f="" id="ynSampleRoot" class="text-y-muted">.noxc.uk</span>',

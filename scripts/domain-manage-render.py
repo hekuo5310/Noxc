@@ -156,7 +156,7 @@ def main():
     html = html.replace('/img/logo-light.png', (ROOT / 'public/img/logo-light.png').as_uri())
     doc.write_text(html, encoding='utf-8')
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path='/usr/local/bin/chromium', args=['--no-sandbox'])
+        browser = pw.chromium.launch(args=['--no-sandbox'], **({'executable_path': '/usr/local/bin/chromium'} if Path('/usr/local/bin/chromium').exists() else {}))
         pg = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=1,
                               is_mobile=True, has_touch=True)
         errors = []

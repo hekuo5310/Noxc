@@ -111,9 +111,9 @@ check(portalSrc.includes('1280'), 'C7 真源 fixture 原样保留演示数字（
    羊皮纸底上（1060px 放大镜 / 深色卡 / 重复标题 / undefined 列表）。
    门户源码与真源 fixture 一字未删，改回这两行即一键回滚。 */
 check(!adminTsx.includes('buildFeokAdminPortal(') && !adminTsx.includes('mountFeokAdminPortal(')
-  && /Z\.116/.test(adminTsx) && fs.existsSync('src/app/lib/adminPortal.ts')
+  && /yunamo-admin\.css/.test(adminTsx) && fs.existsSync('src/app/lib/adminPortal.ts')
   && fs.existsSync('src/html/feokAdminPortalHtml.ts'),
-  'D1 · Z.116 后台不再挂 Z.68 门户舞台，源码与真源留仓可一键回滚');
+  'D1 · yunamo 重做后台不挂 Z.68 门户舞台，专属样式懒加载，源码与真源留仓可回滚');
 const LEGACY_TABS = ['pending','subs','users','locks','ips','emailreq','quotareq','settings','partner','backup','audit'];
 check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 14
   && LEGACY_TABS.every((t) => adminTsx.includes(`data-tab="${t}"`))
@@ -121,12 +121,12 @@ check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 14
   && adminTsx.includes('data-tab="combined"'),
   'D2 经典控制台原有 11 个 tab 一行未动，另加广告管理 / 数据存储 / Z.138 合并表共 14 个');
 check(/import App from '\.\/App'/.test(mainTsx) && !/feokSkinCss|demoVisualCss/.test(mainTsx)
-  && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 9
-  && !/createElement\('style'\)/.test(mainTsx)
+  && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
+  && ((mainTsx.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(mainTsx))
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
   && !/classList\.add\('feok-ui'\)/.test(mainTsx)
-    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+  'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
 check(frontRender.includes("('src/html/feokAdminCss.ts', 'feokAdminScopedCss')"),
   'D4 首页实拍按生产顺序同步了后台注入层');
 check(mount.includes("'/api/admin/stats'") && mount.includes("'/api/admin/subdomains'"),

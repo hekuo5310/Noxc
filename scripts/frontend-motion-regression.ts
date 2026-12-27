@@ -29,14 +29,14 @@ async function main() {
   /* ── A. 注入式接入：5 层 CSS 契约一字不动 ───────────────────────── */
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
   check(/import App from '\.\/App'/.test(mainTsx) && !/feokSkinCss|demoVisualCss/.test(mainTsx)
-    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 9
-    && !/createElement\('style'\)/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
+    && ((mainTsx.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(mainTsx))
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
     && !/classList\.add\('feok-ui'\)/.test(mainTsx)
-    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
-  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+    && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+    'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
+  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+    'yunamo 重做 · 反向对照：换回 reverie/feok 旧皮肤层会被抓到');
   check(!/mountViewportRuntime\(\)/.test(mainTsx)
     && !/from '\.\/lib\/viewport'/.test(mainTsx),
     'A4 · Z.115 视口运行时不再挂主入口，源码留仓可回滚');
@@ -101,8 +101,8 @@ async function main() {
 
   /* ── E. 反向对照：断言不能恒真 ─────────────────────────────────── */
   const brokenMain = mainTsx.replace("import './styles/nodeloc-skin.css';", '');
-  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+    'yunamo 重做 · 反向对照：换回 reverie/feok 旧皮肤层会被抓到');
   const brokenPath = viewport.replace('lastPath !== path', 'true');
   check(brokenPath !== viewport && /lastPath !== path/.test(viewport),
     'E2 · 把「只认 pathname」改成恒真，B1 会真的失败');

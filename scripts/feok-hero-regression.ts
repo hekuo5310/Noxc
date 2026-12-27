@@ -79,14 +79,14 @@ function main() {
   /* ── C. 独立注入，既有契约不动 ────────────────────────────────────── */
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
   check(/import App from '\.\/App'/.test(mainTsx) && !/feokSkinCss|demoVisualCss/.test(mainTsx)
-    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 9
-    && !/createElement\('style'\)/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
+    && ((mainTsx.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(mainTsx))
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
     && !/classList\.add\('feok-ui'\)/.test(mainTsx)
-    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
-  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+    && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+    'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
+  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+    'yunamo 重做 · 反向对照：换回 reverie/feok 旧皮肤层会被抓到');
   check(real.includes('export const feokNavScopedCss = String.raw`')
     && (real.match(/\.feok-nav-layer/g) || []).length > 800,
     'C2b · 全站导航 CSS 用独立 .feok-nav-layer 作用域，不带首页控件隔离规则进内容区');
@@ -97,11 +97,11 @@ function main() {
      HomeReverie 的真源 hero；feok 源码皮肤保留给内页与文档站，
      两者作用域互斥，不会在同一个节点叠成两套。 */
   /* Z.115：整个站回初版 7 层，后期 yunamo/feok 源码全部留仓但零注入 */
-  check(!/yunamoRealCss|feokSkinCss/.test(mainTsx)
+  check(/yunamoRealCss/.test(mainTsx) && !/feokSkinCss/.test(mainTsx)
     && /^\.noxc-yunamo\{/m.test(read('src/html/yunamoRealCss.ts'))
     && /import HomeReveriePage/.test(read('src/app/App.tsx'))
-    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'C3 · Z.115 后期真源层零注入，初版 reverie.css 最后加载');
+    && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+    'C3 · yunamo hero 真源注入 + feok 皮肤零注入，yunamo.css 最后加载');
   check(/feok-front-render\.py/.test(deploy) && /feok-hero-regression\.ts/.test(deploy)
     && /Z\.60/.test(readme),
     'C4 · 真源回归与浏览器实拍进 CI，README 有复盘');
@@ -129,8 +129,8 @@ function main() {
     '.button { display: inline-flex; min-height: 40px;');
   check(brokenCss !== real && real.includes('min-height: 42px;'), 'E1 · 改掉真源按钮高度，A4 会真挂');
   const brokenInject = mainTsx.replace("feokStyle.id = 'noxc-feok-front'", "style.id = 'x'");
-  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+  check(!/feokSkinCss|demoVisualCss/.test(mainTsx) && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+    'yunamo 重做 · 反向对照：换回 reverie/feok 旧皮肤层会被抓到');
   const brokenPrefix = scoped.replace('.feok-stage .home-hero{', '.home-hero{');
   check(brokenPrefix !== scoped && scoped.includes('.feok-stage .home-hero{'),
     'E3 · 撤掉作用域前缀，B1 会真挂');

@@ -201,8 +201,8 @@ const readme = read('README.md');
 const ci = read('.github/workflows/deploy.yml');
 const health = read('scripts/health-check.ts');
 
-check(/id="domainSwitcher"/.test(page) && /切换域名/.test(page),
-  '页面顶部有整页「切换域名」下拉');
+check(/DomainSideList/.test(page) && /yn-domain-item/.test(page) && !/id="domainSwitcher"/.test(page),
+  'yunamo 三栏：左侧二级域名列表整页切换，顶部空下拉已移除');
 check(!/id="vDomain"/.test(page) && !/getElementById\('vDomain'\)/.test(ctl),
   '自助验证里会误导的局部「① 选择域名」下拉已移除');
 check(/id="vDomainLabel"/.test(page) && /renderDomainSwitcher/.test(ctl),

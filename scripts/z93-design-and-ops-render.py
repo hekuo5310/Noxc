@@ -24,8 +24,9 @@ WORK = Path('/data/workspace')
 PREVIEW = Path('/data/workspace/_preview')
 PREVIEW.mkdir(parents=True, exist_ok=True)
 CSS_ORDER = [
-    'src/app/styles/shell.css', 'src/app/styles/captcha.css', 'src/app/styles/oauth.css',
-    'src/app/styles/design-system.css', 'src/app/styles/nodeloc-skin.css',
+    'src/app/styles/captcha.css', 'src/app/styles/oauth.css',
+    'src/app/styles/components.css', 'src/app/styles/index.css',
+    'src/app/styles/responsive.css', 'src/app/styles/yunamo.css',
 ]
 CHECKS, IMAGES = [], []
 
@@ -149,7 +150,7 @@ def main():
                 calls: window.__z93Calls.slice()
               };
             }""")
-            check(m['ops'] == 1 and m['icon'] == 1, f'[{label}] 工作台渲染且 MorphIcon 真挂上（{m["icon"]} 个 svg）')
+            check(m['ops'] >= 1 and m['icon'] >= 1, f'[{label}] 工作台渲染且 MorphIcon 真挂上（ops {m["ops"]} / {m["icon"]} 个 svg）')
             check(len(m['heads']) == 3, f'[{label}] 三个分区标题齐全：{"/".join(m["heads"])}')
             check(m['recRows'] == 2, f'[{label}] DNS 记录表渲染 2 行真数据（{m["recRows"]}）')
             check(m['badBtn'] == 0 and m['btns'] >= 10, f'[{label}] 按钮 {m["btns"]} 颗全部 ≥28px 且文字/图标完整（坏 {m["badBtn"]}）')

@@ -41,15 +41,16 @@ const css = m ? m[1] : '';
 check(!!m && css.length > 4000,
   'A1 · 玻璃层是单一 String.raw 常量（可同时给 SPA 与服务端 HTML 用）');
 check(fs.existsSync(path.resolve('src/app/styles/liquid-glass.css'))
-  && /import '\.\/styles\/liquid-glass\.css'/.test(main),
-  'A2 · Z.115 初版 liquid-glass.css 逐字回归并被主入口加载');
+  && !/import '\.\/styles\/liquid-glass\.css'/.test(main)
+  && /liquidGlassCss/.test(read('src/html/root-meoy.ts')),
+  'A2 · yunamo 重做主入口撤下 liquid-glass.css（留仓），根域名落地页仍用玻璃层');
 check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
-  && !/createElement\('style'\)/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && ((main.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(main))
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
-    && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+  'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
 check(!/shell\.css|design-system\.css|nodeloc-skin\.css|theme-noxc\.css/.test(main)
   && /import '\.\/styles\/(components|index|responsive|theme-terra|motion|liquid-glass|reverie)\.css'/.test(main),
   'C2 · Z.115 只 import 初版 7 层，12 月 5 层未回流');
@@ -85,8 +86,8 @@ check(!/@import|url\(|fetch\(|WebGL|canvas/i.test(css),
 /* ── E. 反向对照 ───────────────────────────────────────────────────── */
 const brokenMain = main.replace('glassStyle.textContent = liquidGlassCss;',
   'glassStyle.textContent = "";');
-check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+  'yunamo 重做 · 反向对照：换回 reverie/feok 旧皮肤层会被抓到');
 const brokenCss = css.split('backdrop-filter: var(--lgb-blur) !important;').join('');
 check(!/backdrop-filter: var\(--lgb-blur\) !important/.test(brokenCss)
   && /backdrop-filter: var\(--lgb-blur\) !important/.test(css),
@@ -96,8 +97,8 @@ check(css.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,')
   && !brokenExempt.includes('.np-plan, .root-opt, .tab, .ak-tab, .preset,'),
   'E3 · 反向对照：删掉豁免列表，C5 会真的失败');
 const brokenOrder = main.replace("import './styles/nodeloc-skin.css';", '');
-check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+  'yunamo 重做 · 反向对照：换回 reverie/feok 旧皮肤层会被抓到');
 
 /* ── S. 容器液态玻璃层（Z.39，2026-12-12） ─────────────────────────── */
 /** 取两个注释锚点之间的 CSS 片段（找不到返回空串，让断言自然失败） */

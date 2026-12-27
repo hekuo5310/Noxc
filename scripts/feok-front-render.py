@@ -333,8 +333,10 @@ def main():
             check(d['themeBtns'] == 0 and d['colorScheme'] == 'dark' and d['bodyBg'] == 'rgb(8, 11, 20)',
                   tag + '强制黑夜：主题按钮 0 个 / color-scheme dark / 底色 #080b14（%d / %s / %s）'
                   % (d['themeBtns'], d['colorScheme'], d['bodyBg']))
-            for href in ['/dashboard', '/register', '/whois', '/profile', '/rewards', '/energy', '/docs']:
+            for href in ['/dashboard', '/register', '/whois', '/profile', '/rewards', '/energy']:
                 check(href in d['workspace'], tag + '工作区入口 ' + href + ' 指向本站真实路由')
+            check('https://docs.noxc.uk' in d['workspace'] and '/docs' not in d['workspace'],
+                  tag + '文档入口外跳 docs.noxc.uk（Z.132），无本地 /docs')
             check(len(d['workspace']) >= 12 and d['workspace'].count('/dashboard') >= 1,
                   tag + '导航共 %d 项，工作区分组已补齐' % len(d['workspace']))
             if label == 'mobile':

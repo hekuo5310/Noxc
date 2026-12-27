@@ -69,19 +69,19 @@ for (const p of srcFiles) {
 const main = read('src/app/main.tsx');
 const imports = [...main.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);
 const ORDER = ['captcha.css', 'oauth.css', 'components.css', 'index.css', 'responsive.css',
-               'theme-terra.css', 'motion.css', 'liquid-glass.css', 'reverie.css'];
-check(imports.length === 9, `Z.115 样式入口 9 层（实际 ${imports.length}：${imports.join(', ')})`);
+               'yunamo.css'];
+check(imports.length === 6, `yunamo 重做样式入口 6 层（实际 ${imports.length}：${imports.join(', ')})`);
 check(imports.join(',') === ORDER.join(','),
-  'Z.115 逐字沿用 b58c18d 的 7 层顺序 + 2 个功能组件层');
-check(imports.at(-1) === 'reverie.css' && !/createElement\('style'\)/.test(main),
-  'Z.115 reverie.css 最后加载为唯一视觉权威层，主入口零后期注入');
+  'yunamo 重做：功能层 + 结构底座 + yunamo.css 最后收口');
+check(imports.at(-1) === 'yunamo.css' && /noxc-yunamo-real/.test(main),
+  'yunamo.css 最后加载为全站视觉权威层，首页 hero 真源 CSS 注入');
 check(
   imports.indexOf('captcha.css') === 0 && imports.indexOf('oauth.css') === 1,
   'tdcap- / td-oauth- 独立组件层在初版 7 层之前，不参与视觉收口'
 );
-check(!/shell\.css|design-system\.css|nodeloc-skin\.css|theme-noxc\.css|noxc-node\.css|zerexa-simple\.css/.test(main)
-  && /import '\.\/styles\/(components|index|responsive|theme-terra|motion|liquid-glass|reverie)\.css'/.test(main),
-      'Z.115 只 import 初版 7 层，12 月 5 层未回流');
+check(!/shell\.css|design-system\.css|nodeloc-skin\.css|reverie\.css|theme-terra\.css|liquid-glass\.css/.test(main)
+  && /import '\.\/styles\/yunamo\.css'/.test(main),
+      'yunamo 重做只挂 yunamo.css 收口，reverie/feok 旧层留仓未挂载');
 check((designCss.match(/!important/g) || []).length <= 190,
       '收口用 !important 只集中在唯一视觉源（≤190 条，不再散落 11 层）');
 check(!/backdrop-filter/.test(shellCss), '结构层零毛玻璃（已在源头删除）');
@@ -163,8 +163,8 @@ check(/:not\(\.side-toggle\)/.test(shellCss), '汉堡按钮被排除出全局按
 
 /* 8. 官网根路径 = 主页，登录页独立 */
 const appRoutes = read('src/app/App.tsx');
-check(/'\/\s*':\s*HomeReverieInitialPage/.test(appRoutes) && /'\/login':\s*LoginPage/.test(appRoutes), 'Z.114 根路径渲染 Uiverse Reverie 初版主页、/login 独立为登录页');
-check(/ROUTES\[[^\]]*\]\s*\|\|\s*HomePage/.test(appRoutes), '未知路径回落主页而非登录页');
+check(/'\/':\s*HomeReveriePage/.test(appRoutes) && /'\/login':\s*LoginPage/.test(appRoutes), 'yunamo 重做根路径渲染 yunamo hero 主页、/login 独立为登录页');
+check(/ROUTES\[keyOf\(window\.location\.pathname\)\]\s*\|\|\s*HomePage/.test(appRoutes), '未知路径回落主页而非登录页');
 /* 2026-12-06：用户要求首页背景板用 Cloud Shader 且「要有可见度」，
    云重新挂回，但只在 Home.tsx 按页挂载 / 切页 stop()，App 不重复挂两个 rAF。 */
 check(!/mountCloudShader/.test(appRoutes) && !/cloudShader/.test(appRoutes)
@@ -313,11 +313,10 @@ check(/dataset\.wpLoaded/.test(runtimeJs) && /img\.decode/.test(runtimeJs), 'run
 check(/brandValue/.test(runtimeJs) && /brandRefreshing/.test(runtimeJs) && /Promise\.resolve\(brandValue\)/.test(runtimeJs), '品牌配置走 stale-while-revalidate，切页不再 await 接口');
 check(/export function resetBranding\(\)\s*\{[^}]*brandPromise\s*=\s*null/s.test(runtimeJs), '后台保存后清缓存，下次切页拉新值');
 const shellHtml = read('src/html/spa.ts');
-check(!/miku-pop\.png/.test(shellHtml) && /miku-bouquet\.webp/.test(shellHtml)
-  && !/miku-bouquet-haze\.webp/.test(shellHtml),
-  'Z.115 首屏只预载 1 张 miku 清晰主图（满铺壁纸弄回来）');
-check((shellHtml.match(/rel="preload" as="image"/g) || []).length === 1,
-  '首屏图片 preload 从 4 张收到 1 张，少抢 3 个并发槽');
+check(!/miku-bouquet\.webp/.test(shellHtml),
+  'yunamo 重做首屏无满铺壁纸 preload');
+check((shellHtml.match(/rel="preload" as="image"/g) || []).length === 0,
+  '首屏零图片 preload，hero 图走普通加载');
 check(/html\[data-theme="dark"\] body[\s\S]{0,400}background:\s*transparent/.test(bloom), '深色 body 透明，壁纸不被盖住（A/B computed 背景一致）');
 check(/html:not\(\[data-theme="dark"\]\)/.test(bloom) || /background-color/.test(bloom), '纸面底色在根元素统一');
 check(!/--bl-jade:\s*#2f8f83/.test(bloom), '青瓷绿主色已换成 Noxc 蓝且不再回流');
@@ -325,8 +324,8 @@ check(/bl-petals/.test(bloom) && /prefers-reduced-motion/.test(bloom), '花瓣�
 check(/\.bgswitch button/.test(bloom), '壁纸切换器为圆形缩略点');
 check(/min-width:\s*620px/.test(bloom), '窄屏表格不再竖排断字');
 check(imports.includes('components.css') && imports.indexOf('components.css') === 2
-  && imports.at(-1) === 'reverie.css',
-  'Z.115 初版结构 / 组件层在前，reverie.css 最后加载为全站视觉权威层');
+  && imports.at(-1) === 'yunamo.css',
+  '结构 / 组件层在前，yunamo.css 最后加载为全站视觉权威层');
 
 /* 12. 首屏一次性就绪：不再「一阶段 / 二阶段 / 三阶段慢慢加载出来」 */
 const gate = read('src/app/lib/runtime.ts');
@@ -541,7 +540,7 @@ for (const f of rvAllPages) {
 }
 check(/#toast:empty[\s\S]{0,140}#toast:not\(:has\(> \*\)\)[\s\S]{0,80}display: none/.test(rv), '空 #toast 不参与布局（底部空方块不再出现）');
 check(/#toast > \* \{ pointer-events: auto/.test(rv), '子项提示仍可交互');
-check(/html body .lang-switch button[\s\S]{0,260}border-radius: 8px/.test(rv) || /border-radius: 8px !important/.test(rv), 'Z.126 顶栏语言钮收为 8px 小圆角，不再是 999px 胶囊');
+check(/\.lang-switch button \{[\s\S]{0,320}border-radius: 7px/.test(read('src/app/styles/yunamo.css')), 'yunamo 顶栏语言钮为分段内钮圆角 7');
 check(/\.lang-switch button \{[\s\S]{0,320}min-height: 44px/.test(rv), '圆形语言钮仍保留 44px 触控目标');
 
 /* 可自定义用户配额：后台可配默认值 → 注册读取 → 首页展示 → 单用户可覆盖 */
@@ -618,10 +617,9 @@ check(/export function authProbe/.test(agRuntime) && /w\.__tdAuthProbe/.test(agR
 check(/authProbe\(\)/.test(agLoginCtrl) && /nextAfterLogin\(\)/.test(agLoginCtrl)
   && /'\/dashboard'/.test(agLoginCtrl), '登录页 SPA 切页兜底：已登录不再停在登录页（next 回跳）');
 check(/authProbe\(\)/.test(agHome) && /readUserCache\(\)/.test(agHome), '首页读缓存首帧切换，再以共享探测校正');
-check(/authed/.test(agHome) && /mountFeokNav/.test(read('src/app/App.tsx'))
-  && /'\/dashboard'/.test(read('src/html/feokNav.ts'))
-  && /mobile-signin, \.sidebar-signin/.test(read('src/html/feokNav.ts')),
-  'Z.61 全站壳按登录态把 feok 登录入口换成仪表盘入口');
+check(/authed/.test(agHome) && /YunamoShell/.test(read('src/app/App.tsx'))
+  && !/mountFeokNav/.test(read('src/app/App.tsx')),
+  'yunamo 全站壳不再挂 feok 导航，首页按登录态切换控制台入口');
 check(/href="\/login"/.test(read('src/html/feokFrontHtml.ts')), '未登录仍保留源码登录入口');
 check(agDict.includes("'→ 去往控制台'") && agDict.includes("'→ 控制台'"), '英文词典含两个整句词条，不夹生');
 
@@ -1759,9 +1757,10 @@ const dsDocsEn = read('docs-src/en/dns.md');
 const dsReadme = read('README.md');
 const dsCI = read('.github/workflows/deploy.yml');
 const dsReg = read('scripts/domain-switch-records-regression.ts');
-check(/id="domainSwitcher"/.test(dsPage) && !/id="vDomain"/.test(dsPage),
-  '顶部整页切换器存在，自助验证局部下拉已移除');
-check(/location\.href = '\/domain\?id='/.test(dsCtl) && /&tab=/.test(dsCtl)
+check(/DomainSideList/.test(dsPage) && /yn-domain-item/.test(dsPage)
+  && !/id="domainSwitcher"/.test(dsPage) && !/id="vDomain"/.test(dsPage),
+  '左侧二级域名列表整页切换存在，顶部空下拉与自助验证局部下拉已移除');
+check(/location\.replace\('\/domain\?id='/.test(dsCtl) && /&tab=/.test(dsCtl)
   && !/verifyTargetId/.test(dsCtl),
   '切换域名整页重载并保留标签页，自助验证固定写当前域名');
 check(/if \(saving\) return/.test(dsCtl) && /saveBtn\.disabled = true/.test(dsCtl),
@@ -2211,7 +2210,7 @@ check(!/#[0-9a-fA-F]{3,8}\b/.test(ynCode) && !/\brgba?\(/.test(ynCode) && !/\bhs
 check(!/--zx-(paper|ink|blue|body|muted|hair|danger|warn)\s*:/.test(ynCode),
   '形态层不重定义 --zx-* 颜色令牌');
 const ynImports = [...ynMain.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
-check(ynImports.at(-1) === './styles/reverie.css', 'Z.114 reverie.css 最后加载，删掉即可回滚');
+check(ynImports.at(-1) === './styles/yunamo.css', 'yunamo.css 最后加载，删掉即可回滚');
 check(/--nl-r-pill|var\(--nl-r-lg\)/.test(ynSkin) && /--zx-mono:\s*ui-monospace/.test(ynSkin)
   && /rv-ask[\s\S]{0,400}display: grid !important/.test(ynSkin),
   'NodeLoc 3.0 圆角收口 / 等宽字 / 两段式查询都保留在形态层');

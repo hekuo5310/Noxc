@@ -77,6 +77,8 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     } catch (e: any) { toast(e.message || '验证码登录失败', 'err'); btnCodeLogin.disabled = false; }
   };
   document.getElementById('navReg').onclick = (e) => { e.preventDefault(); switchTo('reg'); };
+  const toReg = document.getElementById('toRegLink');
+  if (toReg) toReg.onclick = (e) => { e.preventDefault(); switchTo('reg'); };
   
   const btnLoginEl = document.getElementById('btnLogin') as HTMLButtonElement | null;
   if (btnLoginEl) btnLoginEl.onclick = async () => {

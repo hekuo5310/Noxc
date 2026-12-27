@@ -97,7 +97,7 @@ async function validateAuthorize(c: any, q: any) {
   return { p: { app, state, redirectUri, scopes, challenge, method } };
 }
 
-/** 授权确认页：服务端 HTML，不依赖前端构建；内联 feok 真源令牌同款深色。 */
+/** 授权确认页：服务端 HTML，不依赖前端构建；内联 yunamo 令牌（与 yunamo.css 同值）。 */
 function consentHtml(p: any, user: any, q: any): string {
   const hidden = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state',
     'code_challenge', 'code_challenge_method']
@@ -114,14 +114,14 @@ function consentHtml(p: any, user: any, q: any): string {
   return `<!doctype html>
 <html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#060912"><title>授权登录 · Noxc OAuth</title>
+<meta name="theme-color" content="#0a0b0d"><title>授权登录 · Noxc OAuth</title>
 <style>
-:root{--y-bg:6 9 18;--y-surface:14 19 32;--y-surface-2:22 29 46;--y-text:235 240 250;--y-muted:150 160 180;--y-mint:126 226 179;--y-line:44 55 78}
+:root{--y-bg:10 11 13;--y-surface:17 19 22;--y-surface-2:26 29 33;--y-text:237 237 237;--y-muted:154 160 168;--y-mint:62 230 180;--y-line:34 38 43}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:rgb(var(--y-bg));color:rgb(var(--y-text));
 font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;
 display:flex;align-items:center;justify-content:center;padding:20px}
 .box{width:100%;max-width:460px;background:rgb(var(--y-surface));border:1px solid rgb(var(--y-line));
-border-radius:18px;padding:26px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+border-radius:16px;padding:28px;box-shadow:0 24px 64px rgba(0,0,0,.5)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.04em;margin-bottom:18px}
 .brand i{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgb(var(--y-mint));box-shadow:0 0 14px rgb(var(--y-mint))}
 h1{font-size:20px;margin:0 0 6px}.sub{color:rgb(var(--y-muted));font-size:13px;margin:0 0 18px}
@@ -130,8 +130,8 @@ h1{font-size:20px;margin:0 0 6px}.sub{color:rgb(var(--y-muted));font-size:13px;m
 .me{color:rgb(var(--y-muted));font-size:13px;margin-bottom:14px}.me code{color:rgb(var(--y-text))}
 p.h{font-size:12px;letter-spacing:.1em;color:rgb(var(--y-muted));margin:0 0 8px}
 ul{margin:0 0 20px;padding-left:18px;font-size:13px}li{margin-bottom:6px}li code{color:rgb(var(--y-mint))}
-.row{display:flex;gap:10px}button{flex:1;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid rgb(var(--y-line));background:transparent;color:rgb(var(--y-text))}
-button.go{background:rgb(var(--y-mint));color:#06120c;border-color:transparent}
+.row{display:flex;gap:10px}button{flex:1;min-height:44px;border-radius:10px;padding:0 18px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid rgb(var(--y-line));background:transparent;color:rgb(var(--y-text))}
+button.go{background:rgb(var(--y-mint));color:#04110c;border-color:transparent}
 .warn{color:rgb(var(--y-muted));font-size:12px;margin-top:14px;line-height:1.6}
 </style></head><body><div class="box">
 <div class="brand"><i></i> NOXC / OAUTH</div>

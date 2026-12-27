@@ -7,7 +7,7 @@ export const spaShellHtml = String.raw`<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0a0b0d">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Noxc · 二级域名分发</title>
   <link rel="icon" href="/favicon.ico">
@@ -16,14 +16,12 @@ export const spaShellHtml = String.raw`<!doctype html>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta property="og:title" content="Noxc · Free Subdomains">
   <meta property="og:image" content="/img/og-image.png">
-  <!-- Z.115 · 把 miku 那张弄回来：首屏直接预载清晰主图（满铺壁纸），
-       深色由 CSS 按需换夜色版。字体 stylesheet 走 media=print 异步。 -->
-  <link rel="preload" as="image" href="/img/wallpaper/miku-bouquet.webp">
+  <!-- yunamo 重做：无满铺壁纸，字体只留 Inter / Noto Sans SC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Redaction+35:ital,wght@0,400;0,700;1,400&family=ZCOOL+KuaiLe&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=LXGW+WenKai+TC:wght@400&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Redaction+35:ital,wght@0,400;0,700;1,400&family=ZCOOL+KuaiLe&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=LXGW+WenKai+TC:wght@400&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Redaction+35:ital,wght@0,400;0,700;1,400&family=ZCOOL+KuaiLe&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=LXGW+WenKai+TC:wght@400&display=swap"></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap"></noscript>
   <!-- 样式由 src/app/main.tsx 引入 Tailwind 管线，不再加载手写 CSS -->
   <script>
     /* 主题预置：必须在 React 渲染前同步执行，避免深色模式刷新时白屏闪烁 */

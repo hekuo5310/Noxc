@@ -105,12 +105,12 @@ check(adminTsx.includes('mountAdmin') && count(adminTsx, /data-tab="/g) === 14
 check(builder.includes('buildFeokAdminPortal') && count(builder, /data-admin-status=/g) >= 5, 'D2 门户构造器与五张状态卡仍在');
 check(count(builder, /data-admin-metric=/g) === 3, 'D3 三张指标卡仍在');
 check(/import App from '\.\/App'/.test(mainTsx) && !/feokSkinCss|demoVisualCss/.test(mainTsx)
-  && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 9
-  && !/createElement\('style'\)/.test(mainTsx)
+  && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
+  && ((mainTsx.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(mainTsx))
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
   && !/classList\.add\('feok-ui'\)/.test(mainTsx)
-    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+  'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
 
 /* ── E. 反向对照：撤掉任一处，断言会真的挂 ── */
 const noKeyword = mount.replace('byStatus && byKw', 'byStatus');

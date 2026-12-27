@@ -238,8 +238,8 @@ async function main() {
     'A3 App.tsx 回到 feok 导航单一真源（无浅色导航层）');
   check(!/noxcLightHome|__noxcLightHomeOff/.test(homeTs),
     'A4 Home.tsx 回到 feok 真源首页');
-  check(/buildFeokNav/.test(appTs) && /buildFeokFront/.test(homeTs),
-    'A5 feok 真源导航 / 首页结构仍在');
+  check(/YunamoShell/.test(appTs) && !/mountFeokNav/.test(appTs) && /buildFeokFront/.test(homeTs),
+    'A5 yunamo 全站壳在位、feok 导航停挂，feok 首页组件留仓');
   check(/mountPasskeyLogin/.test(loginTs) && /__noxcPasskeyOff/.test(loginTs),
     'A6 登录页 Passkey 入口与 cleanup 保留（功能不随界面回滚）');
   check(/ensurePasskeyStyle/.test(pkClient) && /noxc-passkey-style/.test(pkClient),

@@ -54,33 +54,7 @@ export default function LoginPage() {
       </header>
 
       <div className="auth-wrap">
-        {/* 左：品牌陈述 */}
-        <section className="auth-intro">
-          <div className="auth-eyebrow"><i></i> FREE SUBDOMAINS <span>/</span> DNS HOSTING</div>
-          <h1 className="auth-lead">给每个想法，<br />一个好记的地址。</h1>
-          <p className="auth-intro-sub">免费申请二级域名，自行管理 DNS 记录，几分钟就能把服务挂上线。</p>
-
-          <div className="auth-feats">
-            <div className="auth-feat">
-              <b>01</b>
-              <div><strong>即时开通</strong><span>审核通过即可使用，无需等待生效</span></div>
-            </div>
-            <div className="auth-feat">
-              <b>02</b>
-              <div><strong>完整解析</strong><span>12 种记录类型，平台验证一键写入</span></div>
-            </div>
-            <div className="auth-feat">
-              <b>03</b>
-              <div><strong>开源免费</strong><span>基于 Cloudflare Workers + D1</span></div>
-            </div>
-          </div>
-
-          <div className="auth-intro-foot">
-            <span>12+ 种记录类型 · 全球 Anycast 解析 · 永久免费</span>
-          </div>
-        </section>
-
-        {/* 右：表单卡片 */}
+        {/* yunamo 登录：居中窄卡，logo+欢迎标题在卡内 */}
         <section className="auth-card">
           <div className="tabs">
             <button className="tab active" id="tabLogin">登录</button>
@@ -89,8 +63,33 @@ export default function LoginPage() {
 
           {/* 登录 */}
           <div id="paneLogin">
+            <div className="yn-auth-brand"><img src="/img/logo.jpg" alt="" /><b data-site-name>Noxc</b></div>
             <h2 className="auth-title">欢迎回来</h2>
             <p className="auth-sub">登录后即可管理你的二级子域名与 DNS 记录</p>
+            {/* 第三方登录：后端开启且凭据齐备时才由控制器去掉 hidden，
+                用 <a> 整页跳转，保证无 JS 也能发起授权、且能触发跳页过渡。
+                href 必须是 https 绝对地址（NodeLoc 只接受 HTTPS 回调）；
+                仍走站内 /start 生成一次性 state，不直连 provider authorize。 */}
+            <div className="td-oauth-wrap" id="nodelocWrap" hidden>
+                            <a className="td-oauth-btn" id="btnNodeloc" href={nodelocStartUrl()}>
+                <span className="td-oauth-mark">
+                  <img src="/img/nodeloc-logo.png" alt="NodeLoc" width="20" height="20" />
+                </span>
+                <span>使用 NodeLoc 登录</span>
+              </a>
+            </div>
+            {/* 站点配置好 GitHub OAuth 后才由控制器显示，href 为 https 绝对地址 */}
+            <div className="td-oauth-wrap" id="githubWrap" hidden>
+              <a className="td-oauth-btn" id="btnGithub" href={githubStartUrl()}>
+                <span className="td-oauth-mark">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                    <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/>
+                  </svg>
+                </span>
+                <span>使用 GitHub 登录</span>
+              </a>
+            </div>
+            <div className="auth-divider"><span>或</span></div>
 
             <div className="field">
               <label>邮箱</label>
@@ -110,34 +109,11 @@ export default function LoginPage() {
             </div>
 
             <button className="btn primary block" id="btnLogin">登录账户</button>
-            <div className="row" style={{margin: "10px 0 0", justifyContent: "flex-end"}}>
+            <div className="row" style={{margin: "10px 0 0", justifyContent: "space-between"}}>
               <a href="#" id="toCodeLogin" style={{fontSize: "12px"}}>改用邮箱验证码登录 →</a>
+              <span className="yn-auth-reg">还没有账号？<a href="#" id="toRegLink">注册账号</a></span>
             </div>
 
-            {/* 第三方登录：后端开启且凭据齐备时才由控制器去掉 hidden，
-                用 <a> 整页跳转，保证无 JS 也能发起授权、且能触发跳页过渡。
-                href 必须是 https 绝对地址（NodeLoc 只接受 HTTPS 回调）；
-                仍走站内 /start 生成一次性 state，不直连 provider authorize。 */}
-            <div className="td-oauth-wrap" id="nodelocWrap" hidden>
-              <div className="td-oauth-sep">OR</div>
-              <a className="td-oauth-btn" id="btnNodeloc" href={nodelocStartUrl()}>
-                <span className="td-oauth-mark">
-                  <img src="/img/nodeloc-logo.png" alt="NodeLoc" width="20" height="20" />
-                </span>
-                <span>使用 NodeLoc 登录</span>
-              </a>
-            </div>
-            {/* 站点配置好 GitHub OAuth 后才由控制器显示，href 为 https 绝对地址 */}
-            <div className="td-oauth-wrap" id="githubWrap" hidden>
-              <a className="td-oauth-btn" id="btnGithub" href={githubStartUrl()}>
-                <span className="td-oauth-mark">
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                    <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/>
-                  </svg>
-                </span>
-                <span>使用 GitHub 登录</span>
-              </a>
-            </div>
           </div>
 
           {/* Z.78 · 邮箱验证码登录（免密码，与密码登录并列） */}
@@ -228,11 +204,8 @@ export default function LoginPage() {
             <button className="btn primary block" id="btnReg">注册账户</button>
           </div>
 
-          <div className="auth-foot">
-            <span>本站不会以任何理由索要你的密码</span>
-            <a href="/terms">服务条款</a>
-          </div>
         </section>
+        <p className="yn-auth-terms">登录即代表同意<a href="/terms">服务条款</a> · 本站不会以任何理由索要你的密码</p>
       </div>
 
       <div id="toast"></div>

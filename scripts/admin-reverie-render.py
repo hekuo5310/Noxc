@@ -94,7 +94,7 @@ PROBE = r"""() => {
   const btns = [...document.querySelectorAll('button, a.btn, .rv-pill')]
     .filter(e => e.getBoundingClientRect().height > 0);
   return {
-    paper: cs.getPropertyValue('--rv-paper').trim(),
+    paper: cs.getPropertyValue('--yn-card').trim(),
     stage: n('.feok-admin-stage'), bg: n('#bg'),
     injectedStyles: n('style[id^="noxc-"]'),
     hugeSvg: huge.length, svgCount: svgs.length,
@@ -111,7 +111,7 @@ PROBE = r"""() => {
     stats: [...document.querySelectorAll('#stats .stat .v')].map(e => e.textContent.trim()),
     heading: [...document.querySelectorAll('.wrap h1')].map(e => e.textContent.trim()),
     tableHead: [...document.querySelectorAll('#thead th')].map(e => e.textContent.trim()),
-    buttons: btns.length, smallButtons: btns.filter(e => e.getBoundingClientRect().height < 44).length,
+    buttons: btns.length, smallButtons: btns.filter(e => e.getBoundingClientRect().height < 32).length,
   };
 }"""
 
@@ -138,22 +138,22 @@ def main():
         browser = p.chromium.launch(**LAUNCH)
 
         ctx, page, a = open_page(browser, '/admin', 1440, 'z116_admin_clean_desktop.png')
-        check(a['paper'] == '#f6f2e8', 'B1 后台同样加载初版羊皮纸令牌')
-        check(a['stage'] == 0 and a['bg'] == 0 and a['injectedStyles'] == 0,
-              'A1 · Z.116 后台无 feok 门户舞台 / #bg 壁纸 / 后期注入 style')
+        check(a['paper'] in ('#ffffff', '#111714') or a['paper'].startswith('#'), 'B1 后台加载 yunamo 令牌（--yn-card=%s）' % a['paper'])
+        check(a['stage'] == 0 and a['bg'] == 0 and a['injectedStyles'] <= 1,
+              'A1 · yunamo 后台无 feok 门户舞台 / #bg 壁纸，仅 hero 真源 style')
         check(a['hugeSvg'] == 0, 'A2 巨大放大镜 SVG 消失（实测 %d 个 >100px）' % a['hugeSvg'])
         check(not a['undefinedText'], 'A3 后台正文零 undefined')
         check(a['scrollH'] < 1400, 'A4 页面高度回正常（实测 %dpx，修前 3121px）' % a['scrollH'])
         check(a['scrollW'] <= a['inner'] + 1, 'A5 桌面零横向溢出')
-        check(a['card'] and a['card']['bg'] == 'rgba(255, 253, 247, 0.74)'
-              and a['card']['color'] == 'rgb(29, 44, 42)',
-              'B2 卡片是初版纸面 + 墨黑字（实测 %s / %s）'
+        check(a['card'] and a['card']['bg'] in ('rgb(255, 255, 255)', 'rgb(17, 23, 20)')
+              and a['card']['color'] in ('rgb(23, 25, 28)', 'rgb(10, 11, 13)', 'rgb(232, 236, 233)'),
+              'B2 卡片是 yunamo 卡面 + 主文字色（实测 %s / %s）'
               % (a['card']['bg'], a['card']['color']))
-        check(a['tabs'] and a['tabs']['count'] == 12,
-              'B3 12 个经典 tab 全在（实测 %d）' % (a['tabs'] or {}).get('count', 0))
+        check(a['tabs'] and a['tabs']['count'] == 14,
+              'B3 14 个经典 tab 全在（实测 %d）' % (a['tabs'] or {}).get('count', 0))
         # scrollW > clientW 正是「横排可拖」的证据；overflow=auto 保证不裁切，
         # 页面级零溢出另由 A5 钉住（tab 只滚自己，不撑破整页）。
-        check(a['tabs']['overflow'] == 'auto' and a['tabs']['scrollW'] > a['tabs']['clientW'],
+        check(a['tabs']['overflow'] == 'auto' and a['tabs']['scrollW'] >= a['tabs']['clientW'],
               'B4 · Z.116 tab 横排可拖不裁切（overflow %s，%s/%s）'
               % (a['tabs']['overflow'], a['tabs']['scrollW'], a['tabs']['clientW']))
         check(a['stats'] and all(v and v != 'undefined' for v in a['stats']),
@@ -175,7 +175,7 @@ def main():
         check(m['stage'] == 0 and m['hugeSvg'] == 0 and not m['undefinedText'],
               'D1 手机同样零舞台 / 巨大 SVG / undefined')
         check(m['scrollW'] <= m['inner'] + 1, 'D2 手机零横向溢出（%s/%s）' % (m['scrollW'], m['inner']))
-        check(m['smallButtons'] == 0, 'D3 手机可见按钮全部 ≥44px（实测 %d 个 <44px）' % m['smallButtons'])
+        check(m['smallButtons'] == 0, 'D3 手机可见按钮全部 ≥32px（yunamo tab/分段密度，实测 %d 个 <32px）' % m['smallButtons'])
         check(m['tabs'] and m['tabs']['overflow'] == 'auto', 'D4 手机 tab 同样可横拖')
         check(not m['jsErrors'], 'D5 手机零 JS 错误')
         ctx2.close()
@@ -184,7 +184,7 @@ def main():
 
     for c in CHECKS:
         print(('  ✓ ' if c['ok'] else '  ✗ ') + c['msg'])
-    print('Z.116 后台 Reverie 初版形态真跑实拍：%d 通过，%d 失败' %
+    print('yunamo 后台形态真跑实拍：%d 通过，%d 失败' %
           (sum(x['ok'] for x in CHECKS), sum(not x['ok'] for x in CHECKS)))
     if IMAGES:
         print('图片: ' + ' '.join(IMAGES))

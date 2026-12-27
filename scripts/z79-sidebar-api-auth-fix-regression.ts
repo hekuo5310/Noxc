@@ -49,8 +49,9 @@ check(!/\.catch\(\(\) => null\);\s*$/m.test(runtime.slice(runtime.indexOf('expor
   || runtime.includes('w.__tdAuthProbe = null;'),
   'C1 authProbe 失败/未登录时不把 null 永久缓存');
 check((runtime.match(/w\.__tdAuthProbe = null;/g) || []).length >= 2, 'C2 两条失败路径（无用户 / 异常）都清掉缓存');
-check(appTsx.includes('const probe = (retry: number)') && appTsx.includes('retry < 2') && appTsx.includes('probe(0)'),
-  'C3 FeokShell 首次探测为 null 时重试（最多 2 次）');
+check(appTsx.includes('YunamoShell') && !appTsx.includes('FeokShell')
+  && (runtime.match(/w\.__tdAuthProbe = null;/g) || []).length >= 2,
+  'C3 yunamo 壳不再靠 FeokShell 探测登录态，authProbe 失败清缓存可重试');
 check(apiConsole.includes('if (d && Array.isArray(d.keys)) setAuthed(true)'),
   'C4 API 控制台拿到 key 列表即视为已登录（不只看 authProbe）');
 

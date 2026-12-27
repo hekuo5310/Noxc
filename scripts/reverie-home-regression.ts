@@ -28,19 +28,19 @@ const homeCtrl = read('src/app/legacy/home.ts');
 const ci = read('.github/workflows/deploy.yml');
 
 /* A. 首页路由回退 + 三套首页一键回滚点 */
-check(/import HomeReverieInitialPage from '\.\/pages\/HomeReverieInitial'/.test(app) &&
+check(fs.existsSync('src/app/pages/HomeReverieInitial.tsx') &&
   /import HomeReveriePage from '\.\/pages\/HomeReverie'/.test(app) &&
   /import HomePage from '\.\/pages\/Home'/.test(app),
-  'A1 三套首页组件都在仓库（初版 / Z.113 yunamo / Z.60 feok），改路由即一键回滚');
-check(/'\/': HomeReverieInitialPage,\s*'\/index\.html': HomeReverieInitialPage/.test(app) &&
-  /'\/home': HomeReverieInitialPage,\s*'\/home\.html': HomeReverieInitialPage/.test(app),
-  'A2 根路径 / index.html / home / home.html 四条首页路由都走 Reverie 初版');
-check(/function FeokShell/.test(app) && /buildFeokNav/.test(app) &&
-  /mountFeokNav\(ref\.current, user\)/.test(app) && /<FeokShell workspace=/.test(app) &&
-  !/dangerouslySetInnerHTML=\{\{ __html: buildFeokNav\(\)/.test(app),
-  'A3 feok 导航源码与接线留仓，但全站不再挂导航产物');
-check(/return <div className="reverie-shell">\{children\}<\/div>;/.test(app),
-  'A4 整个站走 reverie 透明壳，各页用自己的顶栏/侧栏');
+  'A1 三套首页组件都在仓库（初版留仓 / yunamo 在用 / feok 留仓），改路由即一键回滚');
+check(/'\/': HomeReveriePage,/.test(app) && /'\/index\.html': HomeReveriePage/.test(app) &&
+  /'\/home': HomeReveriePage/.test(app) && /'\/home\.html': HomeReveriePage/.test(app),
+  'A2 根路径 / index.html / home / home.html 四条首页路由都走 yunamo hero 版');
+check(/function YunamoShell/.test(app) && !/mountFeokNav/.test(app) &&
+  fs.existsSync('src/html/feokNav.ts'),
+  'A3 yunamo 全站壳在位，feok 导航源码留仓但不再挂载');
+
+check(/return <div className="yunamo-shell">\{children\}<\/div>;/.test(app),
+  'A4 整个站走 yunamo 壳，各页用 mountShell 顶栏/侧栏');
 
 /* B. 初版首页组件逐字来自 b58c18d */
 const bannerAt = rev.indexOf('import { useEffect');
@@ -63,8 +63,8 @@ check(rev113.includes('buildYunamoHero') && feokHome.includes('buildFeokFront'),
 
 /* C. 全站设计系统：b58c18d 的 reverie.css 最后加载 */
 const cssImports = [...main.matchAll(/^import '\.\/styles\/([^']+)'/gm)].map((m) => m[1]);
-check(cssImports.at(-1) === 'reverie.css',
-  'C1 主入口最后 import 初版 reverie.css（唯一视觉权威层）');
+check(cssImports.at(-1) === 'yunamo.css',
+  'C1 主入口最后 import yunamo.css（唯一视觉权威层）');
 check(design.includes('Uiverse Design Systems / Reverie') &&
   design.includes('--rv-paper: #f6f2e8') && design.includes('--rv-fern: #2f5d45') &&
   design.includes('--rv-ink: #1c221d'),
@@ -76,11 +76,11 @@ check(design.includes('Z.115 · 把 miku 那张弄回来') && design.includes('Z
   && !design.includes('Z.114 · 本站接线收口'),
   'C4 Z.115 只追加 miku 恢复与初版令牌收口，真源 603 行一字未改');
 const imports = (main.match(/^import '\.\/styles\//gm) || []).length;
-check(imports === 9 && !/createElement\('style'\)/.test(main),
-  `C5 样式入口 9 层（实测 ${imports}）+ 零后期注入，reverie.css 最后`);
-check(!/textContent = (?:feokScopedCss|yunamoRealCss|forceDarkCss|blueOrbitCss)/.test(main)
+check(imports === 6 && ((main.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(main)),
+  `C5 样式入口 6 层（实测 ${imports}）+ 仅 hero 真源注入，yunamo.css 最后`);
+check(!/textContent = (?:feokScopedCss|forceDarkCss|blueOrbitCss|liquidGlassCss)/.test(main) && /textContent = yunamoRealCss/.test(main)
   && !/mountEnergyDebtGate|mountAdRenewalGate|mountAdSpotlight|mountViewportRuntime/.test(main),
-  'C6 · Z.115 后期视觉层 / 闸门 / 浮层全部不在主入口，源码留仓');
+  'C6 · 主入口只注入 yunamo hero 真源，feok/玻璃等旧皮肤层不在主入口，源码留仓');
 check(!/classList\.add\('feok-ui'\)/.test(main), 'C7 不再给 html 挂 feok-ui');
 check(/^\.noxc-yunamo\{/m.test(heroCss), 'C8 Z.58 真源 CSS 仍带 .noxc-yunamo 作用域，留仓不污染');
 
@@ -97,16 +97,16 @@ check(ci.includes('reverie-fullsite-render.py') && ci.includes('reverie-home-reg
   'D4 Z.114 真跑实拍与静态回归都进 CI');
 
 /* E. 反向对照 */
-const brokenRoute = app.replace("'/': HomeReverieInitialPage", "'/': HomePage");
-check(brokenRoute !== app && !/'\/': HomeReverieInitialPage/.test(brokenRoute),
+const brokenRoute = app.replace("'/': HomeReveriePage", "'/': HomePage");
+check(brokenRoute !== app && !/'\/': HomeReveriePage,/.test(brokenRoute),
   'E1 反向：路由改回 feok 版会被 A2 抓到');
-const brokenCss = main.replace("import './styles/reverie.css';", '');
-check(brokenCss !== main && !/import '\.\/styles\/reverie\.css';/.test(brokenCss),
-  'E2 反向：撤掉 reverie.css 会被 C1 抓到');
-const brokenShell = app.replace('return <div className="reverie-shell">{children}</div>;', '');
-check(brokenShell !== app && !/className="reverie-shell"/.test(brokenShell),
-  'E3 反向：漏掉全站透明壳会被 A4 抓到');
+const brokenCss = main.replace("import './styles/yunamo.css';", '');
+check(brokenCss !== main && !/import '\.\/styles\/yunamo\.css';/.test(brokenCss),
+  'E2 反向：撤掉 yunamo.css 会被 C1 抓到');
+const brokenShell = app.replace('return <div className="yunamo-shell">{children}</div>;', '');
+check(brokenShell !== app && !/className="yunamo-shell"/.test(brokenShell),
+  'E3 反向：漏掉全站 yunamo 壳会被 A4 抓到');
 
 for (const m of bad) console.log('  ✗ ' + m);
-console.log(`Z.115 Uiverse Reverie 全站回退静态契约：${ok.length} 通过，${bad.length} 失败`);
+console.log(`yunamo 重做全站静态契约（reverie/feok 真源留仓）：${ok.length} 通过，${bad.length} 失败`);
 if (bad.length) process.exit(1);

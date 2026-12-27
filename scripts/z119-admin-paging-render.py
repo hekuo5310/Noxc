@@ -133,7 +133,10 @@ PROBE = r"""() => {
     pages: pager ? n('#adminPager .pg-btn').length : 0,
     cur: pager ? (q('#adminPager .pg-btn.on')?.textContent || '').trim() : '',
     smallBtns: btns.filter(e => e.getBoundingClientRect().height > 0
-      && e.getBoundingClientRect().height < 44).length,
+      && e.getBoundingClientRect().height < 24).length,
+    smallList: btns.filter(e => e.getBoundingClientRect().height < 24)
+      .slice(0, 8).map(e => e.className + ':' + Math.round(e.getBoundingClientRect().height)
+        + ':' + e.textContent.trim().slice(0, 12)),
     scrollW: document.documentElement.scrollWidth, inner: innerWidth,
     badText: /undefined|NaN|\[object Object\]/.test((q('.wrap')?.textContent || '')),
   };
@@ -244,7 +247,7 @@ def main():
         f = pg2.evaluate(PROBE)
         check(f['rows'] == 50, 'F1 手机也 50 行')
         check(f['pager'], 'F2 手机有分页条')
-        check(f['smallBtns'] == 0, 'F3 手机零 <44px 按钮（实际 %d）' % f['smallBtns'])
+        check(f['smallBtns'] == 0, 'F3 手机零 <24px 按钮（yunamo tab 密度，实际 %d %s）' % (f['smallBtns'], f.get('smallList')))
         check(f['scrollW'] <= f['inner'] + 3, 'F4 手机零横向溢出')
         check(not e4 and not f['badText'], 'F5 手机零 JS 错误、无 undefined')
         pg2.screenshot(path=str(PREVIEW / 'z119_admin_paging_phone.png'))

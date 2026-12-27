@@ -119,8 +119,10 @@ function main() {
     && navCode.includes('.language-button') && !navCode.includes('const onTheme')
     && !buildFeokNav().includes('theme-button')
     && navCode.includes("setAttribute('data-theme', 'dark')")
-    && navCode.includes('data-compact') && read('src/app/App.tsx').includes('mountFeokNav'),
-    'C5 · 抽屉 / 语言 / 侧栏收起由全站壳统一接；白天模式已删，只锁 dark（Z.65）');
+    && navCode.includes('data-compact') && read('src/app/App.tsx').includes('YunamoShell')
+    && !read('src/app/App.tsx').includes('mountFeokNav')
+    && /mountShell/.test(read('src/app/lib/runtime.ts')),
+    'C5 · yunamo 全站壳 + mountShell 统一接抽屉/语言/主题，feok 导航不再挂载');
   check(home.includes('noxc-legacy-hooks') && home.includes('hidden'),
     'C6 · 本站 legacy id / data-* 契约收进隐藏承接区，零视觉');
   check(css.includes('/* ── Z.60 · 本站接线层'),
@@ -149,9 +151,9 @@ function main() {
   check(!/yunamoHeroHtml|buildYunamoHero/.test(home)
     && /buildYunamoHero/.test(read('src/app/pages/HomeReverie.tsx'))
     && /rv-ask/.test(read('src/app/pages/HomeReverieInitial.tsx'))
-    && /'\/': HomeReverieInitialPage/.test(read('src/app/App.tsx'))
-    && /import '\.\/styles\/reverie\.css'/.test(read('src/app/main.tsx')),
-    'D4 · Z.114 三套首页互斥：路由走 Reverie 初版，另两版留仓可回滚');
+    && /'\/': HomeReveriePage/.test(read('src/app/App.tsx'))
+    && /import '\.\/styles\/yunamo\.css'/.test(read('src/app/main.tsx')),
+    'D4 · yunamo 重做三套首页互斥：路由走 yunamo hero 版，另两版留仓可回滚');
 }
 
 main();

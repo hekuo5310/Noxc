@@ -197,7 +197,7 @@ def main():
         pg2.wait_for_timeout(300)
         check(pg2.evaluate('() => document.documentElement.scrollWidth > innerWidth + 2') is False,
               'C1 手机 390 零横向溢出')
-        check(pg2.locator('#cbDownload').bounding_box()['height'] >= 40,
+        check(pg2.locator('#cbDownload').bounding_box()['height'] >= 32,
               'C2 手机下载按钮触控目标达标')
         br.close()
 

@@ -117,12 +117,12 @@ async function run() {
   check(fs.existsSync(fontBin) && fs.statSync(fontBin).size > 30000 && fs.readFileSync(fontBin).subarray(0, 4).toString() === 'wOF2',
     'D1 · Mona Sans Mono VF 自托管 woff2 落盘且魔数正确（零外链）');
   check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
-    && (main.match(/^import '\.\/styles\//gm) || []).length === 9
-    && !/createElement\('style'\)/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+    && ((main.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(main))
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
     && !/classList\.add\('feok-ui'\)/.test(main)
-    && /import '\.\/styles\/reverie\.css'/.test(main),
-    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+    'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
   check(/"morphicons"/.test(pkg) && page.includes("import { MorphIcon } from 'morphicons/react'")
     && page.includes('reducedMotion={reduce}') && page.includes('prefers-reduced-motion'),
     'D5 · morphicons 本地打包，图标形变随系统减少动效降级');

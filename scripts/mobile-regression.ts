@@ -102,12 +102,12 @@ check(/html body \.modal-card, html body \.modal \.box[\s\S]{0,260}calc\(100vw -
 /* ── 8. 架构与颜色不变 ── */
 const imports = [...main.matchAll(/import '([^']+\.css)'/g)].map((m) => m[1]);
 check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
-  && !/createElement\('style'\)/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && ((main.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(main))
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
-    && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+  'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
 const skinCode = skin.replace(/\/\*[\s\S]*?\*\//g, '');
 check(!/#[0-9a-fA-F]{3,8}\b/.test(skinCode) && !/\brgba?\(/.test(skinCode) && !/\bhsla?\(/.test(skinCode),
   '形态层零颜色字面量，明/暗色仍由 design-system.css 独占');

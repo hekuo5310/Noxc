@@ -57,19 +57,19 @@ for (const [id, bg] of pairs) {
 const iPfs = main.indexOf("portalStyle.id = 'noxc-pfs-portal-skin'");
 const iBridge = main.indexOf("styleBridge.id = 'noxc-ui-style-bridge'");
 check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
-  && !/createElement\('style'\)/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && ((main.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(main))
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
-    && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+  'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
 check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
-  && (main.match(/^import '\.\/styles\//gm) || []).length === 9
-  && !/createElement\('style'\)/.test(main)
+  && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && ((main.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(main))
   && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
   && !/classList\.add\('feok-ui'\)/.test(main)
-    && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+  'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
 check(profile.includes('dataset.themeStyle = id')
   && profile.includes("localStorage.setItem('noxc-ui-style'"),
   'C4 选择卡点击逻辑未改（写 dataset + 持久化）');
@@ -88,16 +88,16 @@ check(z77.includes("profile.includes('function ThemePicker')") && z77.includes('
 
 /* E. 反向对照 */
 const noBridge = main.replace("styleBridge.id = 'noxc-ui-style-bridge'", "styleBridge.id = 'disabled'");
-check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+  'yunamo 重做 · 反向对照：换回 reverie/feok 旧皮肤层会被抓到');
 const noLayer = bridge.replace('@layer noxc-pfs-portal {', '/* no layer */');
 check(noLayer !== bridge && bridge.includes('@layer noxc-pfs-portal {'),
   'E2 反向：去掉 @layer 归属，顶栏与选中态描边会退回被 PFS important 压死');
 const badOrder = main.replace("styleBridge.id = 'noxc-ui-style-bridge'", "styleBridge.id = 'noxc-ui-style-bridge'")
   .replace("import { uiStyleBridgeCss } from '../html/uiStyleBridgeCss';",
     "import { uiStyleBridgeCss } from '../html/glisseSkinCss';");
-check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/reverie\.css'/.test(main),
-  'Z.115 · 反向对照：换回后期真源皮肤会被抓到');
+check(!/feokSkinCss|demoVisualCss/.test(main) && /import '\.\/styles\/yunamo\.css'/.test(main) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(main),
+  'yunamo 重做 · 反向对照：换回 reverie/feok 旧皮肤层会被抓到');
 
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of bad) console.log('  ✗ ' + m);

@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { mountTickets } from '../legacy/tickets';
 import { refreshRuntime, cleanupPage } from '../lib/runtime';
 import { ticketsCss } from '../../html/ticketsCss';
-import { liquidGlassCss } from '../../html/liquidGlassCss';
 
 /**
  * Tickets —— 2026-12-12 重做：收件箱式双栏（左列表 / 右大聊天窗）。
@@ -142,7 +141,7 @@ export default function TicketsPage() {
 
       <div className="modal" id="modal"><div className="modal-card" id="modalCard"></div></div>
       <div id="toast"></div>
-      <style>{ticketsCss + liquidGlassCss}</style>
+      <style>{ticketsCss}</style>
     </div>
   );
 }

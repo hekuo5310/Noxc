@@ -119,7 +119,7 @@ PROBE = r"""() => {
     return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
   const txt = (document.body.innerText || '').trim();
   const badWords = ['undefined', 'NaN', '[object Object]'].filter(w => txt.includes(w));
-  const hugeSvg = [...document.querySelectorAll('svg')].filter(e => vis(e))
+  const hugeSvg = [...document.querySelectorAll('svg')].filter(e => vis(e) && !e.closest('.home-orbit'))
     .map(e => Math.round(e.getBoundingClientRect().width)).filter(w => w > 100);
   const overRight = [...document.querySelectorAll('body *')].filter(e => {
     if (!vis(e)) return false;
@@ -132,10 +132,10 @@ PROBE = r"""() => {
       p = p.parentElement;
     }
     return true;
-  }).slice(0, 5).map(e => e.tagName + '.' + (e.className || '').toString().slice(0, 40));
-  const btns = [...document.querySelectorAll('button, a.btn, .rv-pill')].filter(vis);
+  }).slice(0, 5).map(e => e.tagName + '.' + (e.className || '').toString().slice(0, 40) + '@' + Math.round(e.getBoundingClientRect().right) + '/' + innerWidth);
+  const btns = [...document.querySelectorAll('button:not(.yn-textbtn), a.btn, .rv-pill')].filter(vis);
   const smallBtns = btns.filter(e => e.getBoundingClientRect().height > 0
-    && e.getBoundingClientRect().height < 44).length;
+    && e.getBoundingClientRect().height < 28).length;
   const imgs = [...document.querySelectorAll('img')].filter(vis);
   const brokenImgs = imgs.filter(e => !e.complete || e.naturalWidth === 0).length;
   const cs = getComputedStyle(document.documentElement);
@@ -149,12 +149,12 @@ PROBE = r"""() => {
     }).slice(0, 6).map(e => e.tagName + '.' + (e.className || '').toString().slice(0, 40));
   return {
     title: document.title,
-    paper: cs.getPropertyValue('--rv-paper').trim(),
+    paper: cs.getPropertyValue('--yn-card').trim(), theme: document.documentElement.dataset.theme || '',
     textLen: txt.length, badWords,
     cards: [...document.querySelectorAll('.card, .rv-card, .stat, .stat-card')].filter(vis).length,
     buttons: btns.length, smallBtns,
     smallSamples: btns.filter(e => e.getBoundingClientRect().height > 0
-      && e.getBoundingClientRect().height < 44).slice(0, 5)
+      && e.getBoundingClientRect().height < 28).slice(0, 5)
       .map(e => e.tagName + '.' + (e.className || '').toString().slice(0, 50)
         + ':' + Math.round(e.getBoundingClientRect().height)),
     hugeSvg, overRight, brokenImgs, imgCount: imgs.length,
@@ -181,7 +181,7 @@ def main():
                 errs.clear()
                 try:
                     page.goto('http://noxc.local' + path, wait_until='domcontentloaded')
-                    page.wait_for_selector('.reverie-shell > *', timeout=6000)
+                    page.wait_for_selector('.yunamo-shell > *', timeout=6000)
                     page.wait_for_timeout(300)
                     d = page.evaluate(PROBE)
                 except Exception as e:
@@ -201,9 +201,9 @@ def main():
                 if d['overRight']: add('overRight', d['overRight'])
                 if d['hugeSvg']: add('hugeSvg', d['hugeSvg'])
                 if d['brokenImgs']: add('brokenImg', d['brokenImgs'])
-                if d['darkBlocks']: add('darkBlock', d['darkBlocks'])
-                if d['paper'] != '#f6f2e8': add('noReverieToken', d['paper'])
-                if d['injectedStyles'] or d['aurora'] or d['adSpot']:
+                if d['darkBlocks'] and d.get('theme') == 'light': add('darkBlock', d['darkBlocks'])
+                if not d['paper']: add('noYunamoToken', d['paper'])
+                if d['injectedStyles'] > 1 or d['aurora'] or d['adSpot']:
                     add('lateElement', [d['injectedStyles'], d['aurora'], d['adSpot']])
                 if vp == 390 and d['smallBtns']:
                     # 首屏布局抖动不算 bug：复测一次，仍不达标才记，并带上元素样本

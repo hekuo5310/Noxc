@@ -79,12 +79,12 @@ async function main() {
     && /const ROUTES: Record<string, \(\) => JSX.Element>/.test(app),
     'C2 · 路由表仍是唯一真源，未知路径回落主页不变');
   check(/import App from '\.\/App'/.test(mainTsx) && !/feokSkinCss|demoVisualCss/.test(mainTsx)
-    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 9
-    && !/createElement\('style'\)/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
+    && ((mainTsx.match(/createElement\('style'\)/g) || []).length === 1 && /textContent = yunamoRealCss/.test(mainTsx))
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
     && !/classList\.add\('feok-ui'\)/.test(mainTsx)
-    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(mainTsx) && !/styles\/(reverie|theme-terra|liquid-glass|motion)\.css/.test(mainTsx),
+    'yunamo 重做 · 功能入口 + 6 层（captcha/oauth + components/index/responsive + yunamo 权威层最后）、仅 hero 真源注入');
   check(/"react": "\^18\.3\.1"/.test(pkg) && /"vite"/.test(pkg)
     && !/"next"/.test(pkg) && !/lucide-react/.test(pkg) && !/mobx/.test(pkg),
     'C4 · 不换栈：仍是 React 18 + Vite，未引入 Next / lucide / MobX');

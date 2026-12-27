@@ -86,12 +86,11 @@ function runChecks() {
   /* ── D. 全站壳：首页与 dashboard 共用一份导航 ────────────────────── */
   /* Z.114：全站回到 b58c18d 初版，feok 导航源码与接线仍留仓（可一键回滚），
      但任何页面都不再挂 buildFeokNav 产物，统一走 reverie 透明壳。 */
-  check(/function FeokShell/.test(app) && /buildFeokNav/.test(app)
-    && /mountFeokNav\(ref\.current, user\)/.test(app)
-    && /return <div className="reverie-shell">/.test(app)
-    && !/dangerouslySetInnerHTML=\{\{ __html: buildFeokNav\(\)/.test(app),
-    'D1 · Z.114 全站 reverie 透明壳，feok 导航源码留仓可一键回滚');
-  check(/<FeokShell workspace=/.test(app) && (app.match(/<FeokShell/g) || []).length === 1
+  check(/function YunamoShell/.test(app)
+    && /return <div className="yunamo-shell">/.test(app)
+    && !/buildFeokNav|mountFeokNav/.test(app),
+    'D1 · yunamo 全站壳，feok 导航源码留仓可一键回滚');
+  check(/<YunamoShell>/.test(app) && (app.match(/<YunamoShell>/g) || []).length === 1
     && !/isHome/.test(app),
     'D2 · 所有路由（含首页与 dashboard）都过同一层壳，不做首页特例');
   check(!front.includes('mobile-bar') && !front.includes('desktop-sidebar'),
@@ -99,12 +98,11 @@ function runChecks() {
   check(patch.includes('FEOK_HOME_TRIM_NAV') && patch.includes('全站壳注入一份'),
     'D4 · 首页 nav 摘除是显式 patch，原文 fixture 不动');
   check(/import App from '\.\/App'/.test(mainTsx) && !/feokSkinCss|demoVisualCss/.test(mainTsx)
-    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 9
-    && !/createElement\('style'\)/.test(mainTsx)
+    && (mainTsx.match(/^import '\.\/styles\//gm) || []).length === 6
+    && /yunamoRealCss/.test(mainTsx)
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(mainTsx)
-    && !/classList\.add\('feok-ui'\)/.test(mainTsx)
-    && /import '\.\/styles\/reverie\.css'/.test(mainTsx),
-    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(mainTsx),
+    'yunamo · 功能入口 + 6 层底座、yunamo.css 收口、hero 真源注入');
   check(css.includes('export const feokNavScopedCss')
     && (css.match(/\.feok-nav-layer/g) || []).length > 800,
     'D6 · 导航 CSS 用独立作用域，不与首页 .feok-stage 混');
