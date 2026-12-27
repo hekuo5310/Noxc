@@ -81,6 +81,45 @@ html[data-theme="dark"] {
   --yn-overlay: rgba(0, 0, 0, .6);
 }
 
+/* ── 首页恒深色 ─────────────────────────────────────────────────────
+   hero 真源 CSS（yunamoRealCss，注入式加载在本文件之后）把首页
+   .rv-main/.st-page 背景写死 rgb(var(--y-bg))，而 --y-* 默认深色、
+   浅色变体只认 [data-theme=yunamo-light]（本站主题从不设置该值，
+   浅色 = 无 data-theme）。结果浅色主题下首页底是深色、--yn-text
+   却是近黑：FAQ 问题、区块标题、CTA 标题、footer 标题黑底黑字
+   （2026-12-27 生产截图）。首页视觉本就是深色星球图，故把深色
+   --yn-* 令牌作用域到首页 body，文字/卡片/边框与底色同主题；
+   内页不受影响，浅色主题内页仍浅色。 */
+body.page-home.page-store {
+  --yn-bg: #0a0b0d;
+  --yn-bar: #0b100e;
+  --yn-card: #111316;
+  --yn-card-2: #1a1d21;
+  --yn-input: #050807;
+  --yn-line: #22262b;
+  --yn-line-strong: #2a2e35;
+  --yn-text: #ededed;
+  --yn-muted: #9aa0a8;
+  --yn-faint: #80868e;
+  --yn-mint: #3ee6b4;
+  --yn-mint-text: #3ee6b4;
+  --yn-mint-hover: #8ff2d3;
+  --yn-on-mint: #04110c;
+  --yn-mint-tint: rgba(62, 230, 180, .10);
+  --yn-mint-line: rgba(62, 230, 180, .35);
+  --yn-hover: rgba(255, 255, 255, .05);
+  --yn-selected: rgba(255, 255, 255, .07);
+  --yn-seg: #141a17;
+  --yn-seg-on: #2a3330;
+  --yn-danger: #ff5a52;
+  --yn-danger-text: #ff8a84;
+  --yn-warn: #f2c14e;
+  --yn-info: #7ab8ff;
+  --yn-shadow-pop: 0 24px 64px rgba(0, 0, 0, .5);
+  --yn-overlay: rgba(0, 0, 0, .6);
+  color: var(--yn-text);
+}
+
 /* ── 基础 ─────────────────────────────────────────────────────────── */
 html { background: var(--yn-bg); }
 body {
@@ -735,6 +774,7 @@ pre.code, .code-box { padding: 14px 16px; overflow-x: auto; }
 .y-faq { max-width: 820px; margin-top: 32px; }
 .y-faq details { border-bottom: 1px solid var(--yn-line); }
 .y-faq summary { padding: 18px 4px; font-size: 16px; font-weight: 600; cursor: pointer;
+  color: var(--yn-text);
   list-style: none; display: flex; justify-content: space-between; align-items: center; }
 .y-faq summary::-webkit-details-marker { display: none; }
 .y-faq summary::after { content: "+"; color: var(--yn-mint-text); font-size: 20px; }
@@ -747,9 +787,13 @@ pre.code, .code-box { padding: 14px 16px; overflow-x: auto; }
   background: var(--yn-mint-tint);
   display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
 }
-.rv-cta h2 { font-size: 32px; font-weight: 700; margin: 0 0 8px; }
+.rv-cta h2 { font-size: 32px; font-weight: 700; margin: 0 0 8px; color: var(--yn-text); }
 .rv-cta p { color: var(--yn-muted); margin: 0; }
-.nk-foot, .rv-foot, .st-foot { border-top: 1px solid var(--yn-line); background: var(--yn-bar); }
+/* components.css .nk-foot 用 hsl(var(--secondary)) !important 抢背景，
+   浅色下是浅灰底，配深色令牌文字会白底白字；此处同级 !important 收口 */
+html body .nk-foot, html body .rv-foot, html body .st-foot {
+  border-top: 1px solid var(--yn-line) !important;
+  background: var(--yn-bar) !important; color: var(--yn-text) !important; }
 .rv-wrap, .st-foot-wrap { max-width: 1160px; margin: 0 auto; padding: 56px 24px 32px; }
 .rv-foot-in, .st-foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; }
 .rv-fbrand, .st-fbrand { display: flex; align-items: center; gap: 10px;
@@ -767,6 +811,21 @@ pre.code, .code-box { padding: 14px 16px; overflow-x: auto; }
   border-top: 1px solid var(--yn-line); color: var(--yn-faint); font-size: 12px;
 }
 .rv-fbottom a { color: var(--yn-faint); text-decoration: none; }
+/* footer 标题/品牌显式走令牌（不靠继承，防旧层变量回流） */
+.nk-foot, .rv-foot, .st-foot { color: var(--yn-text); }
+.rv-fbrand, .st-fbrand, .rv-fcol h4, .st-foot-col h4 { color: var(--yn-text); }
+/* 注入式全站页脚（runtime mountSiteFooter）与控制台页脚：
+   旧层用 hsl(var(--muted-foreground))/var(--ink-2)，与 yunamo 令牌
+   脱钩，统一收口到 --yn-*（首页作用域内自动深色） */
+.site-foot { border-top: 1px solid var(--yn-line); color: var(--yn-muted); }
+.site-foot-in { color: var(--yn-muted); }
+.sf-brand { color: var(--yn-text); }
+.sf-link { color: var(--yn-muted); border-color: var(--yn-line); }
+.sf-link:hover { color: var(--yn-mint-text); border-color: var(--yn-mint-line);
+  background: var(--yn-mint-tint); }
+.main-foot { color: var(--yn-muted); }
+.main-foot a { color: var(--yn-muted); }
+.main-foot a:hover { color: var(--yn-text); }
 
 /* ── 响应式：≤1024 收侧栏为抽屉，≤768 单列 ───────────────────────── */
 @media (max-width: 1024px) {
