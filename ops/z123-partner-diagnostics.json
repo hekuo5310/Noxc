@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-27 14:35:42 CST",
+  "at": "2026-12-27 17:19:12 CST",
   "db": "subdomain-hub-db",
   "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869",
   "partnerEnabled": true,
@@ -22,11 +22,53 @@
   "clientTimeoutHint": "feok pkg/noxc/client.go HTTP timeout = 20s",
   "counts": {
     "auditSampled": 30,
-    "domainCreates": 29,
-    "partnerOrApiCreates": 1,
+    "domainCreates": 28,
+    "partnerOrApiCreates": 2,
     "aiDegraded": 0
   },
   "recent": [
+    {
+      "action": "partner.nameservers",
+      "target": "xxx.v-1.top",
+      "detail": "委派到 alpha.feok.uk, bravo.feok.uk, charlie.feok.uk, delta.feok.uk · 合作方专用接口",
+      "at": 1798360674712
+    },
+    {
+      "action": "subdomain.create",
+      "target": "xxx.v-1.top",
+      "detail": "approved · 来源 free-ai-pass · 合作方专用接口 nk_5683bd2c0…… 代注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 651ms · 域名无明显违规，理由简单但尚可接受。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 651ms · 域名无明显违规，理由简单但尚可接受。 · v-1.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798360673584
+    },
+    {
+      "action": "subdomain.create",
+      "target": "bp66.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 483ms · 个人网站与在线服务地址使用，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 483ms · 个人网站与在线服务地址使用，理由明确。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798357740615
+    },
+    {
+      "action": "subdomain.create",
+      "target": "qie.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 646ms · 个人网站与在线服务地址使用，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 646ms · 个人网站与在线服务地址使用，理由明确。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798357696255
+    },
+    {
+      "action": "subdomain.create",
+      "target": "qiami.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 463ms · 个人网站与在线服务地址使用，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 463ms · 个人网站与在线服务地址使用，理由明确。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798357622801
+    },
+    {
+      "action": "subdomain.create",
+      "target": "gugu.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 844ms · 个人网站与在线服务地址使用，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 844ms · 个人网站与在线服务地址使用，理由明确。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798357523267
+    },
+    {
+      "action": "subdomain.create",
+      "target": "qm.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 597ms · 个人网站与在线服务地址使用，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 597ms · 个人网站与在线服务地址使用，理由明确。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798356962285
+    },
     {
       "action": "partner.nameservers",
       "target": "kdj.noxc.uk",
@@ -164,48 +206,6 @@
       "target": "zbs.fj.kg",
       "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 717ms · 用途正常，用于个人项目展示和学习记录。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 717ms · 用途正常，用于个人项目展示和学习记录。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
       "at": 1798213089583
-    },
-    {
-      "action": "subdomain.create",
-      "target": "meet.meoy.top",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 488ms · google pixel 为合理理由 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 488ms · google pixel 为合理理由 · meoy.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798212968992
-    },
-    {
-      "action": "subdomain.create",
-      "target": "name.meoy.top",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 492ms · 博客用途正常 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 492ms · 博客用途正常 · meoy.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798212914425
-    },
-    {
-      "action": "subdomain.create",
-      "target": "ytt.fj.kg",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 598ms · 个人主页与学习记录，内容合理。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 598ms · 个人主页与学习记录，内容合理。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798212888617
-    },
-    {
-      "action": "subdomain.create",
-      "target": "gcg.fj.kg",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 829ms · 个人主页与技术学习记录，展示个人项目和学习笔记，符合使用规范。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 829ms · 个人主页与技术学习记录，展示个人项目和学习笔记，符合使用规范。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798212723374
-    },
-    {
-      "action": "subdomain.create",
-      "target": "hicn.noxc.cc",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 451ms · blogger用途正常 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 451ms · blogger用途正常 · noxc.cc 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798212719201
-    },
-    {
-      "action": "subdomain.create",
-      "target": "naiwa.fj.kg",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 639ms · 用于个人网站与个人项目，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 639ms · 用于个人网站与个人项目，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798212716726
-    },
-    {
-      "action": "subdomain.create",
-      "target": "dedyn.nloc.im",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1048ms · 理由合理，未发现违规内容。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1048ms · 理由合理，未发现违规内容。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798212387850
     }
   ],
   "note": "只读诊断：不含 token / API key 明文；审计 detail 的 key 前缀已脱敏。"
