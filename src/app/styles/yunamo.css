@@ -1537,3 +1537,83 @@ html body .reg-wrap .root-picker-menu .root-opt-free { font-size: 10px; opacity:
   .steps .step { min-width: 0; }
 }
 html body .pc-av-btn { min-height: 28px; padding: 4px 10px; }
+
+/* ── 2026-12-27 全站复查修复（对比度审计 <3:1 真问题清零） ──────────
+   根因同类：页面内嵌样式用恒深色的 --y-* / 旧层蓝系硬编码，与
+   --yn-* 主题令牌脱钩。此处统一收口，不改布局文案。 */
+
+/* 公告条：runtime 注入，旧层样式已撤下导致贴左无 padding。
+   居中、令牌色、背景分隔；控制台内收成圆角条。 */
+html body .site-announcement {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  text-align: center; padding: 10px 16px; font-size: 13px; line-height: 1.6;
+  color: var(--yn-text); background: var(--yn-mint-tint);
+  border-bottom: 1px solid var(--yn-mint-line);
+}
+html body .site-announcement .sa-dot {
+  flex: none; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--yn-mint-text);
+}
+html body .site-announcement .sa-text { color: var(--yn-text); }
+html body .main .site-announcement {
+  border: 1px solid var(--yn-mint-line); border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+/* 页脚链接间距：footerLinks/备案/联系方式多时挤成一串，改 flex 换行 */
+html body .main-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+}
+html body .site-foot-in {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 8px 16px; padding: 18px 16px;
+}
+html body .sf-icp, html body .sf-contact { margin-left: 0; }
+
+/* /checkout：内嵌样式用恒深色 --y-*，浅色下白字。映射到 --yn-* */
+html body .checkout-back { color: var(--yn-muted); }
+html body .checkout-back:hover { color: var(--yn-mint-text); }
+html body .checkout-kicker { color: var(--yn-mint-text); }
+html body .checkout-title { color: var(--yn-text); }
+html body .checkout-sub { color: var(--yn-muted); }
+html body .checkout-globe {
+  background: var(--yn-mint-tint); border-color: var(--yn-line);
+  color: var(--yn-mint-text);
+}
+html body .checkout-domain b { color: var(--yn-text); }
+html body .checkout-domain small { color: var(--yn-muted); }
+html body .checkout-term { border-color: var(--yn-line); background: var(--yn-bg); }
+html body .checkout-term b { color: var(--yn-text); }
+html body .checkout-term span { color: var(--yn-muted); }
+html body .checkout-hint { color: var(--yn-faint); }
+html body .checkout-row > span:first-child { color: var(--yn-muted); }
+html body .checkout-row > span:last-child { color: var(--yn-text); }
+html body .checkout-total { border-top-color: var(--yn-line); }
+html body .checkout-total b { color: var(--yn-text); }
+html body .checkout-per { color: var(--yn-faint); }
+html body .checkout-actions { border-top-color: var(--yn-line); }
+html body .checkout-err { color: var(--yn-danger-text); }
+html body .checkout-note { color: var(--yn-muted); }
+
+/* /ads：旧层蓝系硬编码，浅色下蓝字浅底。改令牌色 */
+html body .ads-page .ads-price { color: var(--yn-muted); }
+html body .ads-page .ads-price b { color: var(--yn-mint-text); }
+html body .ads-page .ads-head .ads-count { color: var(--yn-faint); }
+html body .ads-page .ads-go { color: var(--yn-mint-text); border-color: var(--yn-mint-line); }
+html body .ads-page .ads-hint { color: var(--yn-faint); }
+html body .ads-page .ads-btn {
+  border-color: var(--yn-mint-line); background: var(--yn-mint-tint);
+  color: var(--yn-mint-text);
+}
+html body .ads-page .ads-btn.ghost { border-color: var(--yn-line-strong); color: var(--yn-muted); }
+
+/* 薄荷底配深字（与主按钮 --yn-on-mint 一致）：
+   /energy 品牌标与支付钮、/api-console 选中 tab 原白字薄荷底 1.39 */
+html body .np-brand .np-mark { color: var(--yn-on-mint); }
+html body .np-pay { color: var(--yn-on-mint); }
+html body .np-btn.primary { color: var(--yn-on-mint); }
+html body .ak-tab.on { color: var(--yn-on-mint); }
+
+/* 首页浅色（首页恒深色作用域）：代码行与引言黑字深底 1.06 */
+html body .st-code { color: var(--yn-text); font-family: var(--yn-mono); font-size: 13px; }
+html body .rv-quote p, html body .st-quote p { color: var(--yn-text); margin: 0; }

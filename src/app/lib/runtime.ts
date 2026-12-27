@@ -1010,7 +1010,9 @@ export function mountSiteFooter() {
          出现任意 <footer> 就跳过注入，把这条「Noxc / GitHub / 服务文档」
          底部署名整段吞掉了 —— 这正是新版里圈着的那条消失的原因。
          只对自己去重：别的 footer 再多，也照样补上这条。 */
-      if (document.querySelector('.site-foot')) return;
+      /* 首页 / 展示页自带 .nk-foot（含品牌/链接/备案插槽），再注
+         .site-foot 就是双 footer（2026-12-27 生产截图），一并去重。 */
+      if (document.querySelector('.site-foot, .nk-foot')) return;
       /* Z.73：控制台页已有 .main-foot（mountShell 追加、备案号 / 联系方式都挂在
          那条上）。再注一条 .site-foot 就是站长截图里的「两层页脚」。 */
       if (document.querySelector('#shellFoot, .main-foot')) return;
