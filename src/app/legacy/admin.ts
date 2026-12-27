@@ -526,6 +526,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
     partner: ['合作方接入 · Zerexa', '配置'],
     backup: ['数据备份', '导出 / 重新汇入'],
     datastore: ['数据存储', 'D1 / Supabase · CSV 汇出汇入'],
+    combined: ['行类型', '域名 / 邮箱', '状态', '角色', '配额', '所属邮箱', '时间'],
     ips: ['IP', '账号数', '邮箱', '最近注册', '状态', '操作'],
     emailreq: ['邮箱', '理由 / 联系方式', '状态', '时间', '操作'],
     quotareq: ['申请人', '当前配额', '已用域名', '申请理由', '状态', '时间', '操作'],
@@ -1245,6 +1246,58 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
       });
 
       refresh().catch((e) => { status.textContent = '加载失败：' + (e as Error).message; });
+      return;
+    }
+
+    /* ── Z.138 · 用户 + 子域名合并表 ──
+       一行 = 一个子域名，左侧与子域名导出 CSV 同列，右侧带所属用户资料；
+       服务端真分页（每页 50），下载按钮产出一份标准 CSV 而非 JSON。 */
+    if (tab === 'combined') {
+      const d = await adminList('/api/admin/combined', stale);
+      if (stale()) return;
+      const rowsHtml = d.items.length ? d.items.map((x: any) => {
+        const isUser = x.row_kind === 'user';
+        return `<tr>
+          <td><span class="badge${isUser ? ' inf' : ''}">${isUser ? '用户' : '子域名'}</span></td>
+          <td>${isUser ? `<span class="mono">${esc(x.email || ('#' + x.id))}</span>`
+            : `<span class="fqdn">${esc(x.fqdn || '-')}</span>`}</td>
+          <td>${statusBadge(x.status)}</td>
+          <td>${isUser ? esc(x.role || '-') : '<span class="dim">—</span>'}</td>
+          <td class="mono">${isUser ? (Number(x.quota) < 0 ? '∞ 不限' : esc(String(x.quota ?? '-'))) : '<span class="dim">—</span>'}</td>
+          <td class="mono" style="color:var(--muted)">${isUser ? '<span class="dim">—</span>' : esc(x.owner_email || ('#' + (x.user_id ?? '?')))}</td>
+          <td class="nowrap" style="color:var(--muted)">${fmtTime(x.created_at)}</td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="7" class="empty">暂无数据</td></tr>';
+      tb.innerHTML = `<tr><td colspan="7">
+        <div style="display:grid;gap:14px;max-width:860px">
+          <div class="card" style="padding:16px 18px">
+            <div style="font-weight:800;font-size:15px;margin-bottom:6px">用户 · 子域名合并表</div>
+            <div class="hint" style="margin-bottom:12px">把「用户 CSV」和「子域名 CSV」全部行装进一张表：<b>用户行</b>和<b>子域名行</b>用第一列区分，谁都不会漏（没有域名的用户也在）。下面每页 50 条，和后台其它列表一致；下载的就是这张表的完整 CSV。</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <button class="btn sm primary" id="cbDownload">下载合并 CSV</button>
+              <button class="btn sm" id="cbReload">刷新</button>
+            </div>
+            <div id="cbResult" class="hint" style="margin-top:10px;white-space:pre-wrap;line-height:1.8"></div>
+            <div class="hint" style="margin-top:10px">CSV 沿用站点备份格式（UTF-8 BOM + CRLF、RFC4180 引号、公式注入防护）：<code>row_kind</code> + 子域名 23 列 + 带 <code>u_</code> 前缀的用户 9 列，共 33 列。Excel 直接打开不乱码；「数据备份 → 重新汇入」选「合并 CSV」能一次还原两张表，也能精确拆回两份标准 CSV。<b>含用户密码哈希，请加密保存</b>。</div>
+          </div>
+        </div>
+      </td></tr>` + rowsHtml;
+      const $ = (id: string) => document.getElementById(id) as any;
+      $('cbDownload').onclick = () => busy($('cbDownload'), async () => {
+        try {
+          const res = await fetch('/api/admin/backup/export/combined', { credentials: 'same-origin' });
+          if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.message || '导出失败'); }
+          const blob = await res.blob();
+          const m = (res.headers.get('content-disposition') || '').match(/filename="([^"]+)"/);
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = m ? m[1] : 'noxc-combined.csv';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+          $('cbResult').textContent = '已下载 ' + a.download + '（用户 ' + (d.userCount ?? '?') + ' 行 + 子域名 ' + (d.subdomainCount ?? '?') + ' 行，33 列，全表一次性导出）';
+        } catch (e) { settingsFeedback((e as Error).message, 'err'); }
+      });
+      $('cbReload').onclick = () => { void load(); };
       return;
     }
 

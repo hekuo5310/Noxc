@@ -61,6 +61,7 @@ export default function AdminPage() {
           <button className="tab" data-tab="partner">合作方接入</button>
           <button className="tab" data-tab="backup">数据备份</button>
           <button className="tab" data-tab="datastore" data-en="Data Store">数据存储</button>
+          <button className="tab" data-tab="combined" data-en="Users + Domains">用户·域名合并</button>
           <button className="tab" data-tab="ads">广告管理</button>
           <button className="tab" data-tab="audit">审计日志</button>
         </div>

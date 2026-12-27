@@ -59,6 +59,7 @@ import { createAppRoutes } from './routes/app.js';
 import appAuthRoutes, { authorizePage } from './routes/appAuth.js';
 import { energyRoutes, energyAdminRoutes } from './routes/energy.js';
 import { checkLabelFor } from './routes/subdomains.js';
+import combinedRoutes from './routes/combined.js';
 import { userKeyRoutes, openApiRoutes } from './routes/apiKeys.js';
 import { userQuotaRequestRoutes, adminQuotaRequestRoutes } from './routes/quotaRequests.js';
 import { partnerAdminRoutes, partnerServiceRoutes } from './routes/partner.js';
@@ -603,6 +604,8 @@ app.route('/api/admin', partnerV2AdminRoutes);
 app.route('/api/admin', adminRoutes);
 /* 数据备份：子域名 / 用户 CSV + 站点设置 JSON，可重新汇入（仅管理员） */
 app.route('/api/admin/backup', backupRoutes);
+/* Z.138 · 用户 + 子域名合并宽表（后台表格 + 下载 CSV），紧随管理端鉴权段 */
+app.route('/api/admin', combinedRoutes);
 /* Z.135 · 后台数据存储：D1 / Supabase 双源并存、CSV 汇出汇入、按表渐进迁移 */
 app.route('/api/admin/datastore', dataStoreRoutes);
 app.route('/api/chat', chatRoutes);

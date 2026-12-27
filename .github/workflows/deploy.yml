@@ -450,6 +450,8 @@ jobs:
         run: npx tsx scripts/z136-full-backup-regression.ts
       - name: Z.137 结算页创建订单修复回归
         run: npx tsx scripts/z137-checkout-regression.ts
+      - name: Z.138 合并 CSV / 后台合并表回归
+        run: npx tsx scripts/z138-combined-regression.ts
 
       - name: 切回 Node 20（构建与部署沿用既有版本）
         uses: actions/setup-node@v4
@@ -579,6 +581,10 @@ jobs:
       # Z.117/118：全站真实页面逐页巡检（25 路由 × 手机/桌面，0 问题才放行）
       - name: 全站真实页面逐页巡检
         run: python3 scripts/z117-fullsite-audit.py
+      # Z.138：后台合并表真点 tab / 下载 CSV，校验落盘 33 列 BOM+CRLF
+      - name: 用户·域名合并页真跑验收（Z.138）
+        run: python3 scripts/z138-combined-audit.py
+
       # Z.137：结算页真点「免费注册 / 创建订单并支付」，四种报价态 × 两视口
       - name: 结算页创建订单真跑验收（Z.137）
         run: python3 scripts/z137-checkout-audit.py

@@ -33,6 +33,66 @@ export const COLS: Record<'users' | 'subdomains', readonly string[]> = {
   subdomains: SUBDOMAINS_COLS,
 };
 
+/* ───────────────────── Z.138 · 合并 CSV（用户 + 子域名） ─────────────────────
+ * 站长口径：「你为什么给我的是 json 不是 csv 我要子域名 csv 和用户 csv 结合在一起」。
+ * 一份真正的 CSV，把两张表全部行装进去，不丢任何一边：
+ *   · 第 1 列 row_kind = user | subdomain，标明这一行属于哪张表
+ *   · 中间 23 列是子域名标准列（与 /export/subdomains 逐字一致）
+ *   · 末尾 9 列是用户标准列，加 u_ 前缀避开 id / created_at 等同名列
+ *   · 用户行只填 u_* 段，子域名行只填前半段，另一半留空
+ * 用「UNION 式行模型」而不是「域名 LEFT JOIN 用户」：后者会漏掉没有域名的用户。
+ * 仍复用 toCsv / parseCsv 的 BOM + CRLF + RFC4180 + 公式注入防护，
+ * 所以 Excel 能开、Supabase Table Editor 能上传，也能精确拆回两份标准 CSV。
+ */
+export const COMBINED_ROW_KIND = 'row_kind';
+export const COMBINED_USER_PREFIX = 'u_';
+export const COMBINED_USER_COLS = USERS_COLS.map((c) => COMBINED_USER_PREFIX + c);
+export const COMBINED_COLS = [COMBINED_ROW_KIND, ...SUBDOMAINS_COLS, ...COMBINED_USER_COLS] as const;
+export const COMBINED_USER_ROW = 'user';
+export const COMBINED_SUB_ROW = 'subdomain';
+
+export function isCombinedHeader(headers: readonly string[]): boolean {
+  return headers.length === COMBINED_COLS.length
+    && COMBINED_COLS.every((c, i) => String(headers[i] || '').trim() === c);
+}
+
+/** 把合并 CSV 精确拆回两份标准导出物（与各自单独端点逐字同格式）。 */
+export function splitCombinedCsv(text: string): {
+  users: string; subdomains: string; usersRows: number; subRows: number;
+  error?: string;
+} {
+  const parsed = parseCsv(text);
+  if (!isCombinedHeader(parsed.headers)) {
+    return { users: '', subdomains: '', usersRows: 0, subRows: 0,
+      error: '不是 Noxc 合并 CSV（表头不匹配）' };
+  }
+  const sOff = 1;
+  const uOff = 1 + SUBDOMAINS_COLS.length;
+  const uRows: Record<string, string>[] = [];
+  const sRows: Record<string, string>[] = [];
+  const seenUsers = new Set<string>();
+  for (const r of parsed.rows) {
+    const kind = String(r[0] || '').trim().toLowerCase();
+    if (kind === COMBINED_USER_ROW) {
+      const o: Record<string, string> = {};
+      USERS_COLS.forEach((c, i) => { o[c] = r[uOff + i] ?? ''; });
+      const key = o.id || o.email;
+      if (!key || seenUsers.has(key)) continue;   // 用户段去重，幂等
+      seenUsers.add(key);
+      uRows.push(o);
+    } else if (kind === COMBINED_SUB_ROW) {
+      const o: Record<string, string> = {};
+      SUBDOMAINS_COLS.forEach((c, i) => { o[c] = r[sOff + i] ?? ''; });
+      sRows.push(o);
+    }
+  }
+  return {
+    users: toCsv(USERS_COLS, uRows),
+    subdomains: toCsv(SUBDOMAINS_COLS, sRows),
+    usersRows: uRows.length, subRows: sRows.length,
+  };
+}
+
 /** 站点设置里属于凭据的 key：默认完整导出；仅生成脱敏副本时置空 */
 export const SENSITIVE_SETTING_KEYS = new Set([
   'mail_api_key', 'ai_api_key',

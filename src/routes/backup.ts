@@ -24,6 +24,8 @@ import {
   BACKUP_KINDS, COLS, USERS_COLS, SUBDOMAINS_COLS,
   SENSITIVE_SETTING_KEYS, isInternalSettingKey,
   SETTINGS_FORMAT, SETTINGS_VERSION, FULL_FORMAT, FULL_VERSION,
+  COMBINED_COLS, COMBINED_USER_COLS, COMBINED_USER_ROW, COMBINED_SUB_ROW,
+  splitCombinedCsv,
   toCsv, csvToObjects, csvNum, rootOfFqdn, backupFilename,
   USER_ROLES, USER_STATUSES, SUB_STATUSES,
   EMAIL_RE, FQDN_RE, SETTING_KEY_RE,
@@ -63,8 +65,10 @@ function download(c: any, kind: BackupKind, body: string, mime: string): Respons
 app.get('/export/:kind', async (c: any) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
   const kind = c.req.param('kind');
-  if (!isKind(kind) && kind !== 'full') return fail(c, '不支持的导出类型', 400, { kinds: [...BACKUP_KINDS, 'full'] });
+  if (!isKind(kind) && kind !== 'full' && kind !== 'combined')
+    return fail(c, '不支持的导出类型', 400, { kinds: [...BACKUP_KINDS, 'full', 'combined'] });
   if (kind === 'full') return exportFull(c);
+  if (kind === 'combined') return exportCombined(c);
 
   if (kind === 'users') {
     const { results } = await c.env.DB.prepare(
@@ -149,6 +153,36 @@ async function exportFull(c: any) {
     `${sCount} 项${maskSecrets ? `（脱敏 ${sMasked} 项）` : '（含凭据）'}${sEmpty ? `，库中空值 ${sEmpty} 项` : ''}`);
   return download(c, kind, JSON.stringify(payload, null, 2), 'application/json');
 });
+
+/* Z.138 · 合并 CSV：一份真 CSV 装下「用户 CSV + 子域名 CSV」全部行。
+   不是 JSON、不是 zip、不是宽表 join —— 靠 row_kind 区分行归属，
+   拆开后两段分别与 /export/users、/export/subdomains 逐字同格式。 */
+async function exportCombined(c: any) {
+  const u: any = await c.env.DB.prepare(`SELECT ${USERS_COLS.join(',')} FROM users ORDER BY id ASC`).all();
+  const cols = SUBDOMAINS_COLS.filter((k) => k !== 'owner_email');
+  const s: any = await c.env.DB.prepare(
+    `SELECT ${cols.map((k) => 's.' + k).join(',')}, u.email AS owner_email
+     FROM subdomains s LEFT JOIN users u ON u.id = s.user_id ORDER BY s.id ASC`).all();
+  const rows: Record<string, unknown>[] = [];
+  for (const r of (u.results || []) as any[]) {
+    const o: Record<string, unknown> = { row_kind: COMBINED_USER_ROW };
+    USERS_COLS.forEach((k, i) => { o[COMBINED_USER_COLS[i]] = r[k] ?? ''; });
+    rows.push(o);
+  }
+  for (const r of (s.results || []) as any[]) {
+    const o: Record<string, unknown> = { row_kind: COMBINED_SUB_ROW };
+    SUBDOMAINS_COLS.forEach((k) => { o[k] = r[k] ?? ''; });
+    rows.push(o);
+  }
+  const body = toCsv(COMBINED_COLS, rows);
+  const d = new Date().toISOString().slice(0, 10);
+  await audit(c, c.get('user').id, 'backup.export', 'combined',
+    `用户${(u.results || []).length} 域名${(s.results || []).length} · 合并单行 CSV`);
+  return new Response(body, { status: 200, headers: {
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': `attachment; filename="noxc-combined-${d}.csv"`,
+    'Cache-Control': 'no-store, private', 'X-Content-Type-Options': 'nosniff' } });
+}
 
 /* ───────────────────────── 汇入 ───────────────────────── */
 
@@ -376,6 +410,49 @@ async function importSettings(c: any, text: string, mode: Mode, dryRun: boolean)
   return r;
 }
 
+/** Z.138 · 合并 CSV 一次还原两张表：拆回两份标准 CSV 后严格按
+   用户 → 子域名 顺序走既有汇入逻辑，不另写一套校验。 */
+async function importCombined(c: any, body: any, mode: Mode, dryRun: boolean) {
+  const text = String(body?.data ?? '');
+  if (!text) return fail(c, '文件内容为空', 400);
+  if (text.length > MAX_TEXT) return fail(c, '文件超过 2MB 上限', 400);
+  const split = splitCombinedCsv(text);
+  if (split.error) return fail(c, split.error, 400);
+  if (split.users.length > MAX_TEXT || split.subdomains.length > MAX_TEXT)
+    return fail(c, '拆出的单张表超过 2MB 上限', 400);
+  /* 预览时 users 段还没真写库，把「将写入」的邮箱→id 传给子域名段 */
+  let previewOwners: Map<string, number> | undefined;
+  if (dryRun) {
+    previewOwners = new Map();
+    for (const o of csvToObjects(split.users, COLS.users).items) {
+      const em = String(o.email || '').trim().toLowerCase();
+      const id = csvNum(o.id);
+      if (EMAIL_RE.test(em) && id && id > 0) previewOwners.set(em, id);
+    }
+  }
+  const tables: any[] = [];
+  const total = newCounters();
+  try {
+    const a = await importUsers(c, split.users, mode, dryRun);
+    const b = await importSubdomains(c, split.subdomains, mode, dryRun, previewOwners);
+    for (const [k, r] of [['users', a], ['subdomains', b]] as const) {
+      tables.push({ kind: k, total: r.total, insert: r.insert, update: r.update, skip: r.skip });
+      total.total += r.total; total.insert += r.insert; total.update += r.update; total.skip += r.skip;
+      total.skipped.push(...r.skipped.slice(0, 10));
+      total.warnings.push(...r.warnings.slice(0, 6).map((w: string) => `[${k}] ${w}`));
+    }
+  } catch (e) {
+    return fail(c, `汇入失败：${e instanceof Error ? e.message : String(e)}`, 400);
+  }
+  if (!dryRun) await audit(c, c.get('user').id, 'backup.import', 'combined',
+    `mode=${mode} 总${total.total} 新增${total.insert} 更新${total.update} 跳过${total.skip}`);
+  return ok(c, { kind: 'combined', mode, dryRun,
+    total: total.total, insert: total.insert, update: total.update, skip: total.skip,
+    skipped: total.skipped.slice(0, 30), warnings: total.warnings.slice(0, 20), tables,
+    hint: dryRun ? '这是预览，尚未写入数据库；确认无误后再点「确认汇入」。'
+      : '合并 CSV 已一次还原两张表（用户 → 子域名）。站点设置不在 CSV 内，需另用设置 JSON 汇入。' });
+}
+
 /** Z.136 · 完整备份单文件一次性还原：顺序 users → subdomains → settings，
    与「汇入子域名前先汇入用户」的既有约束一致；任何一段失败整体报错不半途落库。 */
 async function importFull(c: any, body: any, mode: Mode, dryRun: boolean) {
@@ -429,11 +506,16 @@ async function importFull(c: any, body: any, mode: Mode, dryRun: boolean) {
 app.post('/import/:kind', async (c: any) => {
   if (!requireAdmin(c)) return fail(c, '需要管理员权限', 403);
   const kind = c.req.param('kind');
-  if (!isKind(kind) && kind !== 'full') return fail(c, '不支持的汇入类型', 400, { kinds: [...BACKUP_KINDS, 'full'] });
+  if (!isKind(kind) && kind !== 'full' && kind !== 'combined')
+    return fail(c, '不支持的汇入类型', 400, { kinds: [...BACKUP_KINDS, 'full', 'combined'] });
   const body: any = await c.req.json().catch(() => ({}));
   if (kind === 'full') {
     const mode: Mode = isMode(body?.mode) ? body.mode : 'merge';
     return importFull(c, body, mode, body?.dryRun === true);
+  }
+  if (kind === 'combined') {
+    const mode: Mode = isMode(body?.mode) ? body.mode : 'merge';
+    return importCombined(c, body, mode, body?.dryRun === true);
   }
   const text = String(body?.data ?? '');
   if (!text) return fail(c, '文件内容为空', 400);
