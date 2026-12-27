@@ -134,7 +134,7 @@ def main():
         for path in ROUTES:
             try:
                 pg.goto('http://noxc.local' + path, wait_until='domcontentloaded')
-                pg.wait_for_selector('.reverie-shell > *', timeout=6000)
+                pg.wait_for_selector('.yunamo-shell > *', timeout=6000)
                 pg.wait_for_timeout(320)
                 found = pg.evaluate(EN_PROBE)
                 if found:

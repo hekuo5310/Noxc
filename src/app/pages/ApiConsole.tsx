@@ -5,7 +5,6 @@ import {
 } from '../lib/runtime';
 import { setLang as setI18nLang, currentLang, type Lang } from '../lib/i18n';
 import { apiConsoleCss } from '../../html/apiConsoleCss';
-import { liquidGlassCss } from '../../html/liquidGlassCss';
 /* Z.124 · 记录类型下拉与 /api/config 共用同一份常量，不再手抄一份 9 种清单 */
 import { TYPE_NAMES } from '../../lib/records';
 
@@ -318,7 +317,7 @@ export default function ApiConsolePage() {
 
   return (
     <div className="page-root ak-root" data-ready="1">
-      <style>{apiConsoleCss + liquidGlassCss}</style>
+      <style>{apiConsoleCss}</style>
       <div id="bg"></div>
       <div className="ak-bar">
         <div className="ak-bar-in">

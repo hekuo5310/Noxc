@@ -179,8 +179,8 @@ export default function RegisterPage() {
         <div id="flatPriceBanner" className="reg-notice blue" style={{display: "none"}}></div>
 
         {/* 两条提示：灰 = 不可逆，蓝 = 审核说明 */}
-        <div className="reg-notice gray">域名注册后不可自助注销，每账号有注册数量上限！注册前请确保你真正需要这个域名！</div>
-        <div className="reg-notice blue"><b>!</b> 请勿申请包含敏感、违规词汇的域名。申请提交后由系统审核，请耐心等待。</div>
+        <div className="reg-notice gray">ⓘ 域名注册后不可自助注销，每账号有注册数量上限！注册前请确保你真正需要这个域名！</div>
+        <div className="reg-notice blue">ⓘ 请勿申请包含敏感、违规词汇的域名。申请提交后由系统审核，请耐心等待。</div>
 
         {/* ── 1. 使用须知 ── */}
         <section className={`reg-pane ${step === 1 ? 'active' : ''}`}>

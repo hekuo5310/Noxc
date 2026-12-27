@@ -35,18 +35,17 @@ function run() {
     && feokCss.includes(css.slice(0, 120)),
     'A3 · 生成的常量逐字包含接线层 CSS');
   check(/import App from '\.\/App'/.test(main) && !/feokSkinCss|demoVisualCss/.test(main)
-    && (main.match(/^import '\.\/styles\//gm) || []).length === 9
-    && !/createElement\('style'\)/.test(main)
+    && (main.match(/^import '\.\/styles\//gm) || []).length === 6
+    && /yunamoRealCss/.test(main)
     && !/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main)
-    && !/classList\.add\('feok-ui'\)/.test(main)
-    && /import '\.\/styles\/reverie\.css'/.test(main),
-    'Z.115 · 功能入口 + 9 层（初版 7 层 + 2 功能组件）、零后期注入');
+    && /import '\.\/styles\/yunamo\.css'/.test(main),
+    'yunamo · 功能入口 + 6 层底座、yunamo.css 收口、hero 真源注入');
   /* Z.114：全站走 reverie 透明壳，data-workspace 标记随 feok 壳一起停用；
      mobileWorkspaceCss 生成物仍留仓，可一键回滚。 */
-  check(/return <div className="reverie-shell">/.test(read('src/app/App.tsx'))
+  check(/return <div className="yunamo-shell">/.test(read('src/app/App.tsx'))
     && !/data-workspace=\{workspace/.test(read('src/app/App.tsx'))
     && /mobileWorkspaceCss/.test(read('src/html/feokFrontCss.ts')),
-    'A5 · Z.114 全站透明壳，feok 工作区皮肤留仓停用');
+    'A5 · yunamo 全站壳，feok 工作区皮肤留仓停用');
   check(css.startsWith('@media (max-width: 1023px)') || css.includes('@media (max-width: 1023px)'),
     'A6 · 整层限定 < 1024px，桌面布局不受影响');
   check((css.match(/\[data-workspace\]/g) || []).length > 40,
@@ -104,9 +103,9 @@ function run() {
     'D5 · 回归与实拍都进 CI');
 
   /* ── E. 反向对照 ─────────────────────────────────────────────────── */
-  check(app.includes("workspace={key !== '/'}")
-    && !app.includes("workspace ? '1' : undefined"),
-    'E1 · Z.114 首页不带 data-workspace 标记，初版真源舞台不被 feok 皮肤改形');
+  check(!app.includes('data-workspace')
+    && app.includes('<YunamoShell>'),
+    'E1 · yunamo 首页不带 data-workspace 标记，hero 真源舞台不被 feok 皮肤改形');
   const selectors = css.split('\n').filter((l) => l.includes('{') && !l.trim().startsWith('/*')
     && !l.trim().startsWith('*'));
   check(selectors.every((s) => !s.includes('.feok-stage') && !s.includes('.feok-nav-layer .mobile-bar')),

@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
-import { navigate, bumpPageGeneration, readUserCache, authProbe } from './lib/runtime';
-import { buildFeokNav, mountFeokNav } from '../html/feokNav';
+import { useEffect, useLayoutEffect, useState, type JSX, type ReactNode } from 'react';
+import { navigate, bumpPageGeneration } from './lib/runtime';
 import { startI18n } from './lib/i18n';
 import { prefetchRoute } from './lib/prefetch';
 import { UiProvider } from './ui/UiProvider';
@@ -8,7 +7,6 @@ import { RouteBoundary } from './ui/RouteBoundary';
 import LoginPage from './pages/Login';
 import HomePage from './pages/Home';
 import HomeReveriePage from './pages/HomeReverie';
-import HomeReverieInitialPage from './pages/HomeReverieInitial';
 import CheckoutPage from './pages/Checkout';
 import DashboardPage from './pages/Dashboard';
 import DomainPage from './pages/Domain';
@@ -33,16 +31,15 @@ import AdsPage from './pages/Ads';
 const ROUTES: Record<string, () => JSX.Element> = {
   /* 官网根路径 = 主页（Zerexa 落地页）；登录独立成 /login，
      未登录跳登录、退出登录都走它，不会再让访问域名时撞见登录表单。 */
-  /* Z.114 · 站长贴出 b58c18d 纠正：「这个才是 reverie 时期的初版 我要整个站」。
-     首页换成 Uiverse Reverie 初版（羊皮纸 / 蕨绿 / 画意卡）；Z.113 的
-     yunamo hero 版与 Z.60 的 feok 版都留在仓库，改路由即一键回滚。
-     全站视觉由 main.tsx 的 noxc-reverie-design 收口，后端 / API 未动。 */
-  '/': HomeReverieInitialPage,
-  '/index.html': HomeReverieInitialPage,
+  /* 2026-12-27 · 全站照 yunamo.com 重做：首页 = yunamo 真源 hero
+     （HomeReverie，hero 以下按规范补齐），全站视觉由 styles/yunamo.css
+     收口，后端 / API 未动。 */
+  '/': HomeReveriePage,
+  '/index.html': HomeReveriePage,
   '/login': LoginPage,
   '/login.html': LoginPage,
-  '/home': HomeReverieInitialPage,
-  '/home.html': HomeReverieInitialPage,
+  '/home': HomeReveriePage,
+  '/home.html': HomeReveriePage,
   '/dashboard': DashboardPage,
   '/dashboard.html': DashboardPage,
   '/domain': DomainPage,
@@ -118,36 +115,11 @@ function isInternal(href: string): boolean {
  * 这里保持 App 只管路由，不在全局重复挂载，避免两个 rAF 抢同一块 canvas。
  * 云层纯前端、零 fetch / 零 D1；暂停动效时只画一帧静态云。
  */
-/**
- * Z.61 · 全站共享 feok.uk 源码导航（mobile-bar + 抽屉 + desktop-sidebar）。
- * 首页与 dashboard 等所有内页都走这一份，不再首页一套 / 控制台一套。
- * 导航交互与登录态入口由 mountFeokNav 统一接线；内容区保留本站真实功能，
- * 内页自带的旧 topbar / sidebar 由 wiring-nav.css 收掉。
- */
-function FeokShell({ children, workspace }: { children: ReactNode; workspace: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [user, setUser] = useState<any>(() => readUserCache());
-  useEffect(() => {
-    let alive = true;
-    const timer: any = { id: 0 };
-    const probe = (retry: number) => {
-      authProbe().then((u) => {
-        if (!alive) return;
-        if (u) { setUser(u); return; }
-        /* Z.79 · 首次探测失败（网络抖动）时重试一次，避免侧栏整页停在「登录」 */
-        if (retry < 2) timer.id = window.setTimeout(() => probe(retry + 1), 900);
-      });
-    };
-    probe(0);
-    return () => { alive = false; if (timer.id) window.clearTimeout(timer.id); };
-  }, []);
-  /* Z.114 · 整个站回到 Uiverse Reverie 初版（b58c18d 时期）：那时没有
-     Z.61 的全站 feok 导航（mobile-bar / 抽屉 / desktop-sidebar），所有页面
-     用各自的顶栏 / 侧栏，由 reverie.css 最后一层统一收口视觉与手机适配。
-     buildFeokNav / mountFeokNav 与 feok 真源码留在仓库（Z.113 及更早回归
-     仍逐字校验），不再挂到任何页面；改回本段即恢复全站 feok 壳。 */
-  useEffect(() => { if (!workspace) return; return mountFeokNav(ref.current, user); }, [user, workspace]);
-  return <div className="reverie-shell">{children}</div>;
+/** 全站壳：各页自带 .topbar/.sidebar/.main 骨架，由 runtime mountShell
+ * 填充导航（yunamo 形态：256 侧栏 + 56 顶栏，见 styles/yunamo.css）。
+ * 这里只提供统一外层，不再挂 feok 导航层。 */
+function YunamoShell({ children }: { children: ReactNode }) {
+  return <div className="yunamo-shell">{children}</div>;
 }
 
 export default function App() {
@@ -222,5 +194,5 @@ export default function App() {
   // Z.53：统一 UI 状态层 + 路由级错误边界。两者都不接管 i18n / 主题 / 会话的
   // 既有真源，也不改页面 DOM；key 变化会卸载旧页面（cleanupPage 清事件与定时器），
   // 同时重置错误边界，不会把上一页的异常带到下一页。
-  return <FeokShell workspace={keyOf(window.location.pathname) !== '/'}><UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider></FeokShell>;
+  return <YunamoShell><UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider></YunamoShell>;
 }

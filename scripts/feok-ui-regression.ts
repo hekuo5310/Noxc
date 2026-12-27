@@ -51,11 +51,12 @@ check(!main.includes("import { feokSkinCss }")
   && !main.includes("feokSkin.id = 'noxc-feok-skin'")
   && !main.includes("document.documentElement.classList.add('feok-ui')")
   && !main.includes('demoVisualCss'), 'A6 · Z.115 主入口零后期视觉层、零 feok-ui');
-check((main.match(/^import '\.\/styles\//gm) || []).length === 9
-  && !/createElement\('style'\)/.test(main)
+check((main.match(/^import '\.\/styles\//gm) || []).length === 6
+  && /yunamoRealCss/.test(main)
   && /import App from '\.\/App'/.test(main)
-  && /import '\.\/styles\/reverie\.css'/.test(main),
-  'A7 · Z.115 初版 7 层 + 2 功能组件层，reverie.css 最后加载');
+  && /import '\.\/styles\/yunamo\.css'/.test(main)
+  && !/import '\.\/styles\/reverie\.css'/.test(main),
+  'A7 · yunamo 重做：6 层底座 + yunamo.css 最后加载，hero 真源注入');
 check(!/textContent = (?:liquidGlassCss|glisseSkinCss|pfsPortalSkinCss|uiStyleBridgeCss)/.test(main),
   'A8 四层纯皮肤内容确实为空');
 check(skin.includes('body:not(.page-store)'), 'A9 首页真源舞台不被接线层覆盖（图 2 完整）');
@@ -99,8 +100,8 @@ check(homeFixture.includes('给你的项目') && homeFixture.includes('一个专
 /* Z.115：Z.60 feok 首页与真源 CSS 生成物都留仓，路由走初版 */
 check(read('src/app/pages/Home.tsx').includes('buildFeokFront()')
   && !main.includes("feokStyle.textContent")
-  && /'\/': HomeReverieInitialPage/.test(read('src/app/App.tsx')),
-  'D2 · Z.115 feok 首页真源留仓可回滚，路由走 Reverie 初版');
+  && /'\/': HomeReveriePage/.test(read('src/app/App.tsx')),
+  'D2 · feok 首页真源留仓可回滚，路由走 yunamo hero 首页');
 
 /* ── E. 文档站弃 VitePress，改 feok.uk 形态 ────────────────────────── */
 check(!/vitepress build docs-src/.test(pkg) && /python3 scripts\/build-docs\.py/.test(pkg)

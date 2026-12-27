@@ -1780,13 +1780,14 @@ export async function mountShell(active, opt: {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
 
-      <div class="crumb">首页<span>/</span><b>${esc(curName)}</b></div>
+      <div class="crumb"><span class="crumb-root">工作区</span><span class="crumb-sep">/</span><b>${esc(curName)}</b></div>
 
       <button class="top-search" id="topSearch" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:15px;height:15px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.5-4.5"/></svg>
         <span>搜索</span><kbd>Ctrl K</kbd>
       </button>
 
+      <a class="top-home" href="/">返回网站</a>
       ${me ? `
         <button class="iconbtn" id="bellBtn" title="通知" aria-label="通知">
           <svg viewBox="0 0 24 24">${SHELL_ICON.bell}</svg>
@@ -2028,13 +2029,13 @@ export async function mountShell(active, opt: {
   /* 搜索框：Ctrl+K 聚焦页面内的域名搜索，聚焦不到就跳域名管理页 */
   const ts = document.getElementById('topSearch');
   if (ts) ts.onclick = () => {
-    const el = document.getElementById('label') || document.getElementById('qName') || document.getElementById('whoisName');
+    const el = document.getElementById('kw') || document.getElementById('label') || document.getElementById('qName') || document.getElementById('whoisName');
     if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     else location.href = '/dashboard';
   };
   __docOn('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
-      const el = document.getElementById('label') || document.getElementById('qName') || document.getElementById('whoisName');
+      const el = document.getElementById('kw') || document.getElementById('label') || document.getElementById('qName') || document.getElementById('whoisName');
       if (!el) return;   // 本页没有搜索框：不拦截、不跳走，未保存编辑不丢
       e.preventDefault();
       el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' });

@@ -885,7 +885,13 @@ export function startI18n(): void {
           }
           // data-en 管理的节点由 applyDataEn 独占，观察器不插手，
           // 否则会把整句译文拆成逐节点翻译，切回中文也还原不了。
-          if (t.parentElement?.closest?.('[data-en]')) continue;
+          const dataEnHost = t.parentElement?.closest?.('[data-en]');
+          if (dataEnHost) {
+            /* React 异步重渲染会把 data-en 元素文本写回中文原文；
+               英文模式下重新套用整句译文，中文模式保持原文。 */
+            if (_lang === 'en' && /[\u4e00-\u9fa5]/.test(t.data)) applyDataEn(dataEnHost);
+            continue;
+          }
           if (!isSkipped(t.parentElement)) {
             const saved = origText.get(t);
             // 我们自己写入的译文会再次触发本回调：与预期完全一致时直接忽略，
