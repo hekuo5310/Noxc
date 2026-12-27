@@ -35,23 +35,24 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
     const box = document.getElementById('suffixGrid');
     if (!list.length) { box.innerHTML = '<div class="nk-sk">暂未配置根域名</div>'; return; }
     const tip = esc(expiryTipText(rules));
-    box.innerHTML = list.map((d, i) => {
+    /* 紧凑芯片排版：后缀多时逐个大卡竖排会把整行撑到几千像素。
+       有效期是全站统一规则（expiryTipText 同一份），只在卡内显示一行，
+       不逐后缀重复。芯片可点，进注册页并预选该后缀。 */
+    const chips = list.map((d, i) => {
       const isHot = HOTTEST && String(d).toLowerCase() === HOTTEST;
       const paused = PAUSED_ROOTS.indexOf(String(d).toLowerCase()) >= 0;
       const badges = [
-        i === 0 ? '<span class="nk-badge">首推</span>' : '',
-        isHot ? '<span class="nk-badge nk-badge-hot">HOT</span>' : '',
-        paused ? '<span class="nk-badge nk-badge-paused" data-en="Applications paused">暂停申请</span>' : '',
+        i === 0 ? '<em class="nk-badge">首推</em>' : '',
+        isHot ? '<em class="nk-badge nk-badge-hot">HOT</em>' : '',
+        paused ? '<em class="nk-badge nk-badge-paused" data-en="Applications paused">暂停申请</em>' : '',
       ].filter(Boolean).join('');
-      return `
-      <div class="card nk-suf">
-        ${badges ? `<div class="nk-badges">${badges}</div>` : ''}
-        <div class="rv-suf-ico">${svgIcon('leaf', 18)}</div>
-        <div class="nk-suf-name">.${esc(d.toUpperCase())}</div>
-        <div class="nk-suf-desc">${esc(d)}</div>
-        <div class="nk-suf-tip" data-expiry-tip>${tip}</div>
-      </div>`;
+      const inner = `<span class="nk-suf-name">.${esc(d)}</span>${badges}`;
+      return paused
+        ? `<span class="nk-suf-chip is-paused">${inner}</span>`
+        : `<a class="nk-suf-chip" href="/register?root=${encodeURIComponent(d)}">${inner}</a>`;
     }).join('');
+    box.innerHTML = chips
+      + `<div class="nk-suf-tip-line" data-expiry-tip>${tip}</div>`;
     /* 动态徽标带 data-en，刷新一次让英文模式立即生效 */
     try { startI18n(); } catch {}
   }
@@ -60,8 +61,11 @@ export async function mountHome(_root: HTMLElement | null): Promise<void> {
   function renderTags() {
     const box = document.getElementById('rtTags');
     if (!RT.length) return;
-    const show = RT.slice(0, 13).map((t) => `<span class="nk-tag mono">${esc(t.key)}</span>`).join('');
-    const rest = RT.slice(13).map((t) => `<span class="nk-tag mono">${esc(t.key)}</span>`).join('');
+    /* recordTypes 正常为 {key,...} 对象；兼容字符串条目，避免芯片渲染成空 pill */
+    const keyOf = (t) => String((t && typeof t === 'object' ? t.key : t) || '').trim();
+    const keys = RT.map(keyOf).filter(Boolean);
+    const show = keys.slice(0, 13).map((k) => `<span class="nk-tag mono">${esc(k)}</span>`).join('');
+    const rest = keys.slice(13).map((k) => `<span class="nk-tag mono">${esc(k)}</span>`).join('');
     box.innerHTML = show + (rest ? `<span class="nk-tag-hidden" id="rtRest">${rest}</span>` : '');
     const more = document.getElementById('rtMore');
     if (!rest) { more.style.display = 'none'; return; }

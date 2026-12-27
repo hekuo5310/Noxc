@@ -497,7 +497,8 @@ check(/href="\/login" class="mobile-signin"/.test(read('src/html/feokFrontHtml.t
 check(/stroke="currentColor"/.test(rvIcons) && /stroke-width="1\.5"/.test(rvIcons), '全站图标为细线 currentColor（零外链）');
 check(!/https?:\/\//.test(rvIcons.replace(/https:\/\/uiverse\.io\/design\/systems\/reverie/g, '')), '图标集不加载任何外部资源');
 check(/export function svgIcon/.test(rvIcons) && /ICON_PATHS/.test(rvIcons), '图标集同时服务 TSX 与 legacy innerHTML');
-check(/svgIcon\('leaf'/.test(rvLegacy) && /svgIcon\('arrow'/.test(rvLegacy), '动态后缀卡 / 结果卡使用同一套图标');
+check(/nk-suf-chip/.test(rvLegacy) && /nk-suf-tip-line/.test(rvLegacy)
+  && /svgIcon\('arrow'/.test(rvLegacy), '动态后缀为紧凑芯片（有效期一行）/ 结果卡使用同一套图标');
 check(/rv-dots/.test(rvLegacy), '查询中改用 Uiverse 三点 loader');
 check(/td-ico/.test(rv), '图标有统一尺寸 / 对齐样式');
 

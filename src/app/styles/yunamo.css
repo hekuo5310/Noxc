@@ -746,6 +746,12 @@ pre.code, .code-box { padding: 14px 16px; overflow-x: auto; }
   background: var(--yn-mint-tint); border: 1px solid var(--yn-mint-line);
   color: var(--yn-mint-text);
 }
+/* 首页 PRODUCTS 记录类型芯片：显式令牌色+行高，防旧层把文字压没（空 pill） */
+html body.page-store .st-tags .nk-tag {
+  color: var(--yn-mint-text) !important; background: var(--yn-mint-tint) !important;
+  border: 1px solid var(--yn-mint-line) !important;
+  font-size: 12px !important; line-height: 1.5 !important; padding: 4px 10px !important;
+}
 .nk-suffix, .rv-suffix { display: flex; flex-wrap: wrap; gap: 8px; }
 .st-sub { margin-top: 72px; }
 .yn-steps, .st-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
@@ -1617,3 +1623,41 @@ html body .ak-tab.on { color: var(--yn-on-mint); }
 /* 首页浅色（首页恒深色作用域）：代码行与引言黑字深底 1.06 */
 html body .st-code { color: var(--yn-text); font-family: var(--yn-mono); font-size: 13px; }
 html body .rv-quote p, html body .st-quote p { color: var(--yn-text); margin: 0; }
+
+/* 首页「可选后缀」紧凑芯片：逐个大卡竖排把 PRODUCTS 行撑到几千像素。
+   芯片多列换行，有效期统一一行；颜色走 --yn-*（首页恒深色作用域）。 */
+html body .st-suffix, html body .nk-suffix, html body .rv-suffix {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+}
+html body .nk-suf-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 6px;
+  font-family: var(--yn-mono); font-size: 12.5px; line-height: 1.4;
+  background: var(--yn-mint-tint); border: 1px solid var(--yn-mint-line);
+  color: var(--yn-mint-text); text-decoration: none; white-space: nowrap;
+}
+html body a.nk-suf-chip:hover {
+  border-color: var(--yn-mint); color: var(--yn-text);
+}
+html body .nk-suf-chip.is-paused {
+  background: transparent; border-color: var(--yn-line-strong);
+  border-style: dashed; color: var(--yn-faint);
+}
+html body .nk-suf-chip .nk-suf-name { font-size: 12.5px; }
+html body .nk-suf-chip .nk-badge {
+  font-style: normal; font-family: var(--yn-font); font-size: 10px;
+  font-weight: 600; line-height: 1.4; padding: 0 5px; border-radius: 4px;
+  background: var(--yn-mint); color: var(--yn-on-mint); border: none;
+}
+html body .nk-suf-chip .nk-badge-hot {
+  background: transparent; color: var(--yn-warn);
+  border: 1px solid var(--yn-warn);
+}
+html body .nk-suf-chip .nk-badge-paused {
+  background: transparent; color: var(--yn-faint);
+  border: 1px dashed var(--yn-line-strong);
+}
+html body .nk-suf-tip-line {
+  flex: 1 1 100%; margin-top: 4px;
+  font-size: 12.5px; color: var(--yn-muted);
+}
