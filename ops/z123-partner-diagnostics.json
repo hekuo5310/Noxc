@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-27 18:45:51 CST",
+  "at": "2026-12-27 19:37:14 CST",
   "db": "subdomain-hub-db",
   "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869",
   "partnerEnabled": true,
@@ -27,6 +27,24 @@
     "aiDegraded": 0
   },
   "recent": [
+    {
+      "action": "subdomain.create",
+      "target": "xiaoqi.fj.kg",
+      "detail": "approved · 来源 admin · 网页注册 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · 管理员自建，免审核（AI 未调用）",
+      "at": 1798370872688
+    },
+    {
+      "action": "subdomain.create",
+      "target": "xjjdd.noxc.uk",
+      "detail": "approved · 来源 admin · 网页注册 · 管理员自建，免审核（AI 未调用）",
+      "at": 1798368870816
+    },
+    {
+      "action": "subdomain.create",
+      "target": "ddkj.meoy.top",
+      "detail": "approved · 来源 admin · 网页注册 · 管理员自建，免审核（AI 未调用）",
+      "at": 1798368703830
+    },
     {
       "action": "partner.nameservers",
       "target": "xxx.v-1.top",
@@ -188,24 +206,6 @@
       "target": "hi.nloc.im",
       "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 665ms · 域名前缀与理由匹配，未发现违规内容。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 665ms · 域名前缀与理由匹配，未发现违规内容。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
       "at": 1798213239395
-    },
-    {
-      "action": "subdomain.create",
-      "target": "ak98.fj.kg",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 870ms · 个人主页和学习项目展示，理由明确。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 870ms · 个人主页和学习项目展示，理由明确。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798213206930
-    },
-    {
-      "action": "subdomain.create",
-      "target": "hi.meoy.top",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 622ms · 域名与理由hifi相关，未发现违规内容。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 622ms · 域名与理由hifi相关，未发现违规内容。 · meoy.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798213199600
-    },
-    {
-      "action": "subdomain.create",
-      "target": "zbs.fj.kg",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · fj.kg 限时免费注册（至 12/25 23:59 UTC）· 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 717ms · 用途正常，用于个人项目展示和学习记录。 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 717ms · 用途正常，用于个人项目展示和学习记录。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798213089583
     }
   ],
   "note": "只读诊断：不含 token / API key 明文；审计 detail 的 key 前缀已脱敏。"
