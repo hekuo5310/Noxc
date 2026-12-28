@@ -39,10 +39,10 @@ const SUFFIX = 'nloc.im';
 const DEFAULTS: Record<string, string> = {
   netloc_brand: 'Netloc',
   netloc_enabled: '1',
-  netloc_site: 'https://nloc.im',
+  netloc_site: 'https://nic.nloc.im',
   netloc_client_id: 'netloc',
   netloc_client_secret: '',
-  netloc_redirect_uris: 'https://nloc.im/auth/noxc/callback',
+  netloc_redirect_uris: 'https://nic.nloc.im/auth/noxc/callback',
 };
 const SETTING_KEYS = Object.keys(DEFAULTS);
 

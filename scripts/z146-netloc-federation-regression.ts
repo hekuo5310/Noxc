@@ -47,7 +47,9 @@ check(admin.includes('NETLOC_CARD_HTML') && admin.includes('mountNetlocCard'), '
 check(admin.includes('/api/admin/netloc/settings'), 'C5 卡走网页管理员端点');
 check(admin.includes('不需要去部署平台加任何环境变量') || admin.includes('写进 settings 表'), 'C6 卡说明不用环境变量');
 check(idx.includes("federatedRoots: ['nloc.im']"), 'C7 注册页据此把 nloc.im 引导外跳');
-check(idx.includes("nlocdomainSite: 'https://nloc.im'"), 'C8 公开配置仍下发 Netloc 地址');
+check(idx.includes("nlocdomainSite: 'https://nic.nloc.im'"), 'C8 公开配置仍下发 Netloc 地址');
+check(netloc.includes("netloc_redirect_uris: 'https://nic.nloc.im/auth/noxc/callback'"), 'C9 回调默认指向 nic.nloc.im');
+check(!/'https:\/\/nloc\.im'/.test(netloc + idx), 'C10 无旧 Netloc 根域地址残留');
 
 /* D · 品牌与转移口径 */
 check(netloc.includes("netloc_brand: 'Netloc'"), 'D1 品牌默认 Netloc');

@@ -78,7 +78,7 @@ export default function DashboardPage() {
       <div className="card nlocdomain-notice" id="nlocdomainNotice">
         <h2>nloc.im 域名服务</h2>
         <p className="sub" data-en="nloc.im has moved to nlocdomain. To move a .nloc.im domain, sign in with your nlocdomain account first.">nloc.im 已转移至 nlocdomain。持有 .nloc.im 域名的用户，需登录 nlocdomain 账号后才能完成转移。</p>
-        <a className="btn primary" href="https://nloc.im/transfer" data-en="Go to nlocdomain ↗">前往 nlocdomain ↗</a>
+        <a className="btn primary" href="https://nic.nloc.im/transfer" data-en="Go to nlocdomain ↗">前往 nlocdomain ↗</a>
       </div>
 
       <div className="card" id="pointsCard" style={{display: "none"}}>

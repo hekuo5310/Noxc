@@ -19,13 +19,13 @@ const i18n = read('src/app/lib/i18n.ts');
 const deploy = read('.github/workflows/deploy.yml');
 const archive = read('.github/README-archive.md');
 
-check(/nlocdomainSite: 'https:\/\/nloc\.im'/.test(idx), 'A1 /api/config 下发互联站点地址');
+check(/nlocdomainSite: 'https:\/\/nic\.nloc\.im'/.test(idx), 'A1 /api/config 下发互联站点地址');
 check(idx.includes('buildConfigData'), 'A2 字段并入公开配置缓存同源');
 
 check(dash.includes('id="nlocdomainNotice"'), 'B1 控制台有转移公告卡');
 check(dash.includes('nloc.im 已转移至 nlocdomain'), 'B2 公告写明已转移');
 check(dash.includes('需登录 nlocdomain 账号后才能完成转移'), 'B3 公告写明需登录 nlocdomain 账号');
-check(dash.includes('href="https://nloc.im/transfer"'), 'B4 公告有转移入口');
+check(dash.includes('href="https://nic.nloc.im/transfer"'), 'B4 公告有转移入口');
 check(/data-en="nloc\.im has moved/.test(dash), 'B5 公告双语');
 check(!/Z\.145|站长|本次|这一轮/.test(dash.split('id="nlocdomainNotice"')[1]?.slice(0, 600) || ''), 'B6 公告无任务编号与对话式文案');
 
@@ -48,7 +48,7 @@ const b1 = dash.replace('id="nlocdomainNotice"', 'id="x"');
 check(b1 !== dash, 'E1 撤掉公告卡会被 B1 抓到');
 const b2 = dom.replace("fqdnText.endsWith('.nloc.im')", 'false');
 check(b2 !== dom, 'E2 撤掉后缀判定会被 C1 抓到');
-const b3 = idx.replace("nlocdomainSite: 'https://nloc.im',", '');
+const b3 = idx.replace("nlocdomainSite: 'https://nic.nloc.im',", '');
 check(b3 !== idx, 'E3 撤掉 config 字段会被 A1 抓到');
 
 console.log(`Z.145 nlocdomain 互联回归：${ok.length} 通过，${bad.length} 失败`);

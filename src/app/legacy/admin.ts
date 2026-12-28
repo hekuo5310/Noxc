@@ -83,14 +83,14 @@ const NETLOC_CARD_HTML: string = [
   '  <div class="grid2" style="margin-bottom:10px">',
   '    <div class="field" style="margin:0"><label>品牌名</label><input id="nlcBrand" placeholder="Netloc" maxlength="40"></div>',
   '    <div class="field" style="margin:0"><label>启用互联</label><select id="nlcEnabled"><option value="1">启用</option><option value="0">停用</option></select></div>',
-  '    <div class="field" style="margin:0"><label>Netloc 站点地址</label><input id="nlcSite" placeholder="https://nloc.im"></div>',
+  '    <div class="field" style="margin:0"><label>Netloc 站点地址</label><input id="nlcSite" placeholder="https://nic.nloc.im"></div>',
   '    <div class="field" style="margin:0"><label>client_id</label><input id="nlcClientId" placeholder="netloc" maxlength="120"></div>',
   '  </div>',
   '  <div class="field" style="margin-bottom:10px"><label>client_secret（由本站保管，不下发浏览器）</label>',
   '    <input id="nlcSecret" type="password" autocomplete="new-password" placeholder="留空 = 不修改已保存的密钥">',
   '    <div class="hint">在「Noxc OAuth 应用」登记后把一次性 secret 填到这里；Netloc 只拿授权码与 PKCE verifier 来本站换 token，不经手密钥。</div></div>',
   '  <div class="field" style="margin-bottom:10px"><label>回调地址（https，逗号或换行分隔）</label>',
-  '    <textarea id="nlcRedirects" rows="2" style="width:100%;resize:vertical" placeholder="https://nloc.im/auth/noxc/callback"></textarea></div>',
+  '    <textarea id="nlcRedirects" rows="2" style="width:100%;resize:vertical" placeholder="https://nic.nloc.im/auth/noxc/callback"></textarea></div>',
   '  <div class="row"><button class="btn primary" id="nlcSave" type="button">保存互联配置</button>',
   '    <button class="btn" id="nlcReload" type="button">重新读取</button>',
   '    <span class="hint" id="nlcStatus"></span></div>',
@@ -104,9 +104,9 @@ async function mountNetlocCard(): Promise<void> {
     const s = d?.settings || {};
     $('nlcBrand').value = s.netloc_brand ?? 'Netloc';
     $('nlcEnabled').value = String(s.netloc_enabled ?? '1');
-    $('nlcSite').value = s.netloc_site ?? 'https://nloc.im';
+    $('nlcSite').value = s.netloc_site ?? 'https://nic.nloc.im';
     $('nlcClientId').value = s.netloc_client_id ?? 'netloc';
-    $('nlcRedirects').value = s.netloc_redirect_uris ?? 'https://nloc.im/auth/noxc/callback';
+    $('nlcRedirects').value = s.netloc_redirect_uris ?? 'https://nic.nloc.im/auth/noxc/callback';
     $('nlcHint').textContent = s.netloc_client_secret
       ? 'client_secret 已配置。Netloc 侧无需 SUPABASE_* 或 NOXC_CLIENT_SECRET 环境变量。'
       : '尚未填 client_secret，Netloc 登录会提示「尚未登记应用凭据」。';

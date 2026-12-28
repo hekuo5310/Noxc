@@ -456,7 +456,7 @@ async function buildConfigData(c: any) {
     mailVerifyRequired: verifyRequired,
     verifyRequired: verifyRequired && mailOk,
     // 互联站点：nloc.im 的域名服务由 nlocdomain 承接，前端转移入口读这里
-    nlocdomainSite: 'https://nloc.im',
+    nlocdomainSite: 'https://nic.nloc.im',
     // Z.146：nloc.im 只在 Netloc 注册，本站注册页据此引导外跳
     federatedRoots: ['nloc.im'],
   };
