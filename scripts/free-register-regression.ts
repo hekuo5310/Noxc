@@ -59,11 +59,11 @@ check(/opts: \{ forceRoot\?: boolean; budgetMs\?: number \}/.test(read('src/lib/
   'A6c 强制送审绕过 ai_review_roots 名单限制，本站自有后缀也能被审');
 check(/opts\.source === 'api' \? \{ budgetMs: 8000 \}/.test(core),
   'A6d Z.121：API key 代注册用短 AI 预算，网页免费注册仍用完整预算');
-check(/const payable = \(isAdmin \|\| paidNl \|\| freeReg \|\| federatedRoot\) \? 0 : dc\.payable;/.test(core) &&
+check(/const payable = \(isAdmin \|\| paidNl \|\| freeReg \|\| localNlocRoot\) \? 0 : dc\.payable;/.test(core) &&
   /const dc = !isAdmin && !freeReg && pool === POOL_NORMAL/.test(core),
   'A7 免费注册不扣积分、不消耗优惠码');
-check(/const federatedRoot = netlocSource && reqRoot === 'nloc\.im'/.test(core),
-  'A7a 免费分支的联邦豁免只认 Netloc 通道的 nloc.im，不放宽其它来源');
+check(/const localNlocRoot = reqRoot === 'nloc\.im'/.test(core),
+  'A7a 免费分支只给本站自有后缀 nloc.im 兜底，不放宽其它来源');
 check(idx.includes('freeRegister,') && idx.includes('nlFlatEnabled: !freeRegister') &&
   idx.includes('freeRegister ? 0 : Number'),
   'A8 /api/config 下发 freeRegister + 不再宣称 NL 统一价 + 自有后缀价 0');
@@ -295,7 +295,7 @@ async function main() {
   check(brokenScope !== lib && !/return !cfg\.partnerRoots\.includes\(normalizeRoot\(root\)\)/.test(brokenScope),
     'G3 反向：放开合作后缀范围会被 A4 抓到');
   const brokenCore = core.replace(
-    'const freeReg = !isAdmin && !paidNl && (await freeRegistrationRoot(c.env, reqRoot) || federatedRoot);',
+    'const freeReg = !isAdmin && !paidNl && (await freeRegistrationRoot(c.env, reqRoot) || localNlocRoot);',
     'const freeReg = false;');
   check(brokenCore !== core && !/const freeReg = !isAdmin && !paidNl && \(await freeRegistrationRoot/.test(brokenCore),
     'G4 反向：撤掉范围判定会被 A5 抓到');

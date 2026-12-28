@@ -2012,8 +2012,8 @@ async function run() {
   check(vOffer.price === 10 && vOfferZ.price === PARTNER_PROMO_PRICE,
     'V7 · 收银台下单 / 查单确认共用的 nlOfferOf 与 /check 逐字段一致');
   const vSub = read('src/routes/subdomains.ts');
-  const vBroken = vSub.replace('if (nl.flatMode && !partnerApiSource && !federatedRoot) {', 'if (false) {');
-  check(vBroken !== vSub && /if \(nl\.flatMode && !partnerApiSource && !federatedRoot\)/.test(vSub),
+  const vBroken = vSub.replace('if (nl.flatMode && !partnerApiSource && !localNlocRoot) {', 'if (false) {');
+  check(vBroken !== vSub && /if \(nl\.flatMode && !partnerApiSource && !localNlocRoot\)/.test(vSub),
     'V8 · 反向对照：拆掉硬闸，V2/V3/V6 会真的失败');
   delete env.NL_FLAT_PRICE;
   invalidateSettings();

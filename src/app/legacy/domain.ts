@@ -319,16 +319,6 @@ export async function mountDomain(_root: HTMLElement | null): Promise<void> {
     else if (sub.status === 'rejected') el.innerHTML = `<div class="alert danger">申请已被驳回：${esc(sub.reason || '')}</div>`;
     else if (sub.status === 'suspended') el.innerHTML = `<div class="alert danger">已停用：${esc(sub.reason || '')}，无法操作 DNS 记录。</div>`;
     else el.innerHTML = '';
-    /* nloc.im 已由 nlocdomain 承接：详情页给出带 fqdn 的转移入口，
-       登录 nlocdomain 账号（Noxc OAuth）后才能完成转移。 */
-    const fqdnText = String(sub?.fqdn || '').toLowerCase();
-    if (fqdnText.endsWith('.nloc.im')) {
-      const site = String((cfg as any)?.nlocdomainSite || 'https://nic.nloc.im').replace(/\/$/, '');
-      el.innerHTML += `<div class="alert info nlocdomain-notice">
-        <span data-en="nloc.im has moved to nlocdomain. Sign in with your nlocdomain account to transfer this domain.">nloc.im 已转移至 nlocdomain，需登录 nlocdomain 账号才能转移该域名。</span>
-        <a class="btn sm" style="margin-left:10px" href="${esc(site)}/transfer?fqdn=${encodeURIComponent(fqdnText)}&amp;from=noxc&amp;auto=1" data-en="Start transfer ↗">前往转移 ↗</a>
-      </div>`;
-    }
   }
   
   function renderPresets() {

@@ -140,16 +140,16 @@ async function main() {
     && /freeRegister,/.test(idx),
     'D2 · /api/config 下发统一价与启用标记（免费开关开启时不再宣称统一价），与 /check 同源');
   check(/const partnerApiSource = opts\.source === 'partner-api'/.test(sub)
-    && /if \(nl\.flatMode && !partnerApiSource && !federatedRoot\)/.test(sub)
-    && /nl\.enabled && nl\.exclusive && !partnerApiSource && !federatedRoot/.test(sub)
+    && /if \(nl\.flatMode && !partnerApiSource && !localNlocRoot\)/.test(sub)
+    && /nl\.enabled && nl\.exclusive && !partnerApiSource && !localNlocRoot/.test(sub)
     && /flatRequired: true/.test(sub)
     && /积分 \/ 免费 \/ 优惠码已停用/.test(sub),
     'D3 · createDomainCore 对 flat 模式全渠道硬闸（积分/免费/DC/API key 都拦）');
   check(/opts\.source === 'partner-api'/.test(sub),
     'D4 · 合作方站长 B2B 代注册豁免（不扣积分、不走本站收银台的独立通道）');
-  check(/const federatedRoot = netlocSource && reqRoot === 'nloc\.im'/.test(sub)
-    && /&& !federatedRoot/.test(sub),
-    'D4a · NL 硬闸豁免只给 Netloc 通道的 nloc.im，普通注册仍被硬闸拦住');
+  check(/const localNlocRoot = reqRoot === 'nloc\.im'/.test(sub)
+    && /&& !localNlocRoot/.test(sub),
+    'D4a · NL 硬闸豁免只给本站自有后缀 nloc.im，普通注册仍被硬闸拦住');
   check(/var isFlat = o\.source === 'flat' \|\| o\.flatMode/.test(reg)
     && /全站统一价 · NL 支付/.test(reg)
     && /本站已取消积分支付/.test(reg),
@@ -209,8 +209,8 @@ async function main() {
     'const flatMode = cfg.flatPrice > 0;');
   check(brokenExclude !== lib && /&& !isPartnerRoot/.test(lib),
     'E2 · 反向对照：去掉 zerexa 排除，B1/B2/B4 会真的失败');
-  const brokenGuard = sub.replace('if (nl.flatMode && !partnerApiSource && !federatedRoot) {', 'if (false) {');
-  check(brokenGuard !== sub && /if \(nl\.flatMode && !partnerApiSource && !federatedRoot\)/.test(sub),
+  const brokenGuard = sub.replace('if (nl.flatMode && !partnerApiSource && !localNlocRoot) {', 'if (false) {');
+  check(brokenGuard !== sub && /if \(nl\.flatMode && !partnerApiSource && !localNlocRoot\)/.test(sub),
     'E3 · 反向对照：拆掉服务端硬闸，V 段普通注册断言会真的失败');
   const brokenVar = wr.replace('NL_FLAT_PRICE = "10"', 'NL_FLAT_PRICE = "0"');
   check(brokenVar !== wr && /NL_FLAT_PRICE = "10"/.test(wr),
