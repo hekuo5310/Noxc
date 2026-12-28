@@ -40,7 +40,7 @@ check(sub.includes('freeReg || federatedRoot'), 'H5 互联通道不扣积分');
 check(netloc.includes('dnsApplied: false') && netloc.includes('Spaceship'),
   'H6 如实标注权威 DNS 未接通，不把存表冒充解析生效');
 
-check(netloc.includes("netlocRoutes.get('/transfer/candidates'")), 'H7 登录后自动列可转移清单，不用手填 fqdn');
+check(netloc.includes("netlocRoutes.get('/transfer/candidates'"), 'H7 登录后自动列可转移清单，不用手填 fqdn');
 check(netloc.includes('ensureTransferTable') && netloc.includes('netloc_transfers'),
   'H8 转移状态有真表，不是只写审计日志的假动作');
 check(netloc.includes('byFqdn.has(f)') && netloc.includes('ownedNlocDomains(c, u)'),
