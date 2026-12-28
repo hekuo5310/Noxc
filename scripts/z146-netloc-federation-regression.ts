@@ -61,6 +61,14 @@ check(netloc.includes('不搬库') || netloc.includes('数据仍在 D1 / Supabas
 check(readmeBrand(archive), 'D7 归档写明 Netloc 口径');
 function readmeBrand(t) { return /Netloc/.test(t) && /nloc\.im/.test(t); }
 
+/* G · 后台填密钥 → 自动登记 OAuth 应用（否则 authorize 报 unauthorized_client） */
+check(netloc.includes('async function ensureNetlocOAuthApp('), 'G1 settings 为唯一真源，自动登记互联应用');
+check(/const appReady = await ensureNetlocOAuthApp\(c\.env, cfg\)/.test(netloc) && netloc.includes('oauthAppRegistered'), 'G2 /config 先登记再回显状态');
+check(netloc.includes('await ensureNetlocOAuthApp(c.env, cfg);\n  const app ='), 'G3 /token 换码前自愈登记');
+check(netloc.includes('const appReady = await ensureNetlocOAuthApp(c.env, await netlocConfig(c.env))'), 'G4 两个后台保存端点保存后立即同步');
+check(netloc.includes('sha256(secret)') && !/netloc_client_secret: 'netloc'/.test(netloc), 'G5 密钥按 hash 存 oauth_apps，明文值只由后台填');
+check(netloc.includes("scopes = 'user:read domains:read'") && netloc.includes('enabled = 1'), 'G6 登记只读 scope 且启用');
+
 /* E · CI 与前端引导 */
 check(/z146-netloc-federation-regression\.ts/.test(deploy), 'E1 回归进 CI');
 check(/Z\.146/.test(archive), 'E2 归档有变更说明');
@@ -74,6 +82,8 @@ const b3 = admin.replace('NETLOC_CARD_HTML', 'X');
 check(b3 !== admin, 'F3 撤掉后台卡会被 C4 抓到');
 const b4 = idx.replace("federatedRoots: ['nloc.im']", 'federatedRoots: []');
 check(b4 !== idx, 'F4 撤掉注册引导会被 C7 抓到');
+const b5 = netloc.replace('async function ensureNetlocOAuthApp(', 'async function disabledEnsure(');
+check(b5 !== netloc, 'F5 撤掉自动登记会被 G1 抓到');
 
 console.log(`Z.146 Netloc 互联回归：${ok.length} 通过，${bad.length} 失败`);
 bad.forEach((m) => console.log('  ✘ ' + m));

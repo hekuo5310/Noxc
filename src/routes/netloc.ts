@@ -24,7 +24,9 @@ import { SUBDOMAINS_COLS } from '../lib/backupFormat.js';
 import { reconcileSimple } from '../lib/supabaseOAuth.js';
 import {
   verifyOAuthClient, findOAuthToken, redeemOAuthCode, pkceVerified, issueOAuthTokens,
+  ensureOAuthTables, findOAuthApp,
 } from '../lib/oauthProvider.js';
+import { sha256 } from '../lib/crypto.js';
 import { createDomainCore, deleteDomainCore, checkLabelFor } from '../routes/subdomains.js';
 import { RECORD_TYPES, TTL_CHOICES } from '../lib/records.js';
 
@@ -58,6 +60,41 @@ async function netlocConfig(env: any) {
 function redirects(cfg: Record<string, string>): string[] {
   return cfg.netloc_redirect_uris.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 }
+
+/* ── 后台改 OAuth 凭据 → 自动登记/同步互联应用 ─────────────────────
+   站长在 Netloc 后台（或本站「Netloc 互联」卡）填 client_id / client_secret /
+   回调后，oauth_apps 里必须有同 client_id 的启用记录，/oauth/authorize 才不会
+   报 unauthorized_client。settings 是唯一真源：缺则登记、不符则同步（含密钥
+   hash、回调、scopes、启用状态），密钥值本身不写死在代码里。 */
+async function ensureNetlocOAuthApp(env: any, cfg: Record<string, string>): Promise<boolean> {
+  const clientId = String(cfg.netloc_client_id || '').trim();
+  const secret = String(cfg.netloc_client_secret || '');
+  const uris = redirects(cfg);
+  if (!clientId || !secret || !uris.length || /^(0|false|off)$/i.test(cfg.netloc_enabled)) return false;
+  try {
+    await ensureOAuthTables(env);
+    const app: any = await findOAuthApp(env, clientId);
+    const hash = await sha256(secret);
+    const urisJson = JSON.stringify(uris);
+    const scopes = 'user:read domains:read';
+    if (!app) {
+      await env.DB.prepare(
+        `INSERT INTO oauth_apps
+         (client_id, client_secret_hash, name, homepage, redirect_uris, scopes, owner_user_id, enabled, created_at)
+         VALUES (?,?,?,?,?,?,0,1,?)`
+      ).bind(clientId, hash, cfg.netloc_brand || 'Netloc', cfg.netloc_site,
+        urisJson, scopes, Date.now()).run();
+    } else if (String(app.client_secret_hash) !== hash || Number(app.enabled) !== 1 ||
+               app.revoked_at || String(app.redirect_uris) !== urisJson || String(app.scopes) !== scopes) {
+      await env.DB.prepare(
+        `UPDATE oauth_apps SET client_secret_hash = ?, redirect_uris = ?, scopes = ?,
+         enabled = 1, revoked_at = NULL, homepage = ? WHERE id = ?`
+      ).bind(hash, urisJson, scopes, cfg.netloc_site, Number(app.id)).run();
+    }
+    return true;
+  } catch { return false; }
+}
+
 function originOf(c: any): string {
   try { return new URL(c.req.url).origin; } catch { return 'https://noxc.uk'; }
 }
@@ -66,6 +103,7 @@ function originOf(c: any): string {
 netlocRoutes.get('/config', async (c) => {
   const cfg = await netlocConfig(c.env);
   const rootCfg = await loadStoreConfig(c.env);
+  const appReady = await ensureNetlocOAuthApp(c.env, cfg);
   return ok(c, {
     brand: cfg.netloc_brand,
     suffix: SUFFIX,
@@ -74,7 +112,8 @@ netlocRoutes.get('/config', async (c) => {
     clientId: cfg.netloc_client_id,
     redirectUris: redirects(cfg),
     enabled: !/^(0|false|off)$/i.test(cfg.netloc_enabled),
-    ready: !!(cfg.netloc_client_secret && cfg.netloc_client_id),
+    ready: !!(cfg.netloc_client_secret && cfg.netloc_client_id) && appReady,
+    oauthAppRegistered: appReady,
     oauthScopes: ['user:read', 'domains:read'],
     recordTypes: Object.keys(RECORD_TYPES),
     ttlChoices: TTL_CHOICES.map((x) => x.value),
@@ -90,6 +129,7 @@ netlocRoutes.post('/token', async (c) => {
   const cfg = await netlocConfig(c.env);
   if (/^(0|false|off)$/i.test(cfg.netloc_enabled)) return fail(c, 'Netloc 互联未启用', 403);
   const b: any = await c.req.json().catch(() => ({}));
+  await ensureNetlocOAuthApp(c.env, cfg);
   const app = await verifyOAuthClient(c.env, cfg.netloc_client_id, cfg.netloc_client_secret);
   if (!app) return fail(c, 'Noxc 侧尚未登记 Netloc 应用凭据，请到站点设置填写', 503);
   const code = String(b.code || '');
@@ -343,8 +383,9 @@ netlocRoutes.post('/admin/settings', async (c) => {
     ).bind(k, v).run();
   }
   invalidateSettings();
+  const appReady = await ensureNetlocOAuthApp(c.env, await netlocConfig(c.env));
   await audit(c, u.id, 'netloc.settings', 'settings', '在后台更新 Netloc 互联配置（未使用环境变量）');
-  return ok(c, { saved: true, note: '配置已写入本站 settings，Netloc 无需任何环境变量' });
+  return ok(c, { saved: true, oauthAppRegistered: appReady, note: '配置已写入本站 settings，Netloc 无需任何环境变量' });
 });
 
 /* ── J. 网页管理员入口：站点设置里的「Netloc 互联」卡 ─────────────
@@ -383,5 +424,6 @@ netlocAdminRoutes.post('/settings', async (c) => {
     ).bind(k, v).run();
   }
   invalidateSettings();
-  return ok(c, { saved: true, note: '配置已写入本站 settings，Netloc 无需任何环境变量' });
+  const appReady = await ensureNetlocOAuthApp(c.env, await netlocConfig(c.env));
+  return ok(c, { saved: true, oauthAppRegistered: appReady, note: '配置已写入本站 settings，Netloc 无需任何环境变量' });
 });
