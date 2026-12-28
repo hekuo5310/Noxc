@@ -25,6 +25,9 @@ const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'] as const;
 const DICT: Record<string, string> = {
   /* 骨架 / 导航 */
   '控制台': 'Console', '资源管理': 'Resources', '用户中心': 'Account',
+  /* Z.144 侧栏界面风格切换 */
+  '界面风格': 'Appearance', 'Reverie · TerraDomain 风格': 'Reverie · TerraDomain style',
+  'Yunamo · 当前风格': 'Yunamo · current style',
   /* Z.128：侧栏新增「开放登录」入口，导航文本与 title 属性都走词典 */
   '开放登录': 'Open Login',
   '系统': 'System', '其它': 'More', '首页': 'Home', '返回首页': 'Back to home',

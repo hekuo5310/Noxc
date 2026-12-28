@@ -790,6 +790,10 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           ANYNS_API_TOKEN: ${{ secrets.ANYNS_API_TOKEN }}
 
+      # Z.144：侧栏界面风格切换（Yunamo / Reverie）静态契约
+      - name: 界面风格切换回归（Z.144）
+        run: npx tsx scripts/z144-ui-skin-regression.ts
+
       # Z.123：合作方通道线上只读诊断，确认 feok 支付回调是不是我们这侧接口问题
       - name: 合作方通道线上诊断（Z.123 只读）
         run: npx tsx scripts/z123-partner-diagnostics.ts

@@ -6692,3 +6692,14 @@ Z.129 v3 的线上报告把根因钉死：`root_dns_backends` 显示 `noxc.uk / 
 - **D1 坏了就切**：`maybeAutoFailover` 挂在 bootstrap，条件 = 后台开了自动切换 + 备用源为 supabase + Supabase 已配置 + D1 真探针失败 + Supabase 真探针成功；动作 = 写 `ds_active=supabase`、记录时间与原因、失效配置缓存、写审计。30 秒节流，两边都不健康时不切。配置从本 isolate 的 settingsCache 读，稳态零额外 D1；冷启动且 D1 完全不可用时需人工切一次（已在页面注明）。
 
 验收 `scripts/z135-datastore-regression.ts`（Node 24 段）与 `scripts/z135-datastore-audit.py`（真实构建产物 × Chromium）：真跑 Hono + 内存 D1 + 内存模拟 Postgres 侧，覆盖配置脱敏、SQL 转白名单与注入转义、D1→Supabase→D1 的 CSV 闭环逐字比对、跨库 owner_email 反查、故障切换节流与反向对照共 64 项；浏览器真点 tab / 保存 / 探测 / 预览 / 汇入 / 下载，桌面与手机零溢出零 JS 错误。
+
+
+#### Z.144 · 侧栏界面风格切换（2026-12-28）
+
+站长要求「在侧边栏开一个 ui 切换，可切换 reverie 风格（terradomain 风格）和 yunamo 风格（现在的风格）」。
+
+- 两套并存：主样式表末尾 `yunamo.css` 仍是默认；Reverie 取 b58c18d 初版 7 层里的后 4 层（theme-terra / motion / liquid-glass / reverie）逐字合并成 `public/skins/reverie.css`，运行时按需追加一个 `<link>`，后加载压过 yunamo 权威层，切回只移除该 link。
+- 收口层用 `[data-ui="reverie"]` 提升一级特异性，把 yunamo 残留的高特异性规则收回 `--rv-*` 令牌；不给默认皮肤任何影响。
+- `src/app/lib/uiSkin.ts` 管偏好（`noxc_ui_skin`）、`data-ui`、按钮态与 yunamo hero 注入层的停用/恢复；模块加载即应用，避免刷新闪屏。与明暗主题 `meoy_theme` 互不干扰。
+- 侧栏底部新增常驻「界面风格」分段控件，不随导航滚动被裁切；折叠侧栏时收起，中英词典同步。
+- `/skins/*` 禁用长缓存且 link 带版本号；`scripts/z144-ui-skin-regression.ts` 20 项静态契约与 3 条反向对照进 CI，本地 Chromium 真点两模式互切、刷新记忆、手机零溢出零 JS 错误。

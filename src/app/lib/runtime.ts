@@ -5,6 +5,7 @@
  * 后续可按页面逐步改成 hooks，不影响其它页面。
  */
 import type { LegacyCtx } from './types';
+import { currentUiSkin, setUiSkin, syncUiSkinButtons } from './uiSkin';
 import { startI18n, currentLang, translateText } from './i18n';
 import { takePrefetched, waitPrefetched, invalidatePrefetch } from './prefetch';
 import { mountAdRenewalGate } from './adRenewalGate';
@@ -1362,6 +1363,7 @@ export const SHELL_ICON = {
   bell: '<path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 0 0 3 0"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   flag: '<path d="M5 21V4h13l-2.5 4L18 12H5"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18h1.5a1.5 1.5 0 0 0 0-3H12a1 1 0 0 1 0-2h4a2 2 0 0 0 0-4h-1a8 8 0 0 0-3-9Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/>',
 };
 
 
@@ -1867,6 +1869,13 @@ export async function mountShell(active, opt: {
         ${me ? `<a class="side-item" href="#" id="sideLogout" title="退出登录" data-tip="退出登录"><span class="side-ico"><svg viewBox="0 0 24 24">${SHELL_ICON.logout}</svg></span><span class="side-txt">退出登录</span></a>` : ''}
       </div>
     </div>
+    <div class="ui-skin-dock">
+      <div class="side-gtitle">界面风格</div>
+      <div class="ui-skin-switch" id="uiSkinSwitch" role="group" aria-label="界面风格">
+        <button class="ui-skin-btn" type="button" data-skin="reverie" aria-pressed="false" title="Reverie · TerraDomain 风格">Reverie</button>
+        <button class="ui-skin-btn" type="button" data-skin="yunamo" aria-pressed="true" title="Yunamo · 当前风格">Yunamo</button>
+      </div>
+    </div>
     <button class="side-collapse" id="sideCollapse" type="button" title="收起 / 展开侧边栏" aria-label="收起 / 展开侧边栏" aria-pressed="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>
       <span class="sc-label">收起侧边栏</span>
@@ -1877,6 +1886,15 @@ export async function mountShell(active, opt: {
   const tg = document.getElementById('sideToggle');
   const setSide = (open) => document.body.classList.toggle('side-open', open);
   if (tg) tg.onclick = () => setSide(!document.body.classList.contains('side-open'));
+
+  side.querySelectorAll('.ui-skin-btn').forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setUiSkin(b.dataset.skin === 'reverie' ? 'reverie' : 'yunamo');
+    });
+  });
+  syncUiSkinButtons(currentUiSkin());
 
   const sc = document.getElementById('sideCollapse');
   if (sc) sc.onclick = (e) => {
