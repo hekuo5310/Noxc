@@ -258,7 +258,11 @@ async function ownedDomain(c: any, fqdn: string): Promise<any | null> {
   const d: any = await db.db.prepare('SELECT * FROM ' + table + ' WHERE fqdn = ?')
     .bind(fqdn).first().catch(() => null);
   if (!d || Number(d.user_id) !== Number(u.id)) return null;
-  return { d, cfg, db, table };
+  /* dns_records 是否迁到 Supabase 由「数据存储」按表决定，不能沿用 subdomains
+     的后端；否则迁移后记录会写进错的库，列表却从另一库读，表现为「加不进」。 */
+  const rdb = dbForTable(c.env, cfg, 'dns_records');
+  const recTable = rdb.backend === 'supabase' ? qualifiedTable(cfg, 'dns_records') : 'dns_records';
+  return { d, cfg, db, table, rdb, recTable };
 }
 
 /** 按 fqdn 的记录适配：Netloc 前端只知道域名，这里换成 domain_id 后
@@ -268,10 +272,11 @@ netlocRoutes.get('/domains/:fqdn/records', async (c) => {
   if (!isSuffix(fqdn)) return fail(c, '仅支持 .' + SUFFIX + ' 域名');
   const o = await ownedDomain(c, fqdn);
   if (!o) return fail(c, '域名不存在或无权查看', 404);
-  const { results } = await o.db.db.prepare(
-    'SELECT id, type, host, name, content, ttl, priority FROM dns_records WHERE subdomain_id = ? ORDER BY id'
+  const { results } = await o.rdb.db.prepare(
+    'SELECT id, type, host, name, content, ttl, priority FROM ' + o.recTable + ' WHERE subdomain_id = ? ORDER BY id'
   ).bind(o.d.id).all().catch(() => ({ results: [] }));
-  return ok(c, { records: results || [], storage: o.db.backend });
+  return ok(c, { records: results || [], storage: o.rdb.backend, dnsApplied: false,
+    dnsNote: '记录保存在 Noxc 的 dns_records 表；nloc.im 权威 DNS 由 Spaceship 托管，尚未接入写入通道。' });
 });
 netlocRoutes.post('/domains/:fqdn/records', async (c) => {
   const fqdn = decodeURIComponent(c.req.param('fqdn')).toLowerCase();
@@ -288,14 +293,17 @@ netlocRoutes.post('/domains/:fqdn/records', async (c) => {
   const host = String(b.name || '@');
   const name = host === '@' ? fqdn : host + '.' + fqdn;
   const ts = Date.now();
-  await o.db.db.prepare(
-    `INSERT INTO dns_records
+  await o.rdb.db.prepare(
+    `INSERT INTO ` + o.recTable + `
      (subdomain_id, cf_record_id, type, host, name, content, ttl, proxied, priority,
       verify_lock, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
   ).bind(o.d.id, '', type, host, name, value, ttl, 0,
     b.priority == null ? null : Number(b.priority), 0, ts, ts).run();
   await audit(c, c.get('user').id, 'netloc.record.add', fqdn, type);
-  return ok(c, { added: type, storage: o.db.backend });
+  /* 如实回告：目前只写站内 dns_records 镜像，没有推到 Spaceship 权威 DNS。
+     前端据此显示提示，不把「存进表」冒充成「解析已生效」。 */
+  return ok(c, { added: type, storage: o.rdb.backend, dnsApplied: false,
+    dnsNote: '记录已保存，但 nloc.im 权威 DNS 由 Spaceship 托管，尚未接入写入通道，公网解析暂不生效。' });
 });
 netlocRoutes.delete('/domains/:fqdn/records/:id', async (c) => {
   const fqdn = decodeURIComponent(c.req.param('fqdn')).toLowerCase();

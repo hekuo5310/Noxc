@@ -37,9 +37,13 @@ check(sub.includes('!visiblePartner && !federatedRoot'), 'H2 ROOT_DOMAINS 不含
 check(sub.includes('nl.flatMode && !partnerApiSource && !federatedRoot'), 'H3 全站 NL 统一价不拦截互联通道');
 check(sub.includes('nl.exclusive && !partnerApiSource && !federatedRoot'), 'H4 NL 专售不拦截互联通道');
 check(sub.includes('freeReg || federatedRoot'), 'H5 互联通道不扣积分');
+check(netloc.includes('dnsApplied: false') && netloc.includes('Spaceship'),
+  'H6 如实标注权威 DNS 未接通，不把存表冒充解析生效');
 check(netloc.includes('mirrorSubdomains') && netloc.includes('reconcileSimple'), 'B3 写后双源补齐');
 check(netloc.includes('dbForTable') && netloc.includes('qualifiedTable'), 'B4 读路径按已迁移表选后端');
 check(netloc.includes('dns_records'), 'B5 记录落站内同一张表');
+check(netloc.includes("dbForTable(c.env, cfg, 'dns_records')") && netloc.includes('o.recTable'),
+  'B5a 记录表按已迁移表独立选后端并限定表名（不沿用 subdomains 后端）');
 check(netloc.includes('/api/netloc/token') === false && netloc.includes("netlocRoutes.post('/token'"), 'B6 换 token 端点不走外部');
 check(netloc.includes('verifyOAuthClient') && netloc.includes('pkceVerified'), 'B7 client_secret 由本站保管 + PKCE 校验');
 check(!netloc.includes("netlocRoutes.route('/',"), 'B8 不再挂会吞路由的子应用');
