@@ -66,7 +66,7 @@ function redirects(cfg: Record<string, string>): string[] {
    回调后，oauth_apps 里必须有同 client_id 的启用记录，/oauth/authorize 才不会
    报 unauthorized_client。settings 是唯一真源：缺则登记、不符则同步（含密钥
    hash、回调、scopes、启用状态），密钥值本身不写死在代码里。 */
-async function ensureNetlocOAuthApp(env: any, cfg: Record<string, string>): Promise<boolean> {
+export async function ensureNetlocOAuthApp(env: any, cfg: Record<string, string>): Promise<boolean> {
   const clientId = String(cfg.netloc_client_id || '').trim();
   const secret = String(cfg.netloc_client_secret || '');
   const uris = redirects(cfg);
