@@ -180,6 +180,33 @@ async function mirrorSubdomains(c: any): Promise<{ ok: boolean; toSupabase: numb
     return { ok: false, toSupabase: 0, toD1: 0, error: String(e?.message || e).slice(0, 180) };
   }
 }
+/** 转移状态：一张 D1 小表，与 oauth_* 同层。不进按表迁移清单，
+ *  因为 /domains 与 /transfer 都在本进程里读同一份集合，跨库 JOIN 反而会出错。 */
+async function ensureTransferTable(env: any): Promise<void> {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS netloc_transfers (
+    fqdn TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    transferred_at INTEGER NOT NULL
+  )`).run();
+}
+async function transferredSet(env: any, userId: number): Promise<Set<string>> {
+  await ensureTransferTable(env);
+  const { results } = await env.DB.prepare(
+    'SELECT fqdn FROM netloc_transfers WHERE user_id = ?'
+  ).bind(userId).all().catch(() => ({ results: [] as any[] }));
+  return new Set((results || []).map((r: any) => String(r.fqdn)));
+}
+/** 当前 Noxc 账号名下全部 .nloc.im 域名；读路径按「数据存储」已迁移表选。 */
+async function ownedNlocDomains(c: any, u: any): Promise<any[]> {
+  const { cfg, db } = await storeEnv(c);
+  const table = db.backend === 'supabase' ? qualifiedTable(cfg, 'subdomains') : 'subdomains';
+  const { results } = await db.db.prepare(
+    "SELECT id, fqdn, status, created_at FROM " + table +
+    " WHERE user_id = ? AND (root_domain = ? OR fqdn LIKE ?) AND status <> 'rejected' ORDER BY created_at DESC LIMIT 200"
+  ).bind(u.id, SUFFIX, '%.' + SUFFIX).all().catch(() => ({ results: [] as any[] }));
+  return results || [];
+}
+
 const isSuffix = (f: string) => String(f || '').toLowerCase().replace(/\.$/, '').endsWith('.' + SUFFIX);
 const labelOf = (f: string) => String(f).toLowerCase().replace(/\.$/, '').slice(0, -(SUFFIX.length + 1));
 
@@ -205,7 +232,9 @@ netlocRoutes.get('/domains', async (c) => {
      FROM ${table} WHERE user_id = ? AND (root_domain = ? OR fqdn LIKE ?)
      ORDER BY created_at DESC LIMIT 200`
   ).bind(u.id, SUFFIX, '%.' + SUFFIX).all().catch(() => ({ results: [] }));
-  return ok(c, { items: results || [], storage: db.backend });
+  const moved = await transferredSet(c.env, u.id);
+  const items = (results || []).map((r: any) => ({ ...r, source: moved.has(String(r.fqdn)) ? 'noxc' : 'netloc' }));
+  return ok(c, { items, storage: db.backend });
 });
 netlocRoutes.get('/check', async (c) => {
   const u = c.get('user');
@@ -330,31 +359,58 @@ netlocRoutes.get('/whois', async (c) => {
     status: String(d.status), holder: maskHolder(String(d.email || '')), created_at: Number(d.created_at) });
 });
 
-/* ── H. 转移：必须已用 Noxc 账号登录 Netloc（Bearer nxat_） ────── */
+/* ── H. 转移：用 Noxc 账号登录 Netloc 后，直接把名下域名交给 Netloc ──
+    站长口径：「在 noxc 登录 netloc 就可以把 noxc 的域名转移到 netloc」。
+    所以不再要求手填 fqdn 走预览三步：登录后先列全部可转移域名，勾选即转移；
+    从 Noxc 域名详情页带 fqdn 跳来时，登录完自动执行该域名。 */
 netlocRoutes.get('/transfer/preview', async (c) => {
   const u = c.get('user');
   const fqdn = String(c.req.query('fqdn') || '').toLowerCase().replace(/\.$/, '');
   if (!isSuffix(fqdn)) return ok(c, { eligible: false, reason: '仅支持转移 .' + SUFFIX + ' 域名' });
-  const owned: any = await c.env.DB.prepare(
-    "SELECT id, fqdn, status FROM subdomains WHERE fqdn = ? AND user_id = ? AND status <> 'rejected'"
-  ).bind(fqdn, u.id).first().catch(() => null);
+  const owned = (await ownedNlocDomains(c, u)).find((d: any) => String(d.fqdn) === fqdn);
   if (!owned) return ok(c, { eligible: false, reason: '当前 Noxc 账号下查不到该域名' });
-  return ok(c, { eligible: true, fqdn, noxcAccount: String(u.email || ''),
-    note: '数据已存于本站 D1 / Supabase，转移只是把管理权交给 Netloc，不搬库' });
+  const moved = await transferredSet(c.env, u.id);
+  return ok(c, { eligible: true, fqdn, transferred: moved.has(fqdn),
+    noxcAccount: String(u.email || ''),
+    note: '数据仍存于本站 D1 / Supabase，转移是把管理权交给 Netloc，不搬库、不需要释放原域名' });
+});
+/** 登录后自动列出可转移清单：不用手输域名，也不信任前端报上来的列表。 */
+netlocRoutes.get('/transfer/candidates', async (c) => {
+  const u = c.get('user');
+  const moved = await transferredSet(c.env, u.id);
+  const items = (await ownedNlocDomains(c, u)).map((d: any) => ({
+    fqdn: String(d.fqdn), status: String(d.status), created_at: Number(d.created_at),
+    transferred: moved.has(String(d.fqdn)),
+  }));
+  return ok(c, { items, account: String(u.email || ''),
+    note: '用 Noxc 账号登录后即可转移；数据不搬库，转移后由 Netloc 管理。' });
 });
 netlocRoutes.post('/transfer', async (c) => {
   const u = c.get('user');
   const b: any = await c.req.json().catch(() => ({}));
-  const fqdn = String(b.fqdn || '').toLowerCase().replace(/\.$/, '');
-  if (!isSuffix(fqdn)) return fail(c, '仅支持转移 .' + SUFFIX + ' 域名');
-  /* 每次执行都重新核验归属，不信任前端预览结论 */
-  const owned: any = await c.env.DB.prepare(
-    "SELECT id, fqdn FROM subdomains WHERE fqdn = ? AND user_id = ? AND status <> 'rejected'"
-  ).bind(fqdn, u.id).first().catch(() => null);
-  if (!owned) return fail(c, '当前 Noxc 账号下查不到该域名，无法转移');
-  await audit(c, u.id, 'netloc.transfer', fqdn, '管理权移交 Netloc；数据仍在 D1 / Supabase 双源');
-  return ok(c, { transferred: fqdn, storage: 'noxc d1 + supabase',
-    note: '域名已在 Netloc 控制台可见，无需搬库或另建 Supabase 项目' });
+  /* 兼容单个 fqdn 与批量 fqdns；从 Noxc 跳来时前端只带一个。 */
+  const raw: string[] = Array.isArray(b.fqdns) ? b.fqdns.map((x: any) => String(x))
+    : [String(b.fqdn || '')];
+  const wanted = [...new Set(raw.map((x) => x.toLowerCase().replace(/\.$/, '')).filter(Boolean))].slice(0, 50);
+  if (!wanted.length) return fail(c, '请选择要转移的域名');
+  if (wanted.some((f) => !isSuffix(f))) return fail(c, '仅支持转移 .' + SUFFIX + ' 域名');
+  /* 每次执行都重新从库里核验归属，绝不信任前端预览结论或传来的列表 */
+  const owned = await ownedNlocDomains(c, u);
+  const byFqdn = new Map(owned.map((d: any) => [String(d.fqdn), d]));
+  const accepted: string[] = [], skipped: string[] = [];
+  for (const f of wanted) byFqdn.has(f) ? accepted.push(f) : skipped.push(f);
+  if (!accepted.length) return fail(c, '当前 Noxc 账号下查不到这些域名，无法转移');
+  await ensureTransferTable(c.env);
+  const ts = Date.now();
+  for (const f of accepted) {
+    await c.env.DB.prepare(
+      'INSERT INTO netloc_transfers(fqdn, user_id, transferred_at) VALUES(?,?,?) ON CONFLICT(fqdn) DO NOTHING'
+    ).bind(f, u.id, ts).run();
+  }
+  await audit(c, u.id, 'netloc.transfer', accepted.join(','),
+    `管理权移交 Netloc（${accepted.length} 个）；数据仍在 D1 / Supabase 双源`);
+  return ok(c, { transferred: accepted, skipped, storage: 'noxc d1 + supabase',
+    note: '已在 Netloc 控制台可见并由 Netloc 管理；数据不搬库，不需要回 Noxc 释放原域名' });
 });
 
 /* ── I. 后台配置：全部写本站 settings，不碰环境变量 ─────────────── */
