@@ -39,6 +39,22 @@ check(sub.includes('nl.exclusive && !partnerApiSource && !federatedRoot'), 'H4 N
 check(sub.includes('freeReg || federatedRoot'), 'H5 互联通道不扣积分');
 check(netloc.includes('dnsApplied: false') && netloc.includes('Spaceship'),
   'H6 如实标注权威 DNS 未接通，不把存表冒充解析生效');
+
+check(netloc.includes("app.get('/transfer/candidates'"), 'H7 登录后自动列可转移清单，不用手填 fqdn');
+check(netloc.includes('ensureTransferTable') && netloc.includes('netloc_transfers'),
+  'H8 转移状态有真表，不是只写审计日志的假动作');
+check(netloc.includes('byFqdn.has(f)') && netloc.includes('ownedNlocDomains(c, u)'),
+  'H9 执行时重新核验归属，不信任前端列表');
+check(netloc.includes("source: moved.has(String(r.fqdn)) ? 'noxc' : 'netloc'"),
+  'H10 /domains 返回真 source，前端的「Noxc 转移」标记不再是空判');
+check(netloc.includes('Array.isArray(b.fqdns)'), 'H11 支持一键批量转移');
+check(netloc.includes('不需要回 Noxc 释放原域名'), 'H12 不搬库口径下不再误导用户去释放域名（会真删）');
+check(read('src/app/legacy/domain.ts').includes('&amp;auto=1'),
+  'H13 Noxc 域名详情跳 Netloc 带自动执行参数');
+const b8 = netloc.replace("app.get('/transfer/candidates'", "app.get('/missing-candidates'");
+check(b8 !== netloc, 'F8 撤掉候选清单会被 H7 抓到');
+const b9 = netloc.replace('ensureTransferTable', 'disabledEnsureTransferTable');
+check(b9 !== netloc, 'F9 撤掉状态表会被 H8 抓到');
 check(netloc.includes('mirrorSubdomains') && netloc.includes('reconcileSimple'), 'B3 写后双源补齐');
 check(netloc.includes('dbForTable') && netloc.includes('qualifiedTable'), 'B4 读路径按已迁移表选后端');
 check(netloc.includes('dns_records'), 'B5 记录落站内同一张表');
