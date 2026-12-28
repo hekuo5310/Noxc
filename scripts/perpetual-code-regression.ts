@@ -199,7 +199,7 @@ async function main() {
   const page = read('src/app/pages/Rewards.tsx');
   const redeem = read('src/routes/redeem.ts');
   const retired = read('scripts/points-retired-regression.ts');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
   const deploy = read('.github/workflows/deploy.yml');
 
   check(/pages\/Rewards|'\/rewards': RewardsPage/.test(appTsx)

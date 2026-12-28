@@ -24,7 +24,7 @@ async function main() {
   const viewport = read('src/app/lib/viewport.ts');
   const pkg = read('package.json');
   const deploy = read('.github/workflows/deploy.yml');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
 
   /* ── A. 注入式接入：5 层 CSS 契约一字不动 ───────────────────────── */
   const imports = [...mainTsx.matchAll(/import\s+['"]\.\/styles\/([^'"]+)['"]/g)].map((m) => m[1]);

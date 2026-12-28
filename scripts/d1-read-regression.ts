@@ -169,7 +169,7 @@ const runtime = read('src/app/lib/runtime.ts');
 const reg = read('src/app/legacy/register.ts');
 const schema = read('schema.sql');
 const ci = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 const health = read('scripts/health-check.ts');
 
 check(/INSERT INTO settings\(key, value\) VALUES \('public_stats_snapshot'/.test(statsLib)

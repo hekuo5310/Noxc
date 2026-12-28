@@ -16,7 +16,7 @@ const check = (v: any, m: string) => (v ? ok.push(m) : bad.push(m));
 const skin = read('src/html/pfsPortalSkinCss.ts');
 const main = read('src/app/main.tsx');
 const deploy = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 const code = skin.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* A. 真源口径：PFS vercel.dark + NarrowShell + button/card */

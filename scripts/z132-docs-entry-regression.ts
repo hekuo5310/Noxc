@@ -68,7 +68,7 @@ async function main() {
   check(/Z\.132/.test(read('scripts/health-check.ts'))
     && /z132-docs-entry-regression\.ts/.test(read('.github/workflows/deploy.yml')),
     'B5 health 防回流与 CI 挂载齐备');
-  check(/Z\.132/.test(read('README.md')), 'B6 README 记录本次入口改动');
+  check(/Z\.132/.test(read('.github/README-archive.md')), 'B6 README 记录本次入口改动');
   /* C. 反向对照：撤掉常量或入口外链，B2 / B3 必失败 */
   check(idx.replace('https://docs.noxc.uk', '') !== idx
     && ENTRY_FILES.some((f) => read(f).replace(SITE, '') !== read(f)),

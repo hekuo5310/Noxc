@@ -31,7 +31,7 @@ const mobileRender = read('scripts/mobile-workspace-render.py');
 const desktopRender = read('scripts/desktop-workspace-render.py');
 const navReg = read('scripts/feok-nav-regression.ts');
 const deploy = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 
 function run() {
   const nav = buildFeokNav();

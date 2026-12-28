@@ -295,7 +295,7 @@ async function run() {
   const appTsx = read('src/app/App.tsx');
   const spa = read('src/lib/spaRoutes.ts');
   const deploy = read('.github/workflows/deploy.yml');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
   const main = read('src/app/main.tsx');
   const srcAll = idx + lib + routes + admin + adminUi + page + css;
 

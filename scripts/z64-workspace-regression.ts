@@ -31,7 +31,7 @@ const orbit = read('src/html/blueOrbitCss.ts');
 const frontRender = read('scripts/feok-front-render.py');
 const desktopRender = read('scripts/desktop-workspace-render.py');
 const deploy = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 
 function run() {
   /* ── A. 桌面 / iPad 层 ───────────────────────────────────────────── */

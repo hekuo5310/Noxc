@@ -24,7 +24,7 @@ const nav = read('src/html/feokNav.ts');
 const frontHtml = read('src/html/feokFrontHtml.ts');
 const render = read('scripts/admin-entry-render.py');
 const ci = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 
 /* ───────────────── A. 全路径注入，默认隐藏 ───────────────── */
 check(nav.includes('const onAdminPage') && nav.includes('navLinks'),

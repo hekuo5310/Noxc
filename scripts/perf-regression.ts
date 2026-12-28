@@ -142,7 +142,7 @@ async function main() {
   /* CI / 文档 */
   check(/perf-regression\.ts/.test(read('.github/workflows/deploy.yml')),
     '性能专项回归挂进 CI');
-  check(/过渡动画|移除过渡/.test(read('README.md')), 'README 记录过渡移除与提速口径');
+  check(/过渡动画|移除过渡/.test(read('.github/README-archive.md')), 'README 记录过渡移除与提速口径');
 
   /* ── 社区反馈「动画效果太多」：默认全停，仍可一键恢复 ── */
   check(/import App from '\.\/App'/.test(mainSrc) && !/feokSkinCss|demoVisualCss/.test(mainSrc)

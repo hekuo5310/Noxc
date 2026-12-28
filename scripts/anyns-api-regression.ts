@@ -309,7 +309,7 @@ async function main() {
   check(/anyns-api-regression\.ts/.test(deploy), 'AnyNS 专项回归挂进 CI');
   const health = read('scripts/health-check.ts');
   check(/anynsDns\.ts|anyns-api-regression/.test(health), '健康巡检有 AnyNS 防回流断言');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
   check(/anyns\.io|AnyNS/.test(readme) && /### Z\.10/.test(readme),
     'README 正文写能力、错误按约定收在文末 Z.10');
   const ds = read('src/lib/anynsDns.ts');

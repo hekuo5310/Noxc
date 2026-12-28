@@ -787,7 +787,7 @@ async function main() {
   check(anStep > 0 && /node-version: 24/.test(deploy.slice(Math.max(0, anStep - 500), anStep))
     && /node-version: 20/.test(deploy.slice(anStep, anStep + 500)),
     'CI 为该回归临时切 Node 24（node:sqlite 真跑 schema）并切回 20');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
   check(/### 21\./.test(readme) && /### Z\.12/.test(readme),
     'README 正文写能力、错误按约定收在文末 Z.12');
   const hc = read('scripts/health-check.ts');

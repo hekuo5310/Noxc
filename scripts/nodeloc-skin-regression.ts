@@ -34,7 +34,7 @@ const skin = read(SKIN);
 const mainSrc = read('src/app/main.tsx');
 const home = read('src/app/pages/Home.tsx') + '\n' + read('src/html/feokFrontHtml.ts');
 const deploy = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 
 /* ───────── A. 颜色保持现在的（静态铁律） ───────── */
 {

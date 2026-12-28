@@ -409,7 +409,7 @@ async function main() {
       && /\/api\/admin\/datastore\/sql/.test(legacy),
       'F5 页面真调汇出 / 汇入 / 建库 SQL 端点，不是摆设');
     check(/Z\.135/.test(hc) && /z135-datastore-regression\.ts/.test(ci), 'F6 health 防回流与 CI 挂载');
-    check(/Z\.135/.test(read('README.md')), 'F7 README 有本轮复盘');
+    check(/Z\.135/.test(read('.github/README-archive.md')), 'F7 README 有本轮复盘');
     check(read('src/lib/dataStore.ts').includes('readSetting') && !/env\.[A-Z_]*(SUPABASE|DB_NAME)/.test(read('src/lib/dataStore.ts')),
       'F8 配置只从 settings 读，没有偷偷回落到环境变量');
     const ddlRls = buildSchemaSql(CFG);

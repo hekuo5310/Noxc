@@ -22,7 +22,7 @@ function main() {
   const real = read('src/html/feokFrontCss.ts');
   const mainTsx = read('src/app/main.tsx');
   const deploy = read('.github/workflows/deploy.yml');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
   const gen = read('scripts/gen-feok-front.py');
   const wiring = read(FIX + 'wiring.css');
 

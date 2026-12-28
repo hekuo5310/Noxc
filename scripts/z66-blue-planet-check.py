@@ -81,7 +81,7 @@ def main():
           '实拍用 computed style 验证预览卡可见度，不是静态字符串假绿')
     deploy = (ROOT / '.github/workflows/deploy.yml').read_text(encoding='utf-8')
     check('z66-blue-planet-check.py' in deploy, '专项检查进 CI')
-    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    readme = (ROOT / '.github/README-archive.md').read_text(encoding='utf-8')
     check('Z.66' in readme, 'README 有 Z.66 复盘')
 
 

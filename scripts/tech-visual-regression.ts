@@ -36,7 +36,7 @@ const rootV1 = read('src/html/root-v1.ts');
 const store = read('public/store.html');
 const docs = read('docs-src/.vitepress/theme/custom.css');
 const deploy = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 const pkg = read('package.json');
 
 /* ───────── A. 唯一色值源 / 5 层架构 ───────── */

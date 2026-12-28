@@ -117,7 +117,7 @@ const vpConfig = read('docs-src/.vitepress/config.mts');
 const rootMeoy = read('src/html/root-meoy.ts');
 const rootV1 = read('src/html/root-v1.ts');
 const schema = read('schema.sql');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 
 check(/CONFIG_KEYS[\s\S]{0,900}'announcement'/.test(cfgSrc)
   && /pickSettings\(c\.env, CONFIG_KEYS\)/.test(cfgSrc),

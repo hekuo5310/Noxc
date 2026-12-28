@@ -889,7 +889,7 @@ async function run() {
     const docsM = read('docs-src/partner-api.md');
     const docsEnM = read('docs-src/en/partner-api.md');
     const navM = read('docs-src/.vitepress/config.mts');
-    const readmeM = read('README.md');
+    const readmeM = read('.github/README-archive.md');
 
     asUser(null);
     let rm: any = await j(await get('/api/partner/v1/status', PH));
@@ -1149,7 +1149,7 @@ async function run() {
   check(/fetchPartnerOpenApi/.test(read('src/routes/partner.ts'))
     && /pOpenapi/.test(adminSrc) && /pWhoisLookup/.test(adminSrc),
     'M16 · 后台「同步 OpenAPI」按钮与端点输入框都在');
-  check(/openapi\.json/.test(read('src/lib/partnerApi.ts')) && /Z\.32\.6/.test(read('README.md')),
+  check(/openapi\.json/.test(read('src/lib/partnerApi.ts')) && /Z\.32\.6/.test(read('.github/README-archive.md')),
     'M17 · 真源指向 /openapi.json，README Z.32.6 复盘');
   const brokenM = whoSrc.replace('? await partnerPublicWhois(c.env, raw, cfg)', '? { skipped: true }');
   check(/skipped: true \}/.test(brokenM) && /partnerPublicWhois\(c\.env/.test(whoSrc),
@@ -1324,7 +1324,7 @@ async function run() {
   const brokenTab = adminTs.replace("if (tab === 'partner') {", "if (false) {");
   check(/if \(false\) \{/.test(brokenTab) && /if \(tab === 'partner'\) \{/.test(adminTs),
     'O16 · 反向对照：删掉独立 tab 分支，O2 会真的失败');
-  check(/Z\.32\.8/.test(read('README.md')) && /api\/domains/.test(read('docs-src/api-console.md')),
+  check(/Z\.32\.8/.test(read('.github/README-archive.md')) && /api\/domains/.test(read('docs-src/api-console.md')),
     'O17 · README Z.32.8 与中文文档同步');
 
   /* ── P. 早期定价 + 必须 NL + 单标签后缀 + 真正注册 ──
@@ -1454,7 +1454,7 @@ async function run() {
     && p13Reg.body.subdomain === 'pnl-case' && p13Reg.body.domain === 'fj.kg'
     && p13Before === p13After,
     'P13b · 真跑：NL 已付款 → 确实调 /api/noxc/register 在 Zerexa 创建，本站积分一分不扣');
-  check(/Z\.32\.9/.test(read('README.md')),
+  check(/Z\.32\.9/.test(read('.github/README-archive.md')),
     'P17 · README Z.32.9 复盘定价约定');
 
   /* ── R. 合作域名 DNS 记录经 API 直连写入 Zerexa ──────────────────── */
@@ -1584,7 +1584,7 @@ async function run() {
     && /location\.href\s*=\s*'\/domain\?id=/.test(rDash)
     && !/DNS 在对方控制台管理/.test(rDash),
     'R13 · 合作域名与自有域名一样从「管理」按钮进 DNS 记录页，旧拦截文案已撤');
-  check(/Z\.32\.10/.test(read('README.md')) && /api\/noxc\/dns\/records/.test(read('docs-src/api-console.md')),
+  check(/Z\.32\.10/.test(read('.github/README-archive.md')) && /api\/noxc\/dns\/records/.test(read('docs-src/api-console.md')),
     'R14 · README Z.32.10 与中英文档同步');
 
   /* 反向对照 */
@@ -1686,7 +1686,7 @@ async function run() {
     && /partnerUpdateNameservers\(c\.env, pInfo, nsList\)/.test(sDel)
     && /partnerUpdateNameservers\(c\.env, pInfo, back\)/.test(sDel),
     'S13 · 托管与撤销两条路都走合作方代理');
-  check(!/Cloudflare 写入 NS 失败/.test(sDel) && /Z\.32\.11/.test(read('README.md')),
+  check(!/Cloudflare 写入 NS 失败/.test(sDel) && /Z\.32\.11/.test(read('.github/README-archive.md')),
     'S14 · 旧 Cloudflare 报错文案已撤，README Z.32.11 复盘');
 
   /* 反向对照 */
@@ -1854,7 +1854,7 @@ async function run() {
   /* T17：文档与复盘 */
   check(/50 NL/.test(tDocs) && /150 NL/.test(tDocs)
     && /50 NL/.test(tDocsEn) && /150 NL/.test(tDocsEn)
-    && /Z\.34/.test(read('README.md')) && /Z\.35/.test(read('README.md')),
+    && /Z\.34/.test(read('.github/README-archive.md')) && /Z\.35/.test(read('.github/README-archive.md')),
     'T17 · 中英文档与 README Z.34 同步限时价口径');
 
   /* T21~T23：缓存不能把旧阶段的价格留到新阶段（否则页面 50、下单 150） */
@@ -2029,7 +2029,7 @@ async function run() {
   const reg = read('src/app/legacy/register.ts');
   const dash = read('src/app/legacy/dashboard.ts');
   const deploy = read('.github/workflows/deploy.yml');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
   const schema = read('schema.sql');
   const zh = read('docs-src/api-console.md');
   const en = read('docs-src/en/api-console.md');
@@ -2217,7 +2217,7 @@ async function run() {
     && /x\.checked && !x\.disabled/.test(admY)
     && /对方单方面上架了/.test(admY),
     'Y14 · 后台禁选、醒目徽标与告警提示');
-  check(/Z\.45/.test(read('README.md')), 'Y15 · README Z.45 复盘');
+  check(/Z\.45/.test(read('.github/README-archive.md')), 'Y15 · README Z.45 复盘');
 
   /* 反向对照：把过滤拆掉，Y10/Y11 会真的失败 */
   const brokenLib = pLibY.replace(

@@ -239,8 +239,8 @@ const detailJava = read('android/app/src/main/java/xyz/noxc/app/DomainDetailActi
 const registerJava = read('android/app/src/main/java/xyz/noxc/app/RegisterActivity.java');
 const forgotJava = read('android/app/src/main/java/xyz/noxc/app/ForgotPasswordActivity.java');
 const apiJavaFull = read('android/app/src/main/java/xyz/noxc/app/Api.java');
-const readmeFull = read('README.md');
-const readme = read('README.md');
+const readmeFull = read('.github/README-archive.md');
+const readme = read('.github/README-archive.md');
 
 check(/createAppRoutes\(\s*\(c\) => configData\(c\)/s.test(indexSrc)
   && /app\.route\('\/api\/app\/v1'/.test(indexSrc),

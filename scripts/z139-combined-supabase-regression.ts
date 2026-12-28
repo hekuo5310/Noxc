@@ -238,7 +238,7 @@ async function main() {
     check(/不要去勾 id 当主键/.test(legacy), 'D5 页面写明不能勾 id 当主键');
     check(/combinedRowsFromD1/.test(ds) && /importCombinedCsv/.test(ds), 'D6 服务端真有组装与汇入实现');
     check(/z139-combined-supabase-regression\.ts/.test(read('.github/workflows/deploy.yml')), 'D7 CI 挂本回归');
-    check(/Z\.139/.test(read('README.md')), 'D8 README 有本轮说明');
+    check(/Z\.139/.test(read('.github/README-archive.md')), 'D8 README 有本轮说明');
   }
 
   /* ── E 反向对照 ── */

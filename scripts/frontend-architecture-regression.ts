@@ -30,7 +30,7 @@ async function main() {
   const i18n = read('src/app/lib/i18n.ts');
   const pkg = read('package.json');
   const deploy = read('.github/workflows/deploy.yml');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
 
   /* ── A. 架构地基存在且形态正确 ─────────────────────────────────── */
   check(exists('src/app/ui/UiProvider.tsx') && exists('src/app/ui/atoms.tsx')

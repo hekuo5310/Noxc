@@ -286,7 +286,7 @@ const style = (html.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
   check(/store-page-regression\.ts/.test(yml), '專項回歸掛進 CI');
   check(yml.includes('if [ -f scripts/store-page-regression.ts ]'),
     'CI 步驟帶檔案存在判斷（刪頁漏刪步驟都唔會掛）');
-  check(/Z\.21/.test(read('README.md')) && /1:1 對齊|排版 1:1/.test(read('README.md')),
+  check(/Z\.21/.test(read('.github/README-archive.md')) && /1:1 對齊|排版 1:1/.test(read('.github/README-archive.md')),
     'README 文末 Z.21 記錄 1:1 排版與上線清單');
 }
 

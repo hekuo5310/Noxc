@@ -63,7 +63,7 @@ const topMenu = read(MAIN + 'res/menu/top_menu.xml');
 const wf = read('.github/workflows/android-apk.yml');
 const deployWf = read('.github/workflows/deploy.yml');
 const ignore = read('.gitignore');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 
 /* ───────── A. 文件齐全 ───────── */
 for (const f of [

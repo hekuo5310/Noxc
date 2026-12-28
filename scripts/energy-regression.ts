@@ -889,7 +889,7 @@ let firstOrder = '';
     '前端消费服务端凭据状态，二者同源');
   check(/商户号和密钥呢/.test(read('docs-src/energy.md')) &&
         /Do I need the merchant id and key/.test(read('docs-src/en/energy.md')) &&
-        /商户号和密钥呢/.test(read('README.md')),
+        /商户号和密钥呢/.test(read('.github/README-archive.md')),
     '中英文档与 README 都有「商户号和密钥呢」专条');
   check(/不要贴进对话/.test(read('docs-src/energy.md')) &&
         /never paste it into a chat/.test(read('docs-src/en/energy.md')),
@@ -1261,7 +1261,7 @@ let firstOrder = '';
   check(/紧急止血|全部退回/.test(read('docs-src/energy.md')) &&
         /Emergency|batch refund|all back/i.test(read('docs-src/en/energy.md')),
     '中英文档说明紧急止血与批量退回');
-  check(/紧急止血|全部退回/.test(read('README.md')), 'README Z 同步记录');
+  check(/紧急止血|全部退回/.test(read('.github/README-archive.md')), 'README Z 同步记录');
 
   // 收尾：恢复常态，避免影响 F 段静态断言
   await j(await post('/api/admin/energy/config', { outEnabled: true, outDailyCap: 0 }));
@@ -1420,7 +1420,7 @@ let firstOrder = '';
     '后台开关 + schema 默认开启（暂时性、可整体关闭）');
   check(/欠能量|付回前暂时无法使用/.test(read('docs-src/energy.md')) &&
         /debt gate|must pay back/i.test(read('docs-src/en/energy.md')) &&
-        /付回前.*任何功能/.test(read('README.md')),
+        /付回前.*任何功能/.test(read('.github/README-archive.md')),
     '中英文档与 README 说明付回前不可使用任何功能');
 
   // 收尾
@@ -1647,7 +1647,7 @@ let firstOrder = '';
     '查单确认后自动开通；冲突走官方全额退款（余额单退回余额），绝不白吞能量');
   check(/保留域名.*NL|NL 兑换保留域名/.test(read('docs-src/energy.md')) &&
         /Reserved names.*NodeLoc energy/i.test(read('docs-src/en/energy.md')) &&
-        /NL 兑换保留域名/.test(read('README.md')),
+        /NL 兑换保留域名/.test(read('.github/README-archive.md')),
     '中英文档与 README 说明自定义 NL 兑换保留域名');
 
   // 收尾
@@ -1860,7 +1860,7 @@ let firstOrder = '';
   const appTsx = read('src/app/App.tsx');
   const runtime = read('src/app/lib/runtime.ts');
   const rewards = read('src/app/pages/Rewards.tsx');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
   const docsCfg = read('docs-src/.vitepress/config.mts');
   const deploy = read('.github/workflows/deploy.yml');
 
@@ -1926,7 +1926,7 @@ let firstOrder = '';
   check(/sNlPayEpayEndpoint/.test(read('src/app/legacy/admin.ts')) &&
         /nl_pay_epay_endpoint/.test(route),
     '后台可切换并持久化易支付下单端点');
-  check(/两套凭据是同时给出/.test(read('README.md')) &&
+  check(/两套凭据是同时给出/.test(read('.github/README-archive.md')) &&
         /两套凭据是同时摆在那里/.test(read('docs-src/energy.md')) &&
         /both credential sets are shown at/.test(read('docs-src/en/energy.md')),
     '中英文档纠正：审核后详情同时给两套凭据，没有「选协议」步骤');

@@ -153,7 +153,7 @@ async function main() {
   check(/Z\.133/.test(hc) && /z133-open-oauth-console-regression\.ts/.test(ci)
     && /z133-open-oauth-console-audit\.py/.test(ci),
     'C9 health 防回流与 CI 挂载齐备（含浏览器真跑验收）');
-  check(/Z\.133/.test(read('README.md')), 'C10 README 有本轮复盘');
+  check(/Z\.133/.test(read('.github/README-archive.md')), 'C10 README 有本轮复盘');
   check(/lang === 'en' \? \{/.test(consoleTsx),
     'C11 OAuth 端点清单描述按语言态输出，英文模式不再残留中文');
 

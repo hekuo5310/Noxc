@@ -417,7 +417,7 @@ async function main() {
     const idx = read('src/index.ts');
     const adminTsx = read('src/app/pages/Admin.tsx');
     const legacy = read('src/app/legacy/admin.ts');
-    const readme = read('README.md');
+    const readme = read('.github/README-archive.md');
     const ci = read('.github/workflows/deploy.yml');
     check(/app\.route\('\/api\/admin\/backup', backupRoutes\)/.test(idx), '备份路由挂在 /api/admin/backup（受 requireAdmin 保护）');
     check(/backup\\\/import/.test(idx) && /invalidatePublicStats/.test(idx),

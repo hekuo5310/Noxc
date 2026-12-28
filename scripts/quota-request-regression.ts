@@ -241,7 +241,7 @@ async function run() {
   const page = read('src/app/pages/ApiConsole.tsx');
   const css = read('src/html/apiConsoleCss.ts');
   const deploy = read('.github/workflows/deploy.yml');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
   const schema = read('schema.sql');
   const appApi = read('scripts/app-api-regression.ts');
 

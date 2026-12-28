@@ -154,7 +154,7 @@ async function main() {
     'D2 bootstrap 在 ensureMigrations 之后调用，静态资源 / SPA 空壳仍整段跳过');
   check(/Z\.134/.test(hc) && /z134-oauth-index-regression\.ts/.test(ci),
     'D3 health 防回流与 CI 挂载齐备');
-  check(/Z\.134/.test(read('README.md')), 'D4 README 有本轮复盘');
+  check(/Z\.134/.test(read('.github/README-archive.md')), 'D4 README 有本轮复盘');
   const broken = idxLib.replace('idx_oauth_consents_user', 'idx_not_real');
   check(broken !== idxLib && /idx_oauth_consents_user/.test(idxLib),
     'D5 反向对照：改掉索引名，B3 必失败');

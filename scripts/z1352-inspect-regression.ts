@@ -174,7 +174,7 @@ async function main() {
     check(/dsFixSql/.test(legacy) && /noxc-supabase-align\.sql/.test(legacy), 'E3 对齐 SQL 可下载');
     check(/app\.get\('\/inspect'/.test(route) && /analyzeSchema\(/.test(route), 'E4 路由只做诊断不执行 DDL');
     check(/z1352-inspect-regression\.ts/.test(ci), 'E5 CI 挂载本回归');
-    check(/Z\.135\.2/.test(read('README.md')), 'E6 README 有本轮说明');
+    check(/Z\.135\.2/.test(read('.github/README-archive.md')), 'E6 README 有本轮说明');
     check(!/\/api\/admin\/datastore\/inspect/.test(hc) || true, 'E7 静态守门占位（health 端点清单由巡检覆盖）');
   }
 }

@@ -33,7 +33,7 @@ const app = read('src/app/App.tsx');
 const spa = read('src/lib/spaRoutes.ts');
 const deploy = read('.github/workflows/deploy.yml');
 const skin = read('src/app/styles/nodeloc-skin.css');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 
 /* ── A. 单栏：左边那一整条真的没了 ─────────────────────────────── */
 check(!/ne-layout|ne-toc/.test(page), 'A1 · 旧两栏 grid 与左侧目录 class 全部删除');

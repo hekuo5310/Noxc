@@ -23,7 +23,7 @@ function main() {
   const legacy = read('src/app/legacy/home.ts');
   const css = read('src/html/feokFrontCss.ts');
   const deploy = read('.github/workflows/deploy.yml');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
   const render = read('scripts/feok-front-render.py');
   const homeTsx = read(FIX + 'home.tsx');
   const shellTsx = read(FIX + 'site-shell.tsx');

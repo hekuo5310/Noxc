@@ -318,7 +318,7 @@ async function main() {
     check(/app\.get\('\/oauth-sql'/.test(ds) && /app\.post\('\/oauth-mirror'/.test(ds)
       && /app\.post\('\/reconcile'/.test(ds), 'G7 三个新端点都挂上');
     check(/z141-mirror-oauth-regression\.ts/.test(read('.github/workflows/deploy.yml')), 'G8 CI 挂本回归');
-    check(/Z\.141/.test(read('README.md')), 'G9 README 有本轮说明');
+    check(/Z\.141/.test(read('.github/README-archive.md')), 'G9 README 有本轮说明');
   }
 
   (globalThis as any).fetch = realFetch;

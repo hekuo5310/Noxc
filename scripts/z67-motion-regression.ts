@@ -27,7 +27,7 @@ const orbit = read('src/html/blueOrbitCss.ts');
 const headers = read('public/_headers');
 const index = read('src/index.ts');
 const deploy = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 const renderScripts = [
   'scripts/feok-front-render.py',
   'scripts/mobile-workspace-render.py',

@@ -1614,7 +1614,7 @@ check(/'layout-top'/.test(anVpTheme) && /h\('span', \{ class: 'sa-text' \}/.test
   && !/v-html\s*[:=]/.test(anVpTheme) && /fetch\('\/api\/config'/.test(anVpAnn),
   'VitePress 文档页也显示站点公告（layout-top 插槽 + 纯文本）');
 check(/VALUES \('announcement', ''\)/.test(anSchema), '全新库公告默认留空，不再写死旧品牌欢迎语');
-check(/\| 站点公告 \| 空 \| 纯文本/.test(read('README.md')), 'README 不再写「预留」');
+check(/\| 站点公告 \| 空 \| 纯文本/.test(read('.github/README-archive.md')), 'README 不再写「预留」');
 check(/站点公告回归/.test(anReg) && /announcement-regression\.ts/.test(anCI),
   '公告专项回归进 CI，覆盖真跑 /api/config + 挂载链路 + 浏览器实拍');
 
@@ -1684,7 +1684,7 @@ check(/校验 feok.uk 形态文档产物/.test(sbCI) && /dist\/client\/docs\/en\
 const drIdx = read('src/index.ts');
 const drReg = read('scripts/docs-redirect-regression.ts');
 const drCI = read('.github/workflows/deploy.yml');
-const drReadme = read('README.md');
+const drReadme = read('.github/README-archive.md');
 check(/async function docsAsset\(/.test(drIdx) && /seen\.has\(key\)/.test(drIdx)
   && /redirect loop/.test(drIdx),
   'docsAsset 内部跟随 ASSETS 规范化 3xx + 自指检测 + 不外吐 3xx');
@@ -1697,7 +1697,7 @@ check(/服务文档重定向循环回归/.test(drCI) && /docs-redirect-regressio
 check(/太多重新导向/.test(drReadme), 'README 记录了这次循环的根因与规避方式');
 
 /* 一键创建 Token 预填链接：必须是完整 7 项权限的深链，且放在部署章节开头 */
-const tkReadme = read('README.md');
+const tkReadme = read('.github/README-archive.md');
 const tkUrl = (tkReadme.match(/\[创建 Noxc Deploy Token（用户 Token）\]\((https:[^)]+)\)/) || [])[1] || '';
 check(tkUrl.includes('permissionGroupKeys=') && tkUrl.includes('name=Noxc%20Deploy%20Token')
   && tkUrl.includes('workers_kv_storage') && tkUrl.includes('workers_r2')
@@ -1719,7 +1719,7 @@ const rpReg = read('src/app/legacy/register.ts');
 const rpCss = read('src/app/styles/design-system.css');
 const rpDocsZh = read('docs-src/settings.md');
 const rpDocsEn = read('docs-src/en/settings.md');
-const rpReadme = read('README.md');
+const rpReadme = read('.github/README-archive.md');
 const rpRegS = read('scripts/root-apply-pause-regression.ts');
 const rpCI = read('.github/workflows/deploy.yml');
 check(/root_apply_paused/.test(rpGate) && /ROOT_APPLY_PAUSED/.test(rpGate)
@@ -1755,7 +1755,7 @@ const dsCtl = read('src/app/legacy/domain.ts');
 const dsRec = read('src/routes/records.ts');
 const dsDocsZh = read('docs-src/dns.md');
 const dsDocsEn = read('docs-src/en/dns.md');
-const dsReadme = read('README.md');
+const dsReadme = read('.github/README-archive.md');
 const dsCI = read('.github/workflows/deploy.yml');
 const dsReg = read('scripts/domain-switch-records-regression.ts');
 check(/DomainSideList/.test(dsPage) && /yn-domain-item/.test(dsPage)
@@ -1789,7 +1789,7 @@ const apCss = read('src/app/styles/design-system.css');
 const apWhois = read('src/app/legacy/whois.ts');
 const apDocsZh = read('docs-src/settings.md');
 const apDocsEn = read('docs-src/en/settings.md');
-const apReadme = read('README.md');
+const apReadme = read('.github/README-archive.md');
 const apCI = read('.github/workflows/deploy.yml');
 const apRegS = read('scripts/apply-pause-lock-regression.ts');
 check(/export function unlockApplyButton\(el: any, allowed: boolean\)/.test(apLib)
@@ -1832,7 +1832,7 @@ const pvHtml = maybeRead('../root-pages/noxc.uk.html');
 const pvCss = read('src/app/styles/design-system.css');
 const pvDocsZh = read('docs-src/settings.md');
 const pvDocsEn = read('docs-src/en/settings.md');
-const pvReadme = read('README.md');
+const pvReadme = read('.github/README-archive.md');
 const pvCI = read('.github/workflows/deploy.yml');
 const pvRegS = read('scripts/paused-root-visibility-regression.ts');
 check(/export function availableRoots/.test(pvLib) && /export function sortPreferred/.test(pvLib)
@@ -1874,7 +1874,7 @@ const d1Dash = read('src/app/pages/Dashboard.tsx');
 const d1Whois = read('src/routes/whois.ts');
 const d1DocsZh = read('docs-src/settings.md');
 const d1DocsEn = read('docs-src/en/settings.md');
-const d1Readme = read('README.md');
+const d1Readme = read('.github/README-archive.md');
 const d1CI = read('.github/workflows/deploy.yml');
 const d1RegS = read('scripts/d1-read-regression.ts');
 check(/public_stats_snapshot/.test(d1Stats) && /snapshotTtl/.test(d1Stats)
@@ -2193,8 +2193,8 @@ check(!/[\u{1F300}-\u{1FAFF}]/u.test(bkLegacy.slice(bkLegacy.indexOf('数据备�
   '备份面板零 emoji');
 check(/backup\\\/import/.test(bkIdx) && /invalidatePublicStats/.test(bkIdx),
   '汇入用户 / 子域名会失效公开统计快照');
-check(/### 14\. 数据备份/.test(read('README.md'))
-  && /### Z\.6 数据备份/.test(read('README.md')),
+check(/### 14\. 数据备份/.test(read('.github/README-archive.md'))
+  && /### Z\.6 数据备份/.test(read('.github/README-archive.md')),
   'README 正文说明能力、注意事项按约定收在文末附录 Z');
 check(/backup-regression\.ts/.test(read('.github/workflows/deploy.yml'))
   && /导出 → 清空 → 汇入|round-trip/.test(bkReg),
@@ -2246,8 +2246,8 @@ check(/--acc:#0b57d0/.test(m3Static) && !/#111318|#f7f8fa|#f1f2f4|#f5f7fb/.test(
 check(!/freedns|FreeDNS|ui2\.php|theme-modern2/.test(
     ynSkin.replace(/\/\*[\s\S]*?\*\//g, '') + ynHome.replace(/\/\*[\s\S]*?\*\//g, '')),
   'freedns 2.0 抄结构已整体回滚，首页仍是原本骨架（注释里的说明除外）');
-check(/### 15\. 界面风格/.test(read('README.md'))
-  && /### Z\.7 界面风格与形态层的常见错误/.test(read('README.md')),
+check(/### 15\. 界面风格/.test(read('.github/README-archive.md'))
+  && /### Z\.7 界面风格与形态层的常见错误/.test(read('.github/README-archive.md')),
   'README 正文描述能力、错误按约定收在文末 Z.7');
 
 /* ── AnyNS（n.ht 社区）管理 API 防回流 ── */
@@ -2269,7 +2269,7 @@ check(/providerKey === 'anyns'/.test(anynsProv)
   'NS 委派适配层保留 anyns 供应商（相对名 / 记录类型守卫）');
 check(/anyns-api-regression\.ts/.test(anynsReg) && /anyns-api-regression\.ts/.test(read('.github/workflows/deploy.yml')),
   'AnyNS 专项回归挂进 CI');
-check(/### 19\. AnyNS/.test(read('README.md')) && /### Z\.10 AnyNS/.test(read('README.md')),
+check(/### 19\. AnyNS/.test(read('.github/README-archive.md')) && /### Z\.10 AnyNS/.test(read('.github/README-archive.md')),
   'README 正文写能力、错误按约定收在文末 Z.10');
 
 /* ── meoy.top 暂停解析 + 站点级 AnyNS 后端（n.ht 社区管理 API）防回流 ── */
@@ -2319,7 +2319,7 @@ check(/解析已恢复/.test(read('src/app/legacy/admin.ts'))
   '后台站点设置显示「解析已恢复」状态提示');
 check(/老库跑一次 schema/.test(migrationReg) && /node:sqlite/.test(migrationReg),
   '专项回归用 node:sqlite 真跑 schema 迁移幂等性');
-check(/### 21\. meoy\.top/.test(read('README.md')) && /### Z\.12/.test(read('README.md')),
+check(/### 21\. meoy\.top/.test(read('.github/README-archive.md')) && /### Z\.12/.test(read('.github/README-archive.md')),
   'README 正文写能力、错误按约定收在文末 Z.12');
 /* 后台「站点设置 → AnyNS」：令牌可填、只回掩码、保存即生效 */
 const admSettings = read('src/routes/admin.ts');
@@ -2370,8 +2370,8 @@ check(/anyns\/domains/.test(admSettings) && /anyns\/add/.test(admSettings),
 check(cfBackendSrc.indexOf("explicit === 'spaceship' || explicit === 'cloudflare') return explicit")
     < cfBackendSrc.indexOf("explicit === 'anyns' || anynsRootEnabled"),
   '显式后端优先于 ANYNS_ROOTS 自动推断，下拉能切回 Cloudflare');
-check(/### 根域名管理：拉取域名/.test(read('README.md'))
-  && /批量勾选只生效最后一个/.test(read('README.md')),
+check(/### 根域名管理：拉取域名/.test(read('.github/README-archive.md'))
+  && /批量勾选只生效最后一个/.test(read('.github/README-archive.md')),
   'README 写清拉取流程、下拉选项与批量踩踏错误');
 
 /* ── 移动端适配防回流（NodeLoc 社区反馈「手机适配垃圾」） ── */
@@ -2396,7 +2396,7 @@ check(/right:\s*0;/.test(mobSkin.match(/yn-panel::before\s*\{[^}]*\}/s)?.[0] || 
 check(/mobile-render\.py/.test(read('scripts/mobile-regression.ts'))
   && /mobile-regression\.ts/.test(read('.github/workflows/deploy.yml')),
   '浏览器实拍 + CI 静态回归成对存在');
-check(/### Z\.13/.test(read('README.md')), 'README 文末 Z.13 记录手机适配');
+check(/### Z\.13/.test(read('.github/README-archive.md')), 'README 文末 Z.13 记录手机适配');
 
 /* iOS Universal 工程：与 Android 共用同一份服务端契约与 schema */
 const iosPbx = read('ios/Noxc.xcodeproj/project.pbxproj');
@@ -2419,11 +2419,11 @@ check(/Endpoints\.defaults/.test(read('ios/Noxc/AppAPI.swift'))
   'iOS 走同一份 endpoints 契约');
 check(/签名|unsigned|Simulator/.test(iosReadme),
   'iOS README 说明未签名 IPA 与签名前提');
-check(/## 25\./.test(read('README.md'))
-  && /ios\/README\.md/.test(read('README.md')),
+check(/## 25\./.test(read('.github/README-archive.md'))
+  && /ios\/README\.md/.test(read('.github/README-archive.md')),
   '主 README 第 25 节记录 iOS Universal IPA 与双端适配');
-check(/### Z\.16/.test(read('README.md'))
-  && /macos-14-arm64-us-default/.test(read('README.md')),
+check(/### Z\.16/.test(read('.github/README-archive.md'))
+  && /macos-14-arm64-us-default/.test(read('.github/README-archive.md')),
   '文末 Z.16 记录 iOS runner 配置被拒的根因与排查顺序');
 
 /* Flutter 主工程（参考 PiliPlus / PiliNara，一套 Dart 覆盖两端） */
@@ -2442,10 +2442,10 @@ check(/flutter build apk --release/.test(flWf)
   'Flutter CI 同时产出 APK 与 IPA');
 check(/flutter create --org xyz\.noxc/.test(flWf),
   '平台壳按 Flutter SDK 版本生成，不入库手写 pbxproj');
-check(/## 26\./.test(read('README.md'))
+check(/## 26\./.test(read('.github/README-archive.md'))
   && /PiliPlus|PiliNara/.test(read('flutter/README.md')),
   '主 README 第 26 节记录 Flutter 改版与参考来源');
-check(/### Z\.17/.test(read('README.md')),
+check(/### Z\.17/.test(read('.github/README-archive.md')),
   '文末 Z.17 记录 SwiftUI 版被否定的原因与 iOS 签名限制');
 
 /* 网页主线 · NodeLoc 能量兑换（第 27 节）与 App 归档（Z.18） */
@@ -2465,7 +2465,7 @@ check(/'nl_pay_token'/.test(read('src/routes/admin.ts')) &&
 check(/energy/.test(read('src/lib/spaRoutes.ts')) &&
       read('src/app/App.tsx').includes("'/energy': EnergyPage"),
   '独立页 /energy 有 SPA 回落与路由');
-check(/## 27\./.test(read('README.md')) && /### Z\.18/.test(read('README.md')) &&
+check(/## 27\./.test(read('.github/README-archive.md')) && /### Z\.18/.test(read('.github/README-archive.md')) &&
       fs.existsSync('docs-src/energy.md') && fs.existsSync('docs-src/en/energy.md'),
   'README 第 27 节 / 文末 Z.18 / 中英文档齐全');
 check(/sNlPayAppId/.test(energyAdminUi) && /btnEnergySave/.test(energyAdminUi),
@@ -2492,7 +2492,7 @@ check(/还没有收款应用/.test(read('docs-src/energy.md')) &&
       /易支付兼容/.test(read('docs-src/energy.md')) &&
       /No payment apps yet/.test(read('docs-src/en/energy.md')),
   '中英文档说明「还没有收款应用」与两套协议差异');
-check(/易支付/.test(read('README.md')) && /接入协议/.test(read('README.md')),
+check(/易支付/.test(read('.github/README-archive.md')) && /接入协议/.test(read('.github/README-archive.md')),
   'README 记录双协议口径');
 check(/status === '1'/.test(energyPay) && /pay_info/.test(energyPay) &&
       /mapi\.php/.test(energyPay) && /NL_EPAY_CLOSE/.test(energyPay) &&
@@ -2512,7 +2512,7 @@ check(/epayEndpoint === 'submit'/.test(energyPay) &&
       /epayEndpoint === 'mapi'/.test(energyPay) &&
       /sNlPayEpayEndpoint/.test(energyAdminUi),
   '易支付端点可切 V2 pay/create、详情给的 submit.php、旧版 mapi.php');
-check(/两套凭据是同时给出/.test(read('README.md')) &&
+check(/两套凭据是同时给出/.test(read('.github/README-archive.md')) &&
       /两套凭据是同时摆在那里/.test(read('docs-src/energy.md')) &&
       /both credential sets are shown at/.test(read('docs-src/en/energy.md')),
   '文档纠正：审核后详情同时给两套凭据，没有「选协议」步骤');
@@ -2535,7 +2535,7 @@ check(/sNlFourCredentials/.test(energyAdminUi) && /sNlAdvanced/.test(energyAdmin
   '主区只留四个凭据框，其余收进默认折叠的高级设置，协议默认自动');
 check(/只填这四个/.test(read('docs-src/energy.md')) &&
       /Only four fields/.test(read('docs-src/en/energy.md')) &&
-      /只填这四个/.test(read('README.md')),
+      /只填这四个/.test(read('.github/README-archive.md')),
   '中英文档与 README 同步「只填这四个」口径');
 check(/ADMIN_POINTS_BALANCE = '100000000000000000000000'/.test(read('src/lib/points.ts')) &&
       /admin_points/.test(read('src/lib/points.ts')) && /10n \*\* 23n/.test(read('src/lib/points.ts')),
@@ -2555,7 +2555,7 @@ check(/申请退款/.test(read('src/app/pages/Energy.tsx')) &&
       /撤销/.test(read('src/app/pages/Energy.tsx')),
   '订单表给用户「申请退款」与「撤销」按钮，可自己操作');
 check(/自助退款/.test(read('docs-src/energy.md')) && /user-operated/i.test(read('docs-src/en/energy.md')) &&
-      /用户自助退款/.test(read('README.md')),
+      /用户自助退款/.test(read('.github/README-archive.md')),
   '中英文档与 README 说明用户自助退款闭环');
 check(/nl_pay_emergency_stop/.test(read('schema.sql')) &&
       /emergencyStop/.test(read('src/lib/nodelocPay.ts')) &&
@@ -2571,7 +2571,7 @@ check(/orders\/batch-refund/.test(read('src/routes/energy.ts')) &&
   '「全部退回」批量接口 + 三个后台按钮 + 争议清单导出');
 check(/紧急止血与「全部退回」/.test(read('docs-src/energy.md')) &&
       /Emergency stop/.test(read('docs-src/en/energy.md')) &&
-      /紧急止血 \/ 全部退回/.test(read('README.md')),
+      /紧急止血 \/ 全部退回/.test(read('.github/README-archive.md')),
   '中英文档与 README 记录紧急止血与批量退回及硬限制');
 check(/nl_energy_debt_gate/.test(read('schema.sql')) &&
       /energyDebtGuard/.test(read('src/index.ts')) &&
@@ -2588,7 +2588,7 @@ check(/\/debt'/.test(energyRoute) && /\/debt\/payback/.test(energyRoute) &&
   '欠能量三个用户接口 + 后台可整体关闭的开关');
 check(/欠能量闸门/.test(read('docs-src/energy.md')) &&
       /Debt gate/.test(read('docs-src/en/energy.md')) &&
-      /付回前任何功能/.test(read('README.md')),
+      /付回前任何功能/.test(read('.github/README-archive.md')),
   '中英文档与 README 说明付回前无法使用任何功能');
 check(/nl_reserved_nl_enabled/.test(read('schema.sql')) &&
       /RESERVED_NL_KEYS/.test(read('src/lib/reservedNl.ts')) &&
@@ -2607,7 +2607,7 @@ check(/reserved\/redeem/.test(energyRoute) && /kind === 'reserved'/.test(energyR
 check(/btnNlReserveRedeem/.test(read('src/app/legacy/register.ts')) &&
       /NL 兑换保留域名/.test(read('docs-src/energy.md')) &&
       /NodeLoc energy \(NL\) redemption/.test(read('docs-src/en/energy.md')) &&
-      /自定义 NL 兑换保留域名/.test(read('README.md')),
+      /自定义 NL 兑换保留域名/.test(read('.github/README-archive.md')),
   '注册页兑换入口 + 中英文档与 README 说明自定义价格');
 check(/launchUrl\(/.test(read('flutter/lib/pages_account.dart'))
   && /appTokenExchange/.test(read('flutter/lib/pages_account.dart'))

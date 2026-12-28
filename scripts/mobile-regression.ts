@@ -29,7 +29,7 @@ const design = read('src/app/styles/design-system.css');
 const main = read('src/app/main.tsx');
 const renderPy = read('scripts/mobile-render.py');
 const deploy = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 
 /* ── 1. 顶栏根因：display:none 不能被 button:not(...) 压过 ── */
 const btnNot = shell.match(/button:not\([^)]*\)[^,{]*,\s*\.zx-search-btn[^{]*\{[^}]*display:\s*inline-flex\s*!important/s);

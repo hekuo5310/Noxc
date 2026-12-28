@@ -196,7 +196,7 @@ async function main() {
     check(/row_kind === 'user'/.test(legacy) && /'用户'/.test(legacy), 'D8 页面用行类型区分两种行');
     check(idx.includes("app.route('/api/admin', combinedRoutes)"), 'D9 服务端挂载合并页路由');
     check(/z138-combined-regression\.ts/.test(read('.github/workflows/deploy.yml')), 'D10 CI 挂载本回归');
-    check(/Z\.138/.test(read('README.md')), 'D11 README 有本轮说明');
+    check(/Z\.138/.test(read('.github/README-archive.md')), 'D11 README 有本轮说明');
     check(/z138-combined-audit\.py/.test(read('.github/workflows/deploy.yml')), 'D12 CI 挂载浏览器真点验收');
   }
 

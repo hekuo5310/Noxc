@@ -132,7 +132,7 @@ async function main() {
   const en = read('src/routes/energy.ts');
   const lib = read('src/lib/reservedNl.ts');
   const ci = read('.github/workflows/deploy.yml');
-  const readme = read('README.md');
+  const readme = read('.github/README-archive.md');
 
   check(/^NL_FLAT_PRICE = "10"$/m.test(wr), 'D1 · 生产部署变量固定 10 NL/个');
   check(/nlFlatPrice: Number\(reservedNl\?\.flatPrice \|\| 0\)/.test(idx)

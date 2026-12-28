@@ -30,7 +30,7 @@ const rootMeoy = read('src/html/root-meoy.ts');
 const rootV1 = read('src/html/root-v1.ts');
 const lgTs = read('src/html/liquidGlassCss.ts');
 const deploy = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 const skin = read('src/app/styles/nodeloc-skin.css');
 
 /** 抽出 String.raw 模板里的 CSS 正文 */

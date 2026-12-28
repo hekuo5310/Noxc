@@ -156,7 +156,7 @@ async function main() {
   {
     check(/z137-checkout-regression\.ts/.test(read('.github/workflows/deploy.yml')), 'E1 CI 挂载本回归');
     check(/z137-checkout-audit\.py/.test(read('.github/workflows/deploy.yml')), 'E1b CI 挂载浏览器真点验收');
-    check(/Z\.137/.test(read('README.md')), 'E2 README 有本轮说明');
+    check(/Z\.137/.test(read('.github/README-archive.md')), 'E2 README 有本轮说明');
   }
 }
 

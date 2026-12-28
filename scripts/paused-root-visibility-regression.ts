@@ -92,7 +92,7 @@ const sub = read('src/routes/subdomains.ts');
 const pauseLock = read('scripts/apply-pause-lock-regression.ts');
 const docsZh = read('docs-src/settings.md');
 const docsEn = read('docs-src/en/settings.md');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 const ci = read('.github/workflows/deploy.yml');
 const health = read('scripts/health-check.ts');
 

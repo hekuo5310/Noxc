@@ -33,7 +33,7 @@ const pointsRoute = read('src/routes/points.ts');
 const appApi = read('src/routes/app.ts');
 const docsNav = read('docs-src/.vitepress/config.mts');
 const ci = read('.github/workflows/deploy.yml');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 
 /* ── A. 前端入口全删 ─────────────────────────────────────────────── */
 check(!/pages\/Checkin|'\/checkin'/.test(appTsx),

@@ -204,7 +204,7 @@ async function main() {
     check(/exportFull\(/.test(bk) && /importFull\(/.test(bk), 'D7 服务端真有完整备份导出/汇入');
     check(/app\.post\('\/sync'/.test(ds) && !/saveStoreConfig\(.*active: 'supabase'/.test(ds), 'D8 一键复制不偷偷切主源');
     check(/z136-full-backup-regression\.ts/.test(read('.github/workflows/deploy.yml')), 'D9 CI 挂载本回归');
-    check(/Z\.136/.test(read('README.md')), 'D10 README 有本轮说明');
+    check(/Z\.136/.test(read('.github/README-archive.md')), 'D10 README 有本轮说明');
   }
   (globalThis as any).fetch = realFetch;
 }

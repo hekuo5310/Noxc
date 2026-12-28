@@ -197,7 +197,7 @@ const i18n = read('src/app/lib/i18n.ts');
 const dict = read('src/app/lib/dict.en.ts');
 const docsZh = read('docs-src/dns.md');
 const docsEn = read('docs-src/en/dns.md');
-const readme = read('README.md');
+const readme = read('.github/README-archive.md');
 const ci = read('.github/workflows/deploy.yml');
 const health = read('scripts/health-check.ts');
 
