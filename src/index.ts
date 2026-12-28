@@ -64,6 +64,7 @@ import { userKeyRoutes, openApiRoutes } from './routes/apiKeys.js';
 import { userQuotaRequestRoutes, adminQuotaRequestRoutes } from './routes/quotaRequests.js';
 import { partnerAdminRoutes, partnerServiceRoutes } from './routes/partner.js';
 import { oauthProviderRoutes, oauthDiscoveryRoutes, oauthAdminRoutes, oauthPublicRoutes } from './routes/oauthProvider.js';
+import { netlocRoutes, netlocAdminRoutes } from './routes/netloc.js';
 import { oauthAppsRoutes } from './routes/oauthApps.js';
 import { passkeyRoutes } from './routes/passkey.js';
 import { adsRoutes, adsAdminRoutes } from './routes/ads.js';
@@ -456,6 +457,8 @@ async function buildConfigData(c: any) {
     verifyRequired: verifyRequired && mailOk,
     // 互联站点：nloc.im 的域名服务由 nlocdomain 承接，前端转移入口读这里
     nlocdomainSite: 'https://nloc.im',
+    // Z.146：nloc.im 只在 Netloc 注册，本站注册页据此引导外跳
+    federatedRoots: ['nloc.im'],
   };
 }
 
@@ -598,6 +601,8 @@ app.route('/api/admin', adminQuotaRequestRoutes);
 app.route('/api/admin', partnerAdminRoutes);
 /* 站点设置里的「Noxc OAuth 应用」：登记 / 轮换 / 停用，受 /api/admin/* 的 requireAdmin 保护 */
 app.route('/api/admin/oauth', oauthAdminRoutes);
+/* Z.146：网页管理员在「站点设置 → Netloc 互联」填配置，走站内 session 鉴权 */
+app.route('/api/admin/netloc', netlocAdminRoutes);
 /* Z.128 · 我的应用 / 我授权过的 / 申请接入（用户端，AI 审核后自动登记） */
 app.route('/api/oauth-apps', oauthAppsRoutes);
 /* 方向 B · 乐子Domain 协议 v2 客户端：管理员联调 / 对账 / 注册 / 改 NS。
@@ -625,6 +630,10 @@ app.route('/api/open/v1', openApiRoutes);
 /* 单独开给合作方 zerexa 的一组接口：Bearer 专用服务账号 key，
    挂在 /api/* 兜底之前；普通用户 key 一律 403。 */
 app.route('/api/partner/v1', partnerServiceRoutes);
+/* Z.146 · Netloc（nlocdomain）互联：Netloc 无自己的库、无环境变量，
+   全部读写经这里落在 D1 / Supabase 双源。自带 Bearer 鉴权，不套 requireAuth。 */
+app.use('/api/netloc', publicCors);
+app.route('/api/netloc', netlocRoutes);
 
 /* 无限配额申请：需网页登录态，用户查看概况 / 提交申请 / 看结果 */
 app.use('/api/quota-request', requireAuth);

@@ -72,6 +72,75 @@ const PARTNER_CARD_HTML: string = "            <div class=\"field\" id=\"partner
    本站作为授权服务器，让第三方站点「用 Noxc 账号登录」；与 NodeLoc /
    GitHub 那套「本站作为客户端」完全分开。client_secret 只在创建 / 轮换
    这一刻回显一次，列表接口永远不给明文。 */
+/* ── Z.146 · Netloc 互联（站点设置里的独立卡） ─────────────────────
+   nloc.im 只在 Netloc 注册；Netloc 无自己的库、无环境变量，所有读写
+   经 /api/netloc/* 落在本站 D1 / Supabase 双源。凭据在这里填一次，
+   写进 settings 表，不需要去部署平台加任何环境变量。 */
+const NETLOC_CARD_HTML: string = [
+  '<tr><td colspan="2" style="padding:0"><div class="field" id="netlocCard">',
+  '  <label>Netloc 互联 · nloc.im 域名服务</label>',
+  '  <div class="hint" style="margin-bottom:10px">nloc.im 只在 Netloc 注册。Netloc 不建数据库、不填环境变量，全部读写经本站 API 落在 D1 / Supabase 双源。密钥保存在站点设置中，仅显示「已配置」；留空保持原值，填 <code>clear</code> 清空。</div>',
+  '  <div class="grid2" style="margin-bottom:10px">',
+  '    <div class="field" style="margin:0"><label>品牌名</label><input id="nlcBrand" placeholder="Netloc" maxlength="40"></div>',
+  '    <div class="field" style="margin:0"><label>启用互联</label><select id="nlcEnabled"><option value="1">启用</option><option value="0">停用</option></select></div>',
+  '    <div class="field" style="margin:0"><label>Netloc 站点地址</label><input id="nlcSite" placeholder="https://nloc.im"></div>',
+  '    <div class="field" style="margin:0"><label>client_id</label><input id="nlcClientId" placeholder="netloc" maxlength="120"></div>',
+  '  </div>',
+  '  <div class="field" style="margin-bottom:10px"><label>client_secret（由本站保管，不下发浏览器）</label>',
+  '    <input id="nlcSecret" type="password" autocomplete="new-password" placeholder="留空 = 不修改已保存的密钥">',
+  '    <div class="hint">在「Noxc OAuth 应用」登记后把一次性 secret 填到这里；Netloc 只拿授权码与 PKCE verifier 来本站换 token，不经手密钥。</div></div>',
+  '  <div class="field" style="margin-bottom:10px"><label>回调地址（https，逗号或换行分隔）</label>',
+  '    <textarea id="nlcRedirects" rows="2" style="width:100%;resize:vertical" placeholder="https://nloc.im/auth/noxc/callback"></textarea></div>',
+  '  <div class="row"><button class="btn primary" id="nlcSave" type="button">保存互联配置</button>',
+  '    <button class="btn" id="nlcReload" type="button">重新读取</button>',
+  '    <span class="hint" id="nlcStatus"></span></div>',
+  '  <div class="hint" style="margin-top:10px" id="nlcHint"></div>',
+  '</div></td></tr>',
+].join('\n');
+
+async function mountNetlocCard(): Promise<void> {
+  const $ = (id: string): any => document.getElementById(id);
+  const paint = (d: any) => {
+    const s = d?.settings || {};
+    $('nlcBrand').value = s.netloc_brand ?? 'Netloc';
+    $('nlcEnabled').value = String(s.netloc_enabled ?? '1');
+    $('nlcSite').value = s.netloc_site ?? 'https://nloc.im';
+    $('nlcClientId').value = s.netloc_client_id ?? 'netloc';
+    $('nlcRedirects').value = s.netloc_redirect_uris ?? 'https://nloc.im/auth/noxc/callback';
+    $('nlcHint').textContent = s.netloc_client_secret
+      ? 'client_secret 已配置。Netloc 侧无需 SUPABASE_* 或 NOXC_CLIENT_SECRET 环境变量。'
+      : '尚未填 client_secret，Netloc 登录会提示「尚未登记应用凭据」。';
+    $('nlcStatus').textContent = '';
+  };
+  const load = async () => {
+    try { paint(await api.get('/api/admin/netloc/settings')); }
+    catch (e: any) { $('nlcStatus').textContent = '读取失败：' + (e?.message || e); }
+  };
+  const save = $('nlcSave');
+  if (save) save.onclick = () => busy(save, async () => {
+    const b: any = {
+      netloc_brand: $('nlcBrand').value.trim(),
+      netloc_enabled: $('nlcEnabled').value,
+      netloc_site: $('nlcSite').value.trim(),
+      netloc_client_id: $('nlcClientId').value.trim(),
+      netloc_redirect_uris: $('nlcRedirects').value.trim(),
+    };
+    const k = $('nlcSecret').value.trim();
+    if (k) b.netloc_client_secret = k;
+    try {
+      const r: any = await api.post('/api/admin/netloc/settings', b);
+      $('nlcSecret').value = '';
+      $('nlcStatus').textContent = r?.saved ? '已保存' : '保存失败';
+      await load();
+      settingsFeedback('Netloc 互联配置已保存到站点设置');
+    } catch (e: any) { settingsFeedback(e?.message || '保存失败', 'err'); }
+  });
+  const reload = $('nlcReload');
+  if (reload) reload.onclick = () => void load();
+  await load();
+}
+
+
 const OAUTH_CARD_HTML: string = [
   '<tr><td colspan="2" style="padding:0"><div class="field" id="oauthCard">',
   '  <label>Noxc OAuth 应用 · 第三方站点用 Noxc 账号登录</label>',
@@ -2108,6 +2177,9 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
       /* Z.102 · Noxc OAuth 应用：站点设置里的独立卡片，不进大设置 payload */
       tb.insertAdjacentHTML('beforeend', OAUTH_CARD_HTML);
       void mountOAuthCard();
+      /* Z.146 · Netloc 互联卡：配置全写 settings，不用环境变量 */
+      tb.insertAdjacentHTML('beforeend', NETLOC_CARD_HTML);
+      void mountNetlocCard();
       /* AI 模型探测：填好地址 / Key → 拉 /models → 自动选定一个 → 下拉改选。
          useTyped=true 时把「还没保存」的 Key 临时带上去探测，但不写进数据库。 */
       const aiModelHint = document.getElementById('aiModelHint');

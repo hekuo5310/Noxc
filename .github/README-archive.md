@@ -6715,3 +6715,13 @@ Z.129 v3 的线上报告把根因钉死：`root_dns_backends` 显示 `noxc.uk / 
 - 转移归属核验：nlocdomain 用 Noxc 下发的 access_token 调 `/oauth/userinfo`，以 `domains` 数组为准；预览与执行都重新核验，不信任前端结论。执行后标记 `source=noxc` 并写 transfer_log。
 - Noxc 侧只加公告与入口：`/api/config` 新增 `nlocdomainSite`，控制台公告卡、域名详情页 `.nloc.im` 域名提示条（带 `fqdn` 与 `from=noxc` 参数），中英双语，无任务编号与对话式文案。
 - `scripts/z145-nlocdomain-federation-regression.ts` 23 项静态契约与反向对照进 CI。
+
+#### Z.146 · Netloc 互联通道（2026-12-28）
+
+站长口径：「数据库连上 noxc 的 supabase（透过 api 连上 noxc 的数据库 d1 和 supabase 那些）；不用去新增 supabase 的环境变量，全部用 noxc 的；透过 noxc api 新增域名，数据储存在 d1/supabase（透过 noxc api）；一切透过 noxc 的 api，但是 nloc.im 一定要在 nlocdomain 注册；品牌就叫 Netloc；环境变量我可以不填吗，在后台填」。
+
+- 新增 `src/routes/netloc.ts` 挂 `/api/netloc/*`：Netloc 是纯代理壳，零数据库、零必需环境变量；只认 Noxc OAuth 签发的 `nxat_` token。`/config` 下发品牌 / 后缀 / client_id / 双源状态；`/token` 由本站保管 client_secret 代换授权码（PKCE S256 校验）。
+- 域名注册 / 释放复用 `createDomainCore` / `deleteDomainCore` 并强制 `root=nloc.im`；写后 `reconcileSimple` 补另一源，读路径由 `dbForTable` 按已迁移表选 D1 / Supabase。记录落同一张 `dns_records` 表。转移不搬库，只交管理权。
+- 配置全在 settings：网页管理员走 `/api/admin/netloc/settings`（站点设置里的「Netloc 互联」卡），Netloc 后台也可用管理员 OAuth token 调 `/api/netloc/admin/settings`；密钥只回显「已配置」，不进环境变量。
+- `/api/config` 新增 `federatedRoots: ['nloc.im']`，注册页据此引导外跳到 Netloc。
+- `scripts/z146-netloc-federation-regression.ts` 36 项静态契约与 4 条反向对照进 CI。
