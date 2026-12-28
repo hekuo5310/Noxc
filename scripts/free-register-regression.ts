@@ -46,7 +46,7 @@ check(/^FREE_REGISTER = "1"$/m.test(wr), 'A2 生产部署变量默认开启，�
 check(/^NL_FLAT_PRICE = "10"$/m.test(wr), 'A3 旧的 10 NL 变量仍在（回滚用，不删）');
 check(/freeLocalRoot/.test(lib) && /partnerRoots\.includes/.test(lib),
   'A4 免费范围由合作方白名单排除，合作后缀不受影响');
-check(/const freeReg = !isAdmin && !paidNl && await freeRegistrationRoot/.test(core) &&
+check(/const freeReg = !isAdmin && !paidNl && \(await freeRegistrationRoot/.test(core) &&
   /const autoApprove = freeReg \? \(aiApproved \|\| freeAiUnavailable\)/.test(core),
   'A5 createDomainCore 免费分支：AI 通过才叫自动审核通过');
 check(/\}, \{\s*forceRoot: freeReg,/.test(core)
@@ -59,9 +59,11 @@ check(/opts: \{ forceRoot\?: boolean; budgetMs\?: number \}/.test(read('src/lib/
   'A6c 强制送审绕过 ai_review_roots 名单限制，本站自有后缀也能被审');
 check(/opts\.source === 'api' \? \{ budgetMs: 8000 \}/.test(core),
   'A6d Z.121：API key 代注册用短 AI 预算，网页免费注册仍用完整预算');
-check(/const payable = \(isAdmin \|\| paidNl \|\| freeReg\) \? 0 : dc\.payable;/.test(core) &&
+check(/const payable = \(isAdmin \|\| paidNl \|\| freeReg \|\| federatedRoot\) \? 0 : dc\.payable;/.test(core) &&
   /const dc = !isAdmin && !freeReg && pool === POOL_NORMAL/.test(core),
   'A7 免费注册不扣积分、不消耗优惠码');
+check(/const federatedRoot = netlocSource && reqRoot === 'nloc\.im'/.test(core),
+  'A7a 免费分支的联邦豁免只认 Netloc 通道的 nloc.im，不放宽其它来源');
 check(idx.includes('freeRegister,') && idx.includes('nlFlatEnabled: !freeRegister') &&
   idx.includes('freeRegister ? 0 : Number'),
   'A8 /api/config 下发 freeRegister + 不再宣称 NL 统一价 + 自有后缀价 0');
@@ -293,9 +295,9 @@ async function main() {
   check(brokenScope !== lib && !/return !cfg\.partnerRoots\.includes\(normalizeRoot\(root\)\)/.test(brokenScope),
     'G3 反向：放开合作后缀范围会被 A4 抓到');
   const brokenCore = core.replace(
-    'const freeReg = !isAdmin && !paidNl && await freeRegistrationRoot(c.env, reqRoot);',
+    'const freeReg = !isAdmin && !paidNl && (await freeRegistrationRoot(c.env, reqRoot) || federatedRoot);',
     'const freeReg = false;');
-  check(brokenCore !== core && !/const freeReg = !isAdmin && !paidNl && await freeRegistrationRoot/.test(brokenCore),
+  check(brokenCore !== core && !/const freeReg = !isAdmin && !paidNl && \(await freeRegistrationRoot/.test(brokenCore),
     'G4 反向：撤掉范围判定会被 A5 抓到');
 
   for (const m of badList) console.log('  ✗ ' + m);
