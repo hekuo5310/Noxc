@@ -66,7 +66,7 @@ function modalBusy(btn: any, fn: () => Promise<any> | any): Promise<any> {
    自动提取公开只读 WHOIS 端点（不需要 email / EMAIL_MISMATCH）。 */
 /** 合作方深度接入 · 独立页 HTML（原先塞在「站点设置」里，现移到隔壁单独一页）。
     用 JSON 字符串而非模板字面量：内容里任何 ${} / 反引号都不会被 Vite 误解析。 */
-const PARTNER_CARD_HTML: string = "            <div class=\"field\" id=\"partnerCard\">\n              <label>合作方深度接入 · nic.fj.kg / zerexa（fj.kg · awa.bz）</label>\n              <div class=\"hint\" style=\"margin-bottom:10px\">\n                <b>契约真源 = 对方 <span class=\"mono\">/openapi.json</span></b>：点「同步 OpenAPI」由 Worker\n                直接读取规范、自动识别公开只读 WHOIS 端点（可查<b>任意</b> fj.kg / awa.bz 域名，\n                不需要所有者邮箱）。注册链路仍按 <span class=\"mono\">Bearer &lt;NOXC_API_TOKEN&gt;</span>\n                调 <span class=\"mono\">/api/noxc/*</span> 13 个端点。令牌只存服务端、只回掩码，\n                <b>绝不下发浏览器</b>。\n                <br><b>默认完全隐藏</b>：凭据没填、联调没通过时 <span class=\"mono\">fj.kg</span> /\n                <span class=\"mono\">awa.bz</span> 不出现在注册页、首页、/check 与开放 API /roots。\n                <b>顺序</b>：① 粘令牌 → ② 点「联调测试」（只读额度预检，不建号不注册）→ ③ 点「显示可注册」。\n                <br><b>要对面先配置</b>：联调要通，前提是 zerexa 站长已在自己 Worker 设置\n                <span class=\"mono\">NOXC_API_TOKEN</span>。对方尚未配置时返回\n                <span class=\"mono\">503 NOXC_NOT_CONFIGURED</span>，联调不通过、显示开关自动收回；\n                等对方配置好，同一串令牌重跑联调即可通过，本站不用改任何设置。\n                <br>改地址 / 令牌 / 端点 / NS 会清空联调结论并自动收回显示。\n              </div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">① 对方接口 Base URL</span><input id=\"pBase\" type=\"text\" autocomplete=\"off\" placeholder=\"https://nic.fj.kg\"></div>\n                <div><span class=\"dim\">② NOXC_API_TOKEN（Bearer，只存服务端）</span><input id=\"pToken\" type=\"password\" autocomplete=\"new-password\" placeholder=\"留空 = 不修改已保存的令牌\"><div class=\"hint\" id=\"pTokenHint\"></div></div>\n                <div><span class=\"dim\">③ 合作根域名（逗号分隔）</span><input id=\"pRoots\" type=\"text\" autocomplete=\"off\" placeholder=\"fj.kg, awa.bz\"></div>\n                <div><span class=\"dim\">④ 协议预设</span><select id=\"pProtocol\"><option value=\"zerexa-noxc-v1\">Zerexa /api/noxc/*（文档契约，推荐）</option><option value=\"generic\">通用 JSON 接口</option></select></div>\n                <div><span class=\"dim\">合作方名称</span><input id=\"pName\" type=\"text\" autocomplete=\"off\" placeholder=\"zerexa / nic.fj.kg\"></div>\n                <div><span class=\"dim\">对方控制台地址（DNS 管理外链）</span><input id=\"pConsole\" type=\"text\" autocomplete=\"off\" placeholder=\"https://nic.fj.kg\"></div>\n              </div>\n              <div class=\"field\" style=\"margin:10px 0;padding:10px;border:1px dashed var(--zx-hair);border-radius:8px\"><label>从 Zerexa 选择开放哪些后缀</label><div class=\"hint\" style=\"margin-bottom:8px\">点「从 Zerexa 加载后缀」拉取对方 <span class=\"mono\">/api/domains</span> 的实际可注册清单（<b>web3 / handshake 单标签后缀如 3fmc、mikufans 会标注类型</b>），勾选后点「应用所选后缀」。<b>对方若把本站自有后缀单方面上架，会标「本站自有 · 不可上架」并禁选，绝不会被写进合作配置</b>。<b>合作域名一律走 NodeLoc 能量收银台，必须 NL 支付</b>：<b>限时统一 <span class=\"mono\">50 NL / 个</span></b>（含 <span class=\"mono\">fj.kg</span> 与全部 web3 / handshake 单标签后缀），到 <b>12/31（北京时间）</b> 为止；<b>2027-01-01 00:00 起自动变 <span class=\"mono\">150 NL / 个</span></b>，服务端按时间切换，无需手动改价。价格框现在只有填 <span class=\"mono\">0</span> 会关闭该后缀，其它数值都会被统一价覆盖；积分 / 免费 / 优惠码都不可绕过。<b>未勾选的后缀不会出现在注册页</b>。</div><div class=\"row\" style=\"gap:8px;flex-wrap:wrap;margin-bottom:8px\"><button class=\"btn sm\" id=\"pRootsFetch\" type=\"button\">从 Zerexa 加载后缀</button><button class=\"btn sm primary\" id=\"pRootsApply\" type=\"button\">应用所选后缀</button></div><div id=\"pRootsList\" class=\"hint\">尚未加载。拉取后可逐个勾选。</div><input type=\"hidden\" id=\"pRootPrices\" value=\"\"></div><div class=\"hint\" style=\"margin:8px 0 4px\"><b>端点路径（高级，一般不用改）</b> · 其余 10 个管理端点按文档内置，可通过后台管理代理调用</div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">额度预检（只读）</span><input id=\"pEpQuota\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/noxc/quota\"></div>\n                <div><span class=\"dim\">注册域名</span><input id=\"pEpRegister\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/noxc/register\"></div>\n                <div><span class=\"dim\">删除域名</span><input id=\"pEpDelete\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/noxc/delete\"></div>\n              </div>\n              <div class=\"hint\" style=\"margin:8px 0 4px\"><b>公开 WHOIS 端点</b> · 由「同步 OpenAPI」自动填入，也可手填；留空则回退代查</div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">端点路径（支持 {domain} 占位）</span><input id=\"pWhoisLookup\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/whois\"></div>\n                <div><span class=\"dim\">查询参数名</span><input id=\"pWhoisParam\" type=\"text\" autocomplete=\"off\" placeholder=\"domain\"></div>\n              </div>\n              <div class=\"hint\" id=\"pWhoisApiHint\" style=\"margin:0 0 8px\"></div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">NS 主机名（2–10 台，逗号分隔）</span><input id=\"pNs\" type=\"text\" autocomplete=\"off\" placeholder=\"ns1.dns.zerexa.net, ns2.dns.zerexa.net\"></div>\n                <div><label style=\"display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-top:20px\"><input id=\"pWhois\" type=\"checkbox\" checked> 开启 WHOIS 隐私</label></div>\n              </div>\n              <div class=\"hint\" style=\"margin:0 0 8px\">\n                注册请求按文档带 <span class=\"mono\">email / subdomain / domain / nameservers / whoisPrivacy</span>。\n                <b>邮箱没在对方注册过会自动建「待激活影子账号」</b>，消耗对方账号额度\n                （普通免费 5 个、新账号 PSL 额度 0、Web3 上限 10）；额度错误会原样透传给用户，\n                不包装成「注册失败」。填 Zerexa 两台 NS 即由对方托管 DNS；用户在 Noxc「DNS 记录」页增删改时，本站 Worker 会带 Bearer 直接调对方 <span class=\"mono\">/api/noxc/dns/records</span>，不再跳对方控制台。\n              </div>\n              <label style=\"display:inline-flex;align-items:center;gap:6px;font-size:12.5px\"><input id=\"pEnabled\" type=\"checkbox\"> 启用合作方接入</label>\n              <label style=\"display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-left:14px\"><input id=\"pDisplay\" type=\"checkbox\"> 显示可注册（需先联调通过）</label>\n              <div class=\"hint\" id=\"pPriceHint\" style=\"margin:0 0 8px\"><b>合作后缀限时统一 50 NL / 个</b> · 12/31（北京时间）后自动 150 NL / 个，服务端按时间切换，无需手动改价</div><div class=\"hint\" id=\"pStatus\" style=\"margin:8px 0\">读取中…</div>\n              <div class=\"row\" style=\"gap:8px;flex-wrap:wrap;margin-bottom:10px\">\n                <button class=\"btn sm primary\" id=\"pSave\" type=\"button\">保存接口配置</button>\n                <button class=\"btn sm\" id=\"pOpenapi\" type=\"button\">同步 OpenAPI</button>\n                <button class=\"btn sm\" id=\"pTest\" type=\"button\">联调测试</button>\n                <button class=\"btn sm\" id=\"pVisible\" type=\"button\">应用显示开关</button>\n                <button class=\"btn sm\" id=\"pSvc\" type=\"button\">创建 / 查看专用服务账号</button>\n              </div>\n              <div id=\"pSvcBox\" class=\"hint\" style=\"padding:8px 10px;border:1px dashed var(--zx-hair);border-radius:8px\"></div>\n              <div class=\"hint\" style=\"margin-top:8px\">\n                注册成功后本站只留一条<b>镜像域名</b>挂到下单账号名下（配额 / 积分 / 审计与网页一致），\n                DNS 记录由对方托管，但<b>增删改都经本站 API 代理写入 /api/noxc/dns/records</b>；<b>域名托管 / NS 委派改走 /api/noxc/update</b>（不再往本站 Cloudflare Zone 写 NS 记录）。打开记录页会拉一次对方权威列表同步镜像，对方故障时保留本地镜像。\n                「单独开接口」是给对方服务器用的 <span class=\"mono\">/api/partner/v1/*</span>，\n                需专用服务账号的 Bearer key，普通用户 key 一律 403。\n              </div>\n            </div>";
+const PARTNER_CARD_HTML: string = "            <div class=\"field\" id=\"partnerCard\">\n              <label>合作方深度接入 · nic.fj.kg / zerexa（fj.kg · awa.bz）</label>\n              <div class=\"hint\" style=\"margin-bottom:10px\">\n                接口规范来自对方 <span class=\"mono\">/openapi.json</span>：点「同步 OpenAPI」读取规范并识别公开只读 WHOIS 端点（可查任意 fj.kg / awa.bz 域名，无需所有者邮箱）。\n                注册链路使用 <span class=\"mono\">Bearer &lt;NOXC_API_TOKEN&gt;</span> 调用 <span class=\"mono\">/api/noxc/*</span>，令牌仅存服务端，只返回掩码。\n                <br>接入顺序：① 填令牌 → ② 点「联调测试」（只读额度预检，不建号不注册）→ ③ 点「显示可注册」。未填凭据或联调未通过时，<span class=\"mono\">fj.kg</span> / <span class=\"mono\">awa.bz</span> 不出现在注册页、首页、/check 与开放 API /roots。\n                <br>联调需对方已在其 Worker 配置 <span class=\"mono\">NOXC_API_TOKEN</span>；未配置时返回 <span class=\"mono\">503 NOXC_NOT_CONFIGURED</span> 并自动收回显示开关。修改地址、令牌、端点或 NS 会清空联调结论并自动收回显示。\n                            </div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">① 对方接口 Base URL</span><input id=\"pBase\" type=\"text\" autocomplete=\"off\" placeholder=\"https://nic.fj.kg\"></div>\n                <div><span class=\"dim\">② NOXC_API_TOKEN（Bearer，只存服务端）</span><input id=\"pToken\" type=\"password\" autocomplete=\"new-password\" placeholder=\"留空 = 不修改已保存的令牌\"><div class=\"hint\" id=\"pTokenHint\"></div></div>\n                <div><span class=\"dim\">③ 合作根域名（逗号分隔）</span><input id=\"pRoots\" type=\"text\" autocomplete=\"off\" placeholder=\"fj.kg, awa.bz\"></div>\n                <div><span class=\"dim\">④ 协议预设</span><select id=\"pProtocol\"><option value=\"zerexa-noxc-v1\">Zerexa /api/noxc/*（文档契约，推荐）</option><option value=\"generic\">通用 JSON 接口</option></select></div>\n                <div><span class=\"dim\">合作方名称</span><input id=\"pName\" type=\"text\" autocomplete=\"off\" placeholder=\"zerexa / nic.fj.kg\"></div>\n                <div><span class=\"dim\">对方控制台地址（DNS 管理外链）</span><input id=\"pConsole\" type=\"text\" autocomplete=\"off\" placeholder=\"https://nic.fj.kg\"></div>\n              </div>\n              <div class=\"field\" style=\"margin:10px 0;padding:10px;border:1px dashed var(--zx-hair);border-radius:8px\"><label>从 Zerexa 选择开放哪些后缀</label><div class=\"hint\" style=\"margin-bottom:8px\">点「从 Zerexa 加载后缀」拉取对方 <span class=\"mono\">/api/domains</span> 的实际可注册清单（<b>web3 / handshake 单标签后缀如 3fmc、mikufans 会标注类型</b>），勾选后点「应用所选后缀」。<b>对方若把本站自有后缀单方面上架，会标「本站自有 · 不可上架」并禁选，绝不会被写进合作配置</b>。<b>合作域名一律走 NodeLoc 能量收银台，必须 NL 支付</b>：<b>限时统一 <span class=\"mono\">50 NL / 个</span></b>（含 <span class=\"mono\">fj.kg</span> 与全部 web3 / handshake 单标签后缀），到 <b>12/31（北京时间）</b> 为止；<b>2027-01-01 00:00 起自动变 <span class=\"mono\">150 NL / 个</span></b>，服务端按时间切换，无需手动改价。价格框现在只有填 <span class=\"mono\">0</span> 会关闭该后缀，其它数值都会被统一价覆盖；积分 / 免费 / 优惠码都不可绕过。<b>未勾选的后缀不会出现在注册页</b>。</div><div class=\"row\" style=\"gap:8px;flex-wrap:wrap;margin-bottom:8px\"><button class=\"btn sm\" id=\"pRootsFetch\" type=\"button\">从 Zerexa 加载后缀</button><button class=\"btn sm primary\" id=\"pRootsApply\" type=\"button\">应用所选后缀</button></div><div id=\"pRootsList\" class=\"hint\">尚未加载。拉取后可逐个勾选。</div><input type=\"hidden\" id=\"pRootPrices\" value=\"\"></div><div class=\"hint\" style=\"margin:8px 0 4px\"><b>端点路径（高级，一般不用改）</b> · 其余 10 个管理端点按文档内置，可通过后台管理代理调用</div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">额度预检（只读）</span><input id=\"pEpQuota\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/noxc/quota\"></div>\n                <div><span class=\"dim\">注册域名</span><input id=\"pEpRegister\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/noxc/register\"></div>\n                <div><span class=\"dim\">删除域名</span><input id=\"pEpDelete\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/noxc/delete\"></div>\n              </div>\n              <div class=\"hint\" style=\"margin:8px 0 4px\"><b>公开 WHOIS 端点</b> · 由「同步 OpenAPI」自动填入，也可手填；留空则回退代查</div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">端点路径（支持 {domain} 占位）</span><input id=\"pWhoisLookup\" type=\"text\" autocomplete=\"off\" placeholder=\"/api/whois\"></div>\n                <div><span class=\"dim\">查询参数名</span><input id=\"pWhoisParam\" type=\"text\" autocomplete=\"off\" placeholder=\"domain\"></div>\n              </div>\n              <div class=\"hint\" id=\"pWhoisApiHint\" style=\"margin:0 0 8px\"></div>\n              <div class=\"grid2\" style=\"margin-bottom:8px\">\n                <div><span class=\"dim\">NS 主机名（2–10 台，逗号分隔）</span><input id=\"pNs\" type=\"text\" autocomplete=\"off\" placeholder=\"ns1.dns.zerexa.net, ns2.dns.zerexa.net\"></div>\n                <div><label style=\"display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-top:20px\"><input id=\"pWhois\" type=\"checkbox\" checked> 开启 WHOIS 隐私</label></div>\n              </div>\n              <div class=\"hint\" style=\"margin:0 0 8px\">\n                注册请求按文档带 <span class=\"mono\">email / subdomain / domain / nameservers / whoisPrivacy</span>。\n                <b>邮箱没在对方注册过会自动建「待激活影子账号」</b>，消耗对方账号额度\n                （普通免费 5 个、新账号 PSL 额度 0、Web3 上限 10）；额度错误会原样透传给用户，\n                不包装成「注册失败」。填 Zerexa 两台 NS 即由对方托管 DNS；用户在 Noxc「DNS 记录」页增删改时，本站 Worker 会带 Bearer 直接调对方 <span class=\"mono\">/api/noxc/dns/records</span>，不再跳对方控制台。\n              </div>\n              <label style=\"display:inline-flex;align-items:center;gap:6px;font-size:12.5px\"><input id=\"pEnabled\" type=\"checkbox\"> 启用合作方接入</label>\n              <label style=\"display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-left:14px\"><input id=\"pDisplay\" type=\"checkbox\"> 显示可注册（需先联调通过）</label>\n              <div class=\"hint\" id=\"pPriceHint\" style=\"margin:0 0 8px\"><b>合作后缀限时统一 50 NL / 个</b> · 12/31（北京时间）后自动 150 NL / 个，服务端按时间切换，无需手动改价</div><div class=\"hint\" id=\"pStatus\" style=\"margin:8px 0\">读取中…</div>\n              <div class=\"row\" style=\"gap:8px;flex-wrap:wrap;margin-bottom:10px\">\n                <button class=\"btn sm primary\" id=\"pSave\" type=\"button\">保存接口配置</button>\n                <button class=\"btn sm\" id=\"pOpenapi\" type=\"button\">同步 OpenAPI</button>\n                <button class=\"btn sm\" id=\"pTest\" type=\"button\">联调测试</button>\n                <button class=\"btn sm\" id=\"pVisible\" type=\"button\">应用显示开关</button>\n                <button class=\"btn sm\" id=\"pSvc\" type=\"button\">创建 / 查看专用服务账号</button>\n              </div>\n              <div id=\"pSvcBox\" class=\"hint\" style=\"padding:8px 10px;border:1px dashed var(--zx-hair);border-radius:8px\"></div>\n              <div class=\"hint\" style=\"margin-top:8px\">\n                注册成功后本站只留一条<b>镜像域名</b>挂到下单账号名下（配额 / 积分 / 审计与网页一致），\n                DNS 记录由对方托管，但<b>增删改都经本站 API 代理写入 /api/noxc/dns/records</b>；<b>域名托管 / NS 委派改走 /api/noxc/update</b>（不再往本站 Cloudflare Zone 写 NS 记录）。打开记录页会拉一次对方权威列表同步镜像，对方故障时保留本地镜像。\n                「单独开接口」是给对方服务器用的 <span class=\"mono\">/api/partner/v1/*</span>，\n                需专用服务账号的 Bearer key，普通用户 key 一律 403。\n              </div>\n            </div>";
 
 /* ── Z.102 · Noxc OAuth 应用（站点设置里的登记卡） ──────────────────
    本站作为授权服务器，让第三方站点「用 Noxc 账号登录」；与 NodeLoc /
@@ -646,7 +646,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         </div>
         <div style="padding:6px 20px;overflow-y:auto;flex:1">
           ${items.length ? rows : '<div class="empty" style="padding:40px 0">该令牌下没有解析区域，请先到 anyns.io 面板添加域名</div>'}
-          <div class="hint" style="padding:12px 4px">勾选后：还不是根域名的会被添加，已经是根域名的会把 DNS 写入后端切换为 <b>AnyNS</b>。Zone ID 会自动保存，写记录时不用再查一次。记得把该域名的 NS 指向 AnyNS 给出的服务器。</div>
+          <div class="hint" style="padding:12px 4px">勾选后：未登记的根域名会被添加，已登记的根域名会把 DNS 写入后端切换为 <b>AnyNS</b>。Zone ID 自动保存。同时需将该域名的 NS 指向 AnyNS 提供的服务器。</div>
         </div>
         <div style="padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px">
           <button class="btn" id="anCancel">取消</button>
@@ -1001,7 +1001,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
       tb.innerHTML = `<tr><td colspan="2">
         <div style="display:grid;gap:14px;max-width:900px">
           <div class="card" style="padding:16px 18px">
-            <div style="font-weight:800;font-size:15px;margin-bottom:6px">当前主数据源 · 两个源始终并存</div>
+            <div style="font-weight:800;font-size:15px;margin-bottom:6px">当前主数据源</div>
             <div class="hint" style="margin-bottom:12px">切换只改「主源」标记，不删除另一边配置，随时可切回；已迁移的表才真正走 Supabase 读路径。</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
               <label class="field" style="margin:0;flex:1;min-width:170px"><span>主数据源</span>
@@ -1025,7 +1025,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
 
           <div class="card" style="padding:16px 18px">
             <div style="font-weight:800;font-size:15px;margin-bottom:6px">Supabase 接入配置（存后台，不写环境变量）</div>
-            <div class="hint" style="margin-bottom:12px">URL、密钥、Project Ref 与 <b>SQL 库名</b>都保存进 settings 表，Worker 环境变量一个都不用加。密钥只显示「已配置」，留空 = 保持原值，填 <code>clear</code> 才清空。</div>
+            <div class="hint" style="margin-bottom:12px">URL、密钥、Project Ref 与 <b>SQL 库名</b>保存在站点设置中，无需配置环境变量。密钥仅显示「已配置」；留空保持原值，填 <code>clear</code> 清空。</div>
             <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
               <div class="field" style="margin:0"><label>Supabase URL</label><input id="dsUrl" placeholder="https://xxxx.supabase.co"></div>
               <div class="field" style="margin:0"><label>Project Ref（20 位）</label><input id="dsRef" placeholder="abcdefghijklmnopqrst"></div>
@@ -1045,7 +1045,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
 
           <div class="card" style="padding:16px 18px">
             <div style="font-weight:800;font-size:15px;margin-bottom:6px">CSV 自由汇出 / 汇入（两边互通）</div>
-            <div class="hint" style="margin-bottom:12px">CSV 编码沿用站点「数据备份」：UTF-8 BOM + CRLF、RFC4180 引号、公式注入防护、固定列清单。CSV 不含 SQL 方言类型，所以 <b>D1 导出的文件可直接汇入 Supabase，反之亦然</b>；类型差异只在建库 DDL 里处理（INTEGER→bigint、TEXT→text、时间统一 bigint 毫秒）。<br><b>开启「镜像写入」时，一份 CSV 会同时汇入两个源</b>：选 Supabase 就也写 D1，选 D1 就也写 Supabase，避免迁移期另一边缺数据；不会跨源删除任何行。</div>
+            <div class="hint" style="margin-bottom:12px">CSV 采用 UTF-8 BOM + CRLF、RFC4180 引号与公式注入防护，列清单固定，与「数据备份」导出的文件互通。<b>D1 导出的文件可直接汇入 Supabase，反之亦然</b>；类型差异由建库 SQL 处理。<br><b>开启「镜像写入」后，一份 CSV 会同时汇入两个源</b>，不跨源删除记录。</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
               <div class="field" style="margin:0;flex:1;min-width:150px"><label>数据表</label>
                 <select id="dsCsvKind"><option value="users">用户 CSV</option><option value="subdomains">子域名 CSV</option><option value="combined">用户·域名合并 CSV（33 列）</option></select></div>
@@ -1359,7 +1359,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
               <button class="btn sm" id="cbReload">刷新</button>
             </div>
             <div id="cbResult" class="hint" style="margin-top:10px;white-space:pre-wrap;line-height:1.8"></div>
-            <div class="hint" style="margin-top:10px">CSV 沿用站点备份格式（UTF-8 BOM + CRLF、RFC4180 引号、公式注入防护）：<code>row_kind</code> + 子域名 23 列 + 带 <code>u_</code> 前缀的用户 9 列，共 33 列。Excel 直接打开不乱码；「数据备份 → 重新汇入」选「合并 CSV」能一次还原两张表，也能精确拆回两份标准 CSV。<b>含用户密码哈希，请加密保存</b>。</div>
+            <div class="hint" style="margin-top:10px">CSV 采用 UTF-8 BOM + CRLF、RFC4180 引号与公式注入防护：<code>row_kind</code> + 子域名 23 列 + 带 <code>u_</code> 前缀的用户 9 列，共 33 列，Excel 可直接打开。「数据备份 → 重新汇入」选择「合并 CSV」可一次还原两张表，也可拆回两份标准 CSV。<b>文件含用户密码哈希，请加密保存</b>。</div>
           </div>
         </div>
       </td></tr>` + rowsHtml;
@@ -1389,7 +1389,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
         <div style="display:grid;gap:14px;max-width:860px">
           <div class="card" style="padding:16px 18px">
             <div style="font-weight:800;font-size:15px;margin-bottom:6px">一键迁移 / 完整备份（推荐）</div>
-            <div class="hint" style="margin-bottom:12px">不想分三次下载、三次上传、还要跑 SQL 的话，用这里：<b>「一键复制到 Supabase」</b>直接把当前 D1 的用户、子域名、站点设置整包写进 Supabase，不用下载任何文件。<b>不切换主数据源、不勾选已迁移、不删 D1 任何一行</b>，两个源继续并存；确认无误后再去「数据存储」按表慢慢切。</div>
+            <div class="hint" style="margin-bottom:12px"><b>「一键复制到 Supabase」</b>把当前 D1 的用户、子域名与站点设置完整写入 Supabase，无需下载文件。<b>不切换主数据源、不标记已迁移、不删除 D1 数据</b>；确认无误后可在「数据存储」按表推进迁移。</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
               <button class="btn sm" id="bkSyncPreview">预览复制（不写入）</button>
               <button class="btn sm primary" id="bkSyncRun">一键复制到 Supabase</button>
@@ -1685,7 +1685,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                 </div>
                 <div id="aiWorkersHint" style="display:none">
                   <span class="dim">Workers AI 说明</span>
-                  <div class="hint" style="margin:4px 0 0">走 <span class="mono">env.AI.run</span>，不需要 API Key、接口地址或端点探测；需在 <span class="mono">wrangler.toml</span> 配置 <span class="mono">[ai] binding = "AI"</span> 并重新部署。</div>
+                  <div class="hint" style="margin:4px 0 0">使用 Workers AI 绑定，无需 API Key 或接口地址；需在 <span class="mono">wrangler.toml</span> 配置 <span class="mono">[ai] binding = "AI"</span>。</div>
                 </div>
               </div>
               <div class="grid2" id="aiProviderGrid">
@@ -1798,7 +1798,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                 在 <span class="mono">www.nodeloc.com/payment/applications</span> 创建支付应用（信任等级 ≥ 白银、需管理员审批），
                 把 <span class="mono">pay_</span> 应用编号与 <span class="mono">tk_</span> 令牌填在下面，
                 并把应用回调地址设为下方显示的 <span class="mono">/api/energy/callback</span>。
-                <b>只在这里填，不用环境变量、不用 Worker Secret、保存即生效</b>；令牌只回掩码，绝不进公开配置。
+                <b>在此填写并保存即可生效，无需配置环境变量或 Worker Secret</b>；令牌仅返回掩码，不会进入公开配置。
               </div>
               <div id="sNlPayModeHint" class="hint" style="margin:0 0 8px;padding:8px 10px;border-radius:10px"></div>
               <div class="hint" style="margin:0 0 10px">
@@ -1822,7 +1822,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
               <div class="hint" style="margin:0 0 8px">
                 <b>功能闸门</b>：用积分兑换过能量、还没付回的账号，登录后会看到全屏提示，
                 <b>除「付回能量」外所有功能接口一律 403</b>；付回并服务端查单确认后自动解锁。
-                这是<b>暂时性</b>限制，不是封号；取消勾选可整体关闭。管理员豁免。
+                这是<b>暂时性</b>限制，取消勾选即可关闭；管理员不受限制。
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                 <button class="btn primary" id="btnEnergySave" type="button">保存</button>
@@ -1850,7 +1850,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                   <b>官方流程</b>：能量星球点「新建应用」→ 填<b>一个回调地址</b> → <b>等管理员审核通过</b> →
                   打开「详情」同时拿到上面四个凭据。令牌只在生成时显示一次，<b>别随手点「重新生成」</b>，
                   换发后旧令牌立即失效。密钥在详情里是掩码，需点「显示 / 复制」拿明文；
-                  密钥等同支付凭据，<b>不要贴进对话、工单或聊天</b>，只在站点设置填一次。
+                  密钥等同支付凭据，<b>不要贴进工单或公开场合</b>，在站点设置填写一次即可。
                   <br>详情里那一个「回调地址」按协议建议：原生 →
                   <span class="mono" id="sNlSetupCbHint">/api/energy/callback</span>；易支付 →
                   <span class="mono">/api/energy/notify</span>。
@@ -1921,13 +1921,13 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
               <div><span class="dim">本站域名价格（NL / 个，默认 10）</span><input id="sNlFlatPrice" type="number" min="1" max="1000000" placeholder="10" value="${esc(s.nl_flat_price ?? '10')}"></div>
               <div class="hint" style="margin-top:6px">只接受正整数；不提供「0 = 关闭」入口，避免把旧支付渠道放回来。</div>
               <label class="check" style="margin-top:10px"><input id="sFreeRegister" type="checkbox" ${String(s.free_register_enabled ?? '1') !== '0' ? 'checked' : ''}> <b>本站自有域名免费注册 · AI 自动审核</b></label>
-              <div class="hint" style="margin-top:6px">Z.106：开启后本站自有后缀不再需要 10 NL，提交后真调用 AI 审核、通过即开通（不扣 NL / 积分）；AI 未配置时明确标注为免审核放行，不冒充已审；合作方后缀（fj.kg / awa.bz / 3fmc …）仍按合作方限时价走 NL 收银台。取消勾选可一键回滚到上面的统一价与原有审核口径。</div>
+              <div class="hint" style="margin-top:6px">开启后本站自有后缀免费注册，提交时由 AI 审核，通过后立即开通，不扣 NL 或积分；未配置 AI 时按免审核放行并明确标注。合作方后缀（fj.kg / awa.bz / 3fmc …）仍按限时价走 NL 收银台。关闭后恢复统一价与原审核方式。</div>
             </div>
             <div class="field">
               <label>保留域名</label>
               <div><span class="dim">额外保留名称</span><input id="sReservedLabels" type="text" autocomplete="off" placeholder="例如：pay,live,lab" value="${esc(s.reserved_labels || '')}"></div>
               <div class="hint">系统基线始终生效，包含 ai、dash、nic、www、mail、admin、whois 等，不能在这里删除。</div>
-              <div class="hint">用逗号分隔，保存后立即生效，无需重新部署；管理员仍可自建保留名称。留空表示只使用系统基线。</div>
+              <div class="hint">用逗号分隔，保存后立即生效；管理员仍可自建保留名称。留空使用系统基线。</div>
             </div>
             <div class="field">
               <label>注册验证</label>
@@ -2086,7 +2086,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
                 <button class="btn sm" id="anFetch" type="button">从 AnyNS 拉取域名</button>
                 <span class="dim" style="font-size:12px">用「站点设置 → AnyNS」里的管理令牌拉取账号下的解析区域，勾选后即可添加为根域名或切换为 AnyNS 后端</span>
               </div>
-              <div class="hint">「移除」后该后缀立即从注册页、WHOIS 与 DNS 中消失，<b>无需重新部署</b>：后台导入的直接删除，环境变量配置的写入屏蔽名单，可随时点「恢复」。已注册在该根域名下的子域名不会被删除。至少要保留一个根域名。每行右侧下拉可把该后缀的 DNS 写入后端切到 <b>AnyNS / Cloudflare / Spaceship</b>。</div>
+              <div class="hint">移除后该后缀立即从注册页、WHOIS 与 DNS 中消失；环境变量配置的后缀写入屏蔽名单，可随时「恢复」。已注册的子域名不受影响，至少需保留一个根域名。每行右侧下拉可切换该后缀的 DNS 写入后端（<b>AnyNS / Cloudflare / Spaceship</b>）。</div>
             </div>
             <div class="alert info" style="margin-bottom:10px">
               <b>合作方深度接入已移到独立页</b>：点上方「合作方接入」标签（就在「站点设置」隔壁）配置 nic.fj.kg / Zerexa、同步 OpenAPI、从对方加载可注册后缀并勾选开放哪些。
@@ -2523,7 +2523,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
           if (hint) {
             hint.innerHTML = a.workersAiAvailable
               ? '<span class="badge ok">已绑定 env.AI</span> 无需 API Key，直接调用 Cloudflare Workers AI。'
-              : '<span class="badge warn">未绑定</span> 请在 <span class="mono">wrangler.toml</span> 加 <span class="mono">[ai] binding = "AI"</span> 后重新部署，或改回自定义 API。';
+              : '<span class="badge warn">未绑定</span> 需在 <span class="mono">wrangler.toml</span> 配置 <span class="mono">[ai] binding = "AI"</span>，或改用自定义 API。';
           }
         } else if (a.fromEnv) {
           [k].forEach((el) => { if (el) el.disabled = true; });
@@ -2573,7 +2573,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
           if (hint) hint.innerHTML = '<span class="badge ok">已配置</span> 站点后端会用这个 nhtdns_ 管理令牌给根域名 zone 写记录。要换令牌填新值；要停用它勾选「清除」。';
         } else {
           if (tokEl) tokEl.placeholder = 'nhtdns_...（留空则暂不启用，原 DNS 后端照常工作）';
-          if (hint) hint.innerHTML = '未配置。meoy.top 的记录仍走原来的 Cloudflare / Spaceship 后端，部署不中断。';
+          if (hint) hint.innerHTML = '未配置。meoy.top 的记录继续使用 Cloudflare / Spaceship 后端。';
         }
       }
 
@@ -2679,7 +2679,7 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
               (effective === 'epay' && !four.epayKey
                 ? ' —— 去 NodeLoc「应用详情」点密钥那行的「显示 / 复制」，粘到 ② 密钥框。'
                 : '') +
-              '<br>其余参数已配好默认值，不用动「高级设置」。'
+              '<br>其余参数保留默认值即可。'
             : '<br><span class="badge ok">凭据齐全</span> 勾「启用收银台」→ 保存即可收款。' +
               (nativeOk && epayOk ? ' 四个都填了，按原生优先。' : '');
           hint.innerHTML = headline + which + tail +

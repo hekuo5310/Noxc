@@ -144,7 +144,7 @@ button.go{background:rgb(var(--y-mint));color:#04110c;border-color:transparent}
 <form method="post" action="/oauth/authorize/decision">${hidden}
 <div class="row"><button type="submit" name="decision" value="deny">拒绝</button>
 <button type="submit" class="go" name="decision" value="allow">同意并继续</button></div></form>
-<div class="warn">只会下发上面这些只读资料，不会给出密码、会话或改域名的权限。可随时在站长后台停用该应用。</div>
+<div class="warn">只会下发上面这些只读资料，不会给出密码、会话或改域名的权限。可随时在管理后台停用该应用。</div>
 </div></body></html>`;
 }
 
