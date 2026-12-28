@@ -3324,11 +3324,12 @@ html body .reg-wrap .reg-domain-box .reg-count,
 html body .reg-wrap .reg-domain-box .root-picker-btn { flex: 0 0 auto; }
 
 /* ══════════════════════════════════════════════════════════════
-   Z.144 · Reverie 皮肤收口层
-   当前主样式表末尾是 yunamo.css（视觉权威层，含高特异性
-   html[data-theme="dark"] body .btn 等规则）。本皮肤资源后加载，
-   用 [data-ui="reverie"] 提升一级特异性，把这些残留收回 --rv-* 令牌；
-   不给 yunamo 模式任何影响（整段只在 data-ui=reverie 时匹配）。
+   Z.144 · Reverie 皮肤收口层（2026-12-28 二次收紧）
+   主样式表末尾是 yunamo.css（视觉权威层，含高特异性
+   html[data-theme="dark"] body .btn 等规则）。本资源后加载，
+   用 [data-ui="reverie"] 提升一级特异性把残留收回 --rv-* 令牌；
+   不给 yunamo 模式任何影响。liquid-glass.css 的浮岛玻璃层在本资源
+   前半段，收口层只补文字色，不再用实色盖掉 backdrop-filter。
    ══════════════════════════════════════════════════════════════ */
 html[data-ui="reverie"] body .btn,
 html[data-ui="reverie"] body .btn.primary,
@@ -3359,6 +3360,63 @@ html[data-ui="reverie"] body .modal-card {
   border-color: var(--rv-line, #d9d2c4) !important;
   color: var(--rv-ink, #1c231d) !important;
 }
+/* 浮岛玻璃：保留 liquid-glass.css 的半透明渐变 + backdrop-filter，
+   只把文字色收回墨黑，不用实色盖掉玻璃 */
 html[data-ui="reverie"] body .sidebar,
-html[data-ui="reverie"] body .topbar { background: var(--rv-paper, #f6f2e8) !important; color: var(--rv-ink, #1c231d) !important; }
+html[data-ui="reverie"] body .topbar { color: var(--rv-ink, #1c231d) !important; }
 html[data-ui="reverie"] body .noxc-yunamo a[href*="t.me"] { color: var(--rv-accent, #2f6b46) !important; }
+
+/* ── 首页：逐项恢复到 b58c18d 初版 Uiverse Reverie 的顶栏与药丸 ──
+   yunamo.css 的「公开站顶栏 64 + 全圆 CTA」段用 !important 把
+   旧版玻璃顶栏、衬线品牌字、8px 药丸压掉了，这里按旧版原值收回。 */
+html[data-ui="reverie"] body .rv-head,
+html[data-ui="reverie"] body .st-nav {
+  position: relative !important; top: auto !important; height: auto !important;
+  background: rgba(246, 242, 232, .72) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.3) !important;
+  backdrop-filter: blur(14px) saturate(1.3) !important;
+  border-bottom: 1px solid var(--rv-hair-2, #d9d2c4) !important;
+  box-shadow: none !important;
+}
+html[data-ui="reverie"][data-theme="dark"] body .rv-head,
+html[data-ui="reverie"][data-theme="dark"] body .st-nav { background: rgba(18, 23, 19, .72) !important; }
+html[data-ui="reverie"] body .rv-head-in,
+html[data-ui="reverie"] body .st-nav-in {
+  height: auto !important; padding: 16px 0 !important;
+  width: min(100% - 48px, 1000px) !important; max-width: none !important;
+}
+html[data-ui="reverie"] body .rv-brand b,
+html[data-ui="reverie"] body .st-brand b {
+  font-family: var(--rv-serif, Georgia, serif) !important; font-size: 20px !important;
+  font-weight: 700 !important; letter-spacing: -.03em !important;
+}
+html[data-ui="reverie"] body .rv-brand img,
+html[data-ui="reverie"] body .st-brand img { width: 30px !important; height: 30px !important; border-radius: 50% !important; }
+html[data-ui="reverie"] body .rv-brand i,
+html[data-ui="reverie"] body .st-brand i {
+  display: block !important; font-family: var(--rv-mono, monospace) !important;
+  font-style: normal !important; font-size: 10px !important;
+  letter-spacing: .12em !important; color: var(--rv-muted) !important; text-transform: uppercase !important;
+}
+html[data-ui="reverie"] body .rv-nav a,
+html[data-ui="reverie"] body .st-nav-links a { color: var(--rv-body, #3a4039) !important; font-size: 13.5px !important; }
+html[data-ui="reverie"] body .rv-nav a:hover,
+html[data-ui="reverie"] body .st-nav-links a:hover { color: var(--rv-fern, #2f5d45) !important; }
+html[data-ui="reverie"] body .rv-pill,
+html[data-ui="reverie"] body .rv-pill.sm,
+html[data-ui="reverie"] body .rv-pill.lg {
+  border-radius: 8px !important; font-size: 13.5px !important;
+  padding: 12px 20px !important; min-height: 44px !important;
+  background: transparent; color: var(--rv-ink) !important;
+}
+html[data-ui="reverie"] body .rv-pill.sm { padding: 9px 16px !important; min-height: 38px !important; font-size: 12.5px !important; }
+html[data-ui="reverie"] body .rv-pill.lg { padding: 16px 26px !important; min-height: 52px !important; font-size: 15px !important; }
+html[data-ui="reverie"] body .rv-pill.ink {
+  background: var(--rv-ink) !important; color: var(--rv-paper) !important; border-color: var(--rv-ink) !important;
+}
+html[data-ui="reverie"] body .rv-pill.ink:hover { background: var(--rv-fern-deep) !important; box-shadow: none !important; }
+html[data-ui="reverie"] body .rv-pill.line {
+  background: transparent !important; color: var(--rv-ink) !important; border-color: var(--rv-hair) !important;
+}
+html[data-ui="reverie"] body .rv-main,
+html[data-ui="reverie"] body .st-main { background: transparent !important; }

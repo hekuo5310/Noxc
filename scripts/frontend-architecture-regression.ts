@@ -73,7 +73,8 @@ async function main() {
 
   /* ── C. 接入点：不改路由表 / 不改 5 层 CSS / 不加依赖 ─────────── */
   check(/import \{ UiProvider \}/.test(app) && /import \{ RouteBoundary \}/.test(app)
-    && /<UiProvider><RouteBoundary key=\{key\}><Page key=\{key\} \/><\/RouteBoundary><\/UiProvider>/.test(app),
+    && /<UiProvider><RouteBoundary key=\{key \+ '\|' \+ skin\}><Page key=\{key \+ '\|' \+ skin\} \/><\/RouteBoundary><\/UiProvider>/.test(app)
+    && /const \[skin, setSkin\]/.test(app),
     'C1 · App 在路由层包一层，切页 key 同时重置错误边界');
   check(/ROUTES\[[^\]]*\] \|\| HomePage/.test(app)
     && /const ROUTES: Record<string, \(\) => JSX.Element>/.test(app),

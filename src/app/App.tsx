@@ -7,6 +7,8 @@ import { RouteBoundary } from './ui/RouteBoundary';
 import LoginPage from './pages/Login';
 import HomePage from './pages/Home';
 import HomeReveriePage from './pages/HomeReverie';
+import HomeReverieInitialPage from './pages/HomeReverieInitial';
+import { currentUiSkin, type UiSkin } from './lib/uiSkin';
 import CheckoutPage from './pages/Checkout';
 import DashboardPage from './pages/Dashboard';
 import DomainPage from './pages/Domain';
@@ -96,6 +98,15 @@ const ROUTES: Record<string, () => JSX.Element> = {
   '/announcements.html': AnnouncementsPage,
 };
 
+/* Z.144 · 首页按界面风格选组件：Reverie = b58c18d 初版 Uiverse Reverie
+   （羊皮纸 / 画意草甸卡 / 墨黑药丸 / 液态玻璃），Yunamo = 当前新版。
+   两套首页都自带 legacy 接线，切换时整体重挂载即可，不动任何契约 id。 */
+const HOME_KEYS = new Set(['/', '/index.html', '/home', '/home.html']);
+function pageFor(key: string, skin: UiSkin) {
+  const p = ROUTES[keyOf(window.location.pathname)] || HomePage;
+  return skin === 'reverie' && HOME_KEYS.has(key) ? HomeReverieInitialPage : p;
+}
+
 function keyOf(pathname: string): string {
   const p = pathname.replace(/\/+$/, '') || '/';
   if (ROUTES[p]) return p;
@@ -128,6 +139,7 @@ function YunamoShell({ children }: { children: ReactNode }) {
 
 export default function App() {
   const [key, setKey] = useState(() => keyOf(window.location.pathname) + window.location.search);
+  const [skin, setSkin] = useState<UiSkin>(() => currentUiSkin());
 
   useEffect(() => {
     const onPop = () => setKey(keyOf(window.location.pathname) + window.location.search);
@@ -156,7 +168,10 @@ export default function App() {
       const href = a.getAttribute('href') || '';
       if (isInternal(href) && a.target !== '_blank' && !a.hasAttribute('download')) void prefetchRoute(href);
     };
+    /* 侧栏切换界面风格时重挂载当前页（首屏数据门控 / i18n 也重新跑一遍） */
+    const onSkin = () => setSkin(currentUiSkin());
     window.addEventListener('popstate', onPop);
+    window.addEventListener('noxc:uiskin', onSkin);
     document.addEventListener('click', onClick);
     document.addEventListener('pointerover', onWarm, { passive: true });
     document.addEventListener('pointerdown', onWarm, { passive: true });
@@ -192,11 +207,11 @@ export default function App() {
     // 用 layout effect 而非 effect：绘制前就完成首次翻译，英文模式不会先闪一帧中文。
     try { startI18n(); } catch { /* 不影响页面功能 */ }
     return () => window.clearTimeout(failsafe);
-  }, [key]);
+  }, [key, skin]);
 
-  const Page = ROUTES[keyOf(window.location.pathname)] || HomePage;
+  const Page = pageFor(key, skin);
   // Z.53：统一 UI 状态层 + 路由级错误边界。两者都不接管 i18n / 主题 / 会话的
   // 既有真源，也不改页面 DOM；key 变化会卸载旧页面（cleanupPage 清事件与定时器），
   // 同时重置错误边界，不会把上一页的异常带到下一页。
-  return <YunamoShell><UiProvider><RouteBoundary key={key}><Page key={key} /></RouteBoundary></UiProvider></YunamoShell>;
+  return <YunamoShell><UiProvider><RouteBoundary key={key + '|' + skin}><Page key={key + '|' + skin} /></RouteBoundary></UiProvider></YunamoShell>;
 }

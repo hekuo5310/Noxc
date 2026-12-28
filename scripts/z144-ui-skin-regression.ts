@@ -22,6 +22,8 @@ const reverie = read('public/skins/reverie.css');
 const headers = read('public/_headers');
 const deploy = read('.github/workflows/deploy.yml');
 const main = read('src/app/main.tsx');
+const app = read('src/app/App.tsx');
+const initial = read('src/app/pages/HomeReverieInitial.tsx');
 
 /* A · 开关模块 */
 check(/export type UiSkin = 'yunamo' \| 'reverie'/.test(skin), 'A1 两种皮肤类型');
@@ -54,6 +56,19 @@ check(i18n.includes("'界面风格': 'Appearance'") && i18n.includes('Reverie ·
 check(yunamo.includes('.ui-skin-dock') && yunamo.includes('html[data-ui="reverie"] .ui-skin-dock'), 'C7 控件样式两套皮肤共用且有 Reverie 变体');
 check(yunamo.includes('body.side-collapsed .ui-skin-dock { display: none; }'), 'C8 侧栏折叠时收起');
 
+/* C9 · 首页按皮肤换组件（不能只切 CSS，新版 DOM 不是 TerraDomain） */
+check(app.includes("import HomeReverieInitialPage from './pages/HomeReverieInitial'"), 'C9a 接入 b58c18d 初版首页组件');
+check(app.includes("const HOME_KEYS = new Set(['/', '/index.html', '/home', '/home.html'])"), 'C9b 只换首页四个路由');
+check(/skin === 'reverie' && HOME_KEYS\.has\(key\) \? HomeReverieInitialPage : p/.test(app), 'C9c Reverie 首页二选一');
+check(app.includes("window.addEventListener('noxc:uiskin', onSkin)") && /setSkin\(currentUiSkin\(\)\)/.test(app), 'C9d 切皮肤广播后重渲染');
+check(app.includes("key={key + '|' + skin}"), 'C9e 换皮肤重挂载页面（body class / legacy 接线重跑）');
+check(/noxc:uiskin/.test(skin) && /new CustomEvent/.test(skin), 'C9f uiSkin 真的广播事件');
+check(initial.includes('Uiverse Reverie 初版首页') && initial.includes('rv-landscape') && initial.includes('rv-art'), 'C9g 初版首页含画意草甸卡');
+check(/html\[data-ui="reverie"\] body \.rv-head/.test(reverie) && reverie.includes('blur(14px)'), 'C9h 旧版玻璃顶栏被收口层恢复');
+check(/html\[data-ui="reverie"\] body \.rv-pill\.ink/.test(reverie), 'C9i 墨黑药丸按旧版原值收回');
+check(!/html\[data-ui="reverie"\] body \.sidebar,\s*\n?html\[data-ui="reverie"\] body \.topbar \{ background/.test(reverie), 'C9j 不用实色盖掉浮岛玻璃');
+check(reverie.includes('backdrop-filter: blur(18px) saturate(1.72)') || read('src/app/styles/liquid-glass.css').includes('var(--lg-blur)'), 'C9k 液态玻璃层在皮肤资源内');
+
 /* D · 部署与缓存 */
 check(/\/skins\/\*/.test(headers) && /max-age=0, must-revalidate/.test(headers.split('/skins/*')[1]?.slice(0, 200) || ''), 'D1 皮肤资源禁用长缓存');
 check(/z144-ui-skin-regression\.ts/.test(deploy), 'D2 回归进 CI');
@@ -67,6 +82,8 @@ const broken2 = reverie.replace('Z.144 · Reverie 皮肤收口层', 'x');
 check(broken2 !== reverie, 'E2 撤掉收口层会被 B3 抓到');
 const broken3 = runtime.replace('class="ui-skin-dock"', 'class="x"');
 check(broken3 !== runtime, 'E3 撤掉侧栏控件会被 C2 抓到');
+const broken4 = app.replace('HomeReverieInitialPage : p', 'p');
+check(broken4 !== app, 'E4 撤掉首页二选一会被 C9c 抓到');
 
 console.log(`Z.144 界面风格切换回归：${ok.length} 通过，${bad.length} 失败`);
 bad.forEach((m) => console.log('  ✘ ' + m));

@@ -58,6 +58,8 @@ export function applyUiSkin(skin: UiSkin, persist = true) {
   // 侧栏可能是异步挂载的，补两次
   setTimeout(() => syncUiSkinButtons(s), 300);
   setTimeout(() => syncUiSkinButtons(s), 1200);
+  // 首页组件按皮肤二选一，广播后由 App 重挂载当前页
+  try { window.dispatchEvent(new CustomEvent('noxc:uiskin', { detail: { skin: s } })); } catch {}
 }
 
 export function setUiSkin(skin: UiSkin) { applyUiSkin(skin, true); }
