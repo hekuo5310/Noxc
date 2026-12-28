@@ -31,6 +31,12 @@ check(/endsWith\('\/config'\).*endsWith\('\/token'\).*endsWith\('\/whois'\)/s.te
 /* B · 一切透过 noxc API，落 D1 / Supabase 双源 */
 check(netloc.includes('createDomainCore') && netloc.includes('deleteDomainCore'), 'B1 注册/释放复用站内核心');
 check(netloc.includes('const body = { ...b, root: SUFFIX }'), 'B2 强制后缀 nloc.im，不能借通道注册别家');
+const sub = read('src/routes/subdomains.ts');
+check(sub.includes('const federatedRoot = netlocSource'), 'H1 真实 wrangler 配置下联邦后缀有豁免判定');
+check(sub.includes('!visiblePartner && !federatedRoot'), 'H2 ROOT_DOMAINS 不含 nloc.im 也能注册');
+check(sub.includes('nl.flatMode && !partnerApiSource && !federatedRoot'), 'H3 全站 NL 统一价不拦截互联通道');
+check(sub.includes('nl.exclusive && !partnerApiSource && !federatedRoot'), 'H4 NL 专售不拦截互联通道');
+check(sub.includes('freeReg || federatedRoot'), 'H5 互联通道不扣积分');
 check(netloc.includes('mirrorSubdomains') && netloc.includes('reconcileSimple'), 'B3 写后双源补齐');
 check(netloc.includes('dbForTable') && netloc.includes('qualifiedTable'), 'B4 读路径按已迁移表选后端');
 check(netloc.includes('dns_records'), 'B5 记录落站内同一张表');
@@ -82,6 +88,8 @@ const b3 = admin.replace('NETLOC_CARD_HTML', 'X');
 check(b3 !== admin, 'F3 撤掉后台卡会被 C4 抓到');
 const b4 = idx.replace("federatedRoots: ['nloc.im']", 'federatedRoots: []');
 check(b4 !== idx, 'F4 撤掉注册引导会被 C7 抓到');
+const b6 = sub.replace('!visiblePartner && !federatedRoot', '!visiblePartner');
+check(b6 !== sub, 'F6 撤掉联邦根豁免会被 H2 抓到');
 const b5 = netloc.replace('async function ensureNetlocOAuthApp(', 'async function disabledEnsure(');
 check(b5 !== netloc, 'F5 撤掉自动登记会被 G1 抓到');
 

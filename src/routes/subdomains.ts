@@ -416,13 +416,19 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
      Z.111 · 合作后缀单独限时免费窗口：窗口内 fj.kg 同样走免费分支，
      窗口结束立刻恢复 NL 收银台（不写库、不需定时任务）。
      管理员自建 / NL 已付款旁路不参与（各自有自己的口径）。 */
-  const freeReg = !isAdmin && !paidNl && await freeRegistrationRoot(c.env, reqRoot);
+  /* 联邦后缀（Netloc / nlocdomain 承接的 nloc.im）：不在 ROOT_DOMAINS /
+     CF_ZONE_IDS 里，也不在 Cloudflare Zone 口径下。注册、配额、NL 收银台、
+     积分四条判定都要认它，否则 /api/netloc/domains 必然 4xx —— 之前只跑
+     模拟 Noxc 时没覆盖真实 wrangler.toml（ROOT_DOMAINS="" / NL_FLAT_PRICE=10）。 */
+  const netlocSource = opts.source === 'netloc';
+  const federatedRoot = netlocSource && reqRoot === 'nloc.im';
+  const freeReg = !isAdmin && !paidNl && (await freeRegistrationRoot(c.env, reqRoot) || federatedRoot);
   const visiblePartner = (await partnerVisibleRoots(c.env)).includes(reqRoot);
   const hiddenPartner = !visiblePartner && await isConfiguredPartnerRoot(c.env, reqRoot);
   if (hiddenPartner)
     return fail(c, `根域名 ${reqRoot} 尚未开放注册（合作方接口联调中）`, 403,
       { partnerHidden: true, root: reqRoot });
-  if (rootReq && !isAllowedRoot(c.env, reqRoot) && !visiblePartner)
+  if (rootReq && !isAllowedRoot(c.env, reqRoot) && !visiblePartner && !federatedRoot)
     return fail(c, `根域名 ${reqRoot} 未配置，可选：${listRoots(c.env).map((r) => r.domain).join('、')}`);
 
   /* 按后缀单独暂停新申请：只拦「新建」这一个动作，已注册域名的
@@ -462,14 +468,14 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
        那是「我方上架后缀给 zerexa」的对端通道，用专用无限额服务账号，
        本来就不扣积分、不走本站收银台，不属于用户注册。 */
     const partnerApiSource = opts.source === 'partner-api';
-    if (nl.flatMode && !partnerApiSource) {
+    if (nl.flatMode && !partnerApiSource && !federatedRoot) {
       return fail(c,
         `本站域名统一使用 NL 支付：请在注册页点「用 ${nl.price} NL 兑换」前往 NodeLoc 收银台（积分 / 免费 / 优惠码已停用）`,
         409, { nlRequired: true, nlPrice: nl.price, flatRequired: true });
     }
     /* 同一条 B2B 豁免也要覆盖旧的「逐名/指定后缀专售」分支，否则 zerexa
        站长调 /api/partner/v1/domains 上架本站后缀时会被要求去用 NL 兑换。 */
-    if (nl.enabled && nl.exclusive && !partnerApiSource) {
+    if (nl.enabled && nl.exclusive && !partnerApiSource && !federatedRoot) {
       return fail(c,
         `该域名需使用 ${nl.price} NL（≈${nl.pointsEquivalent} 积分）兑换，请在注册页点「用 NL 兑换」`,
         409, { nlRequired: true, nlPrice: nl.price, pointsEquivalent: nl.pointsEquivalent });
@@ -570,7 +576,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   if (dcFilled && !isAdmin && !freeReg && !dc.row && !/不消耗积分/.test(dc.reason)) {
     return fail(c, dc.reason, 400, { discountInvalid: true });
   }
-  const payable = (isAdmin || paidNl || freeReg) ? 0 : dc.payable;
+  const payable = (isAdmin || paidNl || freeReg || federatedRoot) ? 0 : dc.payable;
   await ensurePoolSchema(c.env.DB);
   let points = UNLIMITED_POINTS;
   if (!isAdmin && !paidNl) {
@@ -785,7 +791,8 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   const detail = [status, `来源 ${approvalSource}`,
     opts.source === 'api' ? `API key ${String(opts.keyPrefix || '').slice(0, 24)} 代注册`
       : opts.source === 'partner-api' ? `合作方专用接口 ${String(opts.keyPrefix || '').slice(0, 24)} 代注册`
-        : paidNl ? `NodeLoc 能量收银台已付款 ${String(opts.paidNlAmount || '')} NL 兑换` : '网页注册'];
+        : paidNl ? `NodeLoc 能量收银台已付款 ${String(opts.paidNlAmount || '')} NL 兑换`
+        : netlocSource ? 'Netloc 互联通道注册' : '网页注册'];
   if (paidNl) detail.push('已付款 NL 兑换 · 不扣本站积分');
   if (freeReg) {
     /* Z.111：合作后缀限时免费与本站自有后缀免费共用通道，文案要能区分 */
