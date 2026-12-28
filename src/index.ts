@@ -454,6 +454,8 @@ async function buildConfigData(c: any) {
     mailOk,
     mailVerifyRequired: verifyRequired,
     verifyRequired: verifyRequired && mailOk,
+    // 互联站点：nloc.im 的域名服务由 nlocdomain 承接，前端转移入口读这里
+    nlocdomainSite: 'https://nloc.im',
   };
 }
 

@@ -6705,3 +6705,13 @@ Z.129 v3 的线上报告把根因钉死：`root_dns_backends` 显示 `noxc.uk / 
 - `/skins/*` 禁用长缓存且 link 带版本号；`scripts/z144-ui-skin-regression.ts` 20 项静态契约与 3 条反向对照进 CI，本地 Chromium 真点两模式互切、刷新记忆、手机零溢出零 JS 错误。
 
 - 二次收紧：站长指出「reverie 首页还是新版的样子，要旧版那种液态玻璃，一定要看到 terradomain 的风格」。根因是上一版只切 CSS、仍渲染新版 `HomeReverie.tsx` 的 DOM。现改为 `pageFor(key, skin)` 在 Reverie 模式下渲染 `HomeReverieInitial.tsx`（b58c18d 初版 Uiverse Reverie 逐字复用：羊皮纸 / 衬线绿斜体 / 画意草甸卡 / 墨黑药丸 / miku 壁纸满铺），Yunamo 模式仍用新版；`uiSkin` 广播 `noxc:uiskin`，App 监听后重挂载当前页，首屏门控与 i18n 一起重跑。收口层再逐项恢复被 `yunamo.css` 用 `!important` 压掉的旧版玻璃顶栏（`blur(14px)`）、衬线品牌字、8px 药丸；并撤掉原本把 `.sidebar/.topbar` 改成实色的覆盖，让 `liquid-glass.css` 的浮岛玻璃（`blur(18px) saturate(1.72)`）真正生效。本地 Chromium 真跑：两模式首页 DOM 互切、玻璃变量与 backdrop-filter 实测、刷新记忆、零 JS 错误。
+
+
+#### Z.145 · nloc.im 转移至 nlocdomain 的互联入口（2026-12-28）
+
+站长口径：「在 noxc 那里写一个 nloc.im 转移至 nlocdomain，需要登录 nlocdomain 的账号才能转移，nlocdomain 要和 noxc 互联，可以使用 noxc 帐号登录」。
+
+- 新仓库 `wcvjk8tnz8-create/nlocdomain` 承载 `.nloc.im` 子域名分发平台，部署在 Vercel 或 Netlify，数据存 Supabase；界面参照 HiDNS Manager 深色控制台。登录统一走 Noxc OAuth（authorization_code + PKCE S256，scope 仅 `user:read domains:read`），首次登录按 `noxc_sub` 自动开号。
+- 转移归属核验：nlocdomain 用 Noxc 下发的 access_token 调 `/oauth/userinfo`，以 `domains` 数组为准；预览与执行都重新核验，不信任前端结论。执行后标记 `source=noxc` 并写 transfer_log。
+- Noxc 侧只加公告与入口：`/api/config` 新增 `nlocdomainSite`，控制台公告卡、域名详情页 `.nloc.im` 域名提示条（带 `fqdn` 与 `from=noxc` 参数），中英双语，无任务编号与对话式文案。
+- `scripts/z145-nlocdomain-federation-regression.ts` 23 项静态契约与反向对照进 CI。

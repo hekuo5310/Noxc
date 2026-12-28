@@ -25,6 +25,10 @@ const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'] as const;
 const DICT: Record<string, string> = {
   /* 骨架 / 导航 */
   '控制台': 'Console', '资源管理': 'Resources', '用户中心': 'Account',
+  /* Z.145 互联站点提示 */
+  'nloc.im 域名服务': 'nloc.im domain service',
+  '前往 nlocdomain ↗': 'Go to nlocdomain ↗',
+  '前往转移 ↗': 'Start transfer ↗',
   /* Z.144 侧栏界面风格切换 */
   '界面风格': 'Appearance', 'Reverie · TerraDomain 风格': 'Reverie · TerraDomain style',
   'Yunamo · 当前风格': 'Yunamo · current style',

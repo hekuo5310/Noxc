@@ -75,6 +75,12 @@ export default function DashboardPage() {
           <a className="quick" href="/showcase"><span className="q-ico"><svg viewBox="0 0 24 24"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9L12 2Z"/></svg></span><span className="q-txt">用户案例</span><span className="q-desc">看看大家建了什么</span><span className="q-arrow" aria-hidden="true">↗</span></a>
         </div>
       
+      <div className="card nlocdomain-notice" id="nlocdomainNotice">
+        <h2>nloc.im 域名服务</h2>
+        <p className="sub" data-en="nloc.im has moved to nlocdomain. To move a .nloc.im domain, sign in with your nlocdomain account first.">nloc.im 已转移至 nlocdomain。持有 .nloc.im 域名的用户，需登录 nlocdomain 账号后才能完成转移。</p>
+        <a className="btn primary" href="https://nloc.im/transfer" data-en="Go to nlocdomain ↗">前往 nlocdomain ↗</a>
+      </div>
+
       <div className="card" id="pointsCard" style={{display: "none"}}>
           <div className="row between" style={{flexWrap: "wrap", gap: "10px"}}>
             <div>
