@@ -7,7 +7,7 @@ type St = {
   gates: { local: boolean; partner: boolean; fjkg: boolean; partnerNeed: number; fjkgNeed: number };
 };
 
-/** Z.147 · 签到：无积分版，只统计累计次数与当月天数，决定兑换门槛 */
+/** Z.147 · 签到：不计分版，只统计累计次数与当月天数，决定兑换门槛 */
 export default function CheckinPage() {
   const ref = useRef<HTMLDivElement>(null);
   const [st, setSt] = useState<St | null>(null);

@@ -34,12 +34,15 @@ const appApi = read('src/routes/app.ts');
 const docsNav = read('docs-src/.vitepress/config.mts');
 const ci = read('.github/workflows/deploy.yml');
 const readme = read('.github/README-archive.md');
+const checkinPage = read('src/app/pages/Checkin.tsx');
 
 /* ── A. 前端入口全删 ─────────────────────────────────────────────── */
-check(!/pages\/Checkin|'\/checkin'/.test(appTsx),
-  'A1 · SPA 路由不再有签到地（积分入口）');
-check(!/'checkin'/.test(spa),
-  'A2 · SPA 直达回落清单不再包含签到地');
+/* Z.147：签到系统恢复，但只统计次数 / 当月天数，不发积分、不进积分池。
+   下线回归守的是「积分制度不复活」，不是「签到功能永久不存在」。 */
+check(/pages\/Checkin|'\/checkin'/.test(appTsx) && !/积分/.test(checkinPage),
+  'A1 · 签到页恢复但为无积分版（Z.147）');
+check(/'checkin'/.test(spa),
+  'A2 · 无积分签到页在 SPA 直达回落清单里');
 check(!/签到地|奖励中心/.test(runtime),
   'A3 · 侧栏菜单与用户下拉菜单不再有积分入口');
 /* Z.47：/rewards 已恢复为「域名永久化 · 兑换码」，只保留 V 码 / PE 码，
@@ -118,9 +121,9 @@ check(/积分制度已取消/.test(read('docs-src/points.md')) && /Points retire
 check(/Z\.43/.test(readme), 'E5 · README Z.43 复盘');
 
 /* ── F. 反向对照：这些断言不能恒真 ────────────────────────────────── */
-const brokenA = appTsx.replace("import { useEffect", "import CheckinPage from './pages/Checkin';\nimport { useEffect");
-check(brokenA !== appTsx && !/pages\/Checkin/.test(appTsx),
-  'F1 · 反向对照：把签到页 import 加回来，A1 会真的失败');
+const brokenA = checkinPage.replace('累计签到', '累计积分');
+check(brokenA !== checkinPage && /积分/.test(brokenA),
+  'F1 · 反向对照：签到页写回积分字样，A1 会真的失败');
 const brokenC = adminUi.replace('id="sNlFlatPrice"', 'id="sNlFlatPriceX"');
 check(brokenC !== adminUi && /id="sNlFlatPrice"/.test(adminUi),
   'F2 · 反向对照：删掉设置里的价格框，C1 会真的失败');
@@ -147,16 +150,17 @@ check(/"l": "我的余额"/.test(schemaTs) && /"le": "My balance"/.test(schemaTs
   && schemaIos.includes('我的余额') && schemaIos.includes('My balance')
   && /'我的余额', 'le': 'My balance'/.test(schemaGen),
   'G3 · App schema 真源 / Flutter / iOS 快照 / 生成器四处同源');
-check(!/href="\/checkin"|奖励中心|签到地|查看积分消耗/.test(dash)
-  && /href="\/energy"/.test(dash) && /域名永久化/.test(dash) && /NL 价格/.test(dash),
-  'G4 · 顺带修掉控制台两个已失效快捷入口与旧积分文案');
+check(!/奖励中心|签到地|查看积分消耗/.test(dash)
+  && /href="\/energy"/.test(dash) && /href="\/checkin"/.test(dash)
+  && /域名永久化/.test(dash) && /NL 价格/.test(dash),
+  'G4 · 控制台快捷入口：能量 + 无积分签到，零旧积分文案');
 check(/Z\.49/.test(readme), 'G5 · README Z.49 复盘');
 const brokenG1 = dash.replace('sc-lbl">我的余额<', 'sc-lbl">我的积分<');
 check(brokenG1 !== dash && /我的积分/.test(brokenG1),
   'G6 · 反向对照：标题改回「我的积分」，G1 会真的失败');
-const brokenG4 = dash.replace('href="/energy"', 'href="/checkin"');
-check(brokenG4 !== dash && /href="\/energy"/.test(dash),
-  'G7 · 反向对照：能量入口改回 /checkin，G4 会真的失败');
+const brokenG4 = dash.replace('href="/checkin"', 'href="/rewards"');
+check(brokenG4 !== dash && /href="\/checkin"/.test(dash),
+  'G7 · 反向对照：撤掉签到入口，G4 会真的失败');
 
 for (const m of ok) console.log('  ✓ ' + m);
 for (const m of bad) console.error('  ✗ ' + m);
