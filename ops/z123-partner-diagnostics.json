@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 14:22:04 CST",
+  "at": "2026-12-29 16:46:55 CST",
   "db": "subdomain-hub-db",
   "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869",
   "partnerEnabled": true,
@@ -27,6 +27,18 @@
     "aiDegraded": 0
   },
   "recent": [
+    {
+      "action": "subdomain.create",
+      "target": "hhansms.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 572ms · sms解码用途合理 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 572ms · sms解码用途合理 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798532956319
+    },
+    {
+      "action": "subdomain.create",
+      "target": "glaciernoxcuk.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 365ms · 节点代理用途正常 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 365ms · 节点代理用途正常 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798525373866
+    },
     {
       "action": "subdomain.create",
       "target": "cloudlab.noxc.uk",
@@ -194,18 +206,6 @@
       "target": "sometims.noxc.uk",
       "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 767ms · 个人作品集和开发测试，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 767ms · 个人作品集和开发测试，理由明确。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
       "at": 1798277700680
-    },
-    {
-      "action": "subdomain.create",
-      "target": "us.meoy.top",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 564ms · 个人网站使用，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 564ms · 个人网站使用，理由明确。 · meoy.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798276161244
-    },
-    {
-      "action": "subdomain.create",
-      "target": "we.meoy.top",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 331ms · 个人网站使用，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 331ms · 个人网站使用，理由明确。 · meoy.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798275919716
     }
   ],
   "note": "只读诊断：不含 token / API key 明文；审计 detail 的 key 前缀已脱敏。"
