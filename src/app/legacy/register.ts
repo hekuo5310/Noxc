@@ -308,7 +308,8 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
         if (cfg.freeRegister) {
           banner.style.display = '';
           banner.innerHTML = '<b>!</b> 本站域名<b>免费注册 · AI 自动审核</b>：输入前缀后点「提交注册」，通过后立即开通，'
-            + '不需要 10 NL、不扣积分；合作方域名（fj.kg / awa.bz / 3fmc …）按合作方限时价另计。';
+            + '不需要 10 NL、不扣积分；合作方域名（fj.kg / awa.bz / 3fmc …）按合作方限时价另计；'
+            + '两字符 / 单字符域名默认禁止注册，需按 NL 定价付款后才能开通。';
           banner.setAttribute('data-en', 'Local domains are free with AI auto-review on submit: no NL payment, no points. Partner domains use the partner price instead.');
         } else if (cfg.nlFlatEnabled && Number(cfg.nlFlatPrice) > 0) {
           banner.style.display = '';
