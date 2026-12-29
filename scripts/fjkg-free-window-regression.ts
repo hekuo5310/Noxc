@@ -111,6 +111,8 @@ class MemDB {
       settings.set(String(a[0]), v); return done(1);
     }
     if (/^DELETE FROM SETTINGS WHERE KEY = \?/.test(up)) return done(settings.delete(String(a[0])) ? 1 : 0);
+    /* Z.147：夹具用户已签满当月 30 天，历史回归继续只验「限时免费窗口」口径 */
+    if (/^SELECT COUNT\(\*\) AS N FROM CHECKINS/.test(up)) return one({ n: 30 });
     if (/^SELECT .* FROM SUBDOMAINS (S )?LEFT JOIN USERS/.test(up) && /WHERE S\.FQDN = \?/.test(up))
       return one(subs.find((x) => x.fqdn === String(a[0])));
     if (/^SELECT .* FROM SUBDOMAINS WHERE FQDN = \?/.test(up))

@@ -213,9 +213,11 @@ async function main() {
     'C3 · 页面不再调积分任务接口、不再挂 legacy 控制器，派发类型只剩 V / PE');
   check(/pointsRetired: true/.test(redeem) && /row\.type !== 'points'/.test(redeem),
     'C4 · 服务端对 DC 码兑换与预览都有硬拒绝');
-  check(!/pages\/Checkin|'\/checkin'/.test(appTsx) && !/'checkin'/.test(spa)
-    && !/签到地|奖励中心/.test(runtime),
-    'C5 · 签到地与「奖励中心」旧积分入口仍然没有回来');
+  /* Z.147：签到恢复为「不计分」版；旧积分入口（签到地 / 奖励中心）仍未回来 */
+  check(/pages\/Checkin|'\/checkin'/.test(appTsx) && /'checkin'/.test(spa)
+    && !/签到地|奖励中心/.test(runtime)
+    && !/积分/.test(read('src/app/pages/Checkin.tsx')),
+    'C5 · 签到恢复为无积分版，旧积分入口仍然没有回来');
   check(/Z\.47/.test(readme) && /perpetual-code-regression\.ts/.test(deploy),
     'C6 · README Z.47 与 CI 步骤齐全');
   check(/'\/rewards': RewardsPage|rewards/.test(retired),

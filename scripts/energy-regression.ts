@@ -1718,11 +1718,11 @@ let firstOrder = '';
     'P6 · 根域名归一：大小写 / 尾点 / 空白不影响命中');
 
   // ② 价格优先级：两个模式都开时逐名 > 后缀 > 默认价；只开后缀时残留价格表不干扰
-  setRootCfg({ enabled: '1', prices: 'abc=50,ai=0' });
+  setRootCfg({ enabled: '1', prices: 'abc=50,off=0' });
   check((await nlOfferOf(env, 'abc', false, true, ROOT)).price === 50
     && (await nlOfferOf(env, 'abc', false, true, ROOT)).source === 'custom',
     'P7 · 逐名定价优先于后缀统一价（abc=50）');
-  check(!(await nlOfferOf(env, 'ai', false, true, ROOT)).enabled,
+  check(!(await nlOfferOf(env, 'off', false, true, ROOT)).enabled,
     'P8 · 逐名设 0 的名称即使在指定后缀也彻底不开放');
   check((await nlOfferOf(env, 'xyz', false, true, ROOT)).price === 20
     && (await nlOfferOf(env, 'xyz', false, true, ROOT)).source === 'root',

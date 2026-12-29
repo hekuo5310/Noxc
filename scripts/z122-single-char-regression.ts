@@ -118,7 +118,9 @@ async function main() {
   check(count() === 0, 'B2 拦下不写库、不扣分、不送审');
   r = await createDomainCore(c, c.get('user'), { label: 'ab', root: 'noxc.uk' }, { source: 'web' });
   body = await j(r);
-  check(body.success === true && body.fqdn === 'ab.noxc.uk', 'B3 双字符注册照常成功');
+  /* Z.147：两字符改为 100 NL 收银台专用，不再免费直开 */
+  check(r.status === 403 && body.shortLabelNl === true && Number(body.price) === 100,
+    'B3 双字符需 100 NL 收银台（Z.147 短域名定价）');
   clearDomains();
 
   /* ── C. /check 与开放 API /check 同源 ── */
@@ -141,7 +143,8 @@ async function main() {
   check(count() === 0, 'D2 API 通道拦下也不写库');
   r = await post('ab');
   body = await j(r);
-  check(body.success === true, 'D3 API key 代注册双字符正常');
+  check(r.status === 403 && body.shortLabelNl === true && Number(body.price) === 100,
+    'D3 API key 代注册双字符同样需 100 NL，不能绕过定价');
   clearDomains();
 
   /* ── E. 豁免口径 ── */
@@ -152,10 +155,10 @@ async function main() {
     'E1 管理员自建（后台补发）豁免，仍可开通单字符');
   clearDomains();
   r = await createDomainCore(c, c.get('user'), { label: 'y', root: 'noxc.uk' },
-    { source: 'nl', paidNl: true, paidNlAmount: '20' });
+    { source: 'nl', paidNl: true, paidNlAmount: '200' });
   body = await j(r);
   check(body.success === true && body.fqdn === 'y.noxc.uk',
-    'E2 已付款 NL 兑换单豁免，不制造退款工单');
+    'E2 付足 200 NL 的兑换单豁免单字符禁令，不制造退款工单');
   clearDomains();
 
   /* ── F. 历史域名不受影响 ── */
