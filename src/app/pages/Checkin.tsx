@@ -44,7 +44,7 @@ export default function CheckinPage() {
       <main className="main"><div className="main-in">
         <div className="page-head">
           <h1 className="page-title">签到</h1>
-          <p className="page-sub">每天一次，累计次数决定可兑换的域名范围</p>
+          <p className="page-sub">{st?.exempt ? '管理员账号不受签到门槛限制' : '每天一次，累计次数决定可兑换的域名范围'}</p>
         </div>
         <div className="card" style={{ textAlign: 'center', padding: '28px 20px' }}>
           <div style={{ fontSize: 40, fontWeight: 700 }}>{st?.exempt ? '∞' : st?.total ?? '—'}</div>
@@ -67,7 +67,9 @@ export default function CheckinPage() {
             <div>· fj.kg：当月签到满 {g?.fjkgNeed ?? 30} 天（1–30 号） {g?.fjkg ? '✓' : `（本月已 ${st?.monthCount ?? 0} 天）`}</div>
             </>}
           </div>
-          <div className="hint" style={{ marginTop: 12 }}>每月 31 号不开放签到；规则由站点设置统一下发。</div>
+          <div className="hint" style={{ marginTop: 12 }}>
+            {st?.exempt ? '管理员账号无需签到；规则由站点设置统一下发。' : '每月 31 号不开放签到；规则由站点设置统一下发。'}
+          </div>
         </div>
       </div></main>
       <div id="toast"></div>
