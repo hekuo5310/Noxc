@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28 23:57:29 CST",
+  "at": "2026-12-29 14:22:04 CST",
   "db": "subdomain-hub-db",
   "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869",
   "partnerEnabled": true,
@@ -27,6 +27,30 @@
     "aiDegraded": 0
   },
   "recent": [
+    {
+      "action": "subdomain.create",
+      "target": "cloudlab.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1221ms · 用途正常，个人云实验室和容器测试环境。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1221ms · 用途正常，个人云实验室和容器测试环境。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798519882994
+    },
+    {
+      "action": "subdomain.create",
+      "target": "atlasapi.nloc.im",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 739ms · 用途为个人API测试和开发文档门户，合理。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 739ms · 用途为个人API测试和开发文档门户，合理。 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
+      "at": 1798519830827
+    },
+    {
+      "action": "subdomain.create",
+      "target": "li.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 448ms · 个人网站与邮箱用途正常 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 448ms · 个人网站与邮箱用途正常 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798511610587
+    },
+    {
+      "action": "subdomain.create",
+      "target": "lii.noxc.cc",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 418ms · 学习用途正常 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 418ms · 学习用途正常 · noxc.cc 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798509602427
+    },
     {
       "action": "subdomain.create",
       "target": "malcom.fj.kg",
@@ -182,30 +206,6 @@
       "target": "we.meoy.top",
       "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 331ms · 个人网站使用，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 331ms · 个人网站使用，理由明确。 · meoy.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
       "at": 1798275919716
-    },
-    {
-      "action": "subdomain.create",
-      "target": "blog.nloc.im",
-      "detail": "approved · 来源 admin · 网页注册 · 管理员自建，免审核（AI 未调用） · 保留域名",
-      "at": 1798268902354
-    },
-    {
-      "action": "subdomain.create",
-      "target": "docs.noxc.uk",
-      "detail": "approved · 来源 admin · 网页注册 · 管理员自建，免审核（AI 未调用） · 保留域名",
-      "at": 1798267064864
-    },
-    {
-      "action": "subdomain.create",
-      "target": "so.noxc.uk",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 557ms · 个人网站用途正常 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 557ms · 个人网站用途正常 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798259832538
-    },
-    {
-      "action": "subdomain.create",
-      "target": "us.noxc.cc",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 460ms · 个人网站使用，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 460ms · 个人网站使用，理由明确。 · noxc.cc 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798259670935
     }
   ],
   "note": "只读诊断：不含 token / API key 明文；审计 detail 的 key 前缀已脱敏。"
