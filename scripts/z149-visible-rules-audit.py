@@ -116,6 +116,8 @@ with sync_playwright() as pw:
     d = pg.evaluate('() => document.body.innerText')
     check('两字符' in d and '100 NL' in d, 'D1 两字符查名显示「需付款 100 NL」默认禁止提示')
     check('用 100 NL 兑换' in d, 'D2 给出 100 NL 收银台兑换按钮')
+    check('本站域名免费注册 · AI 自动审核通过后立即开通' not in d,
+          'D3 短名时不再同时显示「免费注册」自相矛盾的提示')
     pg.screenshot(path=str(PREVIEW/'z149_short_label.png'))
 
     # E 反向：策略打开注册，tab 应恢复

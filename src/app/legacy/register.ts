@@ -38,11 +38,20 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
   var WALLET_BALANCE = -1;
   /* Z.106：本站自有后缀免费 + 自动审核，后缀提示据此切换 */
   var FREE_REGISTER = false;
+  /* Z.149 · 当前查名的短域名付款要求：有值时后缀提示不能再写「免费注册」 */
+  var shortNlNow: any = null;
 
   /* 当前后缀的规则提示：AI 自动审核 / DNS 记录不限 */
   function updateRootTip(d){
     var el = document.getElementById('aiRootTip');
     if (!el) return;
+    /* 短域名优先：查到两/单字符时不能同时显示「本站域名免费注册」自相矛盾 */
+    if (shortNlNow && shortNlNow.required) {
+      el.textContent = (shortNlNow.chars === 1 ? '单字符' : '两字符')
+        + '域名默认禁止注册，需付款 ' + shortNlNow.price + ' NL 才能开通';
+      el.style.display = '';
+      return;
+    }
     var bits = [];
     var inAi = AI_ROOTS.indexOf('*') >= 0 || AI_ROOTS.indexOf(d) >= 0;
     var isPartner = PARTNER_ROOTS.indexOf(d) >= 0;
@@ -522,6 +531,8 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       var pNote = r.partnerNote ? ' <span class="hint">' + esc(r.partnerNote) + '</span>' : '';
       /* Z.149 · 两字符 / 单字符在查名阶段就明说要付 NL，不让人以为能免费提交 */
       var shortNl = r.shortLabelNl;
+      shortNlNow = shortNl || null;
+      updateRootTip(currentRoot());
       var shortTip = (shortNl && shortNl.required)
         ? ' <span class="hint" style="color:var(--warn)">· ' + (shortNl.chars === 1 ? '单字符' : '两字符')
           + '域名默认禁止注册，需付款 ' + shortNl.price + ' NL</span>' : '';
