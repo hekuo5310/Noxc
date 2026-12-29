@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 23:00:05 CST",
+  "at": "2026-12-29 23:06:37 CST",
   "db": "subdomain-hub-db",
   "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869",
   "partnerEnabled": true,
@@ -27,6 +27,12 @@
     "aiDegraded": 0
   },
   "recent": [
+    {
+      "action": "subdomain.create",
+      "target": "polar.noxc.uk",
+      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 905ms · 用于个人博客，理由清晰。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 905ms · 用于个人博客，理由清晰。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
+      "at": 1798556601229
+    },
     {
       "action": "subdomain.create",
       "target": "gn.noxc.cc",
@@ -200,12 +206,6 @@
       "target": "nova26.meoy.top",
       "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1016ms · 个人开发项目和静态网站托管，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 1016ms · 个人开发项目和静态网站托管，理由明确。 · meoy.top 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
       "at": 1798295963515
-    },
-    {
-      "action": "subdomain.create",
-      "target": "bba.noxc.uk",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 894ms · 个人用途，未发现违规内容。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 894ms · 个人用途，未发现违规内容。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798293448355
     }
   ],
   "note": "只读诊断：不含 token / API key 明文；审计 detail 的 key 前缀已脱敏。"
