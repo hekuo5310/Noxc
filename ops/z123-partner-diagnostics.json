@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29 19:37:25 CST",
+  "at": "2026-12-29 22:53:38 CST",
   "db": "subdomain-hub-db",
   "dbId": "e2838b5d-d9d0-489c-817a-c6e8275ea869",
   "partnerEnabled": true,
@@ -27,6 +27,18 @@
     "aiDegraded": 0
   },
   "recent": [
+    {
+      "action": "subdomain.create",
+      "target": "gn.noxc.cc",
+      "detail": "approved · 来源 admin · 网页注册 · 管理员自建，免审核（AI 未调用）",
+      "at": 1798554676554
+    },
+    {
+      "action": "subdomain.create",
+      "target": "generate.fj.kg",
+      "detail": "approved · 来源 admin · 网页注册 · 合作方 Zerexa Domains / nic.fj.kg 接口代注册 · 本地仅镜像 · 管理员自建，免审核（AI 未调用）",
+      "at": 1798554541210
+    },
     {
       "action": "subdomain.create",
       "target": "hhansms.noxc.uk",
@@ -194,18 +206,6 @@
       "target": "bba.noxc.uk",
       "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 894ms · 个人用途，未发现违规内容。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 894ms · 个人用途，未发现违规内容。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
       "at": 1798293448355
-    },
-    {
-      "action": "subdomain.create",
-      "target": "me.nloc.im",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 749ms · 短链接跳转用途合理 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 749ms · 短链接跳转用途合理 · 积分为 0，免费开通 · 已排队后台审核全部待审域名",
-      "at": 1798293353285
-    },
-    {
-      "action": "subdomain.create",
-      "target": "sometims.noxc.uk",
-      "detail": "approved · 来源 free-ai-pass · 网页注册 · 本站自有后缀免费注册 · 不走 NL 收银台、不扣积分 · AI 自动审核通过 → 即时开通 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 767ms · 个人作品集和开发测试，理由明确。 · AI 自动审核：通过 · 模型 @cf/meta/llama-3.3-70b-instruct-fp8-fast · 耗时 767ms · 个人作品集和开发测试，理由明确。 · noxc.uk 单独设为 0 分（免费） · 已排队后台审核全部待审域名",
-      "at": 1798277700680
     }
   ],
   "note": "只读诊断：不含 token / API key 明文；审计 detail 的 key 前缀已脱敏。"
