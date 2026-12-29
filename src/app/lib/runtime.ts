@@ -119,7 +119,7 @@ export function bumpPageGeneration(): number { return ++pageGeneration; }
 
 /* 每次切页后重新扫描动效/装饰/页脚/主题按钮/语言 */
 /* Z.147：站点策略（邮箱宽限期弹窗 / 圆角）每页复查一次 */
-import { enforceEmailChange, applyRoundCorners } from './sitePolicyClient.js';
+import { enforceEmailChange, applyRoundCorners, enforceSignupPolicy } from './sitePolicyClient.js';
 
 export function refreshRuntime() {
   const gen = pageGeneration;
@@ -147,7 +147,7 @@ export function refreshRuntime() {
     } catch {}
   }
   try { (window as any).MeoyTheme?.remount?.(); } catch {}
-  try { void enforceEmailChange(); void applyRoundCorners(); } catch {}
+  try { void enforceEmailChange(); void applyRoundCorners(); void enforceSignupPolicy(); } catch {}
   // 动效已由 mountMotion() 统一为全局单例，不再叠加第二套引擎
   // 语言常驻监听只需启动一次；每次切页补挂顶栏切换器并翻译新 DOM
   try { startI18n(); } catch (e) { console.warn('[i18n]', e); }
@@ -557,6 +557,10 @@ function normalizeBrand(d) {
     // 「暂停解析」迁移提示：只有名单非空时才显示，纯文本、不解析 HTML
     dnsPausedRoots: Array.isArray(d.dnsPausedRoots) ? d.dnsPausedRoots.map(String) : [],
     migrationNotice: typeof d.migrationNotice === 'string' ? d.migrationNotice.trim() : '',
+    /* Z.149 · 站点策略必须原样保留：normalizeBrand 以前把它丢掉了，
+       于是 applyRoundCorners / 指纹开关 / 邮箱注册界面开关全读不到服务端值，
+       后台「站点策略」卡改了等于没改。这是「规则做了但网站上看不到」的根因。 */
+    sitePolicy: d.sitePolicy && typeof d.sitePolicy === 'object' ? d.sitePolicy : {},
   };
 }
 
@@ -847,6 +851,7 @@ export async function mountNav(active, opts = {}) {
       <div class="spacer"></div>
       <div class="links">
         <a class="navlink ${active === 'whois' ? 'active' : ''}" href="/whois">WHOIS</a>
+        <a class="navlink ${active === 'checkin' ? 'active' : ''}" href="/checkin">每日签到</a>
         <a class="navlink ${active === 'terms' ? 'active' : ''}" href="/terms">条款</a>
         ${wallpaperSwitchHtml()}
         <span class="sep"></span>
@@ -870,6 +875,7 @@ export async function mountNav(active, opts = {}) {
     <div class="links">
       <a class="navlink ${active === 'dash' ? 'active' : ''}" href="/dashboard">我的域名</a>
       <a class="navlink ${active === 'whois' ? 'active' : ''}" href="/whois">WHOIS</a>
+      <a class="navlink ${active === 'checkin' ? 'active' : ''}" href="/checkin">每日签到</a>
       ${isAdmin ? `<a class="navlink ${active === 'admin' ? 'active' : ''}" href="/admin">管理后台</a>` : ''}
       ${wallpaperSwitchHtml()}
       <span class="sep"></span>
@@ -1336,6 +1342,7 @@ export const SHELL_NAV = [
   { key: 'whois', name: 'WHOIS 查询', icon: 'search', href: '/whois', group: '资源管理' },
   { key: 'transfer', name: '域名转移', icon: 'swap', href: '/transfer', group: '资源管理' },
   { key: 'energy', name: '能量兑换', icon: 'spark', href: '/energy', group: '用户中心' },
+  { key: 'checkin', name: '每日签到', icon: 'calendar', href: '/checkin', group: '用户中心' },
   { key: 'api-console', name: 'API 控制台', icon: 'key', href: '/api-console', group: '用户中心' },
   { key: 'open-login', name: '开放登录', icon: 'key', href: '/open-login', group: '用户中心' },
   { key: 'rewards', name: '域名永久化', icon: 'gift', href: '/rewards', group: '用户中心' },
@@ -1875,6 +1882,7 @@ export async function mountShell(active, opt: {
     </div>
     <div class="ui-skin-dock">
       <div class="side-gtitle">界面风格</div>
+      <a class="side-skin-link" href="/checkin" title="每日签到">每日签到 ↗</a>
       <a class="side-skin-link" href="/site-style" title="界面风格设置">风格设置 ↗</a>
     </div>
     <button class="side-collapse" id="sideCollapse" type="button" title="收起 / 展开侧边栏" aria-label="收起 / 展开侧边栏" aria-pressed="false">

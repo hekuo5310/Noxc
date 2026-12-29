@@ -212,7 +212,11 @@ export async function checkLabelFor(c, u, rawLabel, rawRoot, rawDc) {
   const nlOffer = !isAdmin && r.ok
     ? await nlOfferOf(c.env, label, !!r.isReserved, !!r.available, offerRoot)
     : null;
+  /* Z.149 · 把「短域名默认禁止、要付多少 NL」作为独立字段下发，
+     注册页查名提示与结算页报价都用它，不再让前端去猜 nlReserve.source。 */
+  const shortNlPrice = isAdmin ? 0 : shortLabelPriceOf(label, await sitePolicy(c.env));
   return {
+    shortLabelNl: { required: shortNlPrice > 0, chars: label.length, price: shortNlPrice },
     available: hiddenPartner ? false : (r.available && partnerAvail && !scBlocked),
     singleCharBlocked: !!scBlocked,
     applyPaused: (gate.paused || rootPaused || hiddenPartner) && !isAdmin,

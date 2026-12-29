@@ -71,7 +71,12 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
     /* ★ 取消积分制度（2026-12-13）：全站统一价模式下不再显示「≈ 多少积分」
        这类等值换算，也不再提「不扣本站积分」—— 积分根本不是支付手段了。 */
     var isFlat = o.source === 'flat' || o.flatMode;
-    var kind = isFlat ? '全站统一价 · NL 支付' : o.rootMode ? '指定后缀 · NL 注册'
+    /* Z.149 · 短域名定价要写明「默认禁止 + 付款才可注册」，不能只写「指定域名」 */
+    var shortOffer = o.source === 'short';
+    var shortChars = Number(r.shortLabelNl?.chars) || String(r.fqdn || '').split('.')[0].length;
+    var shortWords = shortOffer ? (shortChars === 1 ? '单字符域名' : '两字符域名') : '';
+    var kind = shortOffer ? shortWords + ' · 需付款注册'
+      : isFlat ? '全站统一价 · NL 支付' : o.rootMode ? '指定后缀 · NL 注册'
       : (o.isReserved ? '系统保留域名' : '指定域名');
     var eqText = (!isFlat && eq > 0)
       ? ' <span class="dim">≈ ' + eq + ' 积分（1 NL = ' + ratio + ' 积分）</span>' : '';
@@ -79,7 +84,9 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       ? '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)"><b>' + kind + '</b> · 也可用 <b>' + p + ' NL</b> 兑换' + eqText + '</div>'
       : '<b>' + kind + '</b> · 可用 <b>' + p + ' NL</b>（NodeLoc 能量）兑换 <span class="mono">' + esc(r.fqdn) + '</span>' + eqText
         + '<span class="dim"> · ' + (isFlat ? '全部非合作方域名统一价' : (o.source === 'custom' ? '单独定价' : (o.source === 'root' ? '按后缀统一价' : '默认价'))) + '</span>'
-        + '<br><span class="hint">' + (isFlat
+        + '<br><span class="hint">' + (shortOffer
+          ? shortWords + '默认不开放注册，需支付 ' + p + ' NL 才能开通；付款走 NodeLoc 官方收银台，服务端确认到账后自动开通。'
+          : isFlat
           ? '本站已取消积分支付：所有域名统一用 NL 付款，走 NodeLoc 官方收银台，服务端确认到账后自动开通，不需人工审核。'
           : '付款走 NodeLoc 官方收银台，服务端确认到账后自动开通，不扣本站积分、不需人工审核。') + '</span>';
     return (compact ? '' : '<div class="alert a-info" style="margin-top:14px">')
@@ -513,9 +520,14 @@ export async function mountRegister(_root: HTMLElement | null): Promise<void> {
       var link =' <a href="/whois?name=' + encodeURIComponent(v) + '" target="_blank" style="font-size:11.5px">whois 详情</a>';
       /* Z.120：合作方预检暂时拿不到结果时给软提示，不再一律显示「域名不可用」 */
       var pNote = r.partnerNote ? ' <span class="hint">' + esc(r.partnerNote) + '</span>' : '';
+      /* Z.149 · 两字符 / 单字符在查名阶段就明说要付 NL，不让人以为能免费提交 */
+      var shortNl = r.shortLabelNl;
+      var shortTip = (shortNl && shortNl.required)
+        ? ' <span class="hint" style="color:var(--warn)">· ' + (shortNl.chars === 1 ? '单字符' : '两字符')
+          + '域名默认禁止注册，需付款 ' + shortNl.price + ' NL</span>' : '';
       tip.innerHTML = (r.available
         ? '<span style="color:var(--ok)">' + esc(r.fqdn) + ' 可以注册</span>'
-        : '<span style="color:var(--danger)">' + esc(r.message) + '</span>') + pNote + link;
+        : '<span style="color:var(--danger)">' + esc(r.message) + '</span>') + shortTip + pNote + link;
   
       /* DC 码预览：把「原价 / 抵扣 / 实付」一次性写清，并缓存实付值供确认页显示。
          券不可用时只显示原因，不把「域名可注册」判成失败。 */

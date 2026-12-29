@@ -58,6 +58,50 @@ export async function enforceEmailChange(): Promise<void> {
   finally { checking = false; }
 }
 
+/* Z.149 · 邮箱注册关闭要「在网站上看见」，不只是后端 403。
+   策略 false 时：注册 tab / 注册表单 / 导航「注册账号」/ 邮箱申请入口全部隐藏，
+   登录卡上留一条可见说明；邮箱登录、验证码登录、找回密码一概不动。
+   站长在后台把 emailSignupEnabled 改回 true，下一页自动恢复（CSS 会被移除）。 */
+let signupStyle: HTMLStyleElement | null = null;
+let signupNote: HTMLElement | null = null;
+
+export async function enforceSignupPolicy(): Promise<void> {
+  try {
+    const b: any = await loadBranding();
+    const closed = b?.sitePolicy?.emailSignupEnabled === false;
+    if (signupStyle) { signupStyle.remove(); signupStyle = null; }
+    if (signupNote) { signupNote.remove(); signupNote = null; }
+    // 公开顶栏「登录 / 注册」在关闭注册时不该再写「注册」
+    document.querySelectorAll('.links a[href="/login"], .site-links a[href="/login"]').forEach((a) => {
+      if (closed && /注册/.test(a.textContent || '')) a.textContent = '登录';
+    });
+    if (!closed) return;
+    // 顶栏是异步挂载的，补一次文字处理，避免「登录 / 注册」比配置晚渲染
+    setTimeout(() => {
+      document.querySelectorAll('.links a[href="/login"]').forEach((a) => {
+        if (/注册/.test(a.textContent || '')) a.textContent = '登录';
+      });
+    }, 400);
+    signupStyle = document.createElement('style');
+    signupStyle.id = 'signupClosedStyle';
+    signupStyle.textContent = `
+      #tabReg, #paneReg, #navReg, #toRegLink, #emailReqLink, .yn-auth-reg, #ipRule { display: none !important; }
+      .tabs#tabReg { display: none !important; }
+    `;
+    document.head.appendChild(signupStyle);
+    const tabs = document.querySelector('.auth-card .tabs');
+    if (tabs && !document.getElementById('signupClosedNote')) {
+      signupNote = document.createElement('div');
+      signupNote.id = 'signupClosedNote';
+      signupNote.setAttribute('data-en', 'Email sign-up is closed. Please sign in with NodeLoc or GitHub.');
+      signupNote.style.cssText = 'margin:14px 0 0;padding:11px 14px;border-radius:12px;font-size:13px;line-height:1.7;'
+        + 'background:rgba(59,108,255,.10);border:1px solid rgba(59,108,255,.28)';
+      signupNote.textContent = '邮箱注册已关闭 · 请使用 NodeLoc 或 GitHub 登录';
+      tabs.parentElement?.insertBefore(signupNote, tabs.nextSibling);
+    }
+  } catch { /* 配置取不到时不动界面 */ }
+}
+
 /** 圆角统一由站点策略开关控制；配置未取到时保持默认圆角（不闪一下方角）。 */
 export async function applyRoundCorners(): Promise<void> {
   try {

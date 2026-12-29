@@ -584,6 +584,10 @@ jobs:
       - name: DnsNeko 风格与专属入口验收
         run: python3 scripts/z148-dnsneko-skin-audit.py
 
+      # Z.149：规则要在网站上看见（关邮箱注册 / 签到入口 / 短域名 NL 定价），真跑验收
+      - name: 网站可见规则验收
+        run: python3 scripts/z149-visible-rules-audit.py
+
       # Z.119：后台所有列表每页 50 条，真跑翻页 / 换 tab / 手机触控
       - name: 后台列表每页 50 条真跑验收
         run: python3 scripts/z119-admin-paging-render.py
