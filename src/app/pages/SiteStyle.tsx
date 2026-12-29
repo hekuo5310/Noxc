@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { refreshRuntime, cleanupPage } from '../lib/runtime';
+import { mountShell, refreshRuntime, cleanupPage } from '../lib/runtime';
 import { currentUiSkin, setUiSkin, type UiSkin } from '../lib/uiSkin';
 
 /** Z.148 · 界面风格独立页：预设 Reverie，Yunamo 只在专属入口启用 */
@@ -11,8 +11,13 @@ export default function SiteStylePage() {
     document.documentElement.setAttribute('data-skin', 'doc');
     (window as any).MEOY_PUBLIC_PAGE = false;
     setSkin(currentUiSkin());
-    refreshRuntime();
-    return () => cleanupPage();
+    /* Z.150 · 与签到页同病：纯 React 新页必须挂外壳，否则顶栏/侧栏空、壁纸穿透 */
+    let alive = true;
+    (async () => {
+      try { await mountShell('site-style', { title: '界面风格' }); } catch (e) { console.error('[site-style] 外壳初始化失败', e); }
+      if (alive) refreshRuntime();
+    })();
+    return () => { alive = false; cleanupPage(); };
   }, []);
   const pick = (s: UiSkin) => { setUiSkin(s); setSkin(s); };
   return (

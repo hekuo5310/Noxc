@@ -588,6 +588,10 @@ jobs:
       - name: 网站可见规则验收
         run: python3 scripts/z149-visible-rules-audit.py
 
+      # Z.150：新页外壳与管理员免签到，真跑验收
+      - name: 新页外壳 / 管理员免签到验收
+        run: python3 scripts/z150-shell-admin-audit.py
+
       # Z.119：后台所有列表每页 50 条，真跑翻页 / 换 tab / 手机触控
       - name: 后台列表每页 50 条真跑验收
         run: python3 scripts/z119-admin-paging-render.py

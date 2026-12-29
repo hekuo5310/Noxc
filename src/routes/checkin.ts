@@ -13,12 +13,18 @@ app.get('/me', async (c: any) => {
   if (!u) return fail(c, '请先登录', 401);
   const roots = await partnerRootsOf(c.env);
   const p = await sitePolicy(c.env);
-  return ok(c, await checkinStatus(c.env, Number(u.id), roots, p));
+  return ok(c, await checkinStatus(c.env, Number(u.id), roots, p, String(u.role) === 'admin'));
 });
 
 app.post('/', async (c: any) => {
   const u: any = c.get('user');
   if (!u) return fail(c, '请先登录', 401);
+  /* Z.150 · 管理员不用签到：不写记录、不记审计，直接回全开状态 */
+  if (String(u.role) === 'admin') {
+    const roots = await partnerRootsOf(c.env);
+    const p = await sitePolicy(c.env);
+    return ok(c, await checkinStatus(c.env, Number(u.id), roots, p, true));
+  }
   const r = await doCheckin(c.env, Number(u.id));
   if (!r.ok) return fail(c, r.reason || '签到失败', 400, r.status as any);
   await audit(c, Number(u.id), 'checkin.sign', r.status.today,

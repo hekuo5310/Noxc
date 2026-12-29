@@ -20,6 +20,9 @@ export type CheckinStatus = {
   month: string;
   dayAllowed: boolean;
   gates: { local: boolean; partner: boolean; fjkg: boolean; partnerNeed: number; fjkgNeed: number };
+  /** Z.150 · 管理员无需签到、不受任何签到门槛限制 */
+  isAdmin: boolean;
+  exempt: boolean;
 };
 
 async function ensure(db: any) {
@@ -34,7 +37,7 @@ async function ensure(db: any) {
 }
 
 export async function checkinStatus(
-  env: any, userId: number, partnerRoots: string[], p?: SitePolicy,
+  env: any, userId: number, partnerRoots: string[], p?: SitePolicy, isAdmin = false,
 ): Promise<CheckinStatus> {
   const pol = p || await sitePolicy(env);
   const db = env.DB;
@@ -52,12 +55,15 @@ export async function checkinStatus(
   const partner = checkinGateFor('awa.bz', partnerRoots, pol);
   const fjkg = checkinGateFor('fj.kg', partnerRoots, pol);
   return {
-    today: day, checkedIn: !!todayRow, canCheckIn: !todayRow && checkinDayAllowed(day, pol),
+    today: day, checkedIn: !!todayRow,
     total, monthCount, month, dayAllowed: checkinDayAllowed(day, pol),
+    isAdmin, exempt: isAdmin,
+    /* 管理员：直接全开，按钮在前端禁用，服务端也不写签到记录 */
+    canCheckIn: !isAdmin && !todayRow && checkinDayAllowed(day, pol),
     gates: {
       local: true,
-      partner: total >= partner.total,
-      fjkg: monthCount >= fjkg.month && fjkg.month > 0,
+      partner: isAdmin || total >= partner.total,
+      fjkg: isAdmin || (monthCount >= fjkg.month && fjkg.month > 0),
       partnerNeed: partner.total, fjkgNeed: fjkg.month,
     },
   };
