@@ -26,6 +26,7 @@ import { notifyLoginIp } from '../lib/notify.js';
 import { blockedEmailDomain, isOauthInternalEmail } from '../lib/emailRule.js';
 import { callbackHostMatches } from '../lib/oauthProfiles.js';
 import { sitePolicy, oauthEmailAllowed } from '../lib/sitePolicy.js';
+import { explicitlyAllowed } from '../lib/emailRule.js';
 import { oauthRegisterLimitReject, recordOauthRegister } from '../lib/oauthIpWeekly.js';
 import { markEmailChangeRequired, clearEmailChangeRequired } from '../lib/emailChange.js';
 
@@ -297,7 +298,9 @@ async function createOauthUser(c: any, info: any): Promise<number> {
   if (exist) throw new Error('email_taken');
   /* Z.147 · 非白名单邮箱允许先进来，但打上 14 天更换期限，前端弹窗强制更改。 */
   const pol = await sitePolicy(env);
-  const emailOk = oauthEmailAllowed(mail, pol.oauthEmailDomains);
+  /* Z.147c：已批准的邮箱申请（精确白名单）不用换，与域名白名单同等对待 */
+  const emailOk = oauthEmailAllowed(mail, pol.oauthEmailDomains)
+    || await explicitlyAllowed(env, mail);
   const quota = await defaultQuotaOf(env);
   // 不可登录密码：verifyPassword 遇到非 pbkdf2 格式直接返回 false
   const passwordHash = `oauth:disabled:${randomToken(16)}`;

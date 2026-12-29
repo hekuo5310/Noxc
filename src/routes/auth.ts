@@ -245,7 +245,8 @@ app.get('/me', async (c) => {
   )
     .bind(u.id)
     .first();
-  const emailChange = await emailChangeState(c.env, Number(full?.id || u.id), String(full?.email || u.email || ''));
+  const emailChange = await emailChangeState(c.env, Number(full?.id || u.id),
+    String(full?.email || u.email || ''), undefined, full);
   return ok(c, { user: publicUser(full), used: used?.n || 0, emailChange });
 });
 

@@ -9,6 +9,7 @@
  */
 import { sitePolicy, siteDay, checkinDayAllowed, checkinGateFor, type SitePolicy } from './sitePolicy.js';
 import { now } from './util.js';
+import { gatesExempt } from './gateExempt.js';
 
 export type CheckinStatus = {
   today: string;
@@ -89,8 +90,11 @@ export async function partnerRootsOf(env: any): Promise<string[]> {
 /** 注册/下单前的签到门槛判定：管理员豁免；返回中文拒绝原因或 null */
 export async function checkinGateReject(
   env: any, userId: number, root: string, isAdmin = false, rootsOverride?: string[],
+  user?: any,
 ): Promise<string | null> {
   if (isAdmin) return null;
+  /* Z.147c：合作服务账号 / 存量账号 / 已批准邮箱申请不套签到门槛 */
+  if (await gatesExempt(env, user)) return null;
   const p = await sitePolicy(env);
   /* 调用方已拿到合作后缀白名单时直接复用，避免重复解析 settings。 */
   const roots = rootsOverride ?? await partnerRootsOf(env);

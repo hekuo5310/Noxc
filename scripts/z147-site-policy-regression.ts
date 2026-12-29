@@ -12,9 +12,10 @@ import {
   shortLabelPriceOf, checkinGateFor, POLICY_DEFAULTS,
 } from '../src/lib/sitePolicy.js';
 import { doCheckin, checkinStatus, checkinGateReject } from '../src/lib/checkin.js';
-import { emailChangeState, markEmailChangeRequired, clearEmailChangeRequired } from '../src/lib/emailChange.js';
+import { emailChangeState, emailChangeBlock, markEmailChangeRequired, clearEmailChangeRequired } from '../src/lib/emailChange.js';
 import { oauthIpWeeklyReject, recordOauthIpWeek, oauthRegisterLimitReject, recordOauthRegister } from '../src/lib/oauthIpWeekly.js';
 import { validFingerprint, readFingerprint } from '../src/lib/fingerprint.js';
+import { gatesExempt, isPartnerServiceMail, isExistingAccount, CUTOVER_MS } from '../src/lib/gateExempt.js';
 import checkinRoutes from '../src/routes/checkin.js';
 import { invalidateSettings } from '../src/lib/settingsCache.js';
 
@@ -46,6 +47,9 @@ const fpLib = read('src/lib/fingerprint.ts');
 const fpClient = read('src/app/lib/fingerprintClient.ts');
 const fpPolicy = read('src/app/lib/sitePolicyClient.ts');
 const mainTsx = read('src/app/main.tsx');
+const gateEx = read('src/lib/gateExempt.ts');
+const partnerApi = read('src/lib/partnerApi.ts');
+const profile = read('src/routes/profile.ts');
 
 /* A · 一处可调，后台一张卡 */
 check(policy.includes('POLICY_DEFAULTS') && policy.includes('policyFromMap'), 'A1 策略默认值与解析集中在一个模块');
@@ -145,6 +149,10 @@ function memDb() {
             if (/deadline/.test(where) && /user_id = \?/.test(where)) return { results: rows.filter((r) => r.user_id === args[0]) };
             return { results: [{ n }] };
           }
+          if (/SELECT 1 AS ok FROM email_allowlist/.test(q))
+            return { results: rows.filter((r) => r.email === args[0]).map(() => ({ ok: 1 })) };
+          if (/SELECT id, email, role, quota, created_at FROM users/.test(q))
+            return { results: rows.filter((r) => !args.length || r.id === args[0]) };
           if (/SELECT 1 AS ok FROM checkins/.test(q))
             return { results: rows.filter((r) => r.user_id === args[0] && r.day === args[1]).map(() => ({ ok: 1 })) };
           if (/SELECT deadline FROM oauth_email_deadlines/.test(q))
@@ -226,6 +234,44 @@ async function realRuns() {
     .bind('fingerprint_enabled', '0').run();
   invalidateSettings();   // 与后台 POST /settings 保存后的行为一致
   check(await oauthRegisterLimitReject(offEnv, '4.4.4.4', c) === null, 'H9f 策略关闭指纹后不采信');
+  /* K 真跑 · 合作账号 / 历史申请 / 存量账号不进新门槛 */
+  const partnerUser: any = { id: 90, email: 'partner-zerexa@service.noxc.local',
+    role: 'user', quota: -1, created_at: Date.now() };
+  check(await gatesExempt(env, partnerUser), 'K7 合作方服务账号豁免');
+  const svcConst = (partnerApi.match(/export const PARTNER_SERVICE_EMAIL = '([^']+)'/) || [])[1] || '';
+  const defs = [...partnerApi.matchAll(/serviceEmail: '([^']+)'/g)].map((m) => m[1])
+    .concat(svcConst ? [svcConst] : []);
+  check(defs.length >= 2 && defs.every((m) => isPartnerServiceMail(m)),
+    'K8 全部登记的合作服务邮箱都命中豁免形态');
+  const exEnv: any = { DB: memDb() };
+  check(await checkinGateReject(exEnv, 90, 'awa.bz', false, ['fj.kg', 'awa.bz'], partnerUser) === null,
+    'K9 合作账号不受签到门槛影响');
+  const stP = await emailChangeState(exEnv, 90, partnerUser.email, undefined, partnerUser);
+  check(!stP.required && !stP.expired, 'K10 合作账号不弹换邮箱遮罩');
+  check(await emailChangeBlock(exEnv, 90, partnerUser.email, partnerUser) === null,
+    'K11 合作账号不被邮箱宽限期拦写操作');
+  /* 已批准的邮箱申请：写进 email_allowlist 后视为允许，且不打宽限期标记 */
+  const legacyMail = 'old-applicant@random.org';
+  await exEnv.DB.prepare('INSERT INTO email_allowlist(email,note,source,created_at) VALUES (?,?,?,?)')
+    .bind(legacyMail, '历史申请', 'manual', Date.now() - 86400_000).run();
+  const legacyUser: any = { id: 91, email: legacyMail, role: 'user', quota: 5, created_at: Date.now() };
+  check(await gatesExempt(exEnv, legacyUser), 'K12 已批准的历史邮箱申请豁免');
+  await markEmailChangeRequired(exEnv, 91, p, legacyUser);   // 白名单命中，不打标记
+  const stL = await emailChangeState(exEnv, 91, legacyMail, undefined, legacyUser);
+  const dlRow: any = await exEnv.DB.prepare('SELECT deadline FROM oauth_email_deadlines WHERE user_id = ?')
+    .bind(91).first().catch(() => null);
+  check(!stL.required && !dlRow, 'K13 历史申请邮箱不用换，也不产生宽限期标记');
+  const oldUser: any = { id: 92, email: 'x@random.org', role: 'user', quota: 5,
+    created_at: CUTOVER_MS - 86400_000 };
+  check(isExistingAccount(oldUser) && await gatesExempt(exEnv, oldUser),
+    'K14 上线前的存量账号豁免');
+  check(await checkinGateReject(exEnv, 92, 'awa.bz', false, ['fj.kg', 'awa.bz'], oldUser) === null,
+    'K15 存量账号不受签到门槛追溯');
+  /* 反向对照：普通新账号仍照常受约束，豁免没有把门槛写松 */
+  const fresh: any = { id: 93, email: 'new@random.org', role: 'user', quota: 5, created_at: Date.now() };
+  check(!(await gatesExempt(exEnv, fresh)), 'K16 反向：普通新账号不豁免');
+  check(!!(await checkinGateReject(exEnv, 93, 'awa.bz', false, ['fj.kg', 'awa.bz'], fresh)),
+    'K17 反向：普通新账号签到不足仍被拦');
   // 签到路由经 Hono 真调用
   const app = new Hono();
   app.use('*', async (c: any, next) => { c.env = env; c.set('user', { id: 7 }); await next(); });
@@ -238,6 +284,26 @@ async function realRuns() {
 await realRuns();
 
 check(deploy.includes('z147-site-policy-regression.ts'), 'I1 回归进 CI');
+
+/* K · Z.147c 不误伤合作账号 / 历史邮箱申请不用换 */
+check(gateEx.includes('CUTOVER_MS') && gateEx.includes('gatesExempt')
+  && gateEx.includes("import { explicitlyAllowed }"), 'K1 豁免口径集中定义且认精确白名单');
+check(/isPartnerServiceMail/.test(gateEx) && /partner-\[a-z0-9-\]\+@service/.test(gateEx),
+  'K2 合作方服务账号邮箱形态');
+const exRefs = [read('src/lib/emailChange.ts'), read('src/lib/checkin.ts'),
+  read('src/routes/subdomains.ts'), read('src/routes/energy.ts'), read('src/routes/auth.ts')];
+check(read('src/lib/emailChange.ts').includes('gatesExempt')
+  && read('src/lib/checkin.ts').includes('gatesExempt')
+  && read('src/routes/subdomains.ts').includes(', u);')
+  && read('src/routes/energy.ts').includes('undefined, u)'),
+  'K3 邮箱宽限 / 签到门槛 / 注册核心 / 兑换下单四处共用同一豁免');
+check(read('src/routes/nodeloc.ts').includes('explicitlyAllowed(env, mail)')
+  && read('src/routes/github.ts').includes('explicitlyAllowed(env, mail)'),
+  'K4 两种第三方登录建号都把已批准邮箱申请视为允许');
+check(read('src/app/legacy/admin.ts').includes('不追溯'), 'K5 后台策略卡写明豁免口径');
+check(read('src/lib/oauthIpWeekly.ts').includes('createOauthUser')
+  || read('src/lib/fingerprint.ts').includes('OAuth'),
+  'K6 指纹/周限只作用于 OAuth 建号链路');
 const b1 = core.replace('checkinGateReject', 'disabledCheckinGateReject');
 check(b1 !== core, 'J1 撤掉注册核心门槛会被 D4 抓到');
 const b2 = nl.replace("source: 'short'", "source: 'default'");

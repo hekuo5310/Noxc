@@ -6,6 +6,8 @@
  * 只记一张独立小表，不改 users 表、不碰 D1 migration。
  */
 import { sitePolicy, oauthEmailAllowed, type SitePolicy } from './sitePolicy.js';
+import { gatesExempt } from './gateExempt.js';
+import { explicitlyAllowed } from './emailRule.js';
 
 const TABLE = 'oauth_email_deadlines';
 
@@ -17,7 +19,14 @@ async function ensure(db: any) {
   )`).run();
 }
 
-export async function markEmailChangeRequired(env: any, userId: number, p?: SitePolicy) {
+export async function markEmailChangeRequired(
+  env: any, userId: number, p?: SitePolicy, user?: any,
+) {
+  /* 已批准的邮箱申请（精确白名单）与存量账号不打宽限期标记：历史申请不用换 */
+  const u: any = user || await env.DB.prepare(
+    'SELECT id, email, role, quota, created_at FROM users WHERE id = ?'
+  ).bind(userId).first().catch(() => null);
+  if (await gatesExempt(env, u)) return;
   const pol = p || await sitePolicy(env);
   const days = pol.oauthEmailChangeDays;
   await ensure(env.DB);
@@ -33,10 +42,18 @@ export async function clearEmailChangeRequired(env: any, userId: number) {
 }
 
 export async function emailChangeState(
-  env: any, userId: number, mail: string, p?: SitePolicy,
+  env: any, userId: number, mail: string, p?: SitePolicy, user?: any,
 ): Promise<{ required: boolean; expired: boolean; deadline: number; daysLeft: number; allowedDomains: string[] }> {
   const pol = p || await sitePolicy(env);
-  const ok = oauthEmailAllowed(mail, pol.oauthEmailDomains);
+  /* 合作服务账号 / 管理员 / 存量账号 / 已批准邮箱申请：一律不要求换邮箱 */
+  const u = user || await env.DB.prepare(
+    'SELECT id, email, role, quota, created_at FROM users WHERE id = ?'
+  ).bind(userId).first().catch(() => null);
+  if (await gatesExempt(env, u))
+    return { required: false, expired: false, deadline: 0, daysLeft: 0,
+      allowedDomains: pol.oauthEmailDomains };
+  const ok = oauthEmailAllowed(mail, pol.oauthEmailDomains)
+    || await explicitlyAllowed(env, mail);
   let row: any = null;
   try { row = await env.DB.prepare(`SELECT deadline FROM ${TABLE} WHERE user_id = ?`).bind(userId).first(); }
   catch { /* 表未建 */ }
@@ -50,8 +67,10 @@ export async function emailChangeState(
 }
 
 /** 到期未改：拦住注册域名 / NL 兑换这类写操作，登录与查看仍可用。 */
-export async function emailChangeBlock(env: any, userId: number, mail: string): Promise<string | null> {
-  const s = await emailChangeState(env, userId, mail);
+export async function emailChangeBlock(
+  env: any, userId: number, mail: string, user?: any,
+): Promise<string | null> {
+  const s = await emailChangeState(env, userId, mail, undefined, user);
   if (!s.expired) return null;
   return `邮箱更改宽限期已过，请先在「个人资料 → 更换邮箱」换成允许的邮箱（${s.allowedDomains.join(' / ')}）`;
 }

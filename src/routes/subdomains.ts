@@ -386,7 +386,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   const gate = await applyGate(c.env);
   if (gate.paused && u.role !== 'admin') return fail(c, gate.message, 403, { applyPaused: true });
   /* Z.147 · 第三方邮箱宽限期已过：拦住新建域名，登录与查看不受影响。 */
-  const emailBlock = await emailChangeBlock(c.env, Number(u.id), String(u.email || ''));
+  const emailBlock = await emailChangeBlock(c.env, Number(u.id), String(u.email || ''), u);
   if (emailBlock) return fail(c, emailBlock, 403, { emailChangeRequired: true });
 
   const { label, note, root: rootReq, captchaToken, discountCode } = body || {};
@@ -509,7 +509,7 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   /* 已付款 NL 兑换单在 /reserved/redeem 下单时就验过门槛，这里不重复拦，
      否则同一笔订单在 settle 阶段可能因跨天被拒，钱已扣域名却没开通。 */
   const checkinBlock = await checkinGateReject(c.env, Number(u.id), reqRoot,
-    isAdmin || paidNl || opts.source === 'partner-api');
+    isAdmin || paidNl || opts.source === 'partner-api', undefined, u);
   if (checkinBlock) return fail(c, checkinBlock, 403, { checkinRequired: true });
   if (!lk.available) return fail(c, lk.message, 409);
   // 直接复用 lookupLabel 的判定：一次申请只查一次名单，审计与返回值不再另算

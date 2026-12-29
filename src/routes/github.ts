@@ -30,6 +30,7 @@ import { callbackHostMatches } from '../lib/oauthProfiles.js';
 import { notifyLoginIp } from '../lib/notify.js';
 import { blockedEmailDomain } from '../lib/emailRule.js';
 import { sitePolicy, oauthEmailAllowed } from '../lib/sitePolicy.js';
+import { explicitlyAllowed } from '../lib/emailRule.js';
 import { oauthRegisterLimitReject, recordOauthRegister } from '../lib/oauthIpWeekly.js';
 import { markEmailChangeRequired, clearEmailChangeRequired } from '../lib/emailChange.js';
 
@@ -222,7 +223,9 @@ async function createOauthUser(c: any, info: any): Promise<number> {
   if (exist) throw new Error('email_taken');
   /* Z.147 · 非白名单邮箱允许先进来，但打上 14 天更换期限，前端弹窗强制更改。 */
   const pol = await sitePolicy(env);
-  const emailOk = oauthEmailAllowed(mail, pol.oauthEmailDomains);
+  /* Z.147c：已批准的邮箱申请（精确白名单）不用换，与域名白名单同等对待 */
+  const emailOk = oauthEmailAllowed(mail, pol.oauthEmailDomains)
+    || await explicitlyAllowed(env, mail);
   const quota = await defaultQuotaOf(env);
   const res: any = await env.DB.prepare(
     'INSERT INTO users (email, password_hash, role, status, quota, created_at) VALUES (?,?,?,?,?,?)'

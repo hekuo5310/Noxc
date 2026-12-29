@@ -966,9 +966,9 @@ app.post('/reserved/redeem', async (c) => {
   const partnerOk = (await partnerVisibleRoots(c.env)).includes(root);
   if (!isAllowedRoot(c.env, root) && !partnerOk) return fail(c, '该根域名不在可申请列表中');
   /* Z.147 · 签到门槛与邮箱宽限期拦在下单前，避免付了 NL 却在开通阶段被拒。 */
-  const checkinBlock = await checkinGateReject(c.env, Number(u.id), root, u.role === 'admin');
+  const checkinBlock = await checkinGateReject(c.env, Number(u.id), root, u.role === 'admin', undefined, u);
   if (checkinBlock) return fail(c, checkinBlock, 403, { checkinRequired: true });
-  const emailBlock = await emailChangeBlock(c.env, Number(u.id), String(u.email || ''));
+  const emailBlock = await emailChangeBlock(c.env, Number(u.id), String(u.email || ''), u);
   if (emailBlock) return fail(c, emailBlock, 403, { emailChangeRequired: true });
   const fqdn = `${label}.${root}`;
   /* Z.106：本站自有后缀已免费，不再需要 10 NL 兑换；合作后缀照旧走收银台。 */
