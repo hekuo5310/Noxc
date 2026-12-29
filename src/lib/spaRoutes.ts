@@ -21,11 +21,17 @@ export const SPA_PAGE_NAMES = [
   'open-login', 'site-style', 'checkin',
 ] as const;
 
+/** 多层固定路径（不是 SPA_PAGE_NAMES 的单层页面名），需单独回落。 */
+export const SPA_EXTRA_PATHS = [
+  '/site-style/choose/yunamo/oon/o',
+] as const;
+
 /** 所有需要回落到 index.html 的直达路径（含 .html 变体，兼容旧书签）。 */
 export function spaFallbackPaths(): string[] {
   const out = ['/', '/index.html'];
   for (const name of SPA_PAGE_NAMES) {
     out.push('/' + name, '/' + name + '.html');
   }
+  out.push(...SPA_EXTRA_PATHS);
   return out;
 }

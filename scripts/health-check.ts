@@ -1639,6 +1639,8 @@ check(/const SPA_PATHS = new Set\(spaFallbackPaths\(\)\)/.test(srIndex)
 const srMissing = srRoutes.filter((r) => {
   // '/' 与 '/index.html' 由 spaFallbackPaths() 直接输出，不对应页面名
   if (r === '/' || r === '/index.html') return false;
+  // Z.148：多层固定路径（Yunamo 专属入口）由 SPA_EXTRA_PATHS 精确回落
+  if (r.slice(1).includes('/')) return !srShared.includes(`'${r}'`);
   const name = r.replace(/^\//, '').replace(/\.html$/, '');
   return !new RegExp(`'${name}'`).test(srShared);
 });

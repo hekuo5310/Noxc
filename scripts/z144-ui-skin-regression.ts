@@ -32,8 +32,11 @@ check(skin.includes("const KEY = 'noxc_ui_skin'"), 'A2 偏好存 localStorage');
 check(skin.includes("const LINK_ID = 'noxc-skin-reverie'") && skin.includes("const SKIN_HREF = '/skins/reverie.css?v="), 'A3 唯一动态 link 且带版本');
 check(skin.includes("const HERO_STYLE_ID = 'noxc-yunamo-real'") && /el\.disabled = skin === 'reverie'/.test(skin), 'A4 yunamo hero 真源层在 Reverie 下停用');
 check(/__heroWatch\.observe\(document\.head/.test(skin), 'A5 hero 晚于模块创建，用观察者补同步');
-check(/if \(s === 'reverie'\)/.test(skin) && /\} else if \(link\) link\.remove\(\)/.test(skin), 'A6 切回只移除 link，不改主样式表');
-check(/html\.setAttribute\('data-ui', s\)/.test(skin) && /syncUiSkinButtons\(s\)/.test(skin), 'A7 data-ui 与按钮态同步');
+check(/function syncLink/.test(skin) && /else if \(link\) link\.remove\(\)/.test(skin)
+  && /syncLink\(LINK_ID, SKIN_HREF, s === 'reverie'\)/.test(skin)
+  && /syncLink\(DN_LINK_ID, DN_HREF, s === 'reverie'\)/.test(skin),
+  'A6 切回只移除两个 link（Reverie + DnsNeko 层），不改主样式表');
+check(/document\.documentElement\.setAttribute\('data-ui', s\)/.test(skin) && /syncUiSkinButtons\(s\)/.test(skin), 'A7 data-ui 与按钮态同步');
 check(/applyUiSkin\(currentUiSkin\(\), false\)/.test(skin), 'A8 模块加载即应用，避免刷新闪屏');
 
 /* B · 皮肤资源 */
@@ -50,7 +53,9 @@ check(reverie.length > 130000 && reverie.includes('.rv-art'), 'B6 四层完整�
 /* C · 侧栏与双语 */
 check(runtime.includes("from './uiSkin'"), 'C1 runtime 接入开关模块');
 check(runtime.includes('class="ui-skin-dock"') && runtime.includes('side-skin-link') && runtime.includes('href="/site-style"'), 'C2 侧栏底部风格设置入口（Z.147 独立页）');
-check(stylePage.includes("pick('reverie')") && stylePage.includes("pick('yunamo')"), 'C3 独立页两个风格按钮');
+check(stylePage.includes("pick('reverie')") && !stylePage.includes("pick('yunamo')")
+  && stylePage.includes('只在站长指定的专属入口启用'),
+  'C3 独立页只给 Reverie 预设，Yunamo 不公开开关（Z.148）');
 check(stylePage.includes('setUiSkin(s)') && stylePage.includes("import { currentUiSkin, setUiSkin"), 'C4 真点按钮调 setUiSkin（独立页）');
 check(stylePage.includes('aria-pressed={skin ===') && stylePage.includes('currentUiSkin()'), 'C5 独立页显示当前选中态');
 check(i18n.includes("'界面风格': 'Appearance'") && i18n.includes('Reverie · TerraDomain 风格'), 'C6 双语词典覆盖标题与提示');

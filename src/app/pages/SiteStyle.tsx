@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { refreshRuntime, cleanupPage } from '../lib/runtime';
 import { currentUiSkin, setUiSkin, type UiSkin } from '../lib/uiSkin';
 
-/** Z.147 · 界面风格独立页：Reverie / Yunamo 切换从侧栏收到这里 */
+/** Z.148 · 界面风格独立页：预设 Reverie，Yunamo 只在专属入口启用 */
 export default function SiteStylePage() {
   const ref = useRef<HTMLDivElement>(null);
-  const [skin, setSkin] = useState<UiSkin>('yunamo');
+  const [skin, setSkin] = useState<UiSkin>('reverie');
   useEffect(() => {
     document.body.className = '';
     document.documentElement.setAttribute('data-skin', 'doc');
@@ -23,23 +23,24 @@ export default function SiteStylePage() {
       <main className="main"><div className="main-in">
         <div className="page-head">
           <h1 className="page-title">界面风格</h1>
-          <p className="page-sub">选择你喜欢的站点外观，偏好保存在本机</p>
+          <p className="page-sub">站点预设为 Reverie 风格，偏好保存在本机</p>
         </div>
         <div className="card" style={{ padding: '24px' }}>
-          <h2 style={{ marginTop: 0 }}>风格切换</h2>
+          <h2 style={{ marginTop: 0 }}>当前风格</h2>
+          <div className="hint" style={{ marginTop: 10, lineHeight: 1.9 }}>
+            {skin === 'reverie'
+              ? 'Reverie · 预设风格（羊皮纸 · 液态玻璃 · 初版首页），并叠了 DnsNeko 前端移植层的亮蓝圆角与字体。'
+              : 'Yunamo · 已通过专属入口启用（深蓝灰 · 现版首页）。'}
+          </div>
           <div className="row" style={{ gap: 12, flexWrap: 'wrap', marginTop: 14 }}>
             <button className={`btn ${skin === 'reverie' ? 'primary' : ''}`} type="button"
               onClick={() => pick('reverie')} aria-pressed={skin === 'reverie'}>
-              Reverie · TerraDomain 风格
-            </button>
-            <button className={`btn ${skin === 'yunamo' ? 'primary' : ''}`} type="button"
-              onClick={() => pick('yunamo')} aria-pressed={skin === 'yunamo'}>
-              Yunamo · 当前风格
+              {skin === 'reverie' ? 'Reverie · 当前预设' : '返回 Reverie 预设'}
             </button>
           </div>
           <div className="hint" style={{ marginTop: 16, lineHeight: 1.9 }}>
-            当前：{skin === 'reverie' ? 'Reverie（羊皮纸 · 液态玻璃 · 初版首页）' : 'Yunamo（深蓝灰 · 现版首页）'}。
-            切换会立即生效，刷新后仍保留；与明暗主题互不干扰。
+            切换会立即生效，刷新后仍保留；与明暗主题互不干扰。Yunamo 风格不在本页提供开关，
+            只在站长指定的专属入口启用。
           </div>
         </div>
         <div className="card" style={{ padding: '24px' }}>

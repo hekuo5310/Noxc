@@ -1,0 +1,167 @@
+/* DnsNeko 前端移植层 · 在 Reverie 预设下加载
+   来源：DnsNeko-Client/public/css/{hostify,style,styles-modified}.css
+   抄的是亮蓝 #3195ff、白底圆角、ybtn 按钮、卡片阴影、row-title、
+   页脚下拉菜单与 Lemon / Orbitron 字体；本站羊皮纸 / 液态玻璃 / 画意首页
+   的结构由 reverie.css 负责，这里只覆外观令牌与控件，不动 DOM 与契约 id。 */
+@font-face {
+  font-family: 'DN-Lemon';
+  src: url('/fonts/dnsneko/Lemon-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DN-Orbitron';
+  src: url('/fonts/dnsneko/Orbitron-Bold.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DN-Slab';
+  src: url('/fonts/dnsneko/Arturito-Slab-2.ttf') format('truetype');
+  font-display: swap;
+}
+
+html[data-ui='reverie'] {
+  --dn-blue: #3195ff;
+  --dn-blue-hover: #1888ff;
+  --dn-ink: #2f3c52;
+  --dn-muted: #7d8ea8;
+  --dn-line: #d9e3f2;
+  --dn-radius: 12px;
+  --dn-shadow: 0 9px 18px rgba(0, 0, 0, .08);
+  --dn-shadow-blue: 0 5px 35px 0 rgba(70, 187, 255, .23);
+  /* 把 DnsNeko 的强调色 / 圆角接进 Reverie 的令牌，不覆盖羊皮纸底色 */
+  --td-accent: #1888ff;
+  --td-accent-soft: #eaf4ff;
+  --td-radius: 12px;
+}
+
+/* 顶部纹理与页脚下拉，照 style.css / styles-modified.css 的口径 */
+html[data-ui='reverie'] body.page-home::before,
+html[data-ui='reverie'] body.page-login::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 320px;
+  background: url('/img/dnsneko/headbg.svg') center top / cover no-repeat;
+  opacity: .18;
+  pointer-events: none;
+  z-index: 0;
+}
+html[data-ui='reverie'] #footer ul.footer-menu li .dropdown-menu {
+  background-color: #fff;
+  min-width: 160px;
+  border: 0;
+  padding: 12px 11px;
+  border-radius: 12px;
+  box-shadow: var(--dn-shadow-blue);
+}
+html[data-ui='reverie'] #footer ul.footer-menu li .dropdown-menu a {
+  color: #7f888f;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  display: block;
+  padding: 3px 11px;
+  border-radius: 10px;
+}
+html[data-ui='reverie'] #footer ul.footer-menu li .dropdown-menu a:hover,
+html[data-ui='reverie'] #footer ul.footer-menu li .dropdown-menu a:focus {
+  color: #6c84af;
+  background-color: #f9fbff;
+}
+
+/* ybtn：DnsNeko 的亮蓝胶囊按钮 */
+html[data-ui='reverie'] .ybtn {
+  border: 0;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 9px 26px;
+  margin: 5px 10px;
+  display: inline-block;
+  white-space: nowrap;
+  outline: none;
+  transition: all .3s ease 0s;
+  transform: scale(1);
+}
+html[data-ui='reverie'] .ybtn:hover,
+html[data-ui='reverie'] .ybtn:focus { transform: scale(.95); }
+html[data-ui='reverie'] .ybtn-shadow { box-shadow: var(--dn-shadow); }
+html[data-ui='reverie'] .ybtn-accent-color,
+html[data-ui='reverie'] .ybtn-header-color {
+  color: #fff;
+  background-color: var(--dn-blue);
+}
+html[data-ui='reverie'] .ybtn-accent-color:hover,
+html[data-ui='reverie'] .ybtn-accent-color:focus,
+html[data-ui='reverie'] .ybtn-header-color:hover,
+html[data-ui='reverie'] .ybtn-header-color:focus {
+  color: #fff;
+  background-color: var(--dn-blue-hover);
+}
+
+/* row-title / row-subtitle：居中小标题 + 短横线 */
+html[data-ui='reverie'] .row-title {
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--dn-ink);
+  margin-bottom: 5px;
+}
+html[data-ui='reverie'] .row-subtitle {
+  text-align: center;
+  font-size: 19px;
+  color: var(--dn-muted);
+  font-weight: 400;
+  margin-bottom: 50px;
+  position: relative;
+}
+html[data-ui='reverie'] .row-subtitle::after {
+  position: absolute;
+  content: '';
+  width: 156px;
+  height: 2px;
+  background-color: var(--dn-line);
+  left: 50%;
+  margin-left: -78px;
+  bottom: -15px;
+}
+
+/* 控件层：白底卡片、亮蓝主按钮、圆角输入框，保持羊皮纸页面底色 */
+html[data-ui='reverie'] .card,
+html[data-ui='reverie'] .zx-metric,
+html[data-ui='reverie'] .ui-skin-dock {
+  border-radius: var(--dn-radius) !important;
+  box-shadow: var(--dn-shadow) !important;
+}
+html[data-ui='reverie'] a { color: var(--dn-blue); }
+html[data-ui='reverie'] a:hover,
+html[data-ui='reverie'] a:focus { color: #007bfd; text-decoration: none; }
+html[data-ui='reverie'] .btn.primary,
+html[data-ui='reverie'] .zx-search-btn,
+html[data-ui='reverie'] .zx-nav-cta {
+  background-color: var(--dn-blue) !important;
+  color: #fff !important;
+  border-radius: 10px !important;
+}
+html[data-ui='reverie'] .btn.primary:hover,
+html[data-ui='reverie'] .zx-search-btn:hover,
+html[data-ui='reverie'] .zx-nav-cta:hover {
+  background-color: var(--dn-blue-hover) !important;
+}
+html[data-ui='reverie'] input,
+html[data-ui='reverie'] select,
+html[data-ui='reverie'] textarea {
+  border-radius: 10px !important;
+}
+html[data-ui='reverie'] .page-title,
+html[data-ui='reverie'] .zx-title {
+  font-family: 'DN-Lemon', 'DN-Slab', Georgia, serif;
+}
+html[data-ui='reverie'] .zx-kicker,
+html[data-ui='reverie'] .zx-metric b,
+html[data-ui='reverie'] .sc-num {
+  font-family: 'DN-Orbitron', 'DN-Lemon', ui-monospace, monospace;
+}
+@media (max-width: 768px) {
+  html[data-ui='reverie'] .support-button-holder { display: none !important; }
+}

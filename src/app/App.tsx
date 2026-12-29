@@ -103,6 +103,8 @@ const ROUTES: Record<string, () => JSX.Element> = {
   '/site-style.html': SiteStylePage,
   '/checkin': CheckinPage,
   '/checkin.html': CheckinPage,
+  /* Z.148 · Yunamo 专属启用入口，直达回落由 spaRoutes 同源保证 */
+  '/site-style/choose/yunamo/oon/o': SiteStylePage,
 };
 
 /* Z.144 · 首页按界面风格选组件：Reverie = b58c18d 初版 Uiverse Reverie

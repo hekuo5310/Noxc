@@ -580,6 +580,10 @@ jobs:
       - name: 中英切换与手机画面逐页验收
         run: python3 scripts/z120-i18n-audit.py
 
+      # Z.148：DnsNeko 前端移植层 / Reverie 预设 / Yunamo 专属入口，真跑验收
+      - name: DnsNeko 风格与专属入口验收
+        run: python3 scripts/z148-dnsneko-skin-audit.py
+
       # Z.119：后台所有列表每页 50 条，真跑翻页 / 换 tab / 手机触控
       - name: 后台列表每页 50 条真跑验收
         run: python3 scripts/z119-admin-paging-render.py

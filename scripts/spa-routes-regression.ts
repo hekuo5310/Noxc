@@ -39,6 +39,8 @@ check(fallbacks.includes('/report') && fallbacks.includes('/report.html')
   '回落清单含 /report /abuse 及其 .html 变体（本次白屏根因）');
 const uncovered = routes.filter((r) => !fallbacks.includes(r));
 check(uncovered.length === 0, `App.tsx 的 ${routes.length} 个直达路径全部被回落清单覆盖${uncovered.length ? '，缺：' + uncovered.join(', ') : ''}`);
+check(spaFallbackPaths().includes('/site-style/choose/yunamo/oon/o'),
+  '回落唯一来源含 Z.148 专属入口');
 check(/const SPA_PATHS = new Set\(spaFallbackPaths\(\)\)/.test(idxSrc)
   && !/new Set\(\[\s*'\/',\s*'\/index\.html'/.test(idxSrc),
   'Worker 使用唯一来源生成回落清单，不再手写第二份');
@@ -121,6 +123,14 @@ for (const p of ['/report', '/report.html', '/abuse', '/abuse.html', '/report?do
   const fellBack = r.calls.length === 1 && r.calls[0] === '/';
   check(r.status === 200 && r.text.includes('INDEX_SHELL') && fellBack,
     `${p} 直达 → 回落 index.html（不再 404 白屏）`);
+}
+
+/* Z.148 · Yunamo 专属入口是多层固定路径，直达也不能 404 */
+{
+  const r = await hit('/site-style/choose/yunamo/oon/o');
+  check(r.status === 200 && r.text.includes('INDEX_SHELL')
+    && r.calls.length === 1 && r.calls[0] === '/',
+    '专属入口 /site-style/choose/yunamo/oon/o 直达回落 index.html');
 }
 
 /* 其它已知 SPA 页仍正常回落，防止改成「所有路径都回首页」 */

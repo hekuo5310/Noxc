@@ -1,0 +1,136 @@
+a {
+    color: #3195ff;
+    line-height: initial
+}
+
+a:hover,
+a:focus {
+    color: #007bfd;
+    text-decoration: none
+}
+
+#footer ul.footer-menu li.dropdown {
+    display: none !important
+}
+
+#footer ul.footer-menu li .dropdown-menu {
+    background-color: #fff;
+    min-width: 160px;
+    border: 0;
+    padding: 12px 11px;
+    border-radius: 12px;
+    -webkit-box-shadow: 0 5px 35px 0 rgba(70, 187, 255, .23);
+    box-shadow: 0 5px 35px 0 rgba(70, 187, 255, .23)
+}
+
+#footer ul.footer-menu li .dropdown-menu a {
+    color: #7f888f;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    display: block;
+    padding: 3px 11px;
+    border-radius: 10px
+}
+
+#footer ul.footer-menu li .dropdown-menu a:hover,
+#footer ul.footer-menu li .dropdown-menu a:focus {
+    color: #6c84af;
+    background-color: #f9fbff
+}
+
+
+h4 {
+    font-family: inherit
+}
+
+.support-button-holder .dropdown-menu {
+    right: 0 !important;
+    left: inherit !important;
+    top: inherit !important
+}
+
+.support-button-holder a.support-button {
+    margin-top: 0 !important;
+    margin-left: 0 !important;
+    -webkit-box-shadow: 0 5px 17px 0 rgba(0, 0, 0, .08);
+    box-shadow: 0 5px 17px 0 rgba(0, 0, 0, .08)
+}
+
+@media(max-width:768px) {
+    .support-button-holder {
+        display: none !important
+    }
+}
+
+ul.top-nav {
+    margin-top: 5px
+}
+
+ul.top-nav>li.support-button-holder:hover,
+ul.top-nav>li.support-button-holder:focus {
+    background-color: #0c5cc5 !important;
+    color: #fff !important;
+    border-radius: 10px !important
+}
+
+ul.top-nav>li.support-button-holder:hover>a,
+ul.top-nav>li.support-button-holder:focus>a {
+    color: #fff !important
+}
+
+ul.top-nav>li.support-button-holder>a:focus {
+    background-color: #0c5cc5 !important;
+    color: #fff !important;
+    border-radius: 10px !important
+}
+
+ul.top-nav>li>a {
+    color: #fff;
+    font-size: 13px
+}
+
+ul.top-nav>li>a:hover,
+ul.top-nav>li>a:focus {
+    color: rgba(255, 255, 255, .69)
+}
+
+#header-holder {
+    padding-top: 0 !important
+}
+
+#header-holder.main-header #top-content .noti-holder .noti:after {
+    font-family: "font awesome 5 pro";
+    margin-top: -7px
+}
+
+section#header {
+    background: transparent;
+    position: relative
+}
+
+section#main-body {
+    min-height: inherit;
+    margin: inherit !important
+}
+
+#main-body-holder {
+    background-color: #fcfeff
+}
+
+.main-content {
+    min-height: inherit
+}
+
+.main-content p {
+    color: #828e98;
+    font-size: 15px;
+    line-height: 22px
+}
+
+.popover {
+    -webkit-box-shadow: 0 6px 15px rgba(0, 0, 0, .1);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, .1);
+    border: 0;
+    border-radius: 10px
+}
