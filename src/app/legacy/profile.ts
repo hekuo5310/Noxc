@@ -426,6 +426,14 @@ export async function mountProfile(_root: HTMLElement | null): Promise<void> {
     };
   };
 
+  /* Z.151 · 从邮箱宽限期弹窗跳来时直接打开换邮箱弹窗，不再原地打转 */
+  if (new URLSearchParams(location.search).get('changeEmail') === '1') {
+    setTimeout(() => {
+      const b = document.getElementById('btnChangeMail') as HTMLButtonElement | null;
+      if (b) b.click();
+    }, 320);
+  }
+
   /* ---------- 壁纸切换联动资料卡横幅 ---------- */
   (function syncBanner() {
     const apply = () => {

@@ -7,9 +7,10 @@ import { ok, fail, now, audit, clientIp } from '../lib/util.js';
 import { AVATARS, DEFAULT_AVATAR, LEGACY_AVATAR } from '../lib/avatars.js';
 import { issueCode, checkCode, mailConfig, mailEnabled } from '../lib/mail.js';
 import { notify } from '../lib/notify.js';
-import { blockedEmailDomain, BLOCKED_EMAIL_MESSAGE } from '../lib/emailRule.js';
+import { blockedEmailDomain, BLOCKED_EMAIL_MESSAGE, explicitlyAllowed } from '../lib/emailRule.js';
 import { sitePolicy, oauthEmailAllowed } from '../lib/sitePolicy.js';
 import { clearEmailChangeRequired } from '../lib/emailChange.js';
+import { gatesExempt } from '../lib/gateExempt.js';
 
 const app = new Hono();
 
@@ -155,6 +156,17 @@ async function checkNewEmail(c: any, mail: string, currentEmail: string) {
   return '';
 }
 
+/* Z.151 · 换成允许清单之外的邮箱没意义：弹窗还会再弹一次，
+   用户就会「改了邮箱 / 又被要求改」无限循环。允许清单来自站点设置，
+   合作服务账号、管理员、存量账号与已批准邮箱申请不受这条限制。 */
+async function checkNewEmailAllowed(c: any, mail: string, u: any): Promise<string> {
+  if (await gatesExempt(c.env, u)) return '';
+  const pol = await sitePolicy(c.env);
+  if (oauthEmailAllowed(mail, pol.oauthEmailDomains)) return '';
+  if (await explicitlyAllowed(c.env, mail)) return '';
+  return `新邮箱需在允许的邮箱范围内：${pol.oauthEmailDomains.join(' / ')}`;
+}
+
 /** POST /api/profile/email/send —— 给新邮箱发更换邮箱验证码 */
 app.post('/email/send', async (c) => {
   const u = c.get('user');
@@ -173,7 +185,8 @@ app.post('/email/send', async (c) => {
   }
 
   const current = String(u.email || '').trim().toLowerCase();
-  const err = await checkNewEmail(c, mail, current);
+  const err = await checkNewEmail(c, mail, current)
+    || await checkNewEmailAllowed(c, mail, u);
   if (err) return fail(c, err, 400);
 
   // 节流：同一邮箱 60 秒内不重复发送；按 IP 也限一次，防止换邮箱穷举
@@ -199,7 +212,8 @@ app.post('/email/confirm', async (c) => {
   const code = String(body?.code || '').trim();
 
   const current = String(u.email || '').trim().toLowerCase();
-  const err = await checkNewEmail(c, mail, current);
+  const err = await checkNewEmail(c, mail, current)
+    || await checkNewEmailAllowed(c, mail, u);
   if (err) return fail(c, err, 400);
 
   // checkCode 通过后会把该码标记 used，天然一次性
@@ -222,8 +236,10 @@ app.post('/email/confirm', async (c) => {
   await c.env.DB.prepare('UPDATE oauth_quota_grants SET email = ? WHERE provider = ? AND user_id = ?')
     .bind(mail, 'nodeloc', u.id).run().catch(() => null);
 
-  /* Z.147 · 换成允许的邮箱后解除第三方登录的宽限期标记。 */
-  if (oauthEmailAllowed(mail, (await sitePolicy(c.env)).oauthEmailDomains))
+  /* Z.147 / Z.151 · 换成允许的邮箱（含已批准的精确白名单）后解除宽限期标记，
+     与 emailChangeState 的判定同源，避免「改完了还弹窗」。 */
+  if (oauthEmailAllowed(mail, (await sitePolicy(c.env)).oauthEmailDomains)
+    || await explicitlyAllowed(c.env, mail))
     await clearEmailChangeRequired(c.env, u.id);
   await audit(c, u.id, 'user.email_change', current, `${current} → ${mail}（新邮箱验证码通过）`);
   // 拆成固定短句 + 变量，英文模式下前端词典能逐句翻译，不会整段夹生

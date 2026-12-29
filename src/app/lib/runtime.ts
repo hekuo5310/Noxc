@@ -561,6 +561,8 @@ function normalizeBrand(d) {
        于是 applyRoundCorners / 指纹开关 / 邮箱注册界面开关全读不到服务端值，
        后台「站点策略」卡改了等于没改。这是「规则做了但网站上看不到」的根因。 */
     sitePolicy: d.sitePolicy && typeof d.sitePolicy === 'object' ? d.sitePolicy : {},
+    /* Z.151 · 邮件服务是否可用：换邮箱弹窗据此给出「联系站长配置」的退路 */
+    mailOk: !!d.mailOk,
   };
 }
 
