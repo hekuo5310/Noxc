@@ -17,6 +17,7 @@ const check = (c, m) => (c ? ok.push(m) : bad.push(m));
 const skin = read('src/app/lib/uiSkin.ts');
 const runtime = read('src/app/lib/runtime.ts');
 const i18n = read('src/app/lib/i18n.ts');
+const stylePage = read('src/app/pages/SiteStyle.tsx');
 const yunamo = read('src/app/styles/yunamo.css');
 const reverie = read('public/skins/reverie.css');
 const headers = read('public/_headers');
@@ -48,10 +49,10 @@ check(reverie.length > 130000 && reverie.includes('.rv-art'), 'B6 四层完整�
 
 /* C · 侧栏与双语 */
 check(runtime.includes("from './uiSkin'"), 'C1 runtime 接入开关模块');
-check(runtime.includes('class="ui-skin-dock"') && runtime.includes('id="uiSkinSwitch"'), 'C2 侧栏底部常驻切换区');
-check(runtime.includes('data-skin="reverie"') && runtime.includes('data-skin="yunamo"'), 'C3 两个按钮');
-check(/side\.querySelectorAll\('\.ui-skin-btn'\)/.test(runtime) && /setUiSkin\(b\.dataset\.skin/.test(runtime), 'C4 真点按钮调 setUiSkin');
-check(/syncUiSkinButtons\(currentUiSkin\(\)\)/.test(runtime), 'C5 侧栏异步挂载后同步选中态');
+check(runtime.includes('class="ui-skin-dock"') && runtime.includes('side-skin-link') && runtime.includes('href="/site-style"'), 'C2 侧栏底部风格设置入口（Z.147 独立页）');
+check(stylePage.includes("pick('reverie')") && stylePage.includes("pick('yunamo')"), 'C3 独立页两个风格按钮');
+check(stylePage.includes('setUiSkin(s)') && stylePage.includes("import { currentUiSkin, setUiSkin"), 'C4 真点按钮调 setUiSkin（独立页）');
+check(stylePage.includes('aria-pressed={skin ===') && stylePage.includes('currentUiSkin()'), 'C5 独立页显示当前选中态');
 check(i18n.includes("'界面风格': 'Appearance'") && i18n.includes('Reverie · TerraDomain 风格'), 'C6 双语词典覆盖标题与提示');
 check(yunamo.includes('.ui-skin-dock') && yunamo.includes('html[data-ui="reverie"] .ui-skin-dock'), 'C7 控件样式两套皮肤共用且有 Reverie 变体');
 check(yunamo.includes('body.side-collapsed .ui-skin-dock { display: none; }'), 'C8 侧栏折叠时收起');

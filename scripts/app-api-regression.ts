@@ -483,6 +483,8 @@ const webOnlyWrites = new Set([
   '/api/admin/datastore/sync', '/api/admin/datastore/oauth-mirror',
   '/api/admin/datastore/reconcile',
   '/api/check',
+  /* Z.147：签到是网页签到页专用（/checkin），App 契约暂不承载 */
+  '/api/checkin',
 ]);
 for (const wp of webOnlyWrites) {
   check(!!realRoutes[wp], `Web 专属端点 ${wp} 确实存在（豁免不是写错路径）`);

@@ -8,6 +8,8 @@ import { AVATARS, DEFAULT_AVATAR, LEGACY_AVATAR } from '../lib/avatars.js';
 import { issueCode, checkCode, mailConfig, mailEnabled } from '../lib/mail.js';
 import { notify } from '../lib/notify.js';
 import { blockedEmailDomain, BLOCKED_EMAIL_MESSAGE } from '../lib/emailRule.js';
+import { sitePolicy, oauthEmailAllowed } from '../lib/sitePolicy.js';
+import { clearEmailChangeRequired } from '../lib/emailChange.js';
 
 const app = new Hono();
 
@@ -220,6 +222,9 @@ app.post('/email/confirm', async (c) => {
   await c.env.DB.prepare('UPDATE oauth_quota_grants SET email = ? WHERE provider = ? AND user_id = ?')
     .bind(mail, 'nodeloc', u.id).run().catch(() => null);
 
+  /* Z.147 · 换成允许的邮箱后解除第三方登录的宽限期标记。 */
+  if (oauthEmailAllowed(mail, (await sitePolicy(c.env)).oauthEmailDomains))
+    await clearEmailChangeRequired(c.env, u.id);
   await audit(c, u.id, 'user.email_change', current, `${current} → ${mail}（新邮箱验证码通过）`);
   // 拆成固定短句 + 变量，英文模式下前端词典能逐句翻译，不会整段夹生
   await notify(

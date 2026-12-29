@@ -1668,3 +1668,28 @@ html[data-ui="reverie"] .ui-skin-btn[aria-pressed="true"] {
   background: var(--rv-ink, #1c221d); color: var(--rv-paper, #f6f2e8); box-shadow: none;
 }
 body.side-collapsed .ui-skin-dock { display: none; }
+
+/* ── Z.147 · 统一圆角（站点策略 roundCorners 可关） ─────────────────
+   由 /api/config 的 sitePolicy.roundCorners 决定 html[data-round]。
+   关闭时回落接近方角的 6px；开启时全站卡片 / 按钮 / 输入框 / 浮岛统一 18px。 */
+:root { --noxc-radius: 18px; }
+html[data-round="0"] { --noxc-radius: 6px; }
+.card, .modal-card, .box, .stat-card, .quick, .side-card, .field-box,
+.um-body, .top-menu, .alert, .notice, .tablewrap > table {
+  border-radius: var(--noxc-radius) !important;
+}
+.btn, .btn.sm, .btn.primary, button.btn, input.f, input[type="text"],
+input[type="email"], input[type="password"], select.f, textarea.f, .f {
+  border-radius: calc(var(--noxc-radius) - 4px) !important;
+}
+.badge, .pill, .tag, .chip { border-radius: 999px !important; }
+.side-skin-link {
+  display: block; padding: 9px 12px; border-radius: calc(var(--noxc-radius) - 6px);
+  color: var(--yn-muted); text-decoration: none; font-size: 12.5px;
+  border: 1px solid var(--yn-line); background: var(--yn-card);
+}
+.side-skin-link:hover { color: var(--yn-text); border-color: var(--yn-line-strong); }
+html[data-ui="reverie"] .side-skin-link {
+  color: var(--rv-muted, #8a8f83); border-color: var(--rv-hair, #d9d2c4);
+  background: var(--rv-paper-2, #efe8da); font-family: var(--rv-mono, monospace);
+}

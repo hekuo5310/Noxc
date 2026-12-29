@@ -5,6 +5,8 @@ import { createSession, setSessionCookie, clearSessionCookie, destroySession, UN
 import { notifyLoginIp, notify } from '../lib/notify.js';
 import { issueCode, checkCode, mailConfig, mailEnabled, PASSWORD_CHANGE_SCENE } from '../lib/mail.js';
 import { signupEmailOk, emailRuleReject, blockedEmailDomain, isOauthInternalEmail, BLOCKED_EMAIL_MESSAGE } from '../lib/emailRule.js';
+import { sitePolicy } from '../lib/sitePolicy.js';
+import { emailChangeState } from '../lib/emailChange.js';
 
 const app = new Hono();
 
@@ -42,7 +44,10 @@ export function publicUser(u) {
 // 注册
 app.post('/register', async (c) => {
   const env = c.env;
+  /* Z.147：邮箱注册由站点策略控制；环境变量仍可强制关闭。邮箱登录不受影响。 */
   if (env.ALLOW_SIGNUP === '0') return fail(c, '当前未开放注册', 403);
+  if (!(await sitePolicy(env)).emailSignupEnabled)
+    return fail(c, '站点已关闭邮箱注册，请使用 NodeLoc 或 GitHub 登录', 403, { emailSignupClosed: true });
   const body0 = await c.req.json().catch(() => ({}));
   const { email, password, agreeTerms } = body0;
   const mail = String(email || '').trim().toLowerCase();
@@ -240,7 +245,8 @@ app.get('/me', async (c) => {
   )
     .bind(u.id)
     .first();
-  return ok(c, { user: publicUser(full), used: used?.n || 0 });
+  const emailChange = await emailChangeState(c.env, Number(full?.id || u.id), String(full?.email || u.email || ''));
+  return ok(c, { user: publicUser(full), used: used?.n || 0, emailChange });
 });
 
 /* ───────── 修改密码：邮箱验证码（不再要原密码） ─────────

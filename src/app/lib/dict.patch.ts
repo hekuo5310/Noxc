@@ -11,6 +11,11 @@
  * 长句整译优先，短词供 LONG_KEYS 子串消费。
  */
 export const PATCH_DICT: Record<string, string> = {
+  /* Z.147：侧栏风格入口、签到快捷卡与签到页入口的双语文案 */
+  '风格设置 ↗': 'Appearance ↗',
+  '签到': 'Check-in',
+  '累计次数解锁域名': 'Unlock domains with check-ins',
+  '界面风格设置': 'Appearance settings',
   '· 二级域名分发与 DNS 管理 ·': '· Subdomain registry & DNS management ·',
   '工作区': 'Workspace',
   '选择根域名': 'Choose a root domain',
@@ -203,6 +208,9 @@ export const PATCH_DICT: Record<string, string> = {
   '需要 NodeLoc 账号吗？': 'Do I need a NodeLoc account?',
   '（V 码 = 可永久化域名数、PE 码 = 增加配额数）、总使用量、已用量、有效期与备注，不用删了重发。':
     ' (V code = permanent-domain count, PE code = quota increase), total uses, used count, validity and note — no need to delete and reissue.',
+  /* Z.147：/energy 页 <b> 之后的文本节点，英文模式下曾整段漏译 */
+  '，通过即开通；zerexa 合作域名按合作方限时价另计，仍需 NL 兑换。':
+    ', activated on approval; zerexa partner domains are billed at the partner promotional price and still require NL redemption.',
   '（Z.106，通过即开通）；zerexa 合作域名按合作方限时价另计，仍需 NL 兑换。':
     ' (Z.106, activated on approval); zerexa partner domains are billed at the partner promotional price and still require NL redemption.',
   '：输入前缀后点「提交注册」，通过后立即开通，不需要 10 NL、不扣积分；合作方域名（fj.kg / awa.bz / 3fmc …）按合作方限时价另计。':

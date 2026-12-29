@@ -72,6 +72,82 @@ const PARTNER_CARD_HTML: string = "            <div class=\"field\" id=\"partner
    本站作为授权服务器，让第三方站点「用 Noxc 账号登录」；与 NodeLoc /
    GitHub 那套「本站作为客户端」完全分开。client_secret 只在创建 / 轮换
    这一刻回显一次，列表接口永远不给明文。 */
+
+/* ── Z.147 · 站点策略：一张卡集中所有可调规则 ───────────────────────
+   系统开源、授权部署者自行调整；默认值即主站口径，不需要改代码 / 环境变量。 */
+const POLICY_CARD_HTML: string = [
+  '<tr><td colspan="2" style="padding:0"><div class="field" id="policyCard">',
+  '  <label>站点策略 · 注册 / 签到 / 短域名 / 外观</label>',
+  '  <div class="hint" style="margin-bottom:10px">所有规则集中在这里，改完点一次保存即可生效；留空项按当前值处理。</div>',
+  '  <div class="grid2" style="margin-bottom:10px">',
+  '    <div class="field" style="margin:0"><label>邮箱注册</label><select id="polSignup"><option value="0">关闭（仍可邮箱登录）</option><option value="1">开放</option></select></div>',
+  '    <div class="field" style="margin:0"><label>允许的第三方登录邮箱域名</label><input id="polDomains" placeholder="gmail.com,qq.com,hotmail.com,outlook.com,foxmail.com"></div>',
+  '    <div class="field" style="margin:0"><label>其它邮箱更改宽限期（天）</label><input id="polDays" type="number" min="0" max="365" placeholder="14"></div>',
+  '    <div class="field" style="margin:0"><label>同 IP 段每周第三方注册次数</label><input id="polIpWeek" type="number" min="0" max="100" placeholder="1"></div>',
+  '    <div class="field" style="margin:0"><label>浏览器指纹检测</label><select id="polFpEnabled"><option value="1">开启</option><option value="0">关闭</option></select></div>',
+  '    <div class="field" style="margin:0"><label>同指纹每周第三方注册次数</label><input id="polFpWeek" type="number" min="0" max="100" placeholder="1"></div>',
+  '    <div class="field" style="margin:0"><label>合作域名所需累计签到</label><input id="polPartner" type="number" min="0" placeholder="10"></div>',
+  '    <div class="field" style="margin:0"><label>fj.kg 当月签到天数</label><input id="polFjkg" type="number" min="0" max="31" placeholder="30"></div>',
+  '    <div class="field" style="margin:0"><label>每月 31 号不开放签到</label><select id="polLastDay"><option value="1">是</option><option value="0">否</option></select></div>',
+  '    <div class="field" style="margin:0"><label>两字符域名价格（NL）</label><input id="polShort" type="number" min="0" placeholder="100"></div>',
+  '    <div class="field" style="margin:0"><label>单字符域名价格（NL）</label><input id="polSingle" type="number" min="0" placeholder="200"></div>',
+  '    <div class="field" style="margin:0"><label>统一圆角外观</label><select id="polRound"><option value="1">开启</option><option value="0">关闭</option></select></div>',
+  '  </div>',
+  '  <div class="row"><button class="btn primary" id="polSave" type="button">保存站点策略</button>',
+  '    <button class="btn" id="polReload" type="button">重新读取</button>',
+  '    <span class="hint" id="polStatus"></span></div>',
+  '</div></td></tr>',
+].join('\n');
+
+async function mountPolicyCard(): Promise<void> {
+  const $ = (id: string): any => document.getElementById(id);
+  const paint = (items: any) => {
+    $('polSignup').value = String(items.email_signup_enabled ?? '0');
+    $('polDomains').value = String(items.oauth_email_domains ?? '');
+    $('polDays').value = String(items.oauth_email_change_days ?? '14');
+    $('polIpWeek').value = String(items.oauth_ip_weekly_limit ?? '1');
+    $('polFpEnabled').value = String(items.fingerprint_enabled ?? '1');
+    $('polFpWeek').value = String(items.oauth_fp_weekly_limit ?? '1');
+    $('polPartner').value = String(items.checkin_partner_required ?? '10');
+    $('polFjkg').value = String(items.checkin_fjkg_days ?? '30');
+    $('polLastDay').value = String(items.checkin_last_day_off ?? '1');
+    $('polShort').value = String(items.short_label_price ?? '100');
+    $('polSingle').value = String(items.single_label_price ?? '200');
+    $('polRound').value = String(items.round_corners ?? '1');
+    $('polStatus').textContent = '';
+  };
+  const load = async () => {
+    try { const d = await api.get('/api/admin/settings'); paint(d.items || d.settings || d); }
+    catch (e: any) { $('polStatus').textContent = '读取失败：' + (e?.message || e); }
+  };
+  const save = $('polSave');
+  if (save) save.onclick = () => busy(save, async () => {
+    const body = { sitePolicy: {
+      emailSignupEnabled: $('polSignup').value === '1',
+      oauthEmailDomains: $('polDomains').value.trim(),
+      oauthEmailChangeDays: $('polDays').value,
+      oauthIpWeeklyLimit: $('polIpWeek').value,
+      fingerprintEnabled: $('polFpEnabled').value === '1',
+      oauthFpWeeklyLimit: $('polFpWeek').value,
+      checkinPartnerRequired: $('polPartner').value,
+      checkinFjkgDays: $('polFjkg').value,
+      checkinLastDayOff: $('polLastDay').value === '1',
+      shortLabelPrice: $('polShort').value,
+      singleLabelPrice: $('polSingle').value,
+      roundCorners: $('polRound').value === '1',
+    } };
+    try {
+      await api.post('/api/admin/settings', body);
+      $('polStatus').textContent = '已保存';
+      await load();
+      settingsFeedback('站点策略已保存');
+    } catch (e: any) { settingsFeedback(e?.message || '保存失败', 'err'); }
+  });
+  const reload = $('polReload');
+  if (reload) reload.onclick = () => void load();
+  await load();
+}
+
 const OAUTH_CARD_HTML: string = [
   '<tr><td colspan="2" style="padding:0"><div class="field" id="oauthCard">',
   '  <label>Noxc OAuth 应用 · 第三方站点用 Noxc 账号登录</label>',
@@ -2108,6 +2184,9 @@ export async function mountAdmin(_root: HTMLElement | null): Promise<void> {
       /* Z.102 · Noxc OAuth 应用：站点设置里的独立卡片，不进大设置 payload */
       tb.insertAdjacentHTML('beforeend', OAUTH_CARD_HTML);
       void mountOAuthCard();
+      /* Z.147 · 站点策略卡：注册 / 签到 / 短域名 / 外观一张卡改完 */
+      tb.insertAdjacentHTML('beforeend', POLICY_CARD_HTML);
+      void mountPolicyCard();
       /* AI 模型探测：填好地址 / Key → 拉 /models → 自动选定一个 → 下拉改选。
          useTyped=true 时把「还没保存」的 Key 临时带上去探测，但不写进数据库。 */
       const aiModelHint = document.getElementById('aiModelHint');

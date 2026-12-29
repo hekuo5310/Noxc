@@ -25,6 +25,8 @@ import { rootPageFor } from './html/rootPages.js';
 import { spaFallbackPaths } from './lib/spaRoutes.js';
 import { Hono } from 'hono';
 import pointRoutes from './routes/points.js';
+import checkinRoutes from './routes/checkin.js';
+import { sitePolicy, publicPolicy } from './lib/sitePolicy.js';
 import redeemRoutes from './routes/redeem.js';
 import { requireAuth, requireAdmin, clearSessionCache } from './middleware/auth.js';
 import { bootstrap } from './middleware/bootstrap.js';
@@ -257,6 +259,7 @@ app.use('/api/public/whois', publicCors);
 // 前端初始化配置
 // 公开配置（含站点品牌，登录页也要用）
 async function buildConfigData(c: any) {
+  const sitePol = await sitePolicy(c.env);
   /* 白名单挑字段：整张 settings 只在 Worker 内存里，绝不下发敏感 key。
      统一配置层命中缓存时这里是 0 次 D1，未命中也只 1 次全表读。 */
   const CONFIG_KEYS = ['site_name','logo_url','favicon_url','footer_icp_html','footer_contact_html','font_body','font_display','mail_verify_required','mail_provider','mail_from','apply_paused','apply_paused_message','ai_review_roots','dns_unlimited_roots','default_quota','announcement','root_apply_paused','dns_paused_roots','dns_migration_notice'] as const;
@@ -388,7 +391,8 @@ async function buildConfigData(c: any) {
     ])),
     // 域名有效期 / 续期窗口（窗口留空时按有效期一半自动推算）：首页与注册须知据此渲染
     expiry,
-    allowSignup: c.env.ALLOW_SIGNUP !== '0',
+    /* Z.147：邮箱注册开关由站点策略决定，登录不受影响；环境变量仍可强制关闭。 */
+    allowSignup: c.env.ALLOW_SIGNUP !== '0' && sitePol.emailSignupEnabled,
     requireApproval: c.env.REQUIRE_APPROVAL === '1',
     applyPaused: String(c.env.APPLY_PAUSED || s.apply_paused || '').trim() === '1',
     applyPausedMessage: String(s.apply_paused_message || '').trim() || DEFAULT_MESSAGE,
@@ -454,6 +458,8 @@ async function buildConfigData(c: any) {
     mailOk,
     mailVerifyRequired: verifyRequired,
     verifyRequired: verifyRequired && mailOk,
+    // Z.147 · 站点策略：所有规则一处可调，公开字段，不含任何凭据
+    sitePolicy: publicPolicy(sitePol),
   };
 }
 
@@ -543,6 +549,10 @@ app.route('/api/app/v1/auth', appAuthRoutes);
 app.use('/api/captcha', requireAuth);
 app.use('/api/captcha/*', requireAuth);
 app.use('/api/points/*', requireAuth);
+/* Z.147 · 签到：登录后才可签到 / 看门槛，与已停用的积分签到分开 */
+app.use('/api/checkin', requireAuth);
+app.use('/api/checkin/*', requireAuth);
+app.route('/api/checkin', checkinRoutes);
 app.use('/api/redeem/*', requireAuth);
 app.use('/api/subdomains/*', requireAuth);
 app.use('/api/delegation/*', requireAuth);

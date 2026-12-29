@@ -41,6 +41,7 @@ import { parseRootRegLimits, serializeRootRegLimits } from '../lib/rootLimits.js
 import { invalidatePublicConfig } from '../lib/configCache.js';
 import { parsePausedRoots, serializePausedRoots } from '../lib/applyGate.js';
 import { invalidateSettings } from '../lib/settingsCache.js';
+import { sitePolicy, publicPolicy, POLICY_DEFAULTS, POLICY_KEYS, parseDomains } from '../lib/sitePolicy.js';
 import { FREE_REGISTER_KEY, freeRegisterEnabled } from '../lib/freeRegister.js';
 import { clearAnynsConfigCache, anynsTokenSource,
          anynsAdminFetchDomains, anynsAdminAddRoots } from '../lib/anynsBackend.js';
@@ -568,6 +569,25 @@ app.get('/settings', async (c) => {
   if (raw.github_redirect_uri === undefined) items.github_redirect_uri = '';
   if (raw.github_star_repo === undefined) items.github_star_repo = DEFAULT_STAR_REPO;
   if (raw.github_star_bonus === undefined) items.github_star_bonus = String(DEFAULT_STAR_BONUS);
+
+  /* Z.147 · 站点策略：没写过的键回填默认值，后台一张卡即可查看与修改。 */
+  const pol = await sitePolicy(c.env);
+  const polRaw: Record<string, string> = {
+    email_signup_enabled: pol.emailSignupEnabled ? '1' : '0',
+    oauth_email_domains: pol.oauthEmailDomains.join(','),
+    oauth_email_change_days: String(pol.oauthEmailChangeDays),
+    oauth_ip_weekly_limit: String(pol.oauthIpWeeklyLimit),
+    oauth_fp_weekly_limit: String(pol.oauthFpWeeklyLimit),
+    fingerprint_enabled: pol.fingerprintEnabled ? '1' : '0',
+    checkin_partner_required: String(pol.checkinPartnerRequired),
+    checkin_fjkg_days: String(pol.checkinFjkgDays),
+    checkin_last_day_off: pol.checkinLastDayOff ? '1' : '0',
+    short_label_price: String(pol.shortLabelPrice),
+    single_label_price: String(pol.singleLabelPrice),
+    round_corners: pol.roundCorners ? '1' : '0',
+  };
+  for (const k of POLICY_KEYS) if (items[k as string] === undefined) items[k as string] = polRaw[k as string];
+  items.sitePolicy = publicPolicy(pol) as any;
 
   const mask = (v) => {
     const s = String(v || '');
@@ -1140,6 +1160,31 @@ app.post('/settings', async (c) => {
     const n = Number(String(body.githubStarBonus).trim());
     if (!Number.isFinite(n) || n < 0 || n > 100) return fail(c, 'Star 奖励配额需在 0-100 之间');
     await set('github_star_bonus', String(Math.floor(n)));
+  }
+
+  /* Z.147 · 站点策略：一张卡一次提交，键名与 lib/sitePolicy.ts 同源。
+     值做范围清洗，避免后台手滑把整站注册/签到规则写坏。 */
+  if (body.sitePolicy && typeof body.sitePolicy === 'object') {
+    const p: any = body.sitePolicy;
+    const int = (v: any, min: number, max: number, d: number) => {
+      const n = Number(v);
+      return Number.isFinite(n) && String(v ?? '').trim() !== ''
+        ? Math.min(max, Math.max(min, Math.floor(n))) : d;
+    };
+    const on = (v: any) => (v === true || /^(1|true|on|yes)$/i.test(String(v ?? ''))) ? '1' : '0';
+    await set('email_signup_enabled', on(p.emailSignupEnabled));
+    await set('oauth_email_domains', parseDomains(p.oauthEmailDomains || POLICY_DEFAULTS.oauthEmailDomains.join(',')).join(','));
+    await set('oauth_email_change_days', String(int(p.oauthEmailChangeDays, 0, 365, POLICY_DEFAULTS.oauthEmailChangeDays)));
+    await set('oauth_ip_weekly_limit', String(int(p.oauthIpWeeklyLimit, 0, 100, POLICY_DEFAULTS.oauthIpWeeklyLimit)));
+    await set('oauth_fp_weekly_limit', String(int(p.oauthFpWeeklyLimit, 0, 100, POLICY_DEFAULTS.oauthFpWeeklyLimit)));
+    await set('fingerprint_enabled', on(p.fingerprintEnabled));
+    await set('checkin_partner_required', String(int(p.checkinPartnerRequired, 0, 3650, POLICY_DEFAULTS.checkinPartnerRequired)));
+    await set('checkin_fjkg_days', String(int(p.checkinFjkgDays, 0, 31, POLICY_DEFAULTS.checkinFjkgDays)));
+    await set('checkin_last_day_off', on(p.checkinLastDayOff));
+    await set('short_label_price', String(int(p.shortLabelPrice, 0, 100000, POLICY_DEFAULTS.shortLabelPrice)));
+    await set('single_label_price', String(int(p.singleLabelPrice, 0, 100000, POLICY_DEFAULTS.singleLabelPrice)));
+    await set('round_corners', on(p.roundCorners));
+    invalidateSettings();
   }
 
   // 新域名申请开关（暂停后普通用户无法提交申请，管理员仍可自建）

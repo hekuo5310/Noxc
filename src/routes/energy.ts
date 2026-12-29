@@ -22,6 +22,9 @@ import {
 import { reservedLabelsOf } from '../lib/reserved.js';
 import { freeLocalRoot } from '../lib/reservedNl.js';
 import { nlOfferOf, reservedNlConfig } from '../lib/reservedNl.js';
+import { sitePolicy, shortLabelPriceOf } from '../lib/sitePolicy.js';
+import { checkinGateReject } from '../lib/checkin.js';
+import { emailChangeBlock } from '../lib/emailChange.js';
 import { validateLabel } from '../lib/records.js';
 import { defaultRoot, isAllowedRoot } from '../lib/roots.js';
 import { partnerVisibleRoots } from '../lib/partnerApi.js';
@@ -962,9 +965,16 @@ app.post('/reserved/redeem', async (c) => {
   /* 合作后缀不在本站 isAllowedRoot 清单里，但必须由 NL 收银台结算 */
   const partnerOk = (await partnerVisibleRoots(c.env)).includes(root);
   if (!isAllowedRoot(c.env, root) && !partnerOk) return fail(c, '该根域名不在可申请列表中');
+  /* Z.147 · 签到门槛与邮箱宽限期拦在下单前，避免付了 NL 却在开通阶段被拒。 */
+  const checkinBlock = await checkinGateReject(c.env, Number(u.id), root, u.role === 'admin');
+  if (checkinBlock) return fail(c, checkinBlock, 403, { checkinRequired: true });
+  const emailBlock = await emailChangeBlock(c.env, Number(u.id), String(u.email || ''));
+  if (emailBlock) return fail(c, emailBlock, 403, { emailChangeRequired: true });
   const fqdn = `${label}.${root}`;
   /* Z.106：本站自有后缀已免费，不再需要 10 NL 兑换；合作后缀照旧走收银台。 */
-  if (!partnerOk && await freeLocalRoot(c.env, root)) {
+  /* Z.147 · 短域名有独立 NL 定价，不能被引到免费注册通道。 */
+  const shortNl = shortLabelPriceOf(label, await sitePolicy(c.env));
+  if (!shortNl && !partnerOk && await freeLocalRoot(c.env, root)) {
     return fail(c, '本站域名现已免费注册且自动审核，请直接到注册页提交，无需 NL 兑换');
   }
 

@@ -7,6 +7,9 @@ import { cfDelete, cfErrorMessage } from '../lib/cf.js';
 import { UNLIMITED_POINTS, ensurePoints, addPoints, domainCost, isPointsInsufficient } from '../lib/points.js';
 import { pointRules } from './points.js';
 import { singleCharRegBlocked, SINGLE_CHAR_BLOCK_MESSAGE } from '../lib/singleChar.js';
+import { sitePolicy, shortLabelPriceOf } from '../lib/sitePolicy.js';
+import { checkinGateReject } from '../lib/checkin.js';
+import { emailChangeBlock } from '../lib/emailChange.js';
 import { expiryRules, computeExpiry, expiryState, renewExpiry, migrateLegacyPerpetual, ensureExpiryColumns } from '../lib/expiry.js';
 import { defaultRoot, isAllowedRoot, listRoots } from '../lib/roots.js';
 /* 合作方深度接入：隐藏闸 / 对方可用性 / 代注册 / 本地镜像 */
@@ -382,6 +385,9 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
      管理员是「开通」而非「申请」，停掉它会连后台都无法补发域名。 */
   const gate = await applyGate(c.env);
   if (gate.paused && u.role !== 'admin') return fail(c, gate.message, 403, { applyPaused: true });
+  /* Z.147 · 第三方邮箱宽限期已过：拦住新建域名，登录与查看不受影响。 */
+  const emailBlock = await emailChangeBlock(c.env, Number(u.id), String(u.email || ''));
+  if (emailBlock) return fail(c, emailBlock, 403, { emailChangeRequired: true });
 
   const { label, note, root: rootReq, captchaToken, discountCode } = body || {};
   const isAdmin = u.role === 'admin';
@@ -419,6 +425,16 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
   /* nloc.im 是本站自有后缀，只在本站注册。它不在 ROOT_DOMAINS / CF_ZONE_IDS
      里（权威 DNS 由 Spaceship 承接，不靠 CF Zone ID），所以根域名校验、
      NL 收银台硬闸、积分判定都要认它，否则本站注册会被自己的配置拦下。 */
+  /* ★ Z.147 · 短域名一律走 NL 收银台：单字符 200 NL / 两字符 100 NL
+     （后台「站点策略」可改）。检查已付金额，防止任意小额 NL 单绕过定价。 */
+  const pol147 = await sitePolicy(c.env);
+  const shortPrice = shortLabelPriceOf(v.label, pol147);
+  if (shortPrice > 0 && !isAdmin) {
+    const paidAmount = Number(opts.paidNlAmount || 0);
+    if (!paidNl || paidAmount < shortPrice)
+      return fail(c, `${v.label.length === 1 ? '单字符' : '两字符'}域名需通过 NL 收银台支付 ${shortPrice} NL 注册`, 403,
+        { shortLabelNl: true, price: shortPrice });
+  }
   const localNlocRoot = reqRoot === 'nloc.im';
   const freeReg = !isAdmin && !paidNl && (await freeRegistrationRoot(c.env, reqRoot) || localNlocRoot);
   const visiblePartner = (await partnerVisibleRoots(c.env)).includes(reqRoot);
@@ -488,6 +504,13 @@ export const createDomainCore = async (c, u, body, opts: any = {}) => {
         409, { nlRequired: true, nlPrice: nl.price || nl.partnerPrice || 100, partnerRequired: true });
     }
   }
+  /* ★ Z.147 · 签到门槛放在既有 NL 收银台硬闸之后：合作域名仍先给出
+     「必须用 NL 兑换」的既有提示，签到不足则在真正下单前拦住。 */
+  /* 已付款 NL 兑换单在 /reserved/redeem 下单时就验过门槛，这里不重复拦，
+     否则同一笔订单在 settle 阶段可能因跨天被拒，钱已扣域名却没开通。 */
+  const checkinBlock = await checkinGateReject(c.env, Number(u.id), reqRoot,
+    isAdmin || paidNl || opts.source === 'partner-api');
+  if (checkinBlock) return fail(c, checkinBlock, 403, { checkinRequired: true });
   if (!lk.available) return fail(c, lk.message, 409);
   // 直接复用 lookupLabel 的判定：一次申请只查一次名单，审计与返回值不再另算
   const isReserved = !!lk.isReserved;

@@ -118,6 +118,9 @@ let pageGeneration = 0;
 export function bumpPageGeneration(): number { return ++pageGeneration; }
 
 /* 每次切页后重新扫描动效/装饰/页脚/主题按钮/语言 */
+/* Z.147：站点策略（邮箱宽限期弹窗 / 圆角）每页复查一次 */
+import { enforceEmailChange, applyRoundCorners } from './sitePolicyClient.js';
+
 export function refreshRuntime() {
   const gen = pageGeneration;
   try { syncWallpaperNodes(); } catch {}
@@ -144,6 +147,7 @@ export function refreshRuntime() {
     } catch {}
   }
   try { (window as any).MeoyTheme?.remount?.(); } catch {}
+  try { void enforceEmailChange(); void applyRoundCorners(); } catch {}
   // 动效已由 mountMotion() 统一为全局单例，不再叠加第二套引擎
   // 语言常驻监听只需启动一次；每次切页补挂顶栏切换器并翻译新 DOM
   try { startI18n(); } catch (e) { console.warn('[i18n]', e); }
@@ -1871,10 +1875,7 @@ export async function mountShell(active, opt: {
     </div>
     <div class="ui-skin-dock">
       <div class="side-gtitle">界面风格</div>
-      <div class="ui-skin-switch" id="uiSkinSwitch" role="group" aria-label="界面风格">
-        <button class="ui-skin-btn" type="button" data-skin="reverie" aria-pressed="false" title="Reverie · TerraDomain 风格">Reverie</button>
-        <button class="ui-skin-btn" type="button" data-skin="yunamo" aria-pressed="true" title="Yunamo · 当前风格">Yunamo</button>
-      </div>
+      <a class="side-skin-link" href="/site-style" title="界面风格设置">风格设置 ↗</a>
     </div>
     <button class="side-collapse" id="sideCollapse" type="button" title="收起 / 展开侧边栏" aria-label="收起 / 展开侧边栏" aria-pressed="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>
@@ -1887,13 +1888,7 @@ export async function mountShell(active, opt: {
   const setSide = (open) => document.body.classList.toggle('side-open', open);
   if (tg) tg.onclick = () => setSide(!document.body.classList.contains('side-open'));
 
-  side.querySelectorAll('.ui-skin-btn').forEach((b) => {
-    b.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setUiSkin(b.dataset.skin === 'reverie' ? 'reverie' : 'yunamo');
-    });
-  });
+  /* Z.147：风格切换收到独立页 /site-style，侧栏只留入口；按钮态由该页同步。 */
   syncUiSkinButtons(currentUiSkin());
 
   const sc = document.getElementById('sideCollapse');

@@ -70,8 +70,9 @@ async function main() {
   check(o2.price === 10 && o2.flatMode === true && o2.exclusive === true,
     'A4 · 系统保留名 / 另一个根同样 10 NL，不因保留名单另算价');
   const o3: any = await nlOfferOf(env, 'a', false, true, 'v-1.top');
-  check(o3.price === 10 && o3.flatMode === true,
-    'A5 · 单字域名也 10 NL（旧单字积分池不再是支付手段）');
+  /* Z.147：短域名定价优先于统一价，单字 200 NL / 两字 100 NL。 */
+  check(o3.price === 200 && o3.source === 'short' && o3.exclusive === true,
+    'A5 · 单字域名按短域名定价 200 NL（优先于全站统一价）');
 
   /* 旧的分模式定价在统一价下必须被覆盖，避免「后台残留表把 10 改成 20」 */
   setSetting('nl_reserved_nl_enabled', '1');

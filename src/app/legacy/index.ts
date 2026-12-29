@@ -245,6 +245,8 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     banned: '该账号已被封禁',
     ip_banned: '该网络环境已被封禁',
     ip_limit: '同一网络注册账号数已达上限',
+    ip_week_limit: '该网络本周通过第三方登录的注册次数已用完，请下周再试',
+    fp_week_limit: '该浏览器本周通过第三方登录的注册次数已用完，请下周再试',
     gh_disabled: '站点尚未启用 GitHub 登录',
     gh_denied: '你已取消 GitHub 授权',
     gh_provider_error: 'GitHub 返回了错误，请稍后重试',
@@ -267,6 +269,8 @@ export async function mountLogin(_root: HTMLElement | null): Promise<void> {
     gh_banned: '该账号已被封禁',
     gh_ip_banned: '该网络环境已被封禁',
     gh_ip_limit: '同一网络注册账号数已达上限',
+    gh_ip_week_limit: '该网络本周通过第三方登录的注册次数已用完，请下周再试',
+    gh_fp_week_limit: '该浏览器本周通过第三方登录的注册次数已用完，请下周再试',
   };
   const oauthCode = new URLSearchParams(location.search).get('oauth');
   if (oauthCode) {

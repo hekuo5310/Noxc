@@ -790,6 +790,10 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           ANYNS_API_TOKEN: ${{ secrets.ANYNS_API_TOKEN }}
 
+      # Z.147：站点策略（注册 / 签到 / 短域名 / 外观）静态契约 + 真跑
+      - name: 站点策略回归（Z.147）
+        run: npx tsx scripts/z147-site-policy-regression.ts
+
       # Z.144：侧栏界面风格切换（Yunamo / Reverie）静态契约
       - name: 界面风格切换回归（Z.144）
         run: npx tsx scripts/z144-ui-skin-regression.ts

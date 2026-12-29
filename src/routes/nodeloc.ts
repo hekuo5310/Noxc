@@ -25,6 +25,9 @@ import {
 import { notifyLoginIp } from '../lib/notify.js';
 import { blockedEmailDomain, isOauthInternalEmail } from '../lib/emailRule.js';
 import { callbackHostMatches } from '../lib/oauthProfiles.js';
+import { sitePolicy, oauthEmailAllowed } from '../lib/sitePolicy.js';
+import { oauthRegisterLimitReject, recordOauthRegister } from '../lib/oauthIpWeekly.js';
+import { markEmailChangeRequired, clearEmailChangeRequired } from '../lib/emailChange.js';
 
 const app = new Hono();
 
@@ -277,6 +280,9 @@ async function createOauthUser(c: any, info: any): Promise<number> {
   if (ip) {
     const banned: any = await env.DB.prepare('SELECT reason FROM ip_bans WHERE ip = ?').bind(ip).first();
     if (banned) throw new Error('ip_banned');
+    /* Z.147 · 同 IP 段每周第三方注册次数（IPv4 /24、IPv6 /64，自然周）。 */
+    const weekly = await oauthRegisterLimitReject(env, ip, c);
+    if (weekly) throw new Error(weekly);
     const limit = await maxPerIp(env);
     const cnt: any = await env.DB.prepare('SELECT COUNT(*) AS n FROM registrations WHERE ip = ?').bind(ip).first();
     if ((cnt?.n || 0) >= limit) throw new Error('ip_limit');
@@ -289,6 +295,9 @@ async function createOauthUser(c: any, info: any): Promise<number> {
      明确提示用户先用该邮箱登录，再到个人资料绑定 NodeLoc。 */
   const exist: any = await env.DB.prepare('SELECT id, status FROM users WHERE email = ?').bind(mail).first();
   if (exist) throw new Error('email_taken');
+  /* Z.147 · 非白名单邮箱允许先进来，但打上 14 天更换期限，前端弹窗强制更改。 */
+  const pol = await sitePolicy(env);
+  const emailOk = oauthEmailAllowed(mail, pol.oauthEmailDomains);
   const quota = await defaultQuotaOf(env);
   // 不可登录密码：verifyPassword 遇到非 pbkdf2 格式直接返回 false
   const passwordHash = `oauth:disabled:${randomToken(16)}`;
@@ -299,6 +308,8 @@ async function createOauthUser(c: any, info: any): Promise<number> {
   await env.DB.prepare(
     'INSERT INTO registrations (user_id, ip, ua, agreed_terms, created_at) VALUES (?,?,?,?,?)'
   ).bind(userId, ip, (c.req.header('user-agent') || '').slice(0, 300), 1, now()).run();
+  if (ip) await recordOauthRegister(env, ip, c, userId, 'nodeloc');
+  if (!emailOk) await markEmailChangeRequired(env, userId, pol);
   await audit(c, userId, 'user.oauth_register', mail, `NodeLoc sub=${info.sub} quota=${quota}`);
   return userId;
 }
@@ -307,6 +318,12 @@ async function signIn(c: any, userId: number, label: string) {
   const user: any = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(userId).first();
   if (!user) throw new Error('no_user');
   if (user.status === 'banned') throw new Error('banned');
+  /* Z.147：邮箱已换成允许域名则取消宽限期标记（只影响本次登录）。 */
+  try {
+    const pol = await sitePolicy(c.env);
+    if (oauthEmailAllowed(String(user.email || ''), pol.oauthEmailDomains))
+      await clearEmailChangeRequired(c.env, userId);
+  } catch { /* 不影响登录 */ }
   await c.env.DB.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now(), userId).run();
   const { token, maxAge } = await createSession(c, userId, true);
   setSessionCookie(c, token, maxAge);
@@ -417,7 +434,7 @@ app.get('/callback', async (c) => {
   try { userId = await createOauthUser(c, info); }
   catch (e: any) {
     const m = String(e?.message || '');
-    return back(c, ['ip_banned', 'ip_limit', 'banned', 'email_taken', 'email_blocked'].includes(m) ? m : 'register_failed');
+    return back(c, (m.startsWith('fp_week_limit:') ? 'fp_week_limit' : m.startsWith('ip_week_limit:') ? 'ip_week_limit' : ['ip_banned', 'ip_limit', 'banned', 'email_taken', 'email_blocked'].includes(m) ? m : 'register_failed'));
   }
   try {
     await db.prepare(

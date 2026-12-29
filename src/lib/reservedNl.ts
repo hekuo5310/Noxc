@@ -39,6 +39,7 @@
 import { readSetting } from './settingsCache.js';
 import { freeRegisterEnabled } from './freeRegister.js';
 import { NL_PAY_DEFAULTS } from './nodelocPay.js';
+import { sitePolicy, shortLabelPriceOf } from './sitePolicy.js';
 
 export const RESERVED_NL_KEYS = {
   enabled: 'nl_reserved_nl_enabled',
@@ -382,7 +383,7 @@ export type NlOffer = {
   defaultPrice: number;
   /** flat = 全站统一价；custom = 逐名指定；partner = 合作后缀限时统一价；
       root = 指定后缀统一价；default = 保留名默认价；free = 本站免费注册（无报价） */
-  source: 'flat' | 'custom' | 'partner' | 'root' | 'default' | 'free';
+  source: 'flat' | 'custom' | 'partner' | 'root' | 'default' | 'free' | 'short';
   /** 本站自有后缀 / 限时免费合作后缀已免费：前端据此隐藏 NL 兑换卡 */
   freeMode: boolean;
   /** Z.111：该后缀命中「合作后缀单独限时免费」窗口，前端据此给限时文案 */
@@ -445,6 +446,23 @@ export async function nlOfferOf(
      ★ Z.111 单独例外：限时免费窗口内的合作后缀（只有 fj.kg）同样走免费分支，
        窗口结束即刻回到下面的限时统一价，不需要任何人改后台。
      其它合作方后缀（isPartnerRoot）原样走限时统一价，一字不动。 */
+  /* ★ Z.147 · 短域名定价优先于一切：单字符 / 两字符一律走 NL 收银台，
+     不能被免费注册、限时免费窗口或合作统一价绕过。价格由站点策略配置。 */
+  const pol = await sitePolicy(env);
+  const shortPrice = shortLabelPriceOf(l, pol);
+  if (shortPrice > 0) {
+    return {
+      enabled: true, configEnabled: true, price: shortPrice,
+      defaultPrice: cfg.defaultPrice, source: 'short',
+      freeMode: false, partnerFreeMode: false, partnerFreeEndsAt: 0,
+      flatMode: false, rootMode: false, rootDomain: cfg.rootDomain,
+      listed: false, isReserved: !!isReserved, exclusive: true,
+      partnerMode: false, partnerPrice: 0, partnerPhase: '',
+      partnerPromoEndAt: 0, partnerNextPrice: 0,
+      pointsPerEnergy: cfg.pointsPerEnergy,
+      pointsEquivalent: Math.floor(shortPrice * cfg.pointsPerEnergy),
+    };
+  }
   const localFree = !!cfg.freeRegister && !isPartnerRoot;
   const partnerFree = isPartnerRoot
     && isPartnerFreeRoot(partnerRootNorm, Date.now(), cfg.partnerFreeEndsAt);

@@ -29,6 +29,8 @@ import { OrdersPage, BalancePage, CouponsPage, InvitePage } from './pages/Worksp
 import AnnouncementsPage from './pages/Announcements';
 import AdsPage from './pages/Ads';
 import OpenLoginPage from './pages/OpenLogin';
+import SiteStylePage from './pages/SiteStyle';
+import CheckinPage from './pages/Checkin';
 
 /* 保留旧 URL，书签 / 站内链接 / Worker 重定向全部继续可用 */
 const ROUTES: Record<string, () => JSX.Element> = {
@@ -96,6 +98,11 @@ const ROUTES: Record<string, () => JSX.Element> = {
   '/open-login': OpenLoginPage,
   '/open-login.html': OpenLoginPage,
   '/announcements.html': AnnouncementsPage,
+  /* Z.147 · 界面风格独立页 + 签到页 */
+  '/site-style': SiteStylePage,
+  '/site-style.html': SiteStylePage,
+  '/checkin': CheckinPage,
+  '/checkin.html': CheckinPage,
 };
 
 /* Z.144 · 首页按界面风格选组件：Reverie = b58c18d 初版 Uiverse Reverie
