@@ -380,6 +380,9 @@ jobs:
       # Z.94：开放 API「可以改的就改」能力面（node:sqlite 真跑，须留在 Node 24 段）
       - name: 开放 API 能力面回归
         run: npx tsx scripts/z94-open-api-capabilities-regression.ts
+      # Z.153：域名转移改为 72 小时限时转移码（node:sqlite 真跑，须留在 Node 24 段）
+      - name: 转移码后端回归
+        run: npx tsx scripts/z153-transfer-code-regression.ts
       # Z.121：API key 代注册时好时坏（AI 抖动 / 超时重试），node:sqlite 真跑，须留在 Node 24 段
       - name: API key 创建域名回归
         run: npx tsx scripts/api-key-create-regression.ts
@@ -600,9 +603,7 @@ jobs:
       - name: 外壳闪烁验收
         run: python3 scripts/z152-shell-flicker-audit.py
 
-      # Z.153：72 小时限时转移码，前后端真跑验收
-      - name: 转移码后端回归
-        run: npx tsx scripts/z153-transfer-code-regression.ts
+      # Z.153：72 小时限时转移码前端验收（后端回归用 node:sqlite，须留在 Node 24 段）
       - name: 转移码前端验收
         run: python3 scripts/z153-transfer-code-audit.py
 
