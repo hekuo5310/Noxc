@@ -934,7 +934,9 @@ tr.rejected td {
   box-shadow: none;
   padding: 0 24px;
   margin-left: 0;
-  animation: dropIn .5s var(--ease) both;}
+  /* Z.152 · 外壳常驻，不播入场动画：SPA 每次切页重建 DOM 会重播 dropIn，
+     顶栏从 opacity 0 掉下来一次，站长看到的「顶栏在闪」就是它。 */
+  animation: none;}
 .topbar-in {
   max-width: 1280px;
   height: 100%;

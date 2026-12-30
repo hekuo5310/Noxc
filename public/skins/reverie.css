@@ -3420,3 +3420,51 @@ html[data-ui="reverie"] body .rv-pill.line {
 }
 html[data-ui="reverie"] body .rv-main,
 html[data-ui="reverie"] body .st-main { background: transparent !important; }
+
+
+/* ══════════════════════════════════════════════════════════
+   Z.152 · 外壳稳定层：顶栏 / 侧栏不再闪
+   站长反馈（iPad，nic.299282.xyz）：「侧边栏和顶栏什么事吗 他在闪诶」。
+   两个叠加原因：
+     1) .topbar 的 dropIn 入场动画（已在 shell/components 两处从根上关掉），
+        SPA 每次切页重建 DOM 就重播一次，看着像顶栏闪一下；
+     2) 液态玻璃浮岛的 backdrop-filter: blur(18px) saturate(172%) 叠在
+        带动画的壁纸层上，iPad/Safari 每帧重新采样背景会持续闪烁、鬼影。
+   这里保留玻璃观感（渐变 + 描边 + 阴影 + 圆角全不动），只把模糊半径
+   固定、去掉 saturate 的动态重采样，并把合成层钉住。
+   ══════════════════════════════════════════════════════════ */
+html[data-ui="reverie"] .topbar,
+html[data-ui="reverie"] .sidebar,
+html[data-ui="reverie"] .home-top {
+  animation: none !important;
+  /* 保留液态玻璃浮岛收起/压缩需要的几何与淡入过渡（盖掉会变成瞬移，
+     看着更像闪），只去掉 box-shadow / background 的过渡重绘。
+     与 liquid-glass.css 的 .topbar 过渡同源，避免 !important 打架。 */
+  transition: top .42s cubic-bezier(.22, 1, .36, 1),
+              left .42s cubic-bezier(.22, 1, .36, 1),
+              right .42s cubic-bezier(.22, 1, .36, 1),
+              margin .42s cubic-bezier(.22, 1, .36, 1),
+              height .42s cubic-bezier(.22, 1, .36, 1),
+              border-radius .42s cubic-bezier(.22, 1, .36, 1),
+              opacity .28s ease !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: auto;
+}
+html[data-ui="reverie"] .topbar,
+html[data-ui="reverie"] .sidebar {
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  /* 刻意不写 transform：顶栏隐藏 / 侧栏抽屉本身靠 translateY/translateX，
+     在这里钉一个 translateZ(0) 会把那些状态覆盖掉，收起功能就废了。 */
+}
+/* 控制台页不跑壁纸的无限装饰动画：它会让玻璃层逐帧重采样 */
+html[data-ui="reverie"] body:not(.page-home):not(.page-login) #bg::before,
+html[data-ui="reverie"] body:not(.page-home):not(.page-login) #bg::after {
+  animation: none !important;
+}
+/* 「暂无数据」等空态的 breathe 呼吸动画在控制台页也停，避免整片明暗起伏 */
+html[data-ui="reverie"] body.shell-ready .empty,
+html[data-ui="reverie"] body.shell-ready .loading {
+  animation: none !important;
+}
