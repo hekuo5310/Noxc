@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { mountTransfer } from '../legacy/transfer';
-import { refreshRuntime, cleanupPage, navigate } from '../lib/runtime';
+import { refreshRuntime, cleanupPage } from '../lib/runtime';
 
-/** Transfer —— 由 transfer.html 迁移，页面结构与交互逻辑 100% 保留 */
+/** 域名转移 · 72 小时限时转移码：生成 → 交给对方 → 对方输入码领取 */
 export default function TransferPage() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    document.body.className = "";
+    document.body.className = '';
     document.documentElement.setAttribute('data-skin', 'doc');
     (window as any).MEOY_PUBLIC_PAGE = false;
     let alive = true;
@@ -21,92 +21,81 @@ export default function TransferPage() {
       <div id="bg"></div>
       <header className="topbar" id="topbar"></header>
       <aside className="sidebar" id="sidebar"></aside>
-      
+
       <main className="main"><div className="main-in"><div className="wrap">
         <h1>域名转移</h1>
-        <div className="sub" style={{margin: "-6px 0 16px"}}>把域名转给本站的另一个账号</div>
-      
-        {/* 四步进度条 */}
+        <div className="sub" style={{ margin: '-6px 0 16px' }}>用 72 小时限时转移码，把域名交给其他人</div>
+
         <div className="card">
-          <div className="steps" id="steps">
-            <div className="step on" data-s="1"><span className="s-num">1</span><span className="s-txt">转移须知</span></div>
-            <div className="step" data-s="2"><span className="s-num">2</span><span className="s-txt">域名转移</span></div>
-            <div className="step" data-s="3"><span className="s-num">3</span><span className="s-txt">转移确认</span></div>
-            <div className="step" data-s="4"><span className="s-num">4</span><span className="s-txt">转移提交</span></div>
-          </div>
-          <div className="alert warn" style={{margin: "14px 0"}}>
-            <b>域名转移不可逆</b>：转移成功后你失去该域名及全部 DNS 记录的权限，本站无法协助找回。
-          </div>
-        </div>
-      
-        {/* 第 1 步：须知 */}
-        <div className="card pane" id="pane1">
-          <h2>转移须知</h2>
           <div className="notice-list" id="noticeList">加载中…</div>
-          <div className="field" style={{marginTop: "14px"}}>
-            <label className="check"><input type="checkbox" id="ag1" /> 我已阅读并同意转移须知</label>
-            <label className="check" style={{marginTop: "8px"}}><input type="checkbox" id="ag2" /> 我了解转移成功后域名无法找回</label>
-          </div>
-          <div className="row end"><button className="btn primary" id="next1">下一步</button></div>
         </div>
-      
-        {/* 第 2 步：选择域名与接收账号 */}
-        <div className="card pane" id="pane2" style={{display: "none"}}>
-          <h2>域名转移</h2>
+
+        {/* 转出：生成转移码 */}
+        <div className="card">
+          <h2>生成转移码</h2>
+          <div className="hint" style={{ marginBottom: 12 }}>
+            所有后缀的域名都走同一套规则。生成后把码发给对方，对方登录本站输入即可领取；领取前可随时撤销。
+          </div>
           <div className="field">
             <label>选择域名</label>
             <select id="selDom"></select>
-            <div className="hint">仅显示你名下<b>已开通</b>的域名。</div>
+            <div className="hint">仅显示你名下<b>已开通</b>的域名；同一域名同时只保留一个有效转移码。</div>
           </div>
+          <div className="row"><button className="btn primary" id="btnGen" type="button">生成转移码</button></div>
+          <div id="genBox" className="alert info" style={{ display: 'none', marginTop: 14, lineHeight: 1.9 }}>
+            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '.08em' }} id="genCode"></div>
+            <div className="hint" id="genMeta"></div>
+            <div className="row" style={{ marginTop: 10, gap: 8 }}>
+              <button className="btn sm" id="btnCopyGen" type="button">复制转移码</button>
+              <button className="btn sm" id="btnRevokeGen" type="button">立即撤销</button>
+            </div>
+          </div>
+        </div>
+
+        {/* 转入：凭码领取 */}
+        <div className="card">
+          <h2>领取域名</h2>
+          <div className="hint" style={{ marginBottom: 12 }}>输入对方给你的转移码，先核对域名，再确认领取。</div>
           <div className="field">
-            <label>接收账号</label>
-            <input id="inpTo" placeholder="对方在本站注册的邮箱" />
-            <div className="hint" id="chkTip"></div>
+            <label>转移码</label>
+            <input id="inpCode" placeholder="NX-XXXX-XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false} />
           </div>
-          <div className="row" style={{gap: "6px"}}>
-            <button className="btn" id="prev2">上一步</button>
-            <button className="btn primary" id="next2">下一步</button>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn" id="btnCheck" type="button">核对转移码</button>
+          </div>
+          <div id="chkInfo" className="kv" style={{ marginTop: 12 }}></div>
+          <div className="field" style={{ marginTop: 12 }}>
+            <label className="check"><input type="checkbox" id="agReceive" /> 我确认以上信息无误，并知悉领取后不可撤销</label>
+          </div>
+          <div className="alert danger" style={{ marginBottom: 12 }}>
+            领取成功后域名及全部 DNS 记录归你所有，原持有者失去管理权限，<b>无法撤销</b>。
+          </div>
+          <div className="row"><button className="btn danger" id="btnRedeem" type="button">确认领取</button></div>
+        </div>
+
+        {/* 我的转移码 */}
+        <div className="card">
+          <h2>我的转移码</h2>
+          <div className="tablewrap">
+            <table>
+              <thead><tr><th>转移码</th><th>域名</th><th>状态 / 到期</th><th>操作</th></tr></thead>
+              <tbody id="codeList"><tr><td colSpan={4} className="empty">加载中…</td></tr></tbody>
+            </table>
           </div>
         </div>
-      
-        {/* 第 3 步：确认 */}
-        <div className="card pane" id="pane3" style={{display: "none"}}>
-          <h2>转移确认</h2>
-          <div className="kv" id="confirmBox"></div>
-          <div className="field" style={{marginTop: "12px"}}>
-            <label className="check"><input type="checkbox" id="ag3" /> 我确认以上信息无误，并知悉转移不可撤销</label>
-          </div>
-          <div className="row" style={{gap: "6px"}}>
-            <button className="btn" id="prev3">上一步</button>
-            <button className="btn primary" id="next3">下一步</button>
-          </div>
-        </div>
-      
-        {/* 第 4 步：提交 */}
-        <div className="card pane" id="pane4" style={{display: "none"}}>
-          <h2>转移提交</h2>
-          <div className="alert danger" style={{marginBottom: "13px"}}>
-            点击下方按钮即完成转移，此操作<b>立即生效且不可撤销</b>。
-          </div>
-          <div className="kv" id="finalBox"></div>
-          <div className="row" style={{gap: "6px", marginTop: "14px"}}>
-            <button className="btn" id="prev4">上一步</button>
-            <button className="btn danger" id="btnCommit">确认转移</button>
-          </div>
-        </div>
-      
-        {/* 转移记录 */}
+
+        {/* 留痕 */}
         <div className="card">
           <h2>我的转移记录</h2>
           <div className="tablewrap">
             <table>
               <thead><tr><th>域名</th><th>接收方</th><th>时间</th></tr></thead>
-              <tbody id="hisList"><tr><td colspan="3" className="empty">加载中…</td></tr></tbody>
+              <tbody id="hisList"><tr><td colSpan={3} className="empty">加载中…</td></tr></tbody>
             </table>
           </div>
         </div>
       </div></div></main>
-      
+
       <div className="modal" id="modal"><div className="modal-card" id="modalCard"></div></div>
       <div id="toast"></div>
     </div>

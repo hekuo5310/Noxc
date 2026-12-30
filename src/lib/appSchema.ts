@@ -1049,7 +1049,7 @@ export const APP_SCHEMA: { v: number; api: string; groups: AppGroup[] } = {
     },
     {
      "id": "transfer",
-     "l": "域名转让",
+     "l": "域名转移",
      "le": "Transfer",
      "icon": "swap",
      "load": {
@@ -1058,10 +1058,10 @@ export const APP_SCHEMA: { v: number; api: string; groups: AppGroup[] } = {
      },
      "forms": [
       {
-       "id": "preview",
-       "l": "预览转让",
-       "le": "Preview",
-       "ep": "transferPreview",
+       "id": "create",
+       "l": "生成转移码",
+       "le": "Create code",
+       "ep": "transferCodeCreate",
        "m": "POST",
        "fields": [
         {
@@ -1069,32 +1069,20 @@ export const APP_SCHEMA: { v: number; api: string; groups: AppGroup[] } = {
          "l": "域名 ID",
          "le": "Domain ID",
          "t": "num"
-        },
-        {
-         "k": "toEmail",
-         "l": "目标邮箱",
-         "le": "Target email",
-         "t": "text"
         }
        ]
       },
       {
        "id": "commit",
-       "l": "确认转让",
-       "le": "Commit",
+       "l": "凭码领取",
+       "le": "Redeem",
        "ep": "transferCommit",
        "m": "POST",
        "fields": [
         {
-         "k": "subdomainId",
-         "l": "域名 ID",
-         "le": "Domain ID",
-         "t": "num"
-        },
-        {
-         "k": "toEmail",
-         "l": "目标邮箱",
-         "le": "Target email",
+         "k": "code",
+         "l": "转移码",
+         "le": "Code",
          "t": "text"
         },
         {
@@ -1109,24 +1097,84 @@ export const APP_SCHEMA: { v: number; api: string; groups: AppGroup[] } = {
      "actions": [
       {
        "id": "mine",
-       "l": "转让记录",
+       "l": "转移记录",
        "le": "Transfers",
        "ep": "transferMine",
        "m": "GET",
        "load": true
       },
       {
+       "id": "codes",
+       "l": "我的转移码",
+       "le": "My codes",
+       "ep": "transferCodes",
+       "m": "GET",
+       "load": true
+      },
+      {
+       "id": "preview",
+       "l": "预览转移码",
+       "le": "Preview code",
+       "ep": "transferPreview",
+       "m": "POST",
+       "fields": [
+        {
+         "k": "code",
+         "l": "转移码",
+         "le": "Code",
+         "t": "text"
+        }
+       ]
+      },
+      {
        "id": "check",
-       "l": "检查目标账号",
-       "le": "Check account",
+       "l": "核对转移码",
+       "le": "Check code",
        "ep": "transferCheck",
        "m": "POST",
        "fields": [
         {
-         "k": "email",
-         "l": "邮箱",
-         "le": "Email",
+         "k": "code",
+         "l": "转移码",
+         "le": "Code",
          "t": "text"
+        }
+       ]
+      },
+      {
+       "id": "revoke",
+       "l": "撤销转移码",
+       "le": "Revoke code",
+       "ep": "transferCodeRevoke",
+       "m": "POST",
+       "fields": [
+        {
+         "k": "code",
+         "l": "转移码",
+         "le": "Code",
+         "t": "text"
+        }
+       ],
+       "confirm": true
+      },
+      {
+       "id": "redeem",
+       "l": "领取域名",
+       "le": "Redeem code",
+       "ep": "transferCodeRedeem",
+       "m": "POST",
+       "fields": [
+        {
+         "k": "code",
+         "l": "转移码",
+         "le": "Code",
+         "t": "text"
+        },
+        {
+         "k": "agreed",
+         "l": "已确认不可逆",
+         "le": "I understand",
+         "t": "bool"
         }
        ]
       }

@@ -93,6 +93,7 @@ const POLICY_CARD_HTML: string = [
   '    <div class="field" style="margin:0"><label>两字符域名价格（NL）</label><input id="polShort" type="number" min="0" placeholder="100"></div>',
   '    <div class="field" style="margin:0"><label>单字符域名价格（NL）</label><input id="polSingle" type="number" min="0" placeholder="200"></div>',
   '    <div class="field" style="margin:0"><label>统一圆角外观</label><select id="polRound"><option value="1">开启</option><option value="0">关闭</option></select></div>',
+  '    <div class="field" style="margin:0"><label>转移码有效期（小时）</label><input id="polTransferTtl" type="number" min="1" max="720" placeholder="72"></div>',
   '  </div>',
   '  <div class="row"><button class="btn primary" id="polSave" type="button">保存站点策略</button>',
   '    <button class="btn" id="polReload" type="button">重新读取</button>',
@@ -115,6 +116,7 @@ async function mountPolicyCard(): Promise<void> {
     $('polShort').value = String(items.short_label_price ?? '100');
     $('polSingle').value = String(items.single_label_price ?? '200');
     $('polRound').value = String(items.round_corners ?? '1');
+    $('polTransferTtl').value = String(items.transfer_code_ttl_hours ?? '72');
     $('polStatus').textContent = '';
   };
   const load = async () => {
@@ -136,6 +138,7 @@ async function mountPolicyCard(): Promise<void> {
       shortLabelPrice: $('polShort').value,
       singleLabelPrice: $('polSingle').value,
       roundCorners: $('polRound').value === '1',
+      transferCodeTtlHours: $('polTransferTtl').value,
     } };
     try {
       await api.post('/api/admin/settings', body);

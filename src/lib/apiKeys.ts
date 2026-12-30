@@ -111,7 +111,9 @@ export function requiredScopeFor(method: string, path: string): string | null {
   if (/^\/\d+\/delegation\/check$/.test(p)) return 'delegation:write';
   if (p === '/transfer/notice' || p === '/transfer/mine') return read ? 'transfer:read' : null;
   if (p === '/transfer/check' || p === '/transfer/preview') return 'transfer:read';
-  if (p === '/transfer/commit') return 'transfer:write';
+  if (p === '/transfer/commit' || p === '/transfer/redeem') return 'transfer:write';
+  if (p === '/transfer/create' || p === '/transfer/revoke') return m === 'POST' ? 'transfer:write' : null;
+  if (p === '/transfer/codes') return read ? 'transfer:read' : null;
   if (p === '/notifications' || p === '/notifications/unread') return read ? 'notifications:read' : null;
   if (p === '/notifications/read' || p === '/notifications/read-all') return 'notifications:write';
   if (/^\/notifications\/\d+$/.test(p)) return m === 'DELETE' ? 'notifications:write' : null;

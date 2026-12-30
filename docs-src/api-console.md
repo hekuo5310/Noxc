@@ -54,9 +54,13 @@ API key，把它放到自己站点的**服务端**，访客不用跳来本站，
 | DELETE | `/api/open/v1/{id}/delegation` | 撤销 NS 委派 |
 | POST | `/api/open/v1/{id}/delegation/check` | 检查 NS 是否生效 |
 | GET | `/api/open/v1/transfer/notice` | 域名转移须知 |
-| POST | `/api/open/v1/transfer/check` | 检查域名可否转移 |
-| POST | `/api/open/v1/transfer/preview` | 转移预览 |
-| POST | `/api/open/v1/transfer/commit` | 提交域名转移 |
+| POST | `/api/open/v1/transfer/create` | 生成限时转移码 |
+| GET | `/api/open/v1/transfer/codes` | 我的转移码 |
+| POST | `/api/open/v1/transfer/revoke` | 撤销转移码 |
+| POST | `/api/open/v1/transfer/check` | 核对转移码 |
+| POST | `/api/open/v1/transfer/preview` | 转移码预览 |
+| POST | `/api/open/v1/transfer/commit` | 凭转移码领取域名 |
+| POST | `/api/open/v1/transfer/redeem` | 凭转移码领取域名 |
 | GET | `/api/open/v1/transfer/mine` | 我的转移记录 |
 | GET | `/api/open/v1/external-domains` | 我的第三方接入域名 |
 | POST | `/api/open/v1/external-domains` | 提交第三方域名接入 |

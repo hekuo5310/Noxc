@@ -408,6 +408,22 @@ CREATE TABLE IF NOT EXISTS transfers (
 );
 CREATE INDEX IF NOT EXISTS idx_transfers_fqdn ON transfers(fqdn, created_at DESC);
 
+-- 域名转移码：72 小时限时、一次性领取、可撤销（运行时也会幂等建表）
+CREATE TABLE IF NOT EXISTS transfer_codes (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  code         TEXT    NOT NULL UNIQUE,
+  subdomain_id INTEGER NOT NULL,
+  fqdn         TEXT    NOT NULL,
+  from_user    INTEGER NOT NULL,
+  status       TEXT    NOT NULL DEFAULT 'active',
+  to_user      INTEGER,
+  created_at   INTEGER NOT NULL,
+  expires_at   INTEGER NOT NULL,
+  used_at      INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_transfer_codes_from ON transfer_codes(from_user, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_transfer_codes_sub ON transfer_codes(subdomain_id, status);
+
 -- ══════════════════════════════════════════════════════════
 -- 多根域名支持（幂等，可重复执行）
 -- ══════════════════════════════════════════════════════════

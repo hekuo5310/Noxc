@@ -600,6 +600,12 @@ jobs:
       - name: 外壳闪烁验收
         run: python3 scripts/z152-shell-flicker-audit.py
 
+      # Z.153：72 小时限时转移码，前后端真跑验收
+      - name: 转移码后端回归
+        run: npx tsx scripts/z153-transfer-code-regression.ts
+      - name: 转移码前端验收
+        run: python3 scripts/z153-transfer-code-audit.py
+
       # Z.119：后台所有列表每页 50 条，真跑翻页 / 换 tab / 手机触控
       - name: 后台列表每页 50 条真跑验收
         run: python3 scripts/z119-admin-paging-render.py

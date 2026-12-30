@@ -585,6 +585,7 @@ app.get('/settings', async (c) => {
     short_label_price: String(pol.shortLabelPrice),
     single_label_price: String(pol.singleLabelPrice),
     round_corners: pol.roundCorners ? '1' : '0',
+    transfer_code_ttl_hours: String(pol.transferCodeTtlHours),
   };
   for (const k of POLICY_KEYS) if (items[k as string] === undefined) items[k as string] = polRaw[k as string];
   items.sitePolicy = publicPolicy(pol) as any;
@@ -1184,6 +1185,7 @@ app.post('/settings', async (c) => {
     await set('short_label_price', String(int(p.shortLabelPrice, 0, 100000, POLICY_DEFAULTS.shortLabelPrice)));
     await set('single_label_price', String(int(p.singleLabelPrice, 0, 100000, POLICY_DEFAULTS.singleLabelPrice)));
     await set('round_corners', on(p.roundCorners));
+    await set('transfer_code_ttl_hours', String(int(p.transferCodeTtlHours, 1, 720, POLICY_DEFAULTS.transferCodeTtlHours)));
     invalidateSettings();
   }
 

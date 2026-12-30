@@ -28,6 +28,8 @@ export type SitePolicy = {
   shortLabelPrice: number;
   singleLabelPrice: number;
   roundCorners: boolean;
+  /** 域名转移码有效期（小时），默认 72 */
+  transferCodeTtlHours: number;
 };
 
 export const POLICY_DEFAULTS: SitePolicy = {
@@ -43,6 +45,7 @@ export const POLICY_DEFAULTS: SitePolicy = {
   shortLabelPrice: 100,
   singleLabelPrice: 200,
   roundCorners: true,
+  transferCodeTtlHours: 72,
 };
 
 export const POLICY_KEYS = [
@@ -50,6 +53,7 @@ export const POLICY_KEYS = [
   'oauth_ip_weekly_limit', 'oauth_fp_weekly_limit', 'fingerprint_enabled',
   'checkin_partner_required', 'checkin_fjkg_days',
   'checkin_last_day_off', 'short_label_price', 'single_label_price', 'round_corners',
+  'transfer_code_ttl_hours',
 ] as const;
 
 /** 这些值进 /api/config 是公开的（不含任何密钥），可安全下发前端。 */
@@ -66,6 +70,7 @@ export function publicPolicy(p: SitePolicy) {
     shortLabelPrice: p.shortLabelPrice,
     singleLabelPrice: p.singleLabelPrice,
     roundCorners: p.roundCorners,
+    transferCodeTtlHours: p.transferCodeTtlHours,
     siteStylePath: '/site-style',
   };
 }
@@ -107,6 +112,7 @@ export function policyFromMap(m: Record<string, string | undefined>): SitePolicy
     shortLabelPrice: num(m.short_label_price, d.shortLabelPrice, 0, 100000),
     singleLabelPrice: num(m.single_label_price, d.singleLabelPrice, 0, 100000),
     roundCorners: bool(m.round_corners, d.roundCorners),
+    transferCodeTtlHours: num(m.transfer_code_ttl_hours, d.transferCodeTtlHours, 1, 720),
   };
 }
 

@@ -283,16 +283,23 @@ def groups(settings_screens):
                             act('reply', '回复', 'Reply', 'ticketReply', 'POST', vars=['id'],
                                 fields=[fld('content', '内容', 'Content', 'area')]),
                             act('close', '关闭', 'Close', 'ticketClose', 'POST', vars=['id'], confirm=True)]},
-            {'id': 'transfer', 'l': '域名转让', 'le': 'Transfer', 'icon': 'swap',
+            {'id': 'transfer', 'l': '域名转移', 'le': 'Transfer', 'icon': 'swap',
              'load': {'ep': 'transferNotice', 'items': 'notice'},
-             'forms': [form('preview', '预览转让', 'Preview', 'transferPreview', 'POST', [
-                 fld('subdomainId', '域名 ID', 'Domain ID', 'num'), fld('toEmail', '目标邮箱', 'Target email')]),
-                       form('commit', '确认转让', 'Commit', 'transferCommit', 'POST', [
-                 fld('subdomainId', '域名 ID', 'Domain ID', 'num'), fld('toEmail', '目标邮箱', 'Target email'),
-                 fld('agreed', '已确认不可逆', 'I understand', 'bool')])],
-             'actions': [act('mine', '转让记录', 'Transfers', 'transferMine', 'GET', load=True),
-                         act('check', '检查目标账号', 'Check account', 'transferCheck', 'POST',
-                             fields=[fld('email', '邮箱', 'Email')])]},
+             'forms': [form('create', '生成转移码', 'Create code', 'transferCodeCreate', 'POST', [
+                 fld('subdomainId', '域名 ID', 'Domain ID', 'num')]),
+                       form('commit', '凭码领取', 'Redeem', 'transferCommit', 'POST', [
+                 fld('code', '转移码', 'Code'), fld('agreed', '已确认不可逆', 'I understand', 'bool')])],
+             'actions': [act('mine', '转移记录', 'Transfers', 'transferMine', 'GET', load=True),
+                         act('codes', '我的转移码', 'My codes', 'transferCodes', 'GET', load=True),
+                         act('preview', '预览转移码', 'Preview code', 'transferPreview', 'POST',
+                             fields=[fld('code', '转移码', 'Code')]),
+                         act('check', '核对转移码', 'Check code', 'transferCheck', 'POST',
+                             fields=[fld('code', '转移码', 'Code')]),
+                         act('revoke', '撤销转移码', 'Revoke code', 'transferCodeRevoke', 'POST',
+                             fields=[fld('code', '转移码', 'Code')], confirm=True),
+                         act('redeem', '领取域名', 'Redeem code', 'transferCodeRedeem', 'POST',
+                             fields=[fld('code', '转移码', 'Code'),
+                                     fld('agreed', '已确认不可逆', 'I understand', 'bool')])]},
             {'id': 'abuse', 'l': '滥用举报', 'le': 'Abuse report', 'icon': 'flag',
              'load': {'ep': 'abuseMine', 'items': 'items'},
              'forms': [form('report', '提交举报', 'Submit report', 'abuse', 'POST', [
