@@ -18,7 +18,7 @@ const LINK_ID = 'noxc-skin-reverie';
 const DN_LINK_ID = 'noxc-skin-dnsneko';
 const HERO_STYLE_ID = 'noxc-yunamo-real';
 const SKIN_HREF = '/skins/reverie.css?v=20261228';
-const DN_HREF = '/skins/dnsneko.css?v=20261229';
+const DN_HREF = '/skins/dnsneko.css?v=20261231';
 
 /** Yunamo 风格的唯一启用入口（站长指定，不在 /site-style 页公开按钮） */
 export const YUNAMO_ENABLE_PATH = '/site-style/choose/yunamo/oon/o';
